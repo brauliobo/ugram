@@ -120,16 +120,12 @@ export const messagesBindings = Object.freeze({
 export function createMessagesService(context) {
   const service = createManagerService(messagesBindings, context);
   return Object.assign(service, {
-    peekGlobalHistoryMessagesStorageKey: () =>
-      requireTelegramProxy('messages.peekGlobalHistoryMessagesStorageKey').getGlobalHistoryMessagesStorage(),
     peekGroupsFirstMessage: (message) =>
       requireTelegramProxy('messages.peekGroupsFirstMessage').getGroupsFirstMessage(message),
     peekHistoryMessagesStorageKey: (peerId) =>
       requireTelegramProxy('messages.peekHistoryMessagesStorageKey').getHistoryMessagesStorage(peerId),
     peekHistoryStorages: () =>
       requireTelegramProxy('messages.peekHistoryStorages').mirrors.historyStorages,
-    peekLogsMessagesStorageKey: (peerId) =>
-      requireTelegramProxy('messages.peekLogsMessagesStorageKey').getLogsMessagesStorage(peerId),
     peekMessageById: (messageId) =>
       requireTelegramProxy('messages.peekMessageById').getMessageById(messageId),
     peek: (peerId, messageId) =>

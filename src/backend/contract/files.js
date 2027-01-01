@@ -20,7 +20,6 @@ export const filesContract = defineDomainContract({
     getPhoto: query({feature: 'files.lookup'}),
     getStickerCachedThumb: query({feature: 'core'}),
     getUserPhotos: query({feature: 'profile.photos'}),
-    invalidateMediaURL: command({feature: 'core'}),
     invalidateThumbURL: command({feature: 'core'}),
     isDownloading: query({feature: 'core'}),
     onDownloadRegistered: subscribe({feature: 'core'}),

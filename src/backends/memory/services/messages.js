@@ -211,8 +211,6 @@ export function createMemoryMessagesService(store, events, context) {
     peekMessageById: getMessageById,
     peekMessageFromStorage: (storage, mid) => storage?.get?.(mid) ?? getMessageById(mid),
     peekHistoryMessagesStorageKey: (peerId) => `memory:${peerId}`,
-    peekGlobalHistoryMessagesStorageKey: () => 'memory:global',
-    peekLogsMessagesStorageKey: () => 'memory:logs',
     peekHistoryStorages: () => store.messagesByPeer,
     peekStorageMessages: (storageKey) => {
       const peerId = Number(String(storageKey || '').replace(/^memory:/, ''));

@@ -16,7 +16,6 @@ export const profileBindings = Object.freeze({
   getSavedMusic: ['appProfileManager', 'getSavedMusic', ({peerId, offset, limit}) => [peerId, offset, limit]],
   dismissPeerSettingsBar: ['appProfileManager', 'hidePeerSettingsBar'],
   invalidateAvatar: ['appAvatarsManager', 'invalidateAvatar'],
-  loadAvatar: ['appAvatarsManager', 'loadAvatar'],
   setMainTab: ['appProfileManager', 'setMainProfileTab'],
   setBirthday: ['appProfileManager', 'setMyBirthday'],
   setEmojiStatus: ['appProfileManager', 'setEmojiStatus'],

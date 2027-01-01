@@ -21,7 +21,6 @@ export const filesBindings = Object.freeze({
   getPhoto: ['appPhotosManager', 'getPhoto'],
   getStickerCachedThumb: ['thumbsStorage', 'getStickerCachedThumb'],
   getUserPhotos: ['appPhotosManager', 'getUserPhotos'],
-  invalidateMediaURL: ['apiFileManager', 'invalidateMediaURL'],
   isDownloading: ['apiFileManager', 'isDownloading'],
   prepareWallPaperUpload: ['appDocsManager', 'prepareWallPaperUpload'],
   saveStickerPreview: ['thumbsStorage', 'saveStickerPreview'],
