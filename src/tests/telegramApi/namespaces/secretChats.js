@@ -51,6 +51,10 @@ export class SecretDevice {
   }
 
   send(text) {
+    this.deliver(this.compose(text));
+  }
+
+  compose(text) {
     const writer = new Writer();
     const random_id = randomBytes(8).readBigInt64LE().toString();
     writer.uint(0);
@@ -67,10 +71,13 @@ export class SecretDevice {
     writer.buffer(Buffer.from(text));
     writer.view.setUint32(0, writer.offset - 4, true);
     const bytes = seal(this.key, writer.result, undefined, this.initiator ? 0 : 8);
+    return {_: 'encryptedMessage', random_id, chat_id: this.chat.id, bytes,
+      date: this.server.world.now, file: {_: 'encryptedFileEmpty'}};
+  }
+
+  deliver(message) {
     this.server.deliver(this.initiator ? this.chat.participant_id : this.chat.admin_id, {
-      _: 'updateNewEncryptedMessage', qts: ++this.qts,
-      message: {_: 'encryptedMessage', random_id, chat_id: this.chat.id, bytes,
-        date: this.server.world.now, file: {_: 'encryptedFileEmpty'}}
+      _: 'updateNewEncryptedMessage', qts: ++this.qts, message
     });
   }
 
@@ -81,7 +88,8 @@ export class SecretDevice {
     assert.equal(reader.uint(), 0x1be31789);
     assert.ok(reader.buffer().length >= 15);
     assert.equal(reader.uint(), 151);
-    assert.equal(reader.uint(), this.sent);
+    const ack = reader.uint();
+    assert.ok(ack <= this.sent && (this.sent - ack) % 2 === 0);
     assert.equal(reader.uint(), this.received);
     this.received += 2;
     assert.equal(reader.uint(), service ? 0x73164160 : 0x91cc4674);
@@ -89,7 +97,9 @@ export class SecretDevice {
     assert.equal(String(reader.long()), String(random_id));
     if(service) {
       const action = reader.uint();
-      if(action === 0xa1733aec) {
+      if(action === 0x511110b0) {
+        this.resend = [reader.uint(), reader.uint()];
+      } else if(action === 0xa1733aec) {
         this.ttl = reader.uint();
       } else if(action === 0x65614304) {
         this.deletedIds = reader.value('Vector<long>', 'deleted');
