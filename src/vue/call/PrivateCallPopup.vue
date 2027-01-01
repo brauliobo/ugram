@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createPrivateCallController} from '@components/call/privateCallController';
 import Avatar from '@/vue/common/display/Avatar.vue';
 import Icon from '@/vue/common/display/Icon.vue';
+import {runCallAction} from '@components/call/runCallAction';
 import IS_SCREEN_SHARING_SUPPORTED from '@environment/screenSharingSupport';
 import backend from '@backend';
 
@@ -94,15 +95,15 @@ onBeforeUnmount(() => {
   .call-controls-dock
     .call-buttons.is-first
       .call-button-container
-        button.call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" @click="controller.toggleVideo")
+        button.call-button(type="button" :class="{active: snapshot.videoSharing}" :aria-pressed="snapshot.videoSharing" @click="runCallAction(controller.toggleVideo)")
           Icon(name="videocamera_filled" size="lg")
         .call-button-text {{ t('Call.Camera') }}
       .call-button-container(v-if="IS_SCREEN_SHARING_SUPPORTED")
-        button.call-button(type="button" :class="{active: snapshot.screenSharing}" :aria-pressed="snapshot.screenSharing" @click="controller.toggleScreen")
+        button.call-button(type="button" :class="{active: snapshot.screenSharing}" :aria-pressed="snapshot.screenSharing" @click="runCallAction(controller.toggleScreen)")
           Icon(name="sharescreen_filled" size="lg")
         .call-button-text {{ t('Call.Screen') }}
       .call-button-container
-        button.call-button(type="button" :class="{active: snapshot.muted}" :aria-pressed="snapshot.muted" @click="controller.toggleMute")
+        button.call-button(type="button" :class="{active: snapshot.muted}" :aria-pressed="snapshot.muted" @click="runCallAction(controller.toggleMute)")
           Icon(:name="snapshot.muted ? 'microphone_crossed_filled' : 'microphone_filled'" size="lg")
         .call-button-text {{ t(snapshot.muted ? 'VoipUnmute' : 'Call.Mute') }}
       .call-button-container(v-if="!snapshot.incoming")

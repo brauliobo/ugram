@@ -273,7 +273,15 @@ export const mediaDeviceMethods = {
       let shouldRenegotiate = false;
       if(shouldEnable && !track.enabled) {
         const facingMode = streamType === 'video' ? this.p2p.facingMode || 'user' : undefined;
-        const newStream = await getUserStream(streamType, facingMode);
+        let newStream;
+        try {
+          newStream = await getUserStream(streamType, facingMode);
+        } catch(err) {
+          if(streamType === 'presentation' && err?.name === 'NotAllowedError') {
+            return;
+          }
+          throw err;
+        }
         const newTrack = getStreamTrack(newStream);
         if(!newTrack) {
           stopStream(newStream);
@@ -354,6 +362,7 @@ export const mediaDeviceMethods = {
           message: err.message
         } : String(err)
       });
+      throw err;
     }
   }
 };
