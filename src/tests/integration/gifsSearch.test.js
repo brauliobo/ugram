@@ -17,7 +17,7 @@ it('searches GIFs from the emoticons panel and sidebar tab and filters emoji gro
   let catPage2Gif;
   const {server, user} = await chatWithBob((world) => {
     world.addUser({firstName: 'GIF', username: 'gif', bot: true});
-    world.files.customEmoji('9001', {emoji: '🐱'});
+    world.files.customEmoji('9001');
     world.stickers.emojiGroupDefs.push(
       {_: 'emojiGroup', title: 'Cats', icon_emoji_id: '9001', emoticons: ['🐱']},
       {_: 'emojiGroup', title: 'NoIcon', icon_emoji_id: '9002', emoticons: ['❓']}
