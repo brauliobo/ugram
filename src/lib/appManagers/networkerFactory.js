@@ -62,7 +62,7 @@ export class NetworkerFactory extends AppManager {
         this.akStopped = true;
     }
     setLanguage(langCode) {
-        const hadLanguage = Boolean(this.hasSetLanguage);
+        const isSwitch = this.hasSetLanguage;
         this.hasSetLanguage = true;
         if (this.language === langCode) {
             return;
@@ -73,8 +73,8 @@ export class NetworkerFactory extends AppManager {
                 networker.connectionInited = false;
             }
         }
-        if (hadLanguage) {
-            this.rootScope.dispatchEvent('language_change', langCode);
+        if (isSwitch) {
+            this.rootScope.dispatchEventSingle('language_change', langCode);
         }
     }
     unsetConnectionInited() {

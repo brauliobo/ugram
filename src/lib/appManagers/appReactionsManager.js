@@ -111,7 +111,7 @@ export class AppReactionsManager extends AppManager {
             }
         });
         this.rootScope.addEventListener('language_change', () => {
-            if(this.rootScope.myId && this.availableReactions) {
+            if(this.availableReactions) {
                 this.resetAvailableReactions();
             }
         });
