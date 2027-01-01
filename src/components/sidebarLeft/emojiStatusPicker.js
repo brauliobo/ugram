@@ -21,7 +21,7 @@ export function openEmojiStatusPicker(options) {
   const emojiTab = new EmojiTab({
     noRegularEmoji: true,
     mainSets: () => {
-      const defaultStatuses = backend.stickers.getStickerSet('inputStickerSetEmojiDefaultStatuses')
+      const defaultStatuses = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.EMOJI_DEFAULT_STATUSES}))
         .then((stickerSet) => stickerSet.documents.map((doc) => doc.id));
 
       const convertEmojiStatuses = (emojiStatuses) => {

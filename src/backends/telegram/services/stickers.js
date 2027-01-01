@@ -1,19 +1,4 @@
 import {createManagerService} from '../transport';
-import {StickerSetRefKind} from '@backend/model/input';
-import {STICKERS_LOCAL_IDS} from '@appManagers/utils/stickers/constants';
-
-const LOCAL_STICKER_SET_MAP = Object.freeze({
-  [StickerSetRefKind.EMOJI_DEFAULT_STATUSES]: STICKERS_LOCAL_IDS.DEFAULT_STATUSES,
-  [StickerSetRefKind.DEFAULT_TOPIC_ICONS]: STICKERS_LOCAL_IDS.DEFAULT_TOPIC_ICONS,
-  [StickerSetRefKind.TON_GIFTS]: STICKERS_LOCAL_IDS.TON_GIFTS
-});
-
-export function toTelegramLocalStickerSetId(kind) {
-  if(!Object.hasOwn(LOCAL_STICKER_SET_MAP, kind)) {
-    throw new Error(`Unknown local sticker set kind: ${String(kind)}`);
-  }
-  return LOCAL_STICKER_SET_MAP[kind];
-}
 
 export const stickersBindings = Object.freeze({
   clearRecentStickers: ['appStickersManager', 'clearRecentStickers'],

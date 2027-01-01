@@ -20,7 +20,15 @@ import {
   setChatHistoryTTL,
   toggleNoForwards
 } from '../world/groups';
-import {exportInvite, inviteView} from '../world/invites';
+import {
+  addJoinRequest,
+  exportInvite,
+  findInviteByHash,
+  inviteView,
+  isInviteExpired,
+  pendingRequestsUpdate,
+  reviewJoinRequest
+} from '../world/invites';
 import {checkPassword} from '../world/srp';
 
 const MAX_TITLE = 128;
@@ -580,87 +588,6 @@ export default {
       throw error('CHAT_ADMIN_REQUIRED');
     }
     return server.updates(me, setChatHistoryTTL(world, chat, period));
-  },
-
-  'messages.getChatInviteImporters'({pFlags, peer, link, q, offset_date = 0, offset_user, limit = 50}, context) {
-    const {world, me, error} = context;
-    const chat = chatOf(context, peer);
-    if(!canAdminister(chat, me, 'invite_users')) {
-      throw error('CHAT_ADMIN_REQUIRED');
-    }
-    const requested = !!pFlags?.requested;
-    const matchingInvites = link ?
-      (chat.invites || []).filter((invite) => inviteView(invite).link === link) :
-      (chat.invites || []);
-    const all = matchingInvites.flatMap((invite) => requested ? (invite.requests || []) : (invite.importers || []));
-    const needle = (q || '').trim().toLowerCase();
-    const filtered = needle ? all.filter((entry) => {
-      const user = world.users.get(entry.userId);
-      return user && `${user.firstName} ${user.lastName ?? ''} ${user.username ?? ''}`.toLowerCase().includes(needle);
-    }) : all;
-    const offsetUserId = offset_user?._ === 'inputUserEmpty' || !offset_user ? undefined : userIdOf(context, offset_user);
-    let rest = filtered;
-    if(offset_date || offsetUserId) {
-      const idx = filtered.findIndex((entry) => entry.date === offset_date && entry.userId === offsetUserId);
-      if(idx !== -1) {
-        rest = filtered.slice(idx + 1);
-      } else {
-        rest = offset_date ? filtered.filter((entry) => entry.date < offset_date) : [];
-      }
-    }
-    const slice = rest.slice(0, limit);
-    return {
-      _: 'messages.chatInviteImporters',
-      count: filtered.length,
-      importers: slice.map((entry) => ({
-        _: 'chatInviteImporter',
-        pFlags: requested ? {requested: true} : {},
-        user_id: entry.userId,
-        date: entry.date,
-        ...(entry.about && {about: entry.about}),
-        ...(entry.approvedBy && {approved_by: entry.approvedBy})
-      })),
-      users: [...new Set(slice.map((entry) => entry.userId))].map((id) => world.userView(me, id))
-    };
-  },
-
-  'messages.hideChatJoinRequest'({pFlags, peer, user_id}, context) {
-    const {world, me, error} = context;
-    const chat = chatOf(context, peer);
-    if(!canAdminister(chat, me, 'invite_users')) {
-      throw error('CHAT_ADMIN_REQUIRED');
-    }
-    const targetUserId = userIdOf(context, user_id);
-    const approved = !!pFlags?.approved;
-    let found = false;
-    for(const invite of chat.invites || []) {
-      const idx = (invite.requests || []).findIndex((entry) => entry.userId === targetUserId);
-      if(idx !== -1) {
-        found = true;
-        invite.requests.splice(idx, 1);
-        if(approved) {
-          chat.members.add(targetUserId);
-          invite.importers.push({userId: targetUserId, date: world.now, approvedBy: me});
-        }
-      }
-    }
-    if(!found) {
-      throw error('HIDE_REQUESTER_MISSING');
-    }
-    return {_: 'updates', updates: [], users: [], chats: [], date: world.now, seq: 0};
-  },
-
-  'messages.getFutureChatCreatorAfterLeave'({peer}, context) {
-    const {world, me, error} = context;
-    const chat = chatOf(context, peer);
-    if(chat.creatorId !== me) {
-      throw error('CHAT_CREATOR_REQUIRED');
-    }
-    const candidateId = [...chat.members].find((id) => id !== me);
-    if(!candidateId) {
-      throw error('CHAT_NOT_MODIFIED');
-    }
-    return world.userView(me, candidateId);
   },
 
   'messages.editChatCreator'({peer, user_id, password}, context) {

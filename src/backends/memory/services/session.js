@@ -1,4 +1,4 @@
-import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
+import {DEFAULT_SESSION_AVAILABILITY, DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import {ConnectionState} from '@backend/model';
 import {buildService} from './helpers';
 
