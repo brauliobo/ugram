@@ -15,7 +15,7 @@ test('pauses videos while a second tab is active, syncs live chats and app setti
     action: {_: 'messageActionConferenceCall', pFlags: {active: true}, call_id: '98765', other_participants: []}
   });
   const [invite] = world.history(alice.id, {_: 'peerUser', user_id: bob.id});
-  world.files.media.sendGif(bob, alice, {caption: 'Looping GIF', width: 64, height: 64, duration: 2, frames: 4});
+  world.files.media.sendGif(bob, alice, {caption: 'Looping GIF', width: 64, height: 64, duration: 60, frames: 60});
 
   await boot([alice]);
   await expect(page.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'})).toBeVisible();
@@ -30,6 +30,7 @@ test('pauses videos while a second tab is active, syncs live chats and app setti
   await expect.poll(() => gifVideo.evaluate((v) => !v.paused && v.readyState >= 2 && v.currentTime > 0)).toBe(true);
   expect(telegram.requestsOf('account.updateStatus').some((r) => r.params.pFlags?.offline === undefined && !r.params.offline)).toBe(true);
 
+  const playingAt = await gifVideo.evaluate((v) => v.currentTime);
   const tabUrl = page.url();
   const statusCallsBeforeTab2 = telegram.requestsOf('account.updateStatus').length;
 
@@ -51,7 +52,7 @@ test('pauses videos while a second tab is active, syncs live chats and app setti
   await expect(page.locator('html')).toHaveClass(/is-window-idle/);
   await expect.poll(() => gifVideo.evaluate((v) => v.paused)).toBe(true);
   const pausedAt = await gifVideo.evaluate((v) => v.currentTime);
-  expect(pausedAt).toBeGreaterThan(0);
+  expect(pausedAt).toBeGreaterThanOrEqual(playingAt);
 
   // Incoming message and outgoing send from Tab 2 sync live to both tabs
   await tab2.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'}).click();
@@ -86,7 +87,7 @@ test('pauses videos while a second tab is active, syncs live chats and app setti
   await page.bringToFront();
   await page.mouse.move(10, 10);
   await expect(page.locator('html')).not.toHaveClass(/is-window-idle/);
-  await expect.poll(() => gifVideo.evaluate((v, prev) => !v.paused && v.currentTime !== prev, pausedAt)).toBe(true);
+  await expect.poll(() => gifVideo.evaluate((v, prev) => !v.paused && v.currentTime > prev, pausedAt)).toBe(true);
 
   const statusUpdatesSinceTab2 = telegram.requestsOf('account.updateStatus').slice(statusCallsBeforeTab2);
   expect(statusUpdatesSinceTab2.some((r) => Boolean(r.params.offline))).toBe(true);
