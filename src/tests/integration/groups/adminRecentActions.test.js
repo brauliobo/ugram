@@ -123,12 +123,16 @@ it('loads, expands, formats, filters, paginates and navigates admin recent actio
   await user.click('[data-testid="admin-recent-actions-filter"]');
   await user.see('[data-testid="admin-recent-actions-filters"]');
   await user.see(`[data-testid="admin-recent-actions-admin-${bob.id}"]`, 'Bob');
+  await user.click('.admin-filter-row', 'Messages');
+  await user.click('.admin-filter-expanded .admin-filter-row', 'Deleted messages');
   await user.type('[data-testid="admin-recent-actions-search"]', 'NoSuchActionMatch');
   await user.click(`[data-testid="admin-recent-actions-admin-${bob.id}"]`);
   await user.click('[data-testid="admin-recent-actions-apply"]');
   await user.see('[data-testid="admin-recent-actions-empty"]');
   const filteredReq = server.requestsOf('channels.getAdminLog').at(-1);
   expect(filteredReq.params.q).toBe('NoSuchActionMatch');
+  expect(filteredReq.params.events_filter.pFlags.delete).toBeUndefined();
+  expect(filteredReq.params.events_filter.pFlags.edit).toBe(true);
   expect(filteredReq.params.admins.map((u) => u.user_id)).not.toContain(bob.id);
 
   await user.click('[data-testid="admin-recent-actions-filter"]');

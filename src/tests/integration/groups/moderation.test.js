@@ -41,7 +41,6 @@ it('moderates megagroup messages and participant reactions with report, bulk del
 
   await openDialog(user, 'Community Hall');
 
-  // 1. Delete a member's message -> report spam + delete all from member + restrict instead of ban
   await user.contextMenu('.bubble .translatable-message', 'Spam msg 1');
   await user.click('#bubble-contextmenu .btn-menu-item', 'Delete');
   await user.see('[data-testid="delete-megagroup-messages-content"]');
@@ -64,12 +63,13 @@ it('moderates megagroup messages and participant reactions with report, bulk del
   await user.see('.bubble.is-ugram-deleted', 'Spam msg 2');
   expect(hall.messages.some((message) => message.fromId === bob.id)).toBe(false);
 
-  // 2. Delete a single participant reaction on Welcome post via reaction context menu
-  const welcomeThumbs = await until(server, '👍 reaction on Welcome post', () => reactionPill('Welcome post', '👍'));
-  welcomeThumbs.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
-  await user.see('.reaction-context-menu.active');
-  await user.click('.reaction-context-menu.active .reaction-context-menu-delete');
-  await user.see('.popup-delete-megagroup-messages', 'Delete Reaction');
+  const moderateReaction = async(text) => {
+    const pill = await until(server, `👍 reaction on ${text}`, () => reactionPill(text, '👍'));
+    pill.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
+    await user.click('.reaction-context-menu.active .reaction-context-menu-delete');
+    await user.see('.popup-delete-megagroup-messages', 'Delete Reaction');
+  };
+  await moderateReaction('Welcome post');
   await user.click('.popup-delete-megagroup-messages button.danger', 'Proceed');
   await user.gone('.popup-delete-megagroup-messages');
   await server.request(
@@ -79,12 +79,8 @@ it('moderates megagroup messages and participant reactions with report, bulk del
   await until(server, '👍 removed from Welcome post', () => !reactionPill('Welcome post', '👍'));
   expect(reactionPill('Welcome post', '🔥')).toBeTruthy();
 
-  // 3. Report and delete all reactions from Carol on Helpful note
-  const helpfulThumbs = await until(server, '👍 reaction on Helpful note', () => reactionPill('Helpful note', '👍'));
-  helpfulThumbs.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
-  await user.see('.reaction-context-menu.active');
-  await user.click('.reaction-context-menu.active .reaction-context-menu-delete');
-  await user.see('.popup-delete-megagroup-messages', 'Delete Reaction');
+  await moderateReaction('Helpful note');
+  await user.click('[data-testid="delete-megagroup-messages-content"] .row', 'Ban Carol');
   await user.click('[data-testid="delete-megagroup-messages-content"] .row', 'Report spam');
   await user.click('[data-testid="delete-megagroup-messages-content"] input[id^="input-delete-fields-deleteReactions-"]');
   await user.see('.popup-delete-megagroup-messages .popup-title', 'Delete all reactions');
@@ -95,5 +91,7 @@ it('moderates megagroup messages and participant reactions with report, bulk del
   await server.request('messages.deleteParticipantReactions', (params) => params.peer.channel_id === hall.id && params.participant.user_id === carol.id);
   await server.request('messages.getMessagesReactions', (params) => params.peer.channel_id === hall.id);
   await until(server, '👍 removed from Helpful note', () => !reactionPill('Helpful note', '👍'));
+  const ban = await server.request('channels.editBanned', (params) => params.participant.user_id === carol.id);
+  expect(ban.params.banned_rights.pFlags.view_messages).toBe(true);
   expect(world.reportedReactions).toHaveLength(1);
 });
