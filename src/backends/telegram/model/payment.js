@@ -68,7 +68,7 @@ export default Object.freeze({
     url: form.url,
     nativeProvider: form.native_provider,
     nativeParams: form.native_params ? JSON.parse(form.native_params.data) : undefined,
-    savedInfo: form.saved_info || form.info,
+    savedInfo: form._ === 'payments.paymentReceipt' ? form.info : form.saved_info,
     savedCredentials: form.saved_credentials,
     additionalMethods: form.additional_methods,
     shipping: form.shipping,
@@ -112,13 +112,16 @@ export default Object.freeze({
     overallRevenue: status.overall_revenue,
     nextWithdrawalAt: status.next_withdrawal_at
   },
-  starRefBots: (result) => (result.connected_bots || result.suggested_bots).map((item) => ({
-    url: item.url,
-    botPeerId: userPeerId(item.bot_id),
-    revenue: item.revenue
-  })),
+  starRefBots: (result) => {
+    const bots = result._ === 'payments.connectedStarRefBots' ? result.connected_bots : result.suggested_bots;
+    return bots.map((item) => ({
+      url:       item.url,
+      botPeerId: userPeerId(item.bot_id),
+      revenue:   item.revenue
+    }));
+  },
   starsTransactionsPage: (result) => ({
-    items: result.history,
+    items: result.history ?? EMPTY_LIST,
     nextOffset: result.next_offset || ''
   }),
   boostsStatusDetails: (status) => status && {
