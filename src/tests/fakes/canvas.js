@@ -25,10 +25,33 @@ class ImageData {
   }
 }
 
+function webglContext(canvas) {
+  const results = {
+    canvas,
+    drawingBufferWidth: canvas.width || 100,
+    drawingBufferHeight: canvas.height || 100,
+    getContextAttributes: () => ({}),
+    getShaderParameter: () => true,
+    getProgramParameter: () => true,
+    getShaderInfoLog: () => '',
+    getProgramInfoLog: () => '',
+    getAttribLocation: () => 0,
+    getUniformLocation: () => ({}),
+    createShader: () => ({}),
+    createProgram: () => ({}),
+    createBuffer: () => ({}),
+    createTexture: () => ({}),
+    getExtension: () => null,
+    getSupportedExtensions: () => []
+  };
+  return new Proxy(results, {get: (target, key) => key in target ? target[key] : () => {}});
+}
+
 export function installCanvas() {
   globalThis.ImageData = ImageData;
   const contexts = new WeakMap();
   HTMLCanvasElement.prototype.getContext = function(type) {
+    if(type === 'webgl' || type === 'webgl2') return webglContext(this);
     if(type !== '2d') return null;
     contexts.has(this) || contexts.set(this, context2d(this));
     return contexts.get(this);
