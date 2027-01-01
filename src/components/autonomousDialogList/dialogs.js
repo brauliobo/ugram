@@ -742,13 +742,17 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         if(!dialogs?.length || !this.sortedList) {
             return;
         }
+        const sortedItems = this.sortedList.getSortedItems();
+        if(!this.loadedDialogsAtLeastOnce && !sortedItems.length) {
+            this.needsRefreshOnActivate = true;
+            return;
+        }
         if(dialogs.length === 1) {
             this.updateDialog(dialogs[0]);
             return;
         }
         const indexUpdates = [];
         const dialogsToAdd = [];
-        const sortedItems = this.sortedList.getSortedItems();
         const bottomIndex = sortedItems.length ? sortedItems[sortedItems.length - 1].index : undefined;
         for(let i = 0; i < dialogs.length; ++i) {
             const dialog = dialogs[i];
@@ -785,6 +789,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
             this.sortedList.updateItems(indexUpdates);
         }
         if(dialogsToAdd.length) {
+            dialogsToAdd.sort((a, b) => (backend.model.dialog.getIndex(b, this.indexKey) || 0) - (backend.model.dialog.getIndex(a, this.indexKey) || 0));
             await this.addDialogsToSortedList(dialogsToAdd, {
                 canFinish: () => !!this.sortedList && this.isActive
             });
