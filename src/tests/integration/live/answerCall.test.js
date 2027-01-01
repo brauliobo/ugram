@@ -21,6 +21,16 @@ test('Alice answers Bob, they mute themselves, and Bob hangs up', async() => {
   const {sent} = peerConnections.at(-1).channels[0];
   await sent.next((data) => JSON.parse(data).muted === true);
 
+  await user.click(`${CALL} button[aria-label="Settings"]`);
+  await user.see('[data-testid="call-settings-popup"][data-mode="p2p"]');
+  expect(document.querySelector('[data-testid="call-settings-join-muted"]')).toBeNull();
+  const volumeSlider = await user.see('[data-testid="call-settings-output-volume"]');
+  volumeSlider.value = '0.5';
+  volumeSlider.dispatchEvent(new Event('input', {bubbles: true}));
+  await user.see('[data-testid="call-settings-output-volume-section"]', '50%');
+  await user.click('.call-settings-popup .btn-icon.popup-close');
+  await user.gone('[data-testid="call-settings-popup"]');
+
   await user.click(`${CALL} button[aria-label="Close"]`);
   await user.gone(CALL);
   await user.see('.topbar-call-title', 'Bob');

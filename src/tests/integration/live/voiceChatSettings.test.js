@@ -56,6 +56,37 @@ test('Alice joins a scheduled voice chat as her channel, starts it, sets title a
   await user.see('[data-testid="call-settings-output-volume-section"]', '40%');
   expect(document.querySelector('.call-player audio').volume).toBe(0.4);
 
+  // Verify device labels, toggle noise suppression persistently, and verify join-muted + server refusal rollback.
+  await user.see('[data-testid="call-settings-speakers"]', 'Default');
+  await user.see('[data-testid="call-settings-microphone"]', 'Default');
+
+  const noiseInput = await user.see('[data-testid="call-settings-noise-suppression"] input');
+  expect(noiseInput.checked).toBe(true);
+  await user.click('[data-testid="call-settings-noise-suppression"] input');
+  await vi.waitFor(() => expect(noiseInput.checked).toBe(false));
+
+  const joinMutedInput = await user.see('[data-testid="call-settings-join-muted"] input');
+  expect(joinMutedInput.checked).toBe(false);
+  await user.click('[data-testid="call-settings-join-muted"] input');
+  const toggleMutedReq = await server.request('phone.toggleGroupCallSettings');
+  expect(toggleMutedReq.params.join_muted).toBe(true);
+  await vi.waitFor(() => expect(joinMutedInput.checked).toBe(true));
+
+  const prevSettingReqs = new Set(server.requestsOf('phone.toggleGroupCallSettings'));
+  server.failNext('phone.toggleGroupCallSettings', 'GROUPCALL_FORBIDDEN');
+  await user.click('[data-testid="call-settings-join-muted"] input');
+  const failedToggleReq = await server.request('phone.toggleGroupCallSettings', (_p, req) => !prevSettingReqs.has(req));
+  expect(failedToggleReq.error?.type).toBe('GROUPCALL_FORBIDDEN');
+  await vi.waitFor(() => expect(joinMutedInput.checked).toBe(true));
+
+  // Reopen Call Settings to verify noise suppression and join-muted state persist.
+  await user.click('.call-settings-popup .btn-icon.popup-close');
+  await user.gone(SETTINGS);
+  await user.click(`${GROUP_CALL} button[aria-label="Settings"]`);
+  await user.see(SETTINGS);
+  expect((await user.see('[data-testid="call-settings-noise-suppression"] input')).checked).toBe(false);
+  expect((await user.see('[data-testid="call-settings-join-muted"] input')).checked).toBe(true);
+
   // Edit voice chat title.
   await user.type(`${SETTINGS} input[data-call-title="true"]:not(:disabled)`, 'Release Planning');
   await user.click(`${SETTINGS} .call-settings-title-save:not(:disabled)`, 'Save');

@@ -264,7 +264,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
               .row-title-row.row-row
                 .row-title {{ t('CallSettings.MuteNewParticipants') }}
                 .row-title.row-title-right
-                  label.checkbox-field.checkbox-field-toggle
+                  .checkbox-field.checkbox-field-toggle
                     input.checkbox-field-input(
                       type="checkbox"
                       :checked="state.joinMuted"
@@ -277,7 +277,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
               .row-title-row.row-row
                 .row-title {{ t('CallSettings.EnableMessages') }}
                 .row-title.row-title-right
-                  label.checkbox-field.checkbox-field-toggle
+                  .checkbox-field.checkbox-field-toggle
                     input.checkbox-field-input(
                       type="checkbox"
                       :checked="messagesEnabled"
@@ -390,7 +390,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
               .row-title-row.row-row
                 .row-title {{ t('CallSettings.NoiseSuppression') }}
                 .row-title.row-title-right
-                  label.checkbox-field.checkbox-field-toggle
+                  .checkbox-field.checkbox-field-toggle
                     input.checkbox-field-input(
                       type="checkbox"
                       :checked="state.noiseSuppression"
