@@ -37,7 +37,7 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
   workerMod.installTransport(localLink(server));
   await Promise.all(accounts.map((account, i) => workerMod.seedAccount(loggedInSession(server, account, i + 1))));
   wireWorkers(workerMod);
-  await import('@ugram-int-bundle/app');
+  const app = await import('@ugram-int-bundle/app');
   document.dispatchEvent(new Event('DOMContentLoaded'));
 
   onTestFailed(() => {
@@ -51,5 +51,5 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
     closePage();
     server.assertClean();
   });
-  return {server, user: user(server)};
+  return {server, user: user(server), host: app.host, HOST_EVENTS: app.HOST_EVENTS, app};
 }
