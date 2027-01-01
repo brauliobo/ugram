@@ -124,9 +124,6 @@ export const initMethods = {
       clearTimeout(freezeTimer);
       freezeTimer = undefined;
       const cb = () => {
-        if(!this.bubbles) {
-          return;
-        }
         this.bubbles.observer?.toggleObservingNew(freeze);
         animationIntersector.toggleIntersectionGroup(this.animationGroup, freeze);
         if(freeze) {
@@ -146,6 +143,7 @@ export const initMethods = {
         cb();
       }
     };
+    this.destroyMiddlewareHelper.get().onClean(() => clearTimeout(freezeTimer));
     this.bubbles.listenerSetter.add(this.appImManager)('chat_changing', ({to}) => {
       freezeObservers(to !== this);
     });
