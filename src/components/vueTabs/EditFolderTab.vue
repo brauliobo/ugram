@@ -192,7 +192,7 @@ onBeforeUnmount(() => {
     lifecycle.dispose();
     controller === null || controller === void 0 ? void 0 : controller.dispose();
 });
-const includePeerCount = computed(() => { var _a, _b; return ((_a = snapshot.value.filter.includePeerIds) === null || _a === void 0 ? void 0 : _a.length) || ((_b = snapshot.value.filter.include_peers) === null || _b === void 0 ? void 0 : _b.length) || 0; });
+const includePeerCount = computed(() => snapshot.value.filter.includePeerIds?.length || backend.model.dialog.folderPeers(snapshot.value.filter)?.included.length || 0);
 const fallbackFolderIcon = computed(() => getIconForFilter(Object.assign(Object.assign({}, snapshot.value.filter), {emoticon: ''})));
 </script>
 

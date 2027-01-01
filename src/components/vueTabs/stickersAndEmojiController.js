@@ -90,7 +90,9 @@ export function createStickersAndEmojiController(options) {
     emit();
     try {
       const reaction = await backend.reactions.getQuickReaction();
-      const document = backend.model.reaction.isAvailableReaction(reaction) ? reaction.static_icon : await backend.stickers.getCustomEmoji(reaction.document_id);
+      const document = backend.model.reaction.isAvailableReaction(reaction) ?
+        backend.model.reaction.assets(reaction)?.staticIcon :
+        await backend.stickers.getCustomEmoji(backend.model.media.customEmojiId(reaction));
       if(disposed || currentRequest !== requestId)
         return false;
       snapshot = {...snapshot, quickReactionDocument: document, quickReactionError: !document};

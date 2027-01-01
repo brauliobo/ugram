@@ -27,7 +27,7 @@ const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const loading = ref(true);
 const loadError = ref(false);
-const fullUser = shallowRef({});
+const fullUser = shallowRef();
 const quickReplies = shallowRef([]);
 const chatLinks = shallowRef([]);
 const connectedBot = shallowRef(undefined);
@@ -104,8 +104,9 @@ function getMyUserId() {
 }
 
 function syncIntroFromUser(user) {
-  introTitle.value = user?.business_intro?.title || '';
-  introDescription.value = user?.business_intro?.description || '';
+  const intro = backend.model.peer.businessProfile(user)?.intro;
+  introTitle.value = intro?.title || '';
+  introDescription.value = intro?.description || '';
 }
 
 async function loadOverview() {
@@ -114,13 +115,13 @@ async function loadOverview() {
   try {
     const userId = getMyUserId();
     const [profileRes, repliesRes, linksRes, botRes] = await Promise.all([
-      backend.profile.getProfile(userId).catch(() => ({})),
+      backend.profile.getProfile(userId).catch(() => undefined),
       backend.business.getQuickReplies().catch(() => []),
       backend.business.getBusinessChatLinks().catch(() => []),
       backend.business.getConnectedBot().catch(() => undefined)
     ]);
     if(lifecycle.disposed) return;
-    fullUser.value = profileRes || {};
+    fullUser.value = profileRes;
     syncIntroFromUser(fullUser.value);
     quickReplies.value = normalizeQuickRepliesResult(repliesRes).replies;
     chatLinks.value = normalizeBusinessChatLinksResult(linksRes);
@@ -137,16 +138,17 @@ async function loadOverview() {
 }
 
 function openSection(id) {
+  const profile = backend.model.peer.businessProfile(fullUser.value);
   if(id === 'hours') {
-    props.navigation?.openHours?.({workHours: fullUser.value?.business_work_hours});
+    props.navigation?.openHours?.({workHours: profile?.workHours});
   } else if(id === 'location') {
-    props.navigation?.openLocation?.({location: fullUser.value?.business_location});
+    props.navigation?.openLocation?.({location: profile?.location});
   } else if(id === 'quickReplies') {
     props.navigation?.openQuickReplies?.();
   } else if(id === 'messages') {
     props.navigation?.openMessages?.({
-      greeting: fullUser.value?.business_greeting_message,
-      away: fullUser.value?.business_away_message
+      greeting: profile?.greetingMessage,
+      away: profile?.awayMessage
     });
   } else if(id === 'chatLinks') {
     props.navigation?.openChatLinks?.();
@@ -163,7 +165,9 @@ async function saveIntro() {
     const description = introDescription.value.trim();
     const payload = title || description ? {title, description} : undefined;
     await backend.business.updateBusinessIntro(payload);
-    fullUser.value = {...fullUser.value, business_intro: payload};
+    if(fullUser.value) {
+      fullUser.value = {...fullUser.value, business_intro: payload};
+    }
     toastNew({langPackKey: 'Saved'});
   } finally {
     if(!lifecycle.disposed) {
@@ -177,7 +181,7 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 
 subscribeToRootScopeEvent(BACKEND_EVENTS.BUSINESS_SETTINGS_UPDATE, ({field, value}) => {
-  if(!field) return;
+  if(!field || !fullUser.value) return;
   fullUser.value = {...fullUser.value, [field]: value};
   if(field === 'business_intro') {
     syncIntroFromUser(fullUser.value);

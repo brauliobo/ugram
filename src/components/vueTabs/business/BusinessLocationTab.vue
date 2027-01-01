@@ -96,8 +96,9 @@ onMounted(async() => {
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   try {
     const full = await backend.profile.getProfile(userId);
-    if(!lifecycle.disposed && full?.business_location) {
-      const parsed = parseLocationForm(full.business_location);
+    const location = backend.model.peer.businessProfile(full)?.location;
+    if(!lifecycle.disposed && location) {
+      const parsed = parseLocationForm(location);
       address.value = parsed.address;
       latitude.value = parsed.latitude;
       longitude.value = parsed.longitude;

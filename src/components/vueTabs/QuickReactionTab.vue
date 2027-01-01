@@ -90,7 +90,7 @@ div.quick-reaction-settings(
                 )
                 .radio-field-main.quick-reaction-title {{ reaction.title }}
               StickerMedia.quick-reaction-sticker(
-                :document="reaction.static_icon"
+                :document="backend.model.reaction.assets(reaction)?.staticIcon"
                 :size="32"
                 :autoplay="false"
                 group="none"

@@ -213,19 +213,19 @@ export function createMyStoriesController(options) {
   const moveAlbumBefore = async(albumId, targetId) => {
     if(disposed || isArchive || albumsReordering || albumId === targetId)
       return false;
-    const sourceIndex = albums.findIndex((album) => album.album_id === albumId);
-    const targetIndex = albums.findIndex((album) => album.album_id === targetId);
+    const sourceIndex = albums.findIndex((album) => backend.model.story.albumId(album) === albumId);
+    const targetIndex = albums.findIndex((album) => backend.model.story.albumId(album) === targetId);
     if(sourceIndex === -1 || targetIndex === -1)
       return false;
     const previous = albums.slice();
     const next = albums.slice();
     const [moved] = next.splice(sourceIndex, 1);
-    next.splice(next.findIndex((album) => album.album_id === targetId), 0, moved);
+    next.splice(next.findIndex((album) => backend.model.story.albumId(album) === targetId), 0, moved);
     albums = next;
     albumsReordering = true;
     emit();
     try {
-      await backend.stories.reorderAlbums(peerId, next.map((album) => album.album_id));
+      await backend.stories.reorderAlbums(peerId, next.map((album) => backend.model.story.albumId(album)));
       return true;
     }
     catch(nextError) {
@@ -333,7 +333,7 @@ export function createMyStoriesController(options) {
       addEvent(BACKEND_EVENTS.STORY_ALBUMS_REORDERED, ({peerId: eventPeerId, order}) => {
         if(eventPeerId !== peerId || !Array.isArray(order))
           return;
-        const byId = new Map(albums.map((album) => [album.album_id, album]));
+        const byId = new Map(albums.map((album) => [backend.model.story.albumId(album), album]));
         albums = order.map((albumId) => byId.get(albumId)).filter(Boolean);
         emit();
       });

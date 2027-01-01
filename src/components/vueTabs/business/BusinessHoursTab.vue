@@ -152,8 +152,9 @@ onMounted(async() => {
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
   try {
     const full = await backend.profile.getProfile(userId);
-    if(!lifecycle.disposed && full?.business_work_hours) {
-      applyWorkHours(full.business_work_hours);
+    const workHours = backend.model.peer.businessProfile(full)?.workHours;
+    if(!lifecycle.disposed && workHours) {
+      applyWorkHours(workHours);
     }
   } catch{
     // Keep default schedule when profile cannot be loaded.

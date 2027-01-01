@@ -19,8 +19,7 @@ export const needBlur = (wallPaper, respectPattern = true) => {
     return backend.model.wallpaper.isBlur(wallPaper) && (!respectPattern || !backend.model.wallpaper.isPattern(wallPaper));
 };
 export function getWallPaperColorHex(wallPaper) {
-    var _a;
-    const color = (_a = wallPaper === null || wallPaper === void 0 ? void 0 : wallPaper.settings) === null || _a === void 0 ? void 0 : _a.background_color;
+    const [color] = backend.model.wallpaper.backgroundColors(wallPaper?.settings);
     return typeof color === 'number' ? '#' + color.toString(16).padStart(6, '0') : undefined;
 }
 export function isColorWallPaper(wallPaper) {

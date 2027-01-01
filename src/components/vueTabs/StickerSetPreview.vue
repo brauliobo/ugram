@@ -4,6 +4,7 @@ import {getIconContent} from '@components/icon';
 import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createStickerSetPreviewController} from '@components/vueTabs/stickerSetPreviewController';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   closeAfterSend: {type: [Boolean, Function], default: false},
@@ -30,7 +31,7 @@ const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 const previousFocus = document.activeElement;
 
-const isInstalled = computed(() => !!snapshot.value.set?.installed_date);
+const isInstalled = computed(() => !!backend.model.media.stickerSetDetails(snapshot.value.set)?.installedDate);
 const actionLabel = computed(() => t(isInstalled.value ? 'RemoveStickersCount' : 'AddStickersCount', [
   t(props.isEmoji ? 'EmojiCount' : 'Stickers', [snapshot.value.set?.count || 0])
 ]));

@@ -92,7 +92,8 @@ export function createGroupStickersController(options) {
             if (disposed)
                 return false;
             loaded = true;
-            snapshot = Object.assign(Object.assign({}, snapshot), { status: 'ready', isLoading: false, chat, currentSet: backend.model.peer.groupStickerSet(chatFull, isEmoji), sets: allStickers.sets, appConfig, query: ((_a = backend.model.peer.groupStickerSet(chatFull, isEmoji)) === null || _a === void 0 ? void 0 : _a.short_name) || '', error: undefined });
+            const currentSet = backend.model.peer.groupStickerSet(chatFull, isEmoji);
+            snapshot = Object.assign(Object.assign({}, snapshot), { status: 'ready', isLoading: false, chat, currentSet, sets: allStickers.sets, appConfig, query: backend.model.media.stickerSetDetails(currentSet)?.shortName || '', error: undefined });
             emit();
             return true;
         }
@@ -166,7 +167,7 @@ export function createGroupStickersController(options) {
             await backend.chats.setStickerSet({peerId: options.payload.chatId.toPeerId(true), stickerSet: set, isEmoji});
             if (disposed)
                 return 'disposed';
-            const nextQuery = (set === null || set === void 0 ? void 0 : set.short_name) || '';
+            const nextQuery = backend.model.media.stickerSetDetails(set)?.shortName || '';
             snapshot = Object.assign(Object.assign({}, snapshot), { currentSet: set, query: snapshot.query });
             emit();
             if (extractStickerSetShortName(snapshot.query) !== nextQuery)

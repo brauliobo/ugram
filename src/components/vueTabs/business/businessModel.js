@@ -101,8 +101,8 @@ export function createFullWeekDays() {
 }
 
 export function workHoursToDaysModel(workHours) {
-  const timezoneId = workHours?.timezone_id || detectLocalTimezone();
-  if(!workHours?.weekly_open.length) {
+  const timezoneId = workHours?.timezoneId || detectLocalTimezone();
+  if(!workHours?.weekly?.length) {
     return {
       enabled: false,
       timezoneId,
@@ -119,7 +119,7 @@ export function workHoursToDaysModel(workHours) {
     intervals: []
   }));
 
-  for(const {start_minute: startMinute, end_minute: endMinute} of workHours.weekly_open) {
+  for(const {startMinute, endMinute} of workHours.weekly) {
     if(endMinute < startMinute) {
       continue;
     }
@@ -180,12 +180,12 @@ export function daysModelToWorkHours({enabled, timezoneId, days}) {
 }
 
 export function formatWorkHoursSummary(workHours) {
-  if(!workHours?.weekly_open.length) {
+  if(!workHours?.weekly?.length) {
     return '';
   }
   const openDays = new Set();
   let totalMinutes = 0;
-  for(const {start_minute: startMinute, end_minute: endMinute} of workHours.weekly_open) {
+  for(const {startMinute, endMinute} of workHours.weekly) {
     openDays.add(Math.floor((startMinute / ONE_DAY_MINUTES) % 7));
     totalMinutes += Math.max(0, endMinute - startMinute + 1);
   }
@@ -199,12 +199,11 @@ import backend from '@backend';
 import {BusinessScheduleKind} from '@backend/model';
 
 export function parseLocationForm(location) {
-  const point = location?.geo_point;
-  const coords = backend.model.media.hasGeoPoint(point) ? point : undefined;
+  const coords = location?.point;
   return {
     address: location?.address || '',
-    latitude: coords ? String(coords.lat) : '',
-    longitude: coords ? String(coords.long) : ''
+    latitude: coords ? String(coords.latitude) : '',
+    longitude: coords ? String(coords.longitude) : ''
   };
 }
 
@@ -369,8 +368,8 @@ export function parseGreetingMessage(greeting) {
   }
   return {
     enabled: true,
-    shortcutId: String(greeting.shortcut_id),
-    noActivityDays: greeting.no_activity_days,
+    shortcutId: String(greeting.shortcutId),
+    noActivityDays: greeting.noActivityDays,
     recipients: parseBusinessRecipients(greeting.recipients)
   };
 }
@@ -408,14 +407,15 @@ export function parseAwayMessage(away) {
   if(scheduleKind === BusinessScheduleKind.OUTSIDE_WORK_HOURS) {
     scheduleType = 'outsideWorkingHours';
   } else if(scheduleKind === BusinessScheduleKind.CUSTOM) {
+    const scheduleDetails = backend.model.peer.businessScheduleDetails(schedule);
     scheduleType = 'custom';
-    startDate = unixToDateTimeLocal(schedule.start_date);
-    endDate = unixToDateTimeLocal(schedule.end_date);
+    startDate = unixToDateTimeLocal(scheduleDetails?.startDate);
+    endDate = unixToDateTimeLocal(scheduleDetails?.endDate);
   }
   return {
     enabled: true,
-    shortcutId: String(away.shortcut_id),
-    offlineOnly: backend.model.peer.isBusinessAwayOfflineOnly(away),
+    shortcutId: String(away.shortcutId),
+    offlineOnly: away.offlineOnly,
     scheduleType,
     startDate,
     endDate,
@@ -443,11 +443,12 @@ export function buildAwayMessage(state) {
 }
 
 export function formatBusinessOverview(fullUser, {quickReplies = [], chatLinks = [], connectedBot} = {}) {
-  const hoursSummary = formatWorkHoursSummary(fullUser?.business_work_hours);
-  const locationSummary = fullUser?.business_location?.address || '';
+  const profile = backend.model.peer.businessProfile(fullUser);
+  const hoursSummary = formatWorkHoursSummary(profile?.workHours);
+  const locationSummary = profile?.location?.address || '';
   const quickRepliesSummary = quickReplies.length ? String(quickReplies.length) : '';
-  const hasGreeting = !!fullUser?.business_greeting_message;
-  const hasAway = !!fullUser?.business_away_message;
+  const hasGreeting = !!profile?.greetingMessage;
+  const hasAway = !!profile?.awayMessage;
   let messagesSummary = '';
   if(hasGreeting && hasAway) messagesSummary = '2 active';
   else if(hasGreeting) messagesSummary = 'Greeting';

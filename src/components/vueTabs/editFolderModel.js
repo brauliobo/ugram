@@ -14,9 +14,8 @@ function getCategoryKeys(filter, keys) {
     return keys.filter((key) => backend.model.dialog.hasFolderFlag(filter, key));
 }
 function getPeerCount(filter) {
-    var _a, _b;
     const dialogFilter = getDialogFilter(filter);
-    return (((_a = dialogFilter.includePeerIds) === null || _a === void 0 ? void 0 : _a.length) || ((_b = dialogFilter.include_peers) === null || _b === void 0 ? void 0 : _b.length) || 0);
+    return dialogFilter.includePeerIds?.length || backend.model.dialog.folderPeers(dialogFilter)?.included.length || 0;
 }
 function normalizeFilterForCompare(filter) {
     const normalized = Object.assign(Object.assign({}, filter), {updatedTime: 0, localId: 0});
@@ -123,12 +122,14 @@ export function createEditFolderController(options) {
                         return [];
                     throw error;
                 });
-                const [limit, premiumLimit, loadedInvites] = await Promise.all([
-                    backend.session.getLimit('chatlistInvites'),
-                    backend.session.getLimit('chatlistInvites', true),
+                const [limits, premiumLimits, loadedInvites] = await Promise.all([
+                    backend.session.getLimits(),
+                    backend.session.getLimits({premium: true}),
                     invitesPromise,
                     ...reloads
                 ]);
+                const limit = limits.folderInviteLinks;
+                const premiumLimit = premiumLimits.folderInviteLinks;
                 if (disposed)
                     return;
                 inviteLimit = limit;

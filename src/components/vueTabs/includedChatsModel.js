@@ -94,17 +94,20 @@ export function createIncludedChatsController(options) {
             categoryKeys: snapshot.categoryKeys
         });
         Object.assign(draft, nextDraft);
+        const folderPeers = backend.model.dialog.folderPeers(draft);
         const keepPeer = isExcluded ? (peerId) => !peerIds.includes(peerId) : (peerId) => peerIds.includes(peerId);
-        if (draft.pinnedPeerIds && draft.pinned_peers) {
+        let pinned = folderPeers?.pinned ? [...folderPeers.pinned] : undefined;
+        if (draft.pinnedPeerIds && pinned) {
             for (let i = draft.pinnedPeerIds.length - 1; i >= 0; i--) {
                 if (!keepPeer(draft.pinnedPeerIds[i])) {
                     draft.pinnedPeerIds.splice(i, 1);
-                    draft.pinned_peers.splice(i, 1);
+                    pinned.splice(i, 1);
                 }
             }
         }
         const otherPeerIds = isExcluded ? draft.includePeerIds : draft.excludePeerIds;
-        const otherPeers = isExcluded ? draft.include_peers : draft.exclude_peers;
+        let otherPeers = isExcluded ? folderPeers?.included : folderPeers?.excluded;
+        otherPeers = otherPeers ? [...otherPeers] : undefined;
         if (otherPeerIds && otherPeers) {
             for (let i = otherPeerIds.length - 1; i >= 0; i--) {
                 if (peerIds.includes(otherPeerIds[i])) {
@@ -114,9 +117,13 @@ export function createIncludedChatsController(options) {
             }
         }
         const peerIdsKey = isExcluded ? 'excludePeerIds' : 'includePeerIds';
-        const peersKey = isExcluded ? 'exclude_peers' : 'include_peers';
         draft[peerIdsKey] = peerIds;
-        draft[peersKey] = await Promise.all(peerIds.map((peerId) => options.getInputPeerById(peerId)));
+        const nextPeers = await Promise.all(peerIds.map((peerId) => options.getInputPeerById(peerId)));
+        Object.assign(draft, backend.model.dialog.withFolderPeers(draft, {
+            pinned: pinned ?? [],
+            included: isExcluded ? (otherPeers ?? []) : nextPeers,
+            excluded: isExcluded ? nextPeers : (otherPeers ?? [])
+        }));
         options.onSetFilter(draft);
         return draft;
     };

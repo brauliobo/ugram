@@ -22,12 +22,10 @@ export function createStickersController(options) {
     if(!(key in snapshot.installed))
       return;
     snapshot.installed[key] = installed;
-    const currentSet = snapshot.sets.find((item) => String(item.id) === key);
-    if(currentSet) {
-      if(installed)
-        currentSet.installed_date = set.installed_date || Date.now() / 1000 | 0;
-      else
-        delete currentSet.installed_date;
+    const currentIndex = snapshot.sets.findIndex((item) => String(item.id) === key);
+    if(currentIndex !== -1) {
+      const installedDate = installed ? (backend.model.media.stickerSetDetails(set)?.installedDate || Date.now() / 1000 | 0) : undefined;
+      snapshot.sets[currentIndex] = backend.model.media.withStickerSetInstalled(snapshot.sets[currentIndex], installedDate);
     }
     emit();
   };
@@ -46,7 +44,7 @@ export function createStickersController(options) {
           return;
         const key = String(set.id);
         snapshot.documents[key] = full.documents.filter((document) => backend.model.media.isDocument(document));
-        snapshot.installed[key] = !!full.set.installed_date;
+        snapshot.installed[key] = !!backend.model.media.stickerSetDetails(full.set)?.installedDate;
         emit();
       } catch(error) {
         if(!disposed && currentRequest === requestId)
@@ -89,7 +87,7 @@ export function createStickersController(options) {
           isLoading: false,
           sets,
           documents: nextDocuments,
-          installed: Object.fromEntries(sets.map((set) => [String(set.id), !!set.installed_date]))
+          installed: Object.fromEntries(sets.map((set) => [String(set.id), !!backend.model.media.stickerSetDetails(set)?.installedDate]))
         };
         emit();
         void loadFullSets(sets, currentRequest);
@@ -120,7 +118,7 @@ export function createStickersController(options) {
           return false;
         snapshot.changing[key] = false;
         if(changed)
-          snapshot.installed[key] = !!full.set.installed_date;
+          snapshot.installed[key] = !!backend.model.media.stickerSetDetails(full.set)?.installedDate;
         emit();
         return changed;
       } catch(error) {

@@ -5,6 +5,7 @@ import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
 import {createMyStoriesController} from '@components/vueTabs/myStoriesModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -96,7 +97,7 @@ function activateStory(story, event) {
 
 async function openAlbum(album, event) {
   try {
-    await controller.openAlbum(album.album_id, event.currentTarget);
+    await controller.openAlbum(backend.model.story.albumId(album), event.currentTarget);
   }
   catch(_) {
     toastNew({langPackKey: 'Error.AnError'});
@@ -104,14 +105,14 @@ async function openAlbum(album, event) {
 }
 
 function dragAlbum(album) {
-  draggedAlbumId.value = album.album_id;
+  draggedAlbumId.value = backend.model.story.albumId(album);
 }
 
 function dropAlbum(album) {
   const sourceId = draggedAlbumId.value;
   draggedAlbumId.value = undefined;
   if(sourceId !== undefined)
-    void controller.moveAlbumBefore(sourceId, album.album_id);
+    void controller.moveAlbumBefore(sourceId, backend.model.story.albumId(album));
 }
 
 function moveAlbumWithKeyboard(album, index, event) {
@@ -120,7 +121,7 @@ function moveAlbumWithKeyboard(album, index, event) {
   event.preventDefault();
   const target = snapshot.value.albums[index + (event.key === 'ArrowLeft' ? -1 : 1)];
   if(target)
-    void controller.moveAlbumBefore(album.album_id, target.album_id);
+    void controller.moveAlbumBefore(backend.model.story.albumId(album), backend.model.story.albumId(target));
 }
 
 function storyKeydown(story, index, event) {
@@ -303,11 +304,11 @@ div.my-stories-tab(
   .my-stories-albums(v-if="!snapshot.isArchive && snapshot.albums.length" role="list" :aria-busy="snapshot.albumsLoading || snapshot.albumsReordering")
     button.my-stories-album(
       v-for="(album, index) in snapshot.albums"
-      :key="album.album_id"
+      :key="backend.model.story.albumId(album)"
       type="button"
       role="listitem"
       draggable="true"
-      :data-testid="'my-stories-album-' + album.album_id"
+      :data-testid="'my-stories-album-' + backend.model.story.albumId(album)"
       :aria-label="album.title || t('StoryAlbumAll')"
       :aria-disabled="snapshot.albumsLoading || snapshot.albumsReordering"
       :disabled="snapshot.albumsLoading || snapshot.albumsReordering"

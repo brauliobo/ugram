@@ -34,14 +34,14 @@ function suggestedFilter(suggested) {
     return suggested.filter;
 }
 function clearSuggestedPeers(filter) {
-    const next = copy(filter);
-    const dialogFilter = next;
-    dialogFilter.includePeerIds = [];
-    dialogFilter.excludePeerIds = [];
-    dialogFilter.pinnedPeerIds = [];
-    dialogFilter.include_peers = [];
-    dialogFilter.exclude_peers = [];
-    dialogFilter.pinned_peers = [];
+    const next = backend.model.dialog.withFolderPeers(copy(filter), {
+        pinned: [],
+        included: [],
+        excluded: []
+    });
+    next.includePeerIds = [];
+    next.excludePeerIds = [];
+    next.pinnedPeerIds = [];
     return next;
 }
 export function createChatFoldersController(options) {
@@ -102,10 +102,11 @@ export function createChatFoldersController(options) {
         });
     };
     const updateCanCreate = async() => {
-        const [limit, filters] = await Promise.all([
-            backend.session.getLimit('folders'),
+        const [limits, filters] = await Promise.all([
+            backend.session.getLimits(),
             backend.folders.list()
         ]);
+        const limit = limits.folders;
         canCreateFolder = filters.filter((filter) => !REAL_FOLDERS.has(filter.id)).length < limit;
         emit();
         return canCreateFolder;

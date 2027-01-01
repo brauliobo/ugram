@@ -141,11 +141,12 @@ onMounted(async() => {
   if(lifecycle.disposed) return;
 
   shortcuts.value = normalizeQuickRepliesResult(repliesRes).replies;
-  if(fullRes?.business_greeting_message) {
-    greetingState.value = parseGreetingMessage(fullRes.business_greeting_message);
+  const profile = backend.model.peer.businessProfile(fullRes);
+  if(profile?.greetingMessage) {
+    greetingState.value = parseGreetingMessage(profile.greetingMessage);
   }
-  if(fullRes?.business_away_message) {
-    awayState.value = parseAwayMessage(fullRes.business_away_message);
+  if(profile?.awayMessage) {
+    awayState.value = parseAwayMessage(profile.awayMessage);
   }
   if(!greetingState.value.shortcutId && shortcuts.value.length) {
     updateGreetingField('shortcutId', String(shortcuts.value[0].shortcut_id));

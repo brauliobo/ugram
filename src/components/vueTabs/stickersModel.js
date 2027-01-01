@@ -1,3 +1,5 @@
+import backend from '@backend';
+
 export function filterStickerSets(coveredSets, query) {
     const normalizedQuery = query.trim().toLowerCase();
     if (!normalizedQuery)
@@ -7,8 +9,9 @@ export function filterStickerSets(coveredSets, query) {
         .filter((set) => set.title.toLowerCase().includes(normalizedQuery));
 }
 export function getStickerSetButtonState(set) {
+    const installed = !!backend.model.media.stickerSetDetails(set)?.installedDate;
     return {
-        installed: !!set.installed_date,
-        label: set.installed_date ? 'Stickers.SearchAdded' : 'Stickers.SearchAdd'
+        installed,
+        label: installed ? 'Stickers.SearchAdded' : 'Stickers.SearchAdd'
     };
 }

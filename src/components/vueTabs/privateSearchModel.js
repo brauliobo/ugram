@@ -53,7 +53,7 @@ export function formatPrivateSearchTimestamp(timestamp, now = new Date(), locale
 
 function createResultRow(message, options) {
   const sender = backend.model.message.senderPeerIdOrName(message);
-  const savedThreadId = message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : undefined;
+  const savedThreadId = backend.model.message.savedPeerId(message);
   return {
     id: `${message.peerId || options.peerId}:${message.mid}`,
     date: message.date || 0,
