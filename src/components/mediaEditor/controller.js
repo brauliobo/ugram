@@ -1,6 +1,6 @@
 import {moveMediaStateHistory} from '@components/mediaEditor/history';
 
-export const MEDIA_EDITOR_MOBILE_MAX_WIDTH = 800;
+const MEDIA_EDITOR_MOBILE_MAX_WIDTH = 800;
 
 export const mediaEditorTabs = Object.freeze([
   Object.freeze({icon: 'equalizer', key: 'adjustments'}),
@@ -12,7 +12,7 @@ export const mediaEditorTabs = Object.freeze([
 
 export const mediaEditorTabsOrder = Object.freeze(mediaEditorTabs.map(tab => tab.key));
 
-export function deriveMediaEditorLayout(width, direction = 'ltr') {
+function deriveMediaEditorLayout(width, direction = 'ltr') {
   const isMobile = width <= MEDIA_EDITOR_MOBILE_MAX_WIDTH;
   return {
     direction: direction === 'rtl' ? 'rtl' : 'ltr',

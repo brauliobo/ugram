@@ -1,15 +1,8 @@
 import exceptKeys from '@helpers/object/exceptKeys';
 
-export var SetVideoTimeFlags;
-(function(SetVideoTimeFlags) {
-  SetVideoTimeFlags[SetVideoTimeFlags.Redraw = 1] = 'Redraw';
-  SetVideoTimeFlags[SetVideoTimeFlags.UpdateCursor = 2] = 'UpdateCursor';
-  SetVideoTimeFlags[SetVideoTimeFlags.UpdateVideo = 4] = 'UpdateVideo';
-})(SetVideoTimeFlags || (SetVideoTimeFlags = {}));
+const MEDIA_STATE_TRANSIENT_KEYS = ['history', 'redoHistory', 'currentVideoTime'];
 
-export const MEDIA_STATE_TRANSIENT_KEYS = ['history', 'redoHistory', 'currentVideoTime'];
-
-export function createDefaultEditingMediaState(adjustmentsConfig) {
+function createDefaultEditingMediaState(adjustmentsConfig) {
   return {
     scale: 1,
     rotation: 0,
@@ -74,7 +67,7 @@ export function createEditingMediaState({adjustmentsConfig, editingMediaState, i
   return {initialMediaState, mediaState};
 }
 
-export function getComparableMediaState(mediaState) {
+function getComparableMediaState(mediaState) {
   return exceptKeys(mediaState, MEDIA_STATE_TRANSIENT_KEYS);
 }
 

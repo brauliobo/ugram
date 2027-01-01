@@ -3,7 +3,7 @@ import {isMediaEditorEditableTarget} from '@components/mediaEditor/controller';
 
 export const MEDIA_EDITOR_CANVAS_PHONE_MAX_WIDTH = 800;
 
-export function deriveMediaEditorCanvasLayout(width, height, direction = 'ltr') {
+function deriveMediaEditorCanvasLayout(width, height, direction = 'ltr') {
   return {
     direction: direction === 'rtl' ? 'rtl' : 'ltr',
     height: Math.max(0, height),

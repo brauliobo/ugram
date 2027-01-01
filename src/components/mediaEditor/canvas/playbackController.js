@@ -5,7 +5,7 @@ import {isMediaEditorEditableTarget} from '@components/mediaEditor/controller';
 export const VIDEO_AVATAR_MAX_DURATION_SECONDS = 10;
 export const VIDEO_MIN_TRIM_SECONDS = 0.5;
 
-export function deriveVideoTrimLimits(duration, isVideoAvatarMode = false) {
+function deriveVideoTrimLimits(duration, isVideoAvatarMode = false) {
   const safeDuration = Math.max(0, duration || 0);
   return {
     maxLength: safeDuration && isVideoAvatarMode ? Math.min(1, VIDEO_AVATAR_MAX_DURATION_SECONDS / safeDuration) : 1,
