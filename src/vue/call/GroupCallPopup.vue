@@ -75,8 +75,8 @@ async function runAction(action) {
   try {
     await action();
   }
-  catch(error) {
-    if(error) toastNew({langPackKey: 'Error.AnError'});
+  catch {
+    toastNew({langPackKey: 'Error.AnError'});
   }
 }
 

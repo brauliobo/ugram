@@ -125,15 +125,25 @@ export const mediaAndParticipantsMethods = {
   },
 
   async startScreenSharingInternal() {
+    let stream;
+    try {
+      stream = await getScreenStream(getScreenConstraints());
+    } catch(err) {
+      if(err?.name === 'NotAllowedError') {
+        return;
+      }
+      this.log.error('start screen sharing error', err);
+      throw err;
+    }
+    let connectionInstance;
     try {
       const type = 'presentation';
-      const stream = await getScreenStream(getScreenConstraints());
       if(this.isClosing) {
         stream.getTracks().forEach((t) => stopTrack(t));
         return;
       }
       const streamManager = new StreamManager();
-      const connectionInstance = this.createConnectionInstance({
+      connectionInstance = this.createConnectionInstance({
         streamManager,
         type,
         options: {
@@ -152,7 +162,13 @@ export const mediaAndParticipantsMethods = {
       connectionInstance.createDescription();
       connectionInstance.addInputVideoStream(stream);
     } catch(err) {
+      stream.getTracks().forEach((t) => stopTrack(t));
+      if(connectionInstance) {
+        delete this.connections.presentation;
+        connectionInstance.closeConnectionAndStream(true);
+      }
       this.log.error('start screen sharing error', err);
+      throw err;
     }
   },
 
@@ -184,20 +200,35 @@ export const mediaAndParticipantsMethods = {
     const constraints = {
       video: getVideoConstraints()
     };
+    let stream;
+    let addedToConnection;
+    const connectionInstance = this.connections.main;
     try {
-      const stream = await getStream(constraints, false);
+      stream = await getStream(constraints, false);
       if(this.isClosing) {
         stream.getTracks().forEach((t) => stopTrack(t));
         return;
       }
-      const connectionInstance = this.connections.main;
       connectionInstance.addInputVideoStream(stream);
+      addedToConnection = true;
       await this.editParticipant(this.participant, {
         videoPaused: false,
         videoStopped: false
       });
     } catch(err) {
+      if(stream) {
+        stream.getTracks().forEach((t) => {
+          stopTrack(t);
+          if(addedToConnection) {
+            connectionInstance.streamManager.removeTrack(t);
+          }
+        });
+        if(addedToConnection) {
+          connectionInstance.streamManager.appendToConference(connectionInstance.description);
+        }
+      }
       this.log.error('startVideoSharing error', err, constraints);
+      throw err;
     }
   },
 
