@@ -38,21 +38,22 @@ header.popup-header(data-testid="payment-checkout-header")
         span {{ price.amount }}
       .payment-item-prices-price.payment-item-tips-input-row(v-if="snapshot.tips.length || snapshot.receipt")
         span {{ t(snapshot.receipt ? 'PaymentTip' : 'PaymentTipOptional') }}
-        TextField.payment-item-tips-input(variant="underline" type="tel" inputmode="numeric" :model-value="snapshot.tipAmount" :disabled="snapshot.receipt" @update:model-value="model.setTip($event)")
+        TextField.payment-item-tips-input(variant="underline" type="tel" inputmode="numeric" :model-value="snapshot.tipAmount" :disabled="snapshot.receipt || snapshot.loading" @update:model-value="model.setTip($event)")
       .payment-item-tips(v-if="snapshot.tips.length")
-        TogglePill.payment-item-tips-tip(v-for="tip in snapshot.tips" :key="tip.amount" size="sm" :active="snapshot.tipAmount === tip.amount" :class="{active: snapshot.tipAmount === tip.amount}" :label="tip.label" @click="selectTip(tip.amount)")
+        TogglePill.payment-item-tips-tip(v-for="tip in snapshot.tips" :key="tip.amount" size="sm" :disabled="snapshot.loading" :active="snapshot.tipAmount === tip.amount" :class="{active: snapshot.tipAmount === tip.amount}" :label="tip.label" @click="selectTip(tip.amount)")
       .payment-item-prices-price.is-total
         span {{ t('PaymentTransactionTotal') }}
         span {{ snapshot.total }}
   hr
   .payment-checkout-rows
-    Button.payment-item-row.row(v-for="row in snapshot.rows" :key="row.key" variant="subtle" size="md" full-width :disabled="!row.action" @click="model.action(row.action)")
+    Button.payment-item-row.row(v-for="row in snapshot.rows" :key="row.key" variant="subtle" size="md" full-width :disabled="!row.action || snapshot.loading" @click="model.action(row.action)")
       Icon.row-media(:name="row.icon || 'info'" size="lg")
       span.row-content
         strong.row-title {{ row.title }}
         small.row-subtitle(v-if="row.subtitle") {{ row.subtitle }}
   Checkbox.payment-checkout-terms(
     v-if="snapshot.terms"
+    :disabled="snapshot.loading"
     :checked="snapshot.termsAccepted"
     :label="t('Payments.Terms.Accept', [snapshot.providerTitle])"
     @change="model.setTermsAccepted($event)"

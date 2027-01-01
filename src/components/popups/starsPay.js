@@ -3,6 +3,7 @@ import {VueRegionMode} from '@/vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import StarsPayPopup from './StarsPayPopup.vue';
 import './stars.scss';
+import {completePayment} from '@components/popups/completePayment';
 import backend from '@backend';
 import {BackendErrorKind, PaymentReceiptKind} from '@backend/model';
 
@@ -70,7 +71,9 @@ export default class PopupStarsPay {
       } else {
         const balance = await (isTon ? backend.payments.getStarsStatusTon() : backend.payments.getStarsStatus());
         if(bigInt(balance.balance.amount).lt(this.price)) throw new Error('Insufficient balance');
-        await backend.payments.sendStarsForm(this.inputInvoice, backend.model.payment.formDetails(paymentForm)?.formId || backend.model.chatInvite.subscriptionFormId(this.chatInvite));
+        const formId = backend.model.payment.formDetails(paymentForm)?.formId || backend.model.chatInvite.subscriptionFormId(this.chatInvite);
+        const result = await backend.payments.sendStarsForm(this.inputInvoice, formId);
+        await completePayment(result, true);
       }
       this.result = 'paid';
       this.hide();

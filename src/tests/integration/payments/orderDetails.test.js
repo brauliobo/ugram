@@ -27,7 +27,7 @@ it('restores saved order information and looks up the issuer only on request', a
   const {user} = await boot({server, accounts: [alice]});
   await user.click('.chatlist-chat', 'Shop');
   await user.click('.reply-markup-button.is-buy', 'Order');
-  await user.see('[data-testid="payment-checkout-submit"]', '$12.50');
+  await user.see('[data-testid="payment-checkout-submit"]', '$12.50 USD');
   await user.click('.payment-item-row', 'Alice');
   const name = '[data-payment-field="name"] input';
   await user.type(name, 'Bob');

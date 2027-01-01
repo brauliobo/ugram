@@ -1,7 +1,6 @@
 import {VueRegionMode} from '@/vue';
 import accumulate from '@helpers/array/accumulate';
 import {formatPhoneNumber} from '@helpers/formatPhoneNumber';
-import makeError from '@helpers/makeError';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import I18n from '@lib/langPack';
@@ -9,14 +8,14 @@ import {getCardDetailsInfo} from './paymentCheckoutModel';
 import PaymentCheckoutPopup from './PaymentCheckoutPopup.vue';
 import {createVuePopup} from './vuePopupLifecycle';
 import './payment.scss';
+import {completePayment} from '@components/popups/completePayment';
 import backend from '@backend';
 import {
   BackendErrorKind,
   ExtendedMediaKind,
   PaymentCredentialsKind,
   PaymentFormKind,
-  PaymentReceiptKind,
-  PaymentResultKind
+  PaymentReceiptKind
 } from '@backend/model';
 
 const USE_NATIVE_SYMBOL = true;
@@ -122,18 +121,18 @@ export class PaymentCheckoutController {
     const addr = this.savedInfo?.shippingAddress;
     this.shippingTitle = addr ? [addr.city, addr.streetLine1, addr.streetLine2].filter(Boolean).join(', ') : '';
     this.tipAmount = this.isReceipt ? +(formDetails.tipAmount || 0) : 0;
-    this.rebuild();
+    this.rebuild({loading: false});
   }
 
   wrapAmount(amount, skipSymbol = false) { return paymentsWrapCurrencyAmount(amount, this.currency, skipSymbol, USE_NATIVE_SYMBOL, true); }
 
-  rebuild() {
+  rebuild(patch) {
     const canTip = (this.invoiceDetails.maxTipAmount !== undefined && !this.isReceipt) || !!this.formDetails.tipAmount;
     const tips = canTip ? (this.invoiceDetails.suggestedTipAmounts || []).map((amount) => ({amount: +amount, label: this.wrapAmount(amount)})) : [];
     const shippingAmount = accumulate(this.shippingOption?.prices?.map(({amount}) => +amount) || [], 0);
     const total = this.totalAmount + this.tipAmount + shippingAmount;
     this.update({
-      loading: false,
+      ...patch,
       title: this.title,
       description: this.description,
       receipt: this.isReceipt,
@@ -143,7 +142,7 @@ export class PaymentCheckoutController {
       tips,
       tipAmount: this.tipAmount,
       total: this.wrapAmount(total),
-      payLabel: this.isReceipt ? this.t('Done') : this.t('PaymentCheckoutPay', [this.wrapAmount(total)]),
+      payLabel: this.isReceipt ? this.t('Done') : this.t('PaymentCheckoutPay', [this.wrapAmount(total) + ' ' + this.currency]),
       rows: createRows(this),
       terms: !this.isReceipt && (backend.model.payment.isInvoiceRecurring(this.invoice) || this.invoiceDetails.termsUrl),
       termsAccepted: false
@@ -205,7 +204,7 @@ export class PaymentCheckoutController {
   }
 
   async submit() {
-    if(this.snapshot.loading) return false;
+    if(this.snapshot.loading || this.settled) return false;
     if(this.isReceipt) return this.close('paid');
     if(this.snapshot.terms && !this.snapshot.termsAccepted) return false;
     if(backend.model.payment.isShippingAddressRequested(this.invoice) && !this.lastRequestedInfo) return this.chooseShipping();
@@ -249,9 +248,8 @@ export class PaymentCheckoutController {
         credentials,
         tipAmount: this.tipAmount
       });
-      if(backend.model.payment.resultKind(paymentResult) === PaymentResultKind.COMPLETED) return this.close('paid');
-      await this.verify(paymentResult.url, !backend.model.media.extendedMedia(this.options.message?.media));
-      return true;
+      await completePayment(paymentResult, !backend.model.media.extendedMedia(this.options.message?.media));
+      return this.close('paid');
     } catch(error) {
       const kind = backend.model.error.kind(error);
       if(kind === BackendErrorKind.CHECKOUT_TIMEOUT) error.handled = true;
@@ -260,20 +258,6 @@ export class PaymentCheckoutController {
       this.update({loading: false, error: error.message || this.t('Error.AnError')});
       return false;
     }
-  }
-
-  async verify(url, openPathAfter) {
-    const {default: PopupPaymentVerification} = await import('./paymentVerification');
-    await new Promise((resolve, reject) => {
-      const popup = new PopupPaymentVerification(url, openPathAfter);
-      popup.addEventListener('finish', () => { this.close('paid'); resolve(); });
-      popup.addEventListener('close', () => {
-        if(this.result !== 'paid') {
-          this.result = 'failed';
-          reject(makeError(undefined, 'payment not finished'));
-        }
-      });
-    });
   }
 
   dispatchFinish(result) {
