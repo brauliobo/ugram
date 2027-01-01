@@ -1,7 +1,7 @@
 import backend from '@backend';
 import {ChatReactionsKind, PeerFullKind, ReactionKind} from '@backend/model';
 
-export const DEFAULT_MAX_REACTIONS_LIMIT = 11;
+const DEFAULT_MAX_REACTIONS_LIMIT = 11;
 
 export const CHAT_REACTION_MODE_OPTIONS = [
   {value: ChatReactionsKind.ALL, key: 'AllReactions'},
@@ -9,7 +9,7 @@ export const CHAT_REACTION_MODE_OPTIONS = [
   {value: ChatReactionsKind.NONE, key: 'NoReactions'}
 ];
 
-export function clampReactionsLimit(value, max = DEFAULT_MAX_REACTIONS_LIMIT) {
+function clampReactionsLimit(value, max = DEFAULT_MAX_REACTIONS_LIMIT) {
   const upper = Math.max(1, Number.isFinite(Number(max)) ? Math.floor(Number(max)) : DEFAULT_MAX_REACTIONS_LIMIT);
   const parsed = Number(value);
   if(!Number.isFinite(parsed) || parsed < 1) {
@@ -95,7 +95,7 @@ function equalReactions(left, right) {
   return leftCustom.size === rightCustom.size && [...leftCustom].every((id) => rightCustom.has(id));
 }
 
-export function getInitialChatReactions(chatFull) {
+function getInitialChatReactions(chatFull) {
   if(!chatFull || backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {
     return backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
   }
@@ -118,7 +118,7 @@ export function getInitialReactionSettings(chatFull, isBroadcast) {
   };
 }
 
-export function getReactionMode(reactions) {
+function getReactionMode(reactions) {
   const kind = backend.model.reaction.chatReactionsKind(reactions);
   if(kind === ChatReactionsKind.ALL || kind === ChatReactionsKind.SOME) return kind;
   return ChatReactionsKind.NONE;
@@ -132,7 +132,7 @@ export function getReactionArtworkDoc(availableReaction) {
     undefined;
 }
 
-export function getReactionsToggleCaptionKey(mode, isBroadcast) {
+function getReactionsToggleCaptionKey(mode, isBroadcast) {
   if(isBroadcast) {
     return 'EnableReactionsChannelInfo';
   }
@@ -145,11 +145,10 @@ export function getReactionsToggleCaptionKey(mode, isBroadcast) {
   return 'EnableSomeReactionsInfo';
 }
 
-export function createChatReactionsController(initial, availableReactions, isBroadcast, saveReactions, options = {}) {
+export function createChatReactionsController(initial, availableReactions, isBroadcast, saveReactions, options) {
   const maxReactionsLimit = Math.max(1, options.maxReactionsLimit ?? DEFAULT_MAX_REACTIONS_LIMIT);
-  const autoSaveMs = options.autoSaveMs ?? 400;
-  const supportsExtendedOptions = !!(options.supportsExtendedOptions ??
-    (options.initialPaidEnabled !== undefined || options.initialReactionsLimit !== undefined));
+  const autoSaveMs = 400;
+  const {supportsExtendedOptions} = options;
   let original = cloneReactions(initial);
   let current = cloneReactions(initial);
   let originalPaidEnabled = isBroadcast ? !!options.initialPaidEnabled : false;
@@ -215,7 +214,7 @@ export function createChatReactionsController(initial, availableReactions, isBro
   }
 
   function scheduleSave() {
-    if(disposed || !autoSaveMs) {
+    if(disposed) {
       return;
     }
     clearScheduledSave();
@@ -257,14 +256,10 @@ export function createChatReactionsController(initial, availableReactions, isBro
       paidEnabled = nextPaidEnabled;
       originalReactionsLimit = nextLimit;
       reactionsLimit = nextLimit;
-      options.onSaved?.(snapshot);
       return true;
     } catch(error) {
-      if(options.onError) {
-        options.onError(error);
-        return false;
-      }
-      throw error;
+      options.onError(error);
+      return false;
     } finally {
       isSaving = false;
       emit();
@@ -272,13 +267,6 @@ export function createChatReactionsController(initial, availableReactions, isBro
   }
 
   return {
-    getState: () => current,
-    getSelectedEmoticons: () => getEmoticons(current),
-    getCustomReactionIds: () => getCustomIds(current),
-    isAllowCustom: () => backend.model.reaction.chatReactionsKind(current) === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(current) : getCustomIds(current).length > 0,
-    isPaidEnabled: () => paidEnabled,
-    getReactionsLimit: () => reactionsLimit,
-    getSnapshot: () => snapshot,
     subscribe(listener) {
       listeners.add(listener);
       listener(snapshot);

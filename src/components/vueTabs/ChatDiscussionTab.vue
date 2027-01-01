@@ -6,23 +6,15 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createChatDiscussionController} from '@components/vueTabs/chatDiscussionModel';
-import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import {appImManager} from '@lib/appImManagerInstance';
 const SessionAvatar = defineAsyncComponent(() => import('@components/vueTabs/SessionAvatar.vue'));
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    eventSource: {type: Object, required: false},
-    navigation: {type: Object, required: false},
-    createGroup: {type: Function, required: false},
-    removeFromHistory: {type: Function, required: false},
-    handleChannelsTooMuch: {type: Function, required: false},
-    confirmLink: {type: Function, required: false},
-    confirmUnlink: {type: Function, required: false},
-    animationLoader: {type: Function, required: false},
-    showAvatars: {type: Boolean, required: false},
-    onError: {type: Function, required: false}
+    navigation: {type: Object, required: true},
+    createGroup: {type: Function, required: true},
+    removeFromHistory: {type: Function, required: true},
+    handleChannelsTooMuch: {type: Function, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -40,10 +32,6 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-function defaultOpenPeer(peerId) {
-    return appImManager.setInnerPeer({peerId});
-}
-const defaultLimitHandler = handleChannelsTooMuch;
 async function defaultConfirmLink(details) {
     const {default: confirmationPopup} = await import('@components/confirmationPopup');
     if(lifecycle.disposed)
@@ -108,17 +96,12 @@ async function defaultAnimationLoader(container) {
 }
 const controller = createChatDiscussionController({
     payload: props.payload,
-    eventSource: props.eventSource,
-    handleChannelsTooMuch: props.handleChannelsTooMuch || defaultLimitHandler,
-    confirmLink: props.confirmLink || defaultConfirmLink,
-    confirmUnlink: props.confirmUnlink || defaultConfirmUnlink,
+    handleChannelsTooMuch: props.handleChannelsTooMuch,
+    confirmLink: defaultConfirmLink,
+    confirmUnlink: defaultConfirmUnlink,
     createGroup: props.createGroup,
     removeFromHistory: props.removeFromHistory,
-    onError: (error) => {
-        props.onError?.(error);
-        if(!props.onError)
-            console.error('chat discussion error', error);
-    },
+    onError: (error) => console.error('chat discussion error', error),
     close: props.tab.close
 });
 const visibleRows = computed(() => {
@@ -158,7 +141,7 @@ async function showForumError(target) {
 async function onRowClick(row, event) {
     const target = event.currentTarget;
     if(snapshot.value.linkedChatId) {
-        await (props.navigation?.openPeer || defaultOpenPeer)(row.peerId);
+        await props.navigation.openPeer(row.peerId);
         return;
     }
     const result = await controller.link(row.chatId);
@@ -178,7 +161,7 @@ async function loadAnimation() {
     if(!stickerContainer.value)
         return;
     try {
-        const cleanup = await (props.animationLoader || defaultAnimationLoader)(stickerContainer.value);
+        const cleanup = await defaultAnimationLoader(stickerContainer.value);
         if(lifecycle.disposed) {
             if(cleanup)
                 cleanup();
@@ -269,7 +252,7 @@ div.chat-discussion-tab(
                   :test-id="`chat-discussion-row-${row.chatId}`"
                   @click="onRowClick(row, $event)"
                 )
-                  template(v-if="props.showAvatars !== false" #leading="")
+                  template(#leading="")
                     SessionAvatar(:peer-id="row.peerId" :size="48" :middleware="props.tab.middleware")
             button.btn-primary.btn-transparent.primary(
               v-if="canCreateGroup"

@@ -93,3 +93,15 @@ export function nextFileInput(file) {
     return nativeClick.apply(this, args);
   };
 }
+
+export async function selectGroupPack(user, server, chat, pack, method) {
+  const row = `[data-testid="group-stickers-own-${pack.set.id}"]`;
+  await user.see(row, pack.set.title);
+  await user.press(row, 'Enter');
+  const stickers = await server.request(method);
+  expect(stickers.params.channel.channel_id).toBe(chat.id);
+  expect(String(stickers.params.stickerset.id)).toBe(pack.set.id);
+  await user.see(`${row} .group-stickers-radio.is-checked`);
+  await user.see('[data-testid="group-stickers-search-result"]', pack.set.title);
+  await user.see('[data-testid="group-stickers-remove"]');
+}

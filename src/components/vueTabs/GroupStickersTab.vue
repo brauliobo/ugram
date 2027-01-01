@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
@@ -12,16 +12,11 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {createGroupStickersController, isGroupStickerSetCurrent} from '@components/vueTabs/groupStickersModel';
 import {appImManager} from '@lib/appImManagerInstance';
 import anchorCallback from '@helpers/dom/anchorCallback';
-import backend from '@backend';
+
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  eventSource: {type: Object, required: false},
-  mediaControllerFactory: {type: Function, required: false},
-  openSetAction: {type: Function, required: false},
-  showToastAction: {type: Function, required: false},
-  showLevelToastAction: {type: Function, required: false},
-  openStickersBotAction: {type: Function, required: false}
+  eventSource: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -45,8 +40,8 @@ function t(key, args) {
   return i18nAdapter.t(key, args);
 }
 
-function vEmojiText(element, {value, oldValue}) {
-  if(value !== oldValue) element.replaceChildren(wrapEmojiText(value));
+function vEmojiText(element, title) {
+  return watch(title, (value) => element.replaceChildren(wrapEmojiText(value)), {immediate: true});
 }
 
 function setKey(set) {
@@ -69,19 +64,11 @@ const notFoundCaption = computed(() => isEmoji ? 'AddEmojiNotFound' : 'GroupStic
 const displayedSet = computed(() => state.value.searchFinished ? state.value.foundSet : (state.value.foundSet || state.value.currentSet));
 const requiredLevel = computed(() => state.value.limits.groupEmojiPackLevel);
 
-async function openSet(set) {
-  if(props.openSetAction) {
-    await props.openSetAction(set, isEmoji);
-    return;
-  }
+function openSet(set) {
   previewSet.value = set;
 }
 
-async function openStickersBot() {
-  if(props.openStickersBotAction) {
-    await props.openStickersBotAction();
-    return;
-  }
+function openStickersBot() {
   if(disposed) return;
   appImManager.openUsername({userName: 'stickers'});
 }
@@ -89,15 +76,11 @@ async function openStickersBot() {
 async function renderCreateInfo() {
   const {default: I18n} = await import('@lib/langPack');
   if(disposed || !createInfoHost.value) return;
-  const anchor = anchorCallback(() => void openStickersBot());
+  const anchor = anchorCallback(openStickersBot);
   createInfoHost.value.replaceChildren(I18n.i18n(isEmoji ? 'GroupEmojiPack.CreateInfo' : 'GroupStickers.CreateInfo', [anchor]));
 }
 
 async function showLevelToast() {
-  if(props.showLevelToastAction) {
-    await props.showLevelToastAction(requiredLevel.value);
-    return;
-  }
   const [{hideToast, toastNew}, {default: openBoosts}] = await Promise.all([
     import('@components/toast'),
     import('@components/openBoosts')
@@ -124,10 +107,6 @@ async function showLevelToast() {
 }
 
 async function showToast(langPackKey) {
-  if(props.showToastAction) {
-    await props.showToastAction(langPackKey);
-    return;
-  }
   const {toastNew} = await import('@components/toast');
   if(!disposed) toastNew({langPackKey});
 }
@@ -237,7 +216,7 @@ Stack.group-stickers-tab(
         )
           template(#leading="")
             .group-stickers-thumb(:data-testid="`group-stickers-thumb-${setKey(displayedSet)}`")
-              StickerMedia(:set="displayedSet" :controller-factory="mediaControllerFactory" :size="36")
+              StickerMedia(:set="displayedSet" :size="36")
           .group-stickers-title(v-emoji-text="displayedSet.title")
           .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [displayedSet.count]) }}
           template(#actions="")
@@ -286,7 +265,7 @@ Stack.group-stickers-tab(
       )
         template(#leading="")
           .group-stickers-thumb(:data-testid="`group-stickers-own-thumb-${setKey(set)}`")
-            StickerMedia(:set="set" :controller-factory="mediaControllerFactory" :size="36")
+            StickerMedia(:set="set" :size="36")
         .group-stickers-title(v-emoji-text="set.title")
         .group-stickers-subtitle {{ t(isEmoji ? 'EmojiCount' : 'Stickers', [set.count]) }}
         template(#trailing="")
@@ -297,9 +276,8 @@ Stack.group-stickers-tab(
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
-    :event-source="eventSource || backend.events"
+    :event-source="eventSource"
     :is-emoji="isEmoji"
-    :media-controller-factory="mediaControllerFactory"
     @close="previewSet = undefined"
     @error="(error) => console.error('group sticker preview error', error)"
   )

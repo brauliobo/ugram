@@ -1,13 +1,13 @@
 import backend, {BACKEND_EVENTS} from '@backend';
 const SEARCH_DEBOUNCE = 300;
-export function extractStickerSetShortName(value) {
+function extractStickerSetShortName(value) {
     const trimmed = value.trim();
     const match = /(?:^|\/)(?:addstickers|addemoji)\/([a-zA-Z0-9_]+)/.exec(trimmed);
     if (match)
         return match[1];
     return /^@?[a-zA-Z0-9_]+$/.test(trimmed) ? trimmed.replace(/^@/, '') : '';
 }
-function isCurrentSet(currentSet, set) {
+export function isGroupStickerSetCurrent(currentSet, set) {
     return !!currentSet && !!set && currentSet.id === set.id;
 }
 export function createGroupStickersController(options) {
@@ -180,7 +180,6 @@ export function createGroupStickersController(options) {
         }
     };
     return {
-        getSnapshot: () => snapshot,
         subscribe(listener) {
             listeners.add(listener);
             return () => listeners.delete(listener);
@@ -199,7 +198,4 @@ export function createGroupStickersController(options) {
             listeners.clear();
         }
     };
-}
-export function isGroupStickerSetCurrent(currentSet, set) {
-    return isCurrentSet(currentSet, set);
 }

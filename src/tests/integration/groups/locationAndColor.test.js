@@ -26,4 +26,10 @@ it('validates a group location and saves the address and name colour', async() =
   expect((await user.see('[data-testid="edit-peer-location-address"]')).value).toBe('Market square');
   await user.click('[data-testid="edit-peer-appearance"]');
   await user.see('[data-testid="peer-color-swatch-3"].is-active');
+  await user.click('[data-testid="edit-peer-location-clear"]');
+  await user.click('[data-testid="edit-peer-save"]:not([disabled])');
+  await user.gone('[data-testid="edit-peer-modal"]');
+  expect(server.requestsOf('channels.editLocation')[1].params).toMatchObject({
+    channel: {channel_id: hall.id}, address: '', geo_point: {_: 'inputGeoPointEmpty'}
+  });
 });

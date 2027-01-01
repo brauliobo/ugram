@@ -51,11 +51,10 @@ export function createChatDiscussionController(options) {
         listeners.forEach((listener) => listener(snapshot));
     };
     const reportError = (error) => {
-        var _a;
         if(disposed)
             return;
         snapshot = Object.assign(Object.assign({}, snapshot), {status: loaded ? 'ready' : 'error', isLoading: false, error});
-        (_a = options.onError) === null || _a === void 0 ? void 0 : _a.call(options, error);
+        options.onError(error);
         emit();
     };
     const syncReady = () => {
@@ -64,7 +63,7 @@ export function createChatDiscussionController(options) {
     };
     const setDiscussionGroup = (chatId, groupId) => {
         const promise = () => Promise.resolve(backend.channels.setDiscussionGroup(chatId.toPeerId(true), groupId?.toPeerId(true)));
-        return options.handleChannelsTooMuch ? options.handleChannelsTooMuch(promise) : promise();
+        return options.handleChannelsTooMuch(promise);
     };
     const updateLinkedRow = async(chatId) => {
         if (hasRow(rows, chatId))
@@ -104,8 +103,8 @@ export function createChatDiscussionController(options) {
             reportError(error);
         }
     };
-    subscribeToRootScopeEvent(BACKEND_EVENTS.DIALOG_MIGRATE, onDialogMigrate, lifecycle, options.eventSource);
-    subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate, lifecycle, options.eventSource);
+    subscribeToRootScopeEvent(BACKEND_EVENTS.DIALOG_MIGRATE, onDialogMigrate, lifecycle);
+    subscribeToRootScopeEvent(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate, lifecycle);
     const load = async() => {
         if(disposed)
             return false;
@@ -142,7 +141,6 @@ export function createChatDiscussionController(options) {
         }
     };
     const link = async(groupId) => {
-        var _a, _b;
         if (disposed || !loaded || !snapshot.isBroadcast || linkedChatId || busyAction)
             return 'cancelled';
         busyAction = 'link';
@@ -158,13 +156,13 @@ export function createChatDiscussionController(options) {
             const isPublicChannel = backend.model.peer.activeUsernames(channel).length > 0;
             if (disposed)
                 return 'cancelled';
-            const confirmed = (_b = await ((_a = options.confirmLink) === null || _a === void 0 ? void 0 : _a.call(options, {
+            const confirmed = await options.confirmLink({
                 chatId: options.payload.chatId,
                 groupId,
                 isPublicChannel,
                 isPublicGroup,
                 hasHiddenPrehistory: hasHiddenPrehistory(groupChatFull)
-            }))) !== null && _b !== void 0 ? _b : true;
+            });
             if (!confirmed || disposed)
                 return 'cancelled';
             await setDiscussionGroup(options.payload.chatId, groupId);
@@ -184,25 +182,24 @@ export function createChatDiscussionController(options) {
         }
     };
     const unlink = async() => {
-        var _a, _b, _c, _d;
         if (disposed || !loaded || !linkedChatId || busyAction)
             return false;
         const previousLinkedChatId = linkedChatId;
         busyAction = 'unlink';
         emit();
         try {
-            const confirmed = (_b = await ((_a = options.confirmUnlink) === null || _a === void 0 ? void 0 : _a.call(options, {
+            const confirmed = await options.confirmUnlink({
                 chatId: options.payload.chatId,
                 linkedChatId: previousLinkedChatId,
                 isBroadcast: snapshot.isBroadcast
-            }))) !== null && _b !== void 0 ? _b : true;
+            });
             if (!confirmed || disposed)
                 return false;
             await setDiscussionGroup(snapshot.isBroadcast ? options.payload.chatId : previousLinkedChatId, undefined);
             if (disposed)
                 return false;
             if (!snapshot.isBroadcast) {
-                (_c = options.close) === null || _c === void 0 ? void 0 : _c.call(options);
+                options.close();
                 return true;
             }
             linkedChatId = undefined;
@@ -212,7 +209,7 @@ export function createChatDiscussionController(options) {
         catch (error) {
             reportError(error);
             if (!snapshot.isBroadcast)
-                (_d = options.close) === null || _d === void 0 ? void 0 : _d.call(options);
+                options.close();
             return false;
         }
         finally {
@@ -221,24 +218,21 @@ export function createChatDiscussionController(options) {
         }
     };
     const createGroup = async() => {
-        if (disposed || !loaded || !snapshot.isBroadcast || linkedChatId || !snapshot.canChangeInfo || busyAction || !options.createGroup) {
+        if (disposed || !loaded || !snapshot.isBroadcast || linkedChatId || !snapshot.canChangeInfo || busyAction) {
             return false;
         }
         busyAction = 'create';
         emit();
         try {
-            const title = options.getChatTitle ?
-                await options.getChatTitle(options.payload.chatId) :
-                `${sourceChat ? getChatTitle(sourceChat) || '' : ''} Chat`;
+            const title = `${sourceChat ? getChatTitle(sourceChat) || '' : ''} Chat`;
             if (disposed)
                 return false;
             await options.createGroup({
                 title,
                 onCreated: async(newChatId) => {
-                    var _a;
                     if (disposed)
                         return;
-                    (_a = options.removeFromHistory) === null || _a === void 0 ? void 0 : _a.call(options);
+                    options.removeFromHistory();
                     busyAction = 'link';
                     emit();
                     try {
@@ -272,7 +266,6 @@ export function createChatDiscussionController(options) {
         }
     };
     return {
-        getSnapshot: () => snapshot,
         subscribe(listener) {
             listeners.add(listener);
             listener(snapshot);
