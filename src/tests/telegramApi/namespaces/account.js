@@ -62,6 +62,24 @@ export default {
     };
   },
 
+  'account.changeAuthorizationSettings'({hash, encrypted_requests_disabled, call_requests_disabled}, {world, me, error}) {
+    const account = accountSessions(world, me);
+    const auth = account.authorizations.find((entry) => String(entry.hash) === String(hash));
+    if(!auth) {
+      throw error('HASH_INVALID');
+    }
+    auth.pFlags = {...(auth.pFlags || {})};
+    if(encrypted_requests_disabled !== undefined) {
+      if(encrypted_requests_disabled) auth.pFlags.encrypted_requests_disabled = true;
+      else delete auth.pFlags.encrypted_requests_disabled;
+    }
+    if(call_requests_disabled !== undefined) {
+      if(call_requests_disabled) auth.pFlags.call_requests_disabled = true;
+      else delete auth.pFlags.call_requests_disabled;
+    }
+    return true;
+  },
+
   'account.setAuthorizationTTL'({authorization_ttl_days}, {world, me}) {
     const account = accountSessions(world, me);
     account.authorizationTtlDays = authorization_ttl_days;

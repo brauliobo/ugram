@@ -151,6 +151,15 @@ class AudioContext extends EventTarget {
 export function installMediaPlayback() {
   const nativeCanPlayType = HTMLMediaElement.prototype.canPlayType;
   Object.defineProperties(HTMLMediaElement.prototype, {
+    sinkId: {configurable: true, writable: true, value: ''},
+    setSinkId: {
+      configurable: true,
+      writable: true,
+      value(deviceId) {
+        this.sinkId = deviceId || '';
+        return Promise.resolve();
+      }
+    },
     srcObject: {configurable: true, writable: true, value: null},
     duration: {configurable: true, writable: true, value: 2},
     play: {configurable: true, writable: true, value: () => Promise.resolve()},

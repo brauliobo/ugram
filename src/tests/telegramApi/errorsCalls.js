@@ -1,5 +1,8 @@
 /** Documented errors of the phone group-call methods (core.telegram.org/method/phone.*). */
 export const CALL_ERRORS = {
+  'account.changeAuthorizationSettings': {
+    HASH_INVALID: 400
+  },
   'phone.createGroupCall': {
     CHAT_ADMIN_REQUIRED: 400,
     CREATE_CALL_FAILED: 400,
