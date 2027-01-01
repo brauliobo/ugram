@@ -30,7 +30,7 @@ test('sends an encrypted attachment and decrypts it after reload', async({page, 
   await page.screenshot({path: '/tmp/ugram-gaps/secret-chats/media.png'});
   await page.emulateMedia({colorScheme: 'dark'});
   await page.reload();
-  await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
+  await expect(page.getByRole('dialog').getByRole('heading', {name: 'Bob', exact: true})).toBeVisible();
   await openFromProfile();
   await expect(popup).toContainText('note.txt');
   await expect(popup.locator('.secret-compose input')).toBeEnabled();
