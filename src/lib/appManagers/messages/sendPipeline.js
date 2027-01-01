@@ -10,12 +10,19 @@ import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProp
 import noop from '@helpers/noop';
 import makeError from '@helpers/makeError';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
-import {LOCAL_ENTITIES} from '@lib/richTextProcessor';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
 import {makeMessageMediaInputForSuggestedPost} from '@appManagers/utils/messages/makeMessageMediaInput';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import fitSymbols from '@helpers/string/fitSymbols';
 import {TOPIC_TITLE_DEFAULT, TOPIC_TITLE_MAX_LENGTH, DO_NOT_SEND_MESSAGES, SEND_MESSAGES_TO_PAID_QUEUE, processAfter, SUGGESTED_POST_MIN_THRESHOLD_SECONDS} from '@appManagers/messages/shared';
+
+const LOCAL_ENTITIES = new Set([
+  'messageEntityLinebreak',
+  'messageEntityCaret',
+  'messageEntityHighlight',
+  'messageEntityBotCommand',
+  'messageEntityTimestamp'
+]);
 
 export class MessagesSendPipelineMixin {
   getInputEntities(entities) {

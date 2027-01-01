@@ -36,7 +36,7 @@ import {
   setPromiseMiddleware
 } from '@lib/appDialogsManager/shared';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {MessageActionKind, PeerStatusKind} from '@backend/model';
+import {MessageActionKind, NotifyScopeKind, PeerStatusKind} from '@backend/model';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, NULL_PEER_ID, REAL_FOLDERS} from '@backend/constants';
 
 export const dialogRenderingMethods = {
@@ -400,7 +400,7 @@ export const dialogRenderingMethods = {
         if(backend.model.notification.mutedUntil(notifySettings) !== undefined || notifySettings.silent !== undefined) {
           localMuted = backend.model.notification.isMuted(notifySettings);
         } else if(this.notifyPeerTypeSettings && !backend.model.peer.linkedCommunityId(peer)) {
-          const peerTypeKey = peerId.isUser() ? 'notifyUsers' : (backend.model.peer.isBroadcastChannel(peer) ? 'notifyBroadcasts' : 'notifyChats');
+          const peerTypeKey = peerId.isUser() ? NotifyScopeKind.USERS : (backend.model.peer.isBroadcastChannel(peer) ? NotifyScopeKind.BROADCASTS : NotifyScopeKind.CHATS);
           const peerTypeSettings = normalizeNotifyPeerTypeSettings(this.notifyPeerTypeSettings);
           const typeSettings = peerTypeSettings?.[peerTypeKey];
           if(typeSettings) {

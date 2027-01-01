@@ -23,50 +23,6 @@ import {
 } from '@helpers/date/systemDateTime';
 import backend from '@backend/runtime';
 import {BACKEND_EVENTS} from '@backend/contract/events';
-export const langPack = {
-    'messageActionChatCreate': 'ActionCreateGroup',
-    'messageActionChatCreateYou': 'ActionYouCreateGroup',
-    'messageActionChatEditTitle': 'ActionChangedTitle',
-    'messageActionChatEditPhoto': 'ActionChangedPhoto',
-    'messageActionChatEditVideo': 'ActionChangedVideo',
-    'messageActionChatDeletePhoto': 'ActionRemovedPhoto',
-    'messageActionChatReturn': 'ActionAddUserSelf',
-    'messageActionChatReturnYou': 'ActionAddUserSelfYou',
-    'messageActionChatJoined': 'ActionAddUserSelfMega',
-    'messageActionChatJoinedYou': 'ChannelMegaJoined',
-    'messageActionChatAddUser': 'ActionAddUser',
-    'messageActionChatAddUsers': 'ActionAddUser',
-    'messageActionChatLeave': 'ActionLeftUser',
-    'messageActionChatLeaveYou': 'YouLeft',
-    'messageActionChatDeleteUser': 'ActionKickUser',
-    'messageActionChatJoinedByLink': 'ActionInviteUser',
-    'messageActionPinMessage': 'Chat.Service.Group.UpdatedPinnedMessage',
-    'messageActionContactSignUp': 'Chat.Service.PeerJoinedTelegram',
-    'messageActionChannelCreate': 'ActionCreateChannel',
-    'messageActionChannelEditTitle': 'Chat.Service.Channel.UpdatedTitle',
-    'messageActionChannelEditPhoto': 'Chat.Service.Channel.UpdatedPhoto',
-    'messageActionChannelEditVideo': 'Chat.Service.Channel.UpdatedVideo',
-    'messageActionChannelDeletePhoto': 'Chat.Service.Channel.RemovedPhoto',
-    'messageActionHistoryClear': 'HistoryCleared',
-    'messageActionDiscussionStarted': 'DiscussionStarted',
-    'messageActionChannelJoined': 'ChannelJoined',
-    'messageActionChannelMigrateFrom': 'ActionMigrateFromGroup',
-    'messageActionPhoneCall.video_in_ok': 'ChatList.Service.VideoCall.incoming',
-    'messageActionPhoneCall.video_out_ok': 'ChatList.Service.VideoCall.outgoing',
-    'messageActionPhoneCall.video_missed': 'ChatList.Service.VideoCall.Missed',
-    'messageActionPhoneCall.video_cancelled': 'ChatList.Service.VideoCall.Cancelled',
-    'messageActionPhoneCall.in_ok': 'ChatList.Service.Call.incoming',
-    'messageActionPhoneCall.out_ok': 'ChatList.Service.Call.outgoing',
-    'messageActionPhoneCall.missed': 'ChatList.Service.Call.Missed',
-    'messageActionPhoneCall.cancelled': 'ChatList.Service.Call.Cancelled',
-    'messageActionGroupCall.started': 'Chat.Service.VoiceChatStarted.Channel',
-    'messageActionGroupCall.started_by': 'Chat.Service.VoiceChatStarted',
-    'messageActionGroupCall.started_byYou': 'Chat.Service.VoiceChatStartedYou',
-    'messageActionGroupCall.ended': 'Chat.Service.VoiceChatFinished.Channel',
-    'messageActionGroupCall.ended_by': 'Chat.Service.VoiceChatFinished',
-    'messageActionGroupCall.ended_byYou': 'Chat.Service.VoiceChatFinishedYou',
-    'messageActionBotAllowed': 'Chat.Service.BotPermissionAllowed'
-};
 export const UNSUPPORTED_LANG_PACK_KEY = IS_MOBILE ? 'Message.Unsupported.Mobile' : 'Message.Unsupported.Desktop';
 const TEST_LOCAL = IS_BETA && true;
 var I18n;

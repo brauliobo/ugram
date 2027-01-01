@@ -5,6 +5,7 @@ import {
 } from './transport';
 import {freezeForDev} from './devFreeze';
 import {toNeutralQuickReply} from './services/business';
+import {NOTIFY_PEER_SCOPE_MAP} from './model/notification';
 
 export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.ACCOUNT_LOGGED_IN]: 'account_logged_in',
@@ -158,7 +159,13 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
 const EVENT_NAMES = new Set(Object.values(BACKEND_EVENTS));
 const localListeners = new Map();
 const EVENT_PAYLOAD_MAPPERS = Object.freeze({
-  [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: (replies) => replies.map(toNeutralQuickReply)
+  [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: (replies) => replies.map(toNeutralQuickReply),
+  [BACKEND_EVENTS.NOTIFY_PEER_TYPE_SETTINGS]: ({key, settings}) => {
+    if(!Object.hasOwn(NOTIFY_PEER_SCOPE_MAP, key)) {
+      throw new Error(`Unknown notify peer type key: ${String(key)}`);
+    }
+    return {key: NOTIFY_PEER_SCOPE_MAP[key], settings};
+  }
 });
 
 export function emitTelegramEvent(neutralName, payload) {

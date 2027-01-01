@@ -13,31 +13,63 @@ import {
   InlineQueryPeerKind,
   MessageActionKind
 } from '@backend/model';
-import {langPack} from '@lib/langPack';
 import {ACTION_LANG_PACK_KEYS} from '@components/wrappers/messageActionText/actionLangPackKeys';
 import {resolveAdminLog} from '@components/chat/bubbleParts/adminLogsResolver/index';
-import {MARKDOWN_ENTITIES, MARKDOWN_ENTITY_KINDS, SINGLE_ENTITIES, SINGLE_ENTITY_KINDS} from '@lib/richTextProcessor';
+import {MARKDOWN_ENTITY_KINDS, SINGLE_ENTITY_KINDS} from '@lib/richTextProcessor';
 
 describe('N2 discriminator map conversions: da7f214d9 parity', () => {
-  it('ACTION_LANG_PACK_KEYS matches every messageAction* entry in langPack 1-to-1', () => {
+  it('ACTION_LANG_PACK_KEYS covers all expected messageAction* kinds', () => {
     const msgModel = backend.model.message;
-    const expectedEntries = Object.entries(langPack).filter(([k]) => k.startsWith('messageAction'));
-    expect(expectedEntries.length).toBe(42);
+    const expectedEntries = [
+      ['messageActionChatCreate', '', 'ActionCreateGroup'],
+      ['messageActionChatCreate', 'You', 'ActionYouCreateGroup'],
+      ['messageActionChatEditTitle', '', 'ActionChangedTitle'],
+      ['messageActionChatEditPhoto', '', 'ActionChangedPhoto'],
+      ['messageActionChatEditVideo', '', 'ActionChangedVideo'],
+      ['messageActionChatDeletePhoto', '', 'ActionRemovedPhoto'],
+      ['messageActionChatReturn', '', 'ActionAddUserSelf'],
+      ['messageActionChatReturn', 'You', 'ActionAddUserSelfYou'],
+      ['messageActionChatJoined', '', 'ActionAddUserSelfMega'],
+      ['messageActionChatJoined', 'You', 'ChannelMegaJoined'],
+      ['messageActionChatAddUser', '', 'ActionAddUser'],
+      ['messageActionChatAddUsers', '', 'ActionAddUser'],
+      ['messageActionChatLeave', '', 'ActionLeftUser'],
+      ['messageActionChatLeave', 'You', 'YouLeft'],
+      ['messageActionChatDeleteUser', '', 'ActionKickUser'],
+      ['messageActionChatJoinedByLink', '', 'ActionInviteUser'],
+      ['messageActionPinMessage', '', 'Chat.Service.Group.UpdatedPinnedMessage'],
+      ['messageActionContactSignUp', '', 'Chat.Service.PeerJoinedTelegram'],
+      ['messageActionChannelCreate', '', 'ActionCreateChannel'],
+      ['messageActionChannelEditTitle', '', 'Chat.Service.Channel.UpdatedTitle'],
+      ['messageActionChannelEditPhoto', '', 'Chat.Service.Channel.UpdatedPhoto'],
+      ['messageActionChannelEditVideo', '', 'Chat.Service.Channel.UpdatedVideo'],
+      ['messageActionChannelDeletePhoto', '', 'Chat.Service.Channel.RemovedPhoto'],
+      ['messageActionHistoryClear', '', 'HistoryCleared'],
+      ['messageActionDiscussionStarted', '', 'DiscussionStarted'],
+      ['messageActionChannelJoined', '', 'ChannelJoined'],
+      ['messageActionChannelMigrateFrom', '', 'ActionMigrateFromGroup'],
+      ['messageActionPhoneCall', '.video_in_ok', 'ChatList.Service.VideoCall.incoming'],
+      ['messageActionPhoneCall', '.video_out_ok', 'ChatList.Service.VideoCall.outgoing'],
+      ['messageActionPhoneCall', '.video_missed', 'ChatList.Service.VideoCall.Missed'],
+      ['messageActionPhoneCall', '.video_cancelled', 'ChatList.Service.VideoCall.Cancelled'],
+      ['messageActionPhoneCall', '.in_ok', 'ChatList.Service.Call.incoming'],
+      ['messageActionPhoneCall', '.out_ok', 'ChatList.Service.Call.outgoing'],
+      ['messageActionPhoneCall', '.missed', 'ChatList.Service.Call.Missed'],
+      ['messageActionPhoneCall', '.cancelled', 'ChatList.Service.Call.Cancelled'],
+      ['messageActionGroupCall', '.started', 'Chat.Service.VoiceChatStarted.Channel'],
+      ['messageActionGroupCall', '.started_by', 'Chat.Service.VoiceChatStarted'],
+      ['messageActionGroupCall', '.started_byYou', 'Chat.Service.VoiceChatStartedYou'],
+      ['messageActionGroupCall', '.ended', 'Chat.Service.VoiceChatFinished.Channel'],
+      ['messageActionGroupCall', '.ended_by', 'Chat.Service.VoiceChatFinished'],
+      ['messageActionGroupCall', '.ended_byYou', 'Chat.Service.VoiceChatFinishedYou'],
+      ['messageActionBotAllowed', '', 'Chat.Service.BotPermissionAllowed']
+    ];
+    expect(Object.keys(ACTION_LANG_PACK_KEYS)).toHaveLength(42);
 
-    for(const [tlKey, expectedI18n] of expectedEntries) {
-      let baseTl = tlKey;
-      let suffix = '';
-      if(tlKey.includes('.')) {
-        const idx = tlKey.indexOf('.');
-        baseTl = tlKey.slice(0, idx);
-        suffix = tlKey.slice(idx);
-      } else if(tlKey.endsWith('You')) {
-        baseTl = tlKey.slice(0, -3);
-        suffix = 'You';
-      }
+    for(const [baseTl, suffix, expectedI18n] of expectedEntries) {
       const kind = msgModel.actionKind({_: baseTl});
       expect(kind, `missing MessageActionKind for ${baseTl}`).not.toBe(MessageActionKind.UNKNOWN);
-      expect(ACTION_LANG_PACK_KEYS[kind + suffix], `mismatch for ${tlKey}`).toBe(expectedI18n);
+      expect(ACTION_LANG_PACK_KEYS[kind + suffix], `mismatch for ${baseTl}${suffix}`).toBe(expectedI18n);
     }
   });
 
@@ -146,11 +178,20 @@ describe('N2 discriminator map conversions: da7f214d9 parity', () => {
     expect(backend.model.keyboard.inlineQueryPeerKind({_: 'inlineQueryPeerTypeFuture'})).toBe(InlineQueryPeerKind.UNKNOWN);
   });
 
-  it('EntityKind sets match MARKDOWN_ENTITIES and SINGLE_ENTITIES 1-to-1, and BaseThemeKind covers all 4 themes', () => {
-    for(const [delim, tl] of Object.entries(MARKDOWN_ENTITIES)) {
+  it('EntityKind sets match expected markdown and single entity kinds, and BaseThemeKind covers all 4 themes', () => {
+    const markdownExpected = {
+      '`': 'messageEntityCode',
+      '``': 'messageEntityPre',
+      '**': 'messageEntityBold',
+      '__': 'messageEntityItalic',
+      '~~': 'messageEntityStrike',
+      '_-_': 'messageEntityUnderline',
+      '||': 'messageEntitySpoiler'
+    };
+    for(const [delim, tl] of Object.entries(markdownExpected)) {
       expect(backend.model.entity.kind({_: tl})).toBe(MARKDOWN_ENTITY_KINDS[delim]);
     }
-    for(const tl of SINGLE_ENTITIES) {
+    for(const tl of ['messageEntityPre', 'messageEntityCode', 'messageEntityFormattedDate']) {
       expect(SINGLE_ENTITY_KINDS.has(backend.model.entity.kind({_: tl}))).toBe(true);
     }
     expect(backend.model.entity.kind({_: 'messageEntityUnknownFuture'})).toBe(EntityKind.UNKNOWN);

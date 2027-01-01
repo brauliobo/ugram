@@ -47,7 +47,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {getCachedStory, requestStory} from '@stores/uiQueries';
 import {addRerenderLogBubblesCallback, IGNORE_ACTIONS, PHOTO_BUBBLE_ACTIONS, removeRerenderLogBubblesCallback, serviceMessageActionsWithReply} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {MessageActionKind} from '@backend/model';
+import {MessageActionKind, StickerSetRefKind} from '@backend/model';
 import {hostEvents, HOST_EVENTS} from '@/host';
 
 export const BubblesRenderServiceMixin = {
@@ -329,7 +329,7 @@ export const BubblesRenderServiceMixin = {
                 else if(actionKind === MessageActionKind.GIFT_TON) {
                     const content = bubbleContainer.cloneNode(false);
                     content.classList.add('has-service-before');
-                    const stickers = await backend.stickers.getLocalStickerSet('inputStickerSetTonGifts');
+                    const stickers = await backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.TON_GIFTS}));
                     let idx;
                     const amountNum = nanotonToJsNumber(action.amount);
                     if(amountNum > 50)

@@ -3,7 +3,6 @@ import {MessageActionKind} from '@backend/model';
 /**
  * Provider-neutral mapping from `MessageActionKind` (plus `.type` / `You`
  * suffixes used by call and self-triggered group actions) to i18n keys.
- * Mirrors the `messageAction*` entries in `src/lib/langPack.js`.
  */
 export const ACTION_LANG_PACK_KEYS = Object.freeze({
   [MessageActionKind.CHAT_CREATE]: 'ActionCreateGroup',

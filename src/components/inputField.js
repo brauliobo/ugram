@@ -328,14 +328,14 @@ let init = () => {
             entities = entities.filter(filterEntity);
         }
         if (entities === null || entities === void 0 ? void 0 : entities.length) {
-            const ignoreEntities = new Set([
-                'messageEntityPhone',
+            const ignoreEntityKinds = new Set([
+                EntityKind.PHONE,
                 // * wrapDraftText renders line breaks from the text itself; passing explicit linebreak
                 // * entities makes wrapRichText slice the one before a blockquote (losing a \n on e.g.
                 // * `text\n\nquote`). Strip them so paste matches the edit/draft path.
-                'messageEntityLinebreak'
+                EntityKind.LINEBREAK
             ]);
-            findAndSpliceAll(entities, (entity) => ignoreEntities.has(entity._));
+            findAndSpliceAll(entities, (entity) => ignoreEntityKinds.has(backend.model.entity.kind(entity)));
         }
         insertRichTextAsHTML(input, text, entities, peerId);
     });

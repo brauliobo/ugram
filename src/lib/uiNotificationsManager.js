@@ -22,6 +22,7 @@ import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import limitSymbols from '@helpers/string/limitSymbols';
 import commonStateStorage from '@lib/commonStateStorage';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ReactionKind} from '@backend/model';
 import AccountController from '@lib/accounts/accountController';
 import createNotificationImage from '@helpers/createNotificationImage';
 import { getMiddleware } from '@helpers/middleware';
@@ -630,10 +631,11 @@ export class UiNotificationsManager {
         });
     }
     async getReactionEmoticon(accountBackend, reaction) {
-        if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionEmoji') {
+        const kind = backend.model.reaction.kind(reaction);
+        if(kind === ReactionKind.EMOJI) {
             return reaction.emoticon;
         }
-        if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionCustomEmoji') {
+        if(kind === ReactionKind.CUSTOM_EMOJI) {
             const doc = await accountBackend.stickers.getCustomEmoji(backend.model.media.customEmojiId(reaction));
             return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
         }

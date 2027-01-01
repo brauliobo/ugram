@@ -13,7 +13,7 @@ export function setPeerColorToElement({ peerId, element, messageHighlighting, co
     //   return;
     // }
     const peer = backend.peers.peekPeer(peerId);
-    if (!color && (peer === null || peer === void 0 ? void 0 : peer._) === 'user')
+    if(!color && backend.model.peer.isUser(peer))
         color = peer.color;
     let peerColorRgbValue, peerBorderBackgroundValue;
     if (messageHighlighting || colorAsOut) {
@@ -23,7 +23,7 @@ export function setPeerColorToElement({ peerId, element, messageHighlighting, co
         peerColorRgbValue = `var(--${property}-primary-color-rgb)`;
         peerBorderBackgroundValue = `var(--${property}-peer-${Math.max(1, length)}-border-background)`;
     }
-    else if ((color === null || color === void 0 ? void 0 : color._) === 'peerColorCollectible') {
+    else if(backend.model.peer.isColorCollectible(color)) {
         const details = backend.model.peer.colorDetails(color);
         let colors = details.colors;
         let accentColor = details.accentColor;

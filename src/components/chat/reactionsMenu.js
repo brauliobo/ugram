@@ -32,7 +32,7 @@ import { PAID_REACTION_EMOJI_DOCID } from '@lib/customEmoji/constants';
 import { StarsStar } from '@components/popups/stars';
 import { cleanEmoji } from '@lib/richTextProcessor/fixEmoji';
 import backend from '@backend';
-import {ReactionKind} from '@backend/model';
+import {ChatReactionsKind, ReactionKind} from '@backend/model';
 const REACTIONS_CLASS_NAME = 'btn-menu-reactions';
 const REACTION_CLASS_NAME = REACTIONS_CLASS_NAME + '-reaction';
 const REACTIONS_MAX_LENGTH = 7;
@@ -394,14 +394,15 @@ export class ChatReactionsMenu {
             if (!middleware()) {
                 return;
             }
-            if (peerAvailableReactions.type === 'chatReactionsNone') {
+            const reactionsKind = peerAvailableReactions.kind;
+            if(reactionsKind === ChatReactionsKind.NONE) {
                 return;
             }
             this.reactions = peerAvailableReactions.reactions;
             // At reactions_uniq_max the message can take no new distinct reaction, so hide the
             // custom-emoji search/packs (like tdesktop/iOS/Android) — the grid is already narrowed
             // to the present kinds; only piling onto those stays possible.
-            this.noPacks = this.noSearch = peerAvailableReactions.type !== 'chatReactionsAll' || !!peerAvailableReactions.atUniqCap;
+            this.noPacks = this.noSearch = reactionsKind !== ChatReactionsKind.ALL || !!peerAvailableReactions.atUniqCap;
             return this.renderReactions(peerAvailableReactions, availableReactions);
         });
         return [cached, renderPromise];

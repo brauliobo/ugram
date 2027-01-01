@@ -2,6 +2,7 @@ import findUpTag from '@helpers/dom/findUpTag';
 import deferredPromise from '@helpers/cancellablePromise';
 import middlewarePromise from '@helpers/middlewarePromise';
 import {DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
+import {NotifyScopeKind} from '@backend/model';
 
 export const DIALOG_LIST_ELEMENT_TAG = 'A';
 export const MAX_CACHED_FOLDER_VIEWS = 6;
@@ -69,12 +70,12 @@ export function isRenderedSubtitleIntact(dom) {
 
 export function normalizeNotifyPeerTypeSettings(settings, base) {
   if(Array.isArray(settings)) {
-    const [notifyBroadcasts, notifyUsers, notifyChats] = settings;
+    const [broadcasts, users, chats] = settings;
     return {
       ...(base || {}),
-      ...(notifyBroadcasts ? {notifyBroadcasts} : {}),
-      ...(notifyUsers ? {notifyUsers} : {}),
-      ...(notifyChats ? {notifyChats} : {})
+      ...(broadcasts ? {[NotifyScopeKind.BROADCASTS]: broadcasts} : {}),
+      ...(users ? {[NotifyScopeKind.USERS]: users} : {}),
+      ...(chats ? {[NotifyScopeKind.CHATS]: chats} : {})
     };
   }
   if(settings) {

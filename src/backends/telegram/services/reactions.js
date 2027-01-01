@@ -1,4 +1,16 @@
 import {createManagerService, requireTelegramProxy} from '../transport';
+import reactionModel from '../model/reaction';
+
+function toNeutralAvailableReactions(result) {
+  if(!result) {
+    return result;
+  }
+  const {type, ...rest} = result;
+  return {
+    ...rest,
+    kind: reactionModel.chatReactionsKind(type ? {_: type} : undefined)
+  };
+}
 
 export const reactionsBindings = Object.freeze({
   canDeleteParticipantReactions: ['appReactionsManager', 'canDeleteParticipantReactions'],
@@ -8,7 +20,7 @@ export const reactionsBindings = Object.freeze({
   getAvailableEffect: ['appReactionsManager', 'getAvailableEffect'],
   getAvailableEffects: ['appReactionsManager', 'getAvailableEffects'],
   getAvailableReactions: ['appReactionsManager', 'getAvailableReactions'],
-  getAvailableReactionsByMessage: ['appReactionsManager', 'getAvailableReactionsByMessage'],
+  getAvailableReactionsByMessage: ['appReactionsManager', 'getAvailableReactionsByMessage', undefined, toNeutralAvailableReactions],
   getMessageReactionsList: ['appReactionsManager', 'getMessageReactionsList'],
   getMessagesReactions: ['appReactionsManager', 'getMessagesReactions'],
   getPaidPrivacy: ['appReactionsManager', 'getPaidReactionPrivacy'],

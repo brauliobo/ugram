@@ -70,42 +70,7 @@ export const SITE_HASHTAGS = {
     'Instagram': 'https://instagram.com/explore/tags/{1}/',
     'Google Plus': 'https://plus.google.com/explore/{1}'
 };
-export const MARKDOWN_ENTITIES = {
-    '`': 'messageEntityCode',
-    '``': 'messageEntityPre',
-    '**': 'messageEntityBold',
-    '__': 'messageEntityItalic',
-    '~~': 'messageEntityStrike',
-    '_-_': 'messageEntityUnderline',
-    '||': 'messageEntitySpoiler'
-};
-export const MARKDOWN_ENTITIES_TYPES = new Set(Object.values(MARKDOWN_ENTITIES));
-export const SINGLE_ENTITIES = new Set([
-    'messageEntityPre',
-    'messageEntityCode',
-    'messageEntityFormattedDate'
-]);
-export const PASS_CONFLICTING_ENTITIES = new Set([
-    'messageEntityEmoji',
-    'messageEntityLinebreak',
-    'messageEntityCaret'
-]);
-export const PASS_SINGLE_CONFLICTING_ENTITIES = new Set(PASS_CONFLICTING_ENTITIES);
-export const PASS_SINGLE_CONFLICTING_ENTITIES_WITH_QUOTE = new Set([
-    'messageEntityCode',
-    'messageEntityFormattedDate'
-]);
-for (const i in MARKDOWN_ENTITIES) {
-    PASS_CONFLICTING_ENTITIES.add(MARKDOWN_ENTITIES[i]);
-}
 export const PHONE_NUMBER_REG_EXP = /^\+\d+$/;
-export const LOCAL_ENTITIES = new Set([
-    'messageEntityLinebreak',
-    'messageEntityCaret',
-    'messageEntityHighlight',
-    'messageEntityBotCommand',
-    'messageEntityTimestamp'
-]);
 export const MARKDOWN_ENTITY_KINDS = {
     '`': EntityKind.CODE,
     '``': EntityKind.PRE,
