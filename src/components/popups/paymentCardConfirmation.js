@@ -27,10 +27,18 @@ export default class PopupPaymentCardConfirmation {
   async submit(password) {
     const {passwordState} = this.popup.getSnapshot().layoutProps;
     const inputCheckPassword = await backend.privacy.buildPasswordCheck(password, passwordState);
-    const tmpPassword = await backend.privacy.getTemporaryPassword(inputCheckPassword, 60);
-    this.popup.dispatchEvent('finish', tmpPassword);
-    this.popup.hide();
-    return tmpPassword;
+    try {
+      const tmpPassword = await backend.privacy.getTemporaryPassword(inputCheckPassword, 60);
+      this.popup.dispatchEvent('finish', tmpPassword);
+      this.popup.hide();
+      return tmpPassword;
+    } catch(error) {
+      this.popup.setLayoutProps({
+        ...this.popup.getSnapshot().layoutProps,
+        passwordState: await backend.privacy.getTwoFactorState()
+      });
+      throw error;
+    }
   }
 
   addEventListener(...args) {
