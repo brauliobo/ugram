@@ -706,7 +706,9 @@ export const MODEL_SIGNATURES = {
     transactionPeerKind: ['transactionPeer?'],
     formatStarsAmount: [],
     createDataJson: [],
-    buildGiftStarsTransaction: []
+    buildGiftStarsTransaction: [],
+    subscriptionUntil: ['starsSubscription?'],
+    transactionSubscriptionPeriod: ['starsTransaction?']
   },
 
   call: {

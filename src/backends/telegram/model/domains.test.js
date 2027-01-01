@@ -108,6 +108,10 @@ describe('telegram model: gift & payment', () => {
     expect(model.payment.resultKind({_: 'payments.paymentResult'})).toBe(PaymentResultKind.COMPLETED);
     expect(model.payment.isInvoiceTest({pFlags: {test: true}})).toBe(true);
     expect(model.payment.isDataJson({_: 'dataJSON'})).toBe(true);
+    expect(model.payment.subscriptionUntil({_: 'starsSubscription', until_date: 1700})).toBe(1700);
+    expect(model.payment.subscriptionUntil(undefined)).toBeUndefined();
+    expect(model.payment.transactionSubscriptionPeriod({_: 'starsTransaction', subscription_period: 2592000})).toBe(2592000);
+    expect(model.payment.transactionSubscriptionPeriod(undefined)).toBeUndefined();
     const tx = model.payment.buildGiftStarsTransaction({date: 100, id: '1', isPrize: false, peerUserId: 42, stars: 50});
     expect(tx._).toBe('starsTransaction');
     expect(tx.pFlags.gift).toBe(true);

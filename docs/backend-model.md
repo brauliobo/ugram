@@ -652,9 +652,11 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `invoice.pFlags.email_requested` | `backend.model.payment.isEmailRequested` | `boolean` |
 | `invoice.pFlags.shipping_address_requested` | `backend.model.payment.isShippingAddressRequested` | `boolean` |
 | `starsSubscription.pFlags.canceled` | `backend.model.payment.isSubscriptionCanceled` | `boolean` |
+| `starsSubscription.until_date` | `backend.model.payment.subscriptionUntil` | `number \| undefined` |
 | `starsTransaction.pFlags.gift` | `backend.model.payment.isTransactionGift` | `boolean` |
 | `starsTransaction.pFlags.reaction` | `backend.model.payment.isTransactionReaction` | `boolean` |
 | `starsRevenueStatus.pFlags.withdrawal_enabled` | `backend.model.payment.isWithdrawalEnabled` | `boolean` |
+| `starsTransaction.subscription_period` | `backend.model.payment.transactionSubscriptionPeriod` | `number \| undefined` |
 | `dataJSON` | `backend.model.payment.isDataJson` | `boolean` |
 | synthetic `starsTransaction` for gift/prize stars bubble | `backend.model.payment.buildGiftStarsTransaction` | TL `StarsTransaction` |
 | `starsTransactionPeer*` | `backend.model.payment.transactionPeerKind` | `TransactionPeerKind` |

@@ -442,7 +442,10 @@ export const FEATURE_MODEL = {
         'isEmailRequested', 'isShippingAddressRequested', 'isSubscriptionCanceled', 'isTransactionGift',
         'isTransactionReaction', 'isWithdrawalEnabled', 'isDataJson'
       ],
-      undefined: ['amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind'],
+      undefined: [
+        'amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind', 'subscriptionUntil',
+        'transactionSubscriptionPeriod'
+      ],
       build: ['formatStarsAmount', 'createDataJson', 'buildGiftStarsTransaction']
     },
     input: {
