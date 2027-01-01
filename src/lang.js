@@ -1396,6 +1396,7 @@ const lang = {
     'EncryptionKey': 'Encryption Key',
     'EncryptionKeyDescription': 'Compare this image and code in person. They must match on both devices.',
     'EncryptedChatCancelled': 'Secret chat cancelled',
+    'SecretMessageDelete': 'Delete this message for both people?',
     'SecretChatDelete': 'Delete this secret chat for both people?',
     'SecretChatTyping': 'Typing…',
     'SelfDestructingOnMobile.Photo.You': 'You sent a self-destructing photo',

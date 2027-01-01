@@ -86,7 +86,7 @@ function parse(bytes) {
     const flags = reader.readInt();
     packet.id = String(reader.fetchLong());
     packet.ttl = reader.readInt();
-    check(packet.ttl >= 0);
+    check(packet.ttl >= 0 && packet.ttl <= 31536000);
     packet.text = new TextDecoder().decode(reader.fetchBytes());
     if(flags & 512) {
       packet.media = readMedia(reader);

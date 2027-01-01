@@ -18,6 +18,25 @@ function createChat({id, access_hash}, userId, creator) {
   };
 }
 
+function read(item) {
+  if(item.read) return;
+  item.read = true;
+  if(item.ttl) item.expires = Date.now() + item.ttl * 1000;
+}
+
+function removeMessages(chat, ids) {
+  chat.messages = chat.messages.filter((item) => !ids.has(item.id));
+  if(chat.sent) chat.sent = chat.sent.filter((item) => !ids.has(item.random_id));
+}
+
+function expire(chat) {
+  const now = Date.now();
+  const expired = chat.messages.filter((item) => item.expires <= now);
+  if(!expired.length) return false;
+  removeMessages(chat, new Set(expired.map((item) => item.id)));
+  return true;
+}
+
 function encode(_, value) {
   return value instanceof Uint8Array ? {bytesHex: bytesToHex(value)} : value;
 }
@@ -38,6 +57,8 @@ export class AppSecretChatsManager extends AppManager {
       const {chats, qts} = JSON.parse(saved, decode);
       this.chats = chats;
       this.qts = qts;
+      if(chats.filter(expire).length) await this.save();
+      else this.scheduleExpiry();
     }
     this.apiUpdatesManager.addMultipleEventsListeners({
       updateEncryption: ({chat}) => this.run(() => this.update(chat)),
@@ -46,7 +67,7 @@ export class AppSecretChatsManager extends AppManager {
         const chat = this.find(chat_id);
         if(!chat) return;
         for(const item of chat.messages) {
-          if(item.out && item.date <= max_date) item.read = true;
+          if(item.out && item.date <= max_date) read(item);
         }
         await this.save(chat);
       }),
@@ -57,6 +78,7 @@ export class AppSecretChatsManager extends AppManager {
     });
     this.rootScope.addEventListener('logging_out', ({accountNumber}) => {
       if(accountNumber === this.accountNumber) {
+        clearTimeout(this.expiry);
         this.closed = true;
         this.chats = [];
       }
@@ -80,10 +102,27 @@ export class AppSecretChatsManager extends AppManager {
     this.rootScope.dispatchEvent('encrypted_chat_update', {userId: chat.userId, typing});
   }
 
+  scheduleExpiry() {
+    clearTimeout(this.expiry);
+    let next = Infinity;
+    for(const chat of this.chats) {
+      for(const item of chat.messages) {
+        if(item.expires) next = Math.min(next, item.expires);
+      }
+    }
+    if(next === Infinity) return;
+    this.expiry = setTimeout(() => this.run(async() => {
+      const changed = this.chats.filter(expire);
+      await this.save();
+      changed.forEach((chat) => this.changed(chat));
+    }), Math.min(2147483647, Math.max(0, next - Date.now())));
+  }
+
   async save(chat) {
     check(!this.closed && this.storage.isAvailable());
     const storage = await this.storage.getStorage();
     await storage.save('history', JSON.stringify({chats: this.chats, qts: this.qts}, encode));
+    this.scheduleExpiry();
     if(chat) this.changed(chat);
   }
 
@@ -190,7 +229,27 @@ export class AppSecretChatsManager extends AppManager {
       await this.apiManager.invokeApi('messages.readEncryptedHistory', {
         peer: chat.peer, max_date: unread.at(-1).date
       });
-      for(const item of unread) item.read = true;
+      for(const item of unread) read(item);
+      await this.save(chat);
+    });
+  }
+
+  setTimer(id, seconds) {
+    return this.run(async() => {
+      const chat = this.find(id);
+      check(chat.status === 'active' && Number.isInteger(seconds) && seconds >= 0 && seconds <= 604800);
+      await this.service(chat, 'ttl', seconds);
+      chat.ttl = seconds;
+      await this.save(chat);
+    });
+  }
+
+  deleteMessage(id, messageId) {
+    return this.run(async() => {
+      const chat = this.find(id);
+      check(chat.status === 'active' && chat.messages.some((item) => item.id === messageId));
+      await this.service(chat, 'delete', [messageId]);
+      removeMessages(chat, new Set([messageId]));
       await this.save(chat);
     });
   }
@@ -284,10 +343,17 @@ export class AppSecretChatsManager extends AppManager {
       for(const sent of chat.sent) {
         if(sent.seq >= args[0] && sent.seq <= args[1]) await this.dispatch(chat, sent);
       }
+    } else if(action === 'ttl') {
+      check(args[0] >= 0 && args[0] <= 31536000);
+      chat.ttl = args[0];
+    } else if(action === 'read') {
+      for(const item of chat.messages) {
+        if(item.out && args[0].includes(item.id)) read(item);
+      }
     } else if(action === 'delete') {
-      chat.messages = chat.messages.filter((item) => !args[0].includes(item.id));
+      removeMessages(chat, new Set(args[0]));
     } else if(action === 'flush') {
-      chat.messages = [];
+      removeMessages(chat, new Set(chat.messages.map((item) => item.id)));
     } else if(['request', 'accept', 'commit', 'abort'].includes(action)) {
       await negotiate(this, chat, packet);
     }

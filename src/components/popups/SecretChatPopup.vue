@@ -1,6 +1,7 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, nextTick} from 'vue';
 import {getPlatformShell} from '@/ugram/platform';
+import {wrapCallDuration} from '@components/wrappers/wrapDuration';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -23,6 +24,8 @@ const history = ref();
 const picker = ref();
 const urls = new ObjectURLScope();
 const typing = ref(false);
+const selected = ref();
+const durations = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 30, 60, 3600, 86400, 604800];
 const colors = ['#fff', '#d5e6f3', '#2d5775', '#2f99c9'];
 
 function picture(value) {
@@ -45,7 +48,10 @@ async function refresh() {
   chat.value = await backend.secretChats.getChat(userId);
   loaded.value = true;
   const current = chat.value;
-  if(!current) return;
+  if(!current || current.status === 'cancelled') {
+    screen.value = 'chat';
+    return;
+  }
   await nextTick();
   if(history.value) history.value.scrollTop = history.value.scrollHeight;
   if(current?.status === 'active' && screen.value === 'chat' && !document.hidden &&
@@ -69,6 +75,12 @@ function send(file) {
   });
 }
 
+function changeTimer(event) {
+  const seconds = Number(event.target.value);
+  event.target.value = chat.value.ttl;
+  return run(() => backend.secretChats.setTimer(chat.value.id, seconds));
+}
+
 function saveFile(item) {
   return run(async() => {
     const file = await backend.secretChats.getFile(chat.value.id, item.id);
@@ -82,6 +94,11 @@ function setTyping(value) {
 
 function remove() {
   return run(async() => {
+    if(screen.value === 'message') {
+      await backend.secretChats.deleteMessage(chat.value.id, selected.value);
+      screen.value = 'chat';
+      return;
+    }
     await backend.secretChats.remove(chat.value.id, screen.value === 'report');
     props.controller.hide();
   });
@@ -122,7 +139,7 @@ PopupLayout.secret-chat(gap="md")
         p {{ t('EncryptionKeyDescription') }}
         Button(@click="screen = 'chat'; resume()") {{ t('Back') }}
       template(v-else-if="screen !== 'chat'")
-        p {{ t('SecretChatDelete') }}
+        p {{ t(screen === 'message' ? 'SecretMessageDelete' : 'SecretChatDelete') }}
         Button(:disabled="busy" @click="remove") {{ t(screen === 'report' ? 'DeleteReportSpam' : 'Delete') }}
         Button(variant="ghost" @click="screen = 'chat'; resume()") {{ t('Cancel') }}
       template(v-else="")
@@ -133,11 +150,16 @@ PopupLayout.secret-chat(gap="md")
           Button(:disabled="busy" @click="run(() => backend.secretChats.accept(chat.id))") {{ t('Call.Accept') }}
         template(v-if="chat.status === 'active'")
           Button(variant="subtle" icon="lock" @click="screen = 'key'") {{ t('EncryptionKey') }}
+          label.secret-timer
+            span {{ t('AutoDeleteMessages.SectionTitle') }}
+            select(:value="chat.ttl" :disabled="busy" @change="changeTimer")
+              option(v-for="duration in durations" :key="duration" :value="duration") {{ duration ? wrapCallDuration(duration, true) : t('Off') }}
           p(v-if="!chat.messages.length") {{ t('EncryptedDescription1') }}
         .secret-history(ref="history" role="log")
           .secret-message(v-for="item in chat.messages" :key="item.id" :class="{out: item.out}")
             Button(v-if="item.fileName" variant="ghost" icon="download" :disabled="busy" @click="saveFile(item)") {{ item.fileName }}
             span(dir="auto") {{ item.text }}
+            Button(v-if="chat.status === 'active'" size="xs" variant="ghost" icon-only icon="delete" :aria-label="t('Delete')" @click="selected = item.id; screen = 'message'")
             small(v-if="item.out" :aria-label="item.read ? t('PmRead') : undefined") {{ item.read ? '✓✓' : '✓' }}
         template(v-if="chat.status === 'active'")
           small(v-if="typing") {{ t('SecretChatTyping') }}
@@ -162,6 +184,18 @@ PopupLayout.secret-chat(gap="md")
   aspect-ratio: 1;
   margin-inline: auto;
 }
+.secret-timer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+}
+.secret-timer select {
+  color: var(--primary-color);
+  background: var(--surface-color);
+  border: 0;
+  font: inherit;
+}
 .secret-history {
   display: flex;
   flex-direction: column;
@@ -179,6 +213,7 @@ PopupLayout.secret-chat(gap="md")
   white-space: pre-wrap;
 }
 .out {
+  --primary-color: var(--message-out-link-color);
   align-self: flex-end;
   background: var(--message-out-background-color);
 }

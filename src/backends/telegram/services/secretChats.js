@@ -5,6 +5,8 @@ export const secretChatsBindings = Object.freeze({
   start: ['appSecretChatsManager', 'start'],
   accept: ['appSecretChatsManager', 'accept'],
   getFile: ['appSecretChatsManager', 'getFile'],
+  setTimer: ['appSecretChatsManager', 'setTimer'],
+  deleteMessage: ['appSecretChatsManager', 'deleteMessage'],
   send: ['appSecretChatsManager', 'send'],
   markRead: ['appSecretChatsManager', 'markRead'],
   setTyping: ['appSecretChatsManager', 'setTyping'],
