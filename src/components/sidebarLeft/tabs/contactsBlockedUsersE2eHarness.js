@@ -45,16 +45,16 @@ function patchUsersService() {
         [21, { id: 21, pFlags: {}, username: 'blocked-one' }],
         [22, { id: 22, pFlags: {}, username: 'blocked-two' }]
     ]);
-    const originalGetContactsPeerIds = backend.users.getContactsPeerIds;
+    const originalContactsList = backend.contacts.list;
     const originalIsContact = backend.users.isContact;
     const originalGetUser = backend.users.getUser;
     const originalGetUserStatusForSort = backend.users.getUserStatusForSort;
     const originalGetBlocked = backend.users.getBlocked;
     const originalSetBlocked = backend.users.setBlocked;
-    backend.users.getContactsPeerIds = async(query) => {
+    backend.contacts.list = async({query} = {}) => {
       if(query)
-        return [11];
-      return [11, 12, 13];
+        return [users.get(11)];
+      return [users.get(11), users.get(12), users.get(13)];
     };
     backend.users.isContact = async(userId) => userId === 11 || userId === 12 || userId === 13;
     backend.users.getUser = async(userId) => users.get(Number(userId));
@@ -64,7 +64,7 @@ function patchUsersService() {
       rootScope.dispatchEvent('peer_block', {peerId, blocked});
     };
     return () => {
-      backend.users.getContactsPeerIds = originalGetContactsPeerIds;
+      backend.contacts.list = originalContactsList;
       backend.users.isContact = originalIsContact;
       backend.users.getUser = originalGetUser;
       backend.users.getUserStatusForSort = originalGetUserStatusForSort;

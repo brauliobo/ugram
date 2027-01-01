@@ -103,7 +103,8 @@ export function loadChats(searchSuper) {
     }
     const offlinePromise = isBackendOffline();
     return Promise.all([
-      backend.users.getContactsPeerIds(query, true, undefined, 10)
+      backend.contacts.list({query, includeSaved: true, limit: 10})
+        .then((peers) => peers.map((p) => backend.model.peer.id(p).toPeerId(false)))
         .then(onLoad)
         .then((contacts) => {
           if(contacts) {

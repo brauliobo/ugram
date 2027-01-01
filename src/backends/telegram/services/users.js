@@ -3,11 +3,8 @@ import {createManagerService, requireTelegramProxy} from '../transport';
 export const usersBindings = Object.freeze({
   canEdit: ['appUsersManager', 'canEdit'],
   checkUsername: ['appUsersManager', 'checkUsername'],
-  deleteContacts: ['appUsersManager', 'deleteContacts'],
   fetchUsers: ['appUsersManager', 'getApiUsers'],
   getBlocked: ['appUsersManager', 'getBlocked'],
-  getContacts: ['appUsersManager', 'getContacts'],
-  getContactsPeerIds: ['appUsersManager', 'getContactsPeerIds'],
   getSelf: ['appUsersManager', 'getSelf'],
   getStarsAmount: ['appUsersManager', 'getStarsAmount'],
   getUser: ['appUsersManager', 'getUser'],

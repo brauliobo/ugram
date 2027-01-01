@@ -599,7 +599,7 @@ export const foldersAndFiltersMethods = {
   },
 
   updateContactsLength(updatePartClassName) {
-    return this.updateContactsLengthPromise ?? (this.updateContactsLengthPromise = backend.users.getContacts().then((users) => {
+    return this.updateContactsLengthPromise ?? (this.updateContactsLengthPromise = backend.contacts.list().then((users) => {
       const subtitle = this.emptyDialogsPlaceholderSubtitle;
       if(subtitle) {
         let key, args;

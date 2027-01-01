@@ -94,7 +94,7 @@ export async function getMoreContacts(selector) {
     const {middleware} = selector.getTempId('contacts');
     const offline = await isBackendOffline();
     const promise = Promise.all([
-      isGlobalSearch ? backend.users.getContactsPeerIds(selector.query) : [],
+      isGlobalSearch ? backend.contacts.list({query: selector.query}).then((peers) => peers.map((p) => backend.model.peer.id(p).toPeerId(false))) : [],
       (selector.query && !offline) ?
         backend.contacts.search(selector.query).catch(() => undefined) :
         undefined

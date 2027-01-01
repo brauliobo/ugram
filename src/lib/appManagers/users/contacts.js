@@ -303,6 +303,12 @@ export class UsersContactsMixin {
     });
   }
 
+  listContacts({query, includeSaved, sortBy, limit} = {}) {
+    return this.getContactsPeerIds(query, includeSaved, sortBy, limit).then((peerIds) => {
+      return peerIds.map((peerId) => this.getUser(peerId.toUserId())).filter(Boolean);
+    });
+  }
+
   toggleBlock(peerId, block, blockMyStoriesFrom) {
     return this.apiManager.invokeApiSingle(block ? 'contacts.block' : 'contacts.unblock', {
       id: this.appPeersManager.getInputPeerById(peerId),
@@ -528,6 +534,16 @@ export class UsersContactsMixin {
   }
 
   onContactUpdated(userId, isContact, curIsContact = this.isContact(userId)) {
+    const user = this.users[userId];
+    if(user) {
+      user.pFlags ??= {};
+      if(isContact) {
+        user.pFlags.contact = true;
+      } else {
+        delete user.pFlags.contact;
+      }
+      this.mirrorUser(user);
+    }
     if(isContact !== curIsContact) {
       if(isContact) {
         this.pushContact(userId);

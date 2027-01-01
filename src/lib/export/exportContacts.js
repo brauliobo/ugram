@@ -81,7 +81,7 @@ export async function fetchExportContacts({exportDate} = {}) {
 
   let rawResult;
   try {
-    rawResult = await backend.users.getContacts();
+    rawResult = await backend.contacts.list();
   } catch{
     return {
       about: CONTACTS_EXPORT_ABOUT,

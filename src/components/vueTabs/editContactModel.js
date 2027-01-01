@@ -110,7 +110,7 @@ export function createEditContactController(options) {
         return false;
       saving = true;
       try {
-        await backend.users.deleteContacts([options.data.userId]);
+        await backend.contacts.remove([options.data.peerId]);
         if(!disposed)
           options.close();
         return true;

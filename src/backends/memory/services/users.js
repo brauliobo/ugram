@@ -9,8 +9,6 @@ export function createMemoryUsersService(store, _events, context) {
     getUser,
     hasUser: (userId) => store.users.has(Number(userId)),
     fetchUsers: (ids = []) => ids.map((id) => getUser(id)).filter(Boolean),
-    getContacts: () => [...store.users.values()].filter((u) => u.flags.contact),
-    getContactsPeerIds: () => [...store.users.values()].filter((u) => u.flags.contact).map((u) => u.id),
     isBot: (userId) => Boolean(getUser(userId)?.flags?.bot),
     isBotforum: () => false,
     isContact: (userId) => Boolean(getUser(userId)?.flags?.contact),

@@ -108,7 +108,7 @@ export function createPeerSelectorController(options) {
   async function loadContacts(requestRevision, targetState = state) {
     if(!targetState.contacts.length && !targetState.contactsOffset) {
       const [local, remote] = await Promise.all([
-        backend.users.getContactsPeerIds(query),
+        backend.contacts.list({query}).then((peers) => peers.map((p) => backend.model.peer.id(p).toPeerId(false))),
         query ? backend.contacts.search(query) : undefined
       ]);
       if(!isCurrent(requestRevision)) return;

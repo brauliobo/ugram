@@ -10,7 +10,9 @@ export const contactsContract = defineDomainContract({
     getCommonChats: query({feature: 'contacts'}),
     getTopPeers: query({feature: 'contacts'}),
     import: command({feature: 'contacts'}),
+    list: query({feature: 'contacts'}),
     pushRecentSearch: command({feature: 'contacts'}),
+    remove: command({feature: 'contacts'}),
     resolvePhone: query({feature: 'contacts'}),
     search: query({feature: 'contacts'})
   }

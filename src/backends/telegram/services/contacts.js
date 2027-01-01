@@ -8,7 +8,9 @@ export const contactsBindings = Object.freeze({
   getCommonChats: ['appUsersManager', 'getCommonChats', ({peerId, limit, cursor}) => [peerId, limit, cursor]],
   getTopPeers: ['appUsersManager', 'getTopPeers'],
   import: ['appUsersManager', 'importContact', ({firstName, lastName, phone}) => [firstName, lastName, phone]],
+  list: ['appUsersManager', 'listContacts'],
   pushRecentSearch: ['appUsersManager', 'pushRecentSearch'],
+  remove: ['appUsersManager', 'deleteContacts', (peerIds = []) => [peerIds.map((id) => id.toUserId())]],
   resolvePhone: ['appUsersManager', 'resolvePhone'],
   search: ['appUsersManager', 'searchContacts']
 });

@@ -5,11 +5,8 @@ export const usersContract = defineDomainContract({
   methods: {
     canEdit: query({feature: 'core'}),
     checkUsername: query({feature: 'users.usernames'}),
-    deleteContacts: command({feature: 'contacts'}),
     fetchUsers: query({feature: 'core'}),
     getBlocked: query({feature: 'users.block'}),
-    getContacts: query({feature: 'contacts'}),
-    getContactsPeerIds: query({feature: 'contacts'}),
     getSelf: query({feature: 'core'}),
     getStarsAmount: query({feature: 'payments.stars'}),
     getUser: query({feature: 'core'}),
