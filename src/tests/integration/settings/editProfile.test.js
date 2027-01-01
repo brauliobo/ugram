@@ -2,22 +2,7 @@ import {boot} from '../app';
 import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
 import {settingsState} from '../../telegramApi/world/settings';
-import {openSettings, closeSettings, chooseSelectOption, expectErrorToast} from './helpers';
-
-function provideNextFile(file) {
-  let done = false;
-  const observer = new MutationObserver(() => {
-    if(done) return;
-    const input = document.querySelector('body > input[type="file"]');
-    if(!input) return;
-    done = true;
-    observer.disconnect();
-    Object.defineProperty(input, 'files', {configurable: true, value: [file]});
-    queueMicrotask(() => input.dispatchEvent(new Event('change', {bubbles: true})));
-  });
-  observer.observe(document.body, {childList: true});
-  return () => observer.disconnect();
-}
+import {openSettings, closeSettings, chooseSelectOption, expectErrorToast, provideNextFile} from './helpers';
 
 it('edits profile name, bio, username, usernames, photo, birthday and personal channel, then deletes photo and syncs updates', async() => {
   const server = new TelegramServer();
