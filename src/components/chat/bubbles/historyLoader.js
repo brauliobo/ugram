@@ -492,7 +492,7 @@ export const BubblesHistoryLoaderMixin = {
           initialCount :
           (isBroadcast ? 20 : Math.max(30, pageCount));
       const pagingUp = !isInitialOpen && reverse && !isBackLimit && !justLoad && this.chat.type === ChatType.Chat;
-      let loadCount = pagingUp ? Math.ceil(initialCount / 3) : realLoadCount;
+      let loadCount = pagingUp ? Math.max(12, Math.ceil(initialCount * 0.75)) : realLoadCount;
       let backLimit = 0;
       if(isBackLimit) {
           if(isInitialOpen && reverse) {
