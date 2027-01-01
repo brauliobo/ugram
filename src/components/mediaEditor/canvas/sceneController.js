@@ -266,8 +266,9 @@ export function createMediaEditorSceneController(options) {
       if(!options.mediaState.currentImageRatio) {
         const ratio = options.isEditingForAvatar ? 1 : options.editorState.mediaRatio;
         options.mediaState.currentImageRatio = ratio;
+        let viewport;
         if(options.isEditingForAvatar) {
-          const viewport = getMediaEditorCropViewport(options.editorState.canvasSize);
+          viewport = getMediaEditorCropViewport(options.editorState.canvasSize);
           const imageRect = getMediaEditorCropRect(options.editorState.canvasSize, options.editorState.mediaRatio);
           const cropRect = getMediaEditorCropRect(options.editorState.canvasSize, ratio);
           options.mediaState.scale = Math.max(cropRect.width / imageRect.width, cropRect.height / imageRect.height);
