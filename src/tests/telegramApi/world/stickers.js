@@ -20,6 +20,7 @@ export class StickerStore {
   extraCustomEmojis = new Map();
   diceSets = new Map();
   emojiKeywordMap = new Map();
+  attachedByMediaId = new Map();
   nextSetId = 500001;
 
   constructor(world) {
@@ -179,6 +180,7 @@ export class StickerStore {
     const packsByEmoji = new Map();
     const keywords = [];
 
+    const kwById = new Map();
     for(const item of stickers) {
       const alt = item.alt || '⭐';
       const mimeType = item.mimeType || 'image/webp';
@@ -380,5 +382,117 @@ export class StickerStore {
       }
     }
     return out;
+  }
+
+  installSet(input, archived = false) {
+    const entry = this.getByInput(input);
+    if(!entry) {
+      return undefined;
+    }
+    const id = String(entry.set.id);
+    this.archivedIds.delete(id);
+    delete entry.set.pFlags.archived;
+    if(archived) {
+      delete entry.set.installed_date;
+      this.installedIds = this.installedIds.filter((existing) => existing !== id);
+      this.archivedIds.add(id);
+      entry.set.pFlags.archived = true;
+    } else {
+      entry.set.installed_date = this.world.now;
+      this.installedIds = [id, ...this.installedIds.filter((existing) => existing !== id)];
+    }
+    return entry;
+  }
+
+  uninstallSet(input) {
+    const entry = this.getByInput(input);
+    if(!entry) {
+      return undefined;
+    }
+    const id = String(entry.set.id);
+    delete entry.set.installed_date;
+    this.installedIds = this.installedIds.filter((existing) => existing !== id);
+    return entry;
+  }
+
+  reorderSets(order = [], {emojis = false, masks = false} = {}) {
+    const orderStrings = order.map((id) => String(id));
+    const matchesKind = (set) => Boolean(set?.pFlags?.emojis) === Boolean(emojis) && Boolean(set?.pFlags?.masks) === Boolean(masks);
+    const matching = [];
+    const others = [];
+    for(const id of this.installedIds) {
+      const entry = this.sets.get(id);
+      if(entry && matchesKind(entry.set)) {
+        matching.push(id);
+      } else {
+        others.push(id);
+      }
+    }
+    const ordered = orderStrings.filter((id) => matching.includes(id));
+    for(const id of matching) {
+      if(!ordered.includes(id)) {
+        ordered.push(id);
+      }
+    }
+    this.installedIds = [...ordered, ...others];
+    return ordered;
+  }
+
+  toggleSets(inputs = [], {uninstall = false, archive = false, unarchive = false} = {}) {
+    const changed = [];
+    for(const input of inputs) {
+      const entry = this.getByInput(input);
+      if(!entry) continue;
+      const id = String(entry.set.id);
+      if(uninstall) {
+        this.uninstallSet(input);
+      } else if(archive) {
+        delete entry.set.installed_date;
+        this.installedIds = this.installedIds.filter((existing) => existing !== id);
+        this.archivedIds.add(id);
+        entry.set.pFlags.archived = true;
+      } else if(unarchive) {
+        this.installSet(input, false);
+      }
+      changed.push(entry);
+    }
+    return changed;
+  }
+
+  coveredOf(entry) {
+    return {_: 'stickerSetCovered', set: entry.set, cover: entry.documents[0]};
+  }
+
+  archivedSets({emojis = false, masks = false, offsetId = 0, limit = 100} = {}) {
+    const all = [...this.sets.values()]
+      .filter((entry) => this.archivedIds.has(String(entry.set.id)))
+      .filter((entry) => Boolean(entry.set.pFlags?.emojis) === Boolean(emojis) && Boolean(entry.set.pFlags?.masks) === Boolean(masks))
+      .map((entry) => this.coveredOf(entry));
+    const offsetStr = String(offsetId || 0);
+    const startIdx = offsetId ? all.findIndex((c) => String(c.set.id) === offsetStr) + 1 : 0;
+    return {count: all.length, sets: all.slice(startIdx, startIdx + limit)};
+  }
+
+  mySets({offsetId = 0, limit = 100} = {}) {
+    const all = [...this.sets.values()]
+      .filter((entry) => entry.creator)
+      .map((entry) => this.coveredOf(entry));
+    const offsetStr = String(offsetId || 0);
+    const startIdx = offsetId ? all.findIndex((c) => String(c.set.id) === offsetStr) + 1 : 0;
+    return {count: all.length, sets: all.slice(startIdx, startIdx + limit)};
+  }
+
+  attachSetToMedia(media, entryOrSet) {
+    const id = String(media?.id ?? media);
+    const list = this.attachedByMediaId.get(id) || [];
+    const entry = entryOrSet?.set ? entryOrSet : {set: entryOrSet, documents: []};
+    list.push(entry);
+    this.attachedByMediaId.set(id, list);
+  }
+
+  attachedSets(media) {
+    const docOrPhotoId = media?.id?.id ?? media?.id;
+    const list = this.attachedByMediaId.get(String(docOrPhotoId)) || [];
+    return list.map((entry) => this.coveredOf(entry));
   }
 }

@@ -380,6 +380,12 @@ const METHOD_ERRORS = {
   'messages.getStickerSet': {
     STICKERSET_INVALID: 400
   },
+  'messages.installStickerSet': {
+    STICKERSET_INVALID: 400
+  },
+  'messages.uninstallStickerSet': {
+    STICKERSET_INVALID: 400
+  },
   'upload.getFile': {
     LOCATION_INVALID: 400,
     OFFSET_INVALID: 400,

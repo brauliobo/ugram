@@ -1,5 +1,6 @@
 import {groupCallsOf} from '../world/groupCalls';
 import {mediaOf} from '../world/media';
+import {stickersOf} from '../world/stickers';
 
 const KB = 1024;
 
@@ -11,6 +12,27 @@ export default {
         type: {_: 'storage.fileMp4'},
         mtime: world.now,
         bytes: groupCallsOf(server).readStreamPart(location, me, error)
+      };
+    }
+
+    if(location?._ === 'inputStickerSetThumb') {
+      const entry = stickersOf(world).getByInput(location.stickerset);
+      const doc = entry?.documents?.[0];
+      if(!doc) {
+        throw error('LOCATION_INVALID');
+      }
+      const {bytes, fileType} = world.files.readWithType({
+        _: 'inputDocumentFileLocation',
+        id: doc.id,
+        access_hash: doc.access_hash,
+        file_reference: doc.file_reference,
+        thumb_size: ''
+      }, error, me);
+      return {
+        _: 'upload.file',
+        type: fileType,
+        mtime: world.now,
+        bytes: bytes.slice(Number(offset), Number(offset) + limit)
       };
     }
 

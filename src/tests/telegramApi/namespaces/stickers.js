@@ -217,7 +217,80 @@ export default {
     return {_: 'messages.emojiGroups', hash: 0, groups: []};
   },
 
-  'messages.getMyStickers'() {
-    return {_: 'messages.myStickers', count: 0, sets: []};
+  'messages.installStickerSet'({stickerset, archived}, {world, me, error}) {
+    const entry = stickersOf(world).installSet(stickerset, !!archived);
+    if(!entry) {
+      throw error('STICKERSET_INVALID');
+    }
+    const fullSet = {
+      _: 'messages.stickerSet',
+      set: entry.set,
+      packs: entry.packs,
+      keywords: entry.keywords,
+      documents: entry.documents
+    };
+    if(!archived) {
+      world.publish(me, {_: 'updateNewStickerSet', stickerset: fullSet});
+    }
+    return archived ?
+      {_: 'messages.stickerSetInstallResultArchive', sets: [stickersOf(world).coveredOf(entry)]} :
+      {_: 'messages.stickerSetInstallResultSuccess'};
+  },
+
+  'messages.uninstallStickerSet'({stickerset}, {world, me, error}) {
+    const entry = stickersOf(world).uninstallSet(stickerset);
+    if(!entry) {
+      throw error('STICKERSET_INVALID');
+    }
+    world.publish(me, {_: 'updateStickerSets', pFlags: {}});
+    return true;
+  },
+
+  'messages.reorderStickerSets'({pFlags, order}, {world, me}) {
+    stickersOf(world).reorderSets(order, {emojis: !!pFlags?.emojis, masks: !!pFlags?.masks});
+    world.publish(me, {_: 'updateStickerSetsOrder', pFlags: pFlags || {}, order});
+    return true;
+  },
+
+  'messages.toggleStickerSets'({pFlags, stickersets}, {world, me}) {
+    const store = stickersOf(world);
+    const uninstall = !!pFlags?.uninstall;
+    const archive = !!pFlags?.archive;
+    const unarchive = !!pFlags?.unarchive;
+    const list = stickersets || [];
+    if(!uninstall && !archive && !unarchive) {
+      for(const input of list) {
+        const entry = store.getByInput(input);
+        if(!entry) continue;
+        if(entry.set.installed_date) {
+          store.uninstallSet(input);
+        } else {
+          store.installSet(input, false);
+        }
+      }
+    } else {
+      store.toggleSets(list, {uninstall, archive, unarchive});
+    }
+    world.publish(me, {_: 'updateStickerSets', pFlags: {}});
+    return true;
+  },
+
+  'messages.getArchivedStickers'({pFlags, offset_id, limit}, {world}) {
+    const result = stickersOf(world).archivedSets({
+      emojis: !!pFlags?.emojis,
+      masks: !!pFlags?.masks,
+      offsetId: offset_id,
+      limit
+    });
+    return {_: 'messages.archivedStickers', count: result.count, sets: result.sets};
+  },
+
+  'messages.getMyStickers'({offset_id, limit}, {world}) {
+    const result = stickersOf(world).mySets({offsetId: offset_id, limit});
+    return {_: 'messages.myStickers', count: result.count, sets: result.sets};
+  },
+
+  'messages.getAttachedStickers'({media}, {world}) {
+    return stickersOf(world).attachedSets(media);
   }
 };
