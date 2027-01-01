@@ -55,7 +55,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
             }
         };
         this.showLoader = () => {
-            if (this.rtmpClosing || this.closing || !rtmpCallsController.currentCall) {
+            if (this.closePromise || !rtmpCallsController.currentCall) {
                 return;
             }
             this.videoPlayer.video.parentElement.classList.add('is-buffering');
@@ -338,24 +338,19 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 });
             });
         }
-    async close(e, end = false) {
-        const _super = Object.create(null, {
-            close: { get: () => super.close }
-        });
-        var _a;
-        if (this.rtmpClosing || this.closing) {
-            return this.setMoverAnimationPromise;
-        }
-        if (e) {
+    close(e, end = false) {
+        if(e) {
             cancelEvent(e);
         }
-        this.rtmpClosing = true;
+        return this.closePromise ??= this.closeStream(end);
+    }
+    async closeStream(end) {
         ++this.tempId;
-        const hadPip = (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.inPip;
+        const hadPip = this.videoPlayer?.inPip;
         clearTimeout(this.retryTimeout);
         clearTimeout(this.rejoinInterval);
         ++this.retryTempId;
-        if (this.videoPlayer) {
+        if(this.videoPlayer && this.videoPlayer.video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
             try {
                 const capturedBlob = await videoToImage(this.videoPlayer.video);
                 if (AppMediaViewerRtmp.previousCapture) {
@@ -364,15 +359,15 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 AppMediaViewerRtmp.previousCapture = URL.createObjectURL(capturedBlob);
                 AppMediaViewerRtmp.previousPeerId = this.peerId;
             }
-            catch (e) { }
-        }
-        while (this.setMoverAnimationPromise) {
-            if (this.content.mover) {
-                this.cancelMoverTransition(this.content.mover);
+            catch(error) {
+                this.log.warn('Could not capture the last live frame', error);
             }
-            await this.setMoverAnimationPromise.catch(() => { });
         }
-        const closePromise = _super.close.call(this, e);
+        if(this.setMoverAnimationPromise) {
+            this.cancelMoverTransition(this.content.mover);
+            await this.setMoverAnimationPromise;
+        }
+        const closePromise = super.close();
         AppMediaViewerRtmp.activeInstance = undefined;
         if (rtmpCallsController.currentCall) {
             this.leaveCall(end);
