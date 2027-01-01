@@ -170,6 +170,7 @@ export default class AppGiftsManager extends AppManager {
         }
         return {
             next: res.next_offset,
+            notifications: res.chat_notifications_enabled,
             gifts: wrapped,
             count: res.count,
             collections
@@ -356,10 +357,10 @@ export default class AppGiftsManager extends AppManager {
         });
     }
     async convertGift(gift) {
-        this.rootScope.dispatchEvent('star_gift_update', { input: gift, converted: true });
-        await this.apiManager.invokeApiSingle('payments.convertStarGift', {
-            stargift: gift
-        });
+        await this.apiManager.invokeApiSingle('payments.convertStarGift', {stargift: gift});
+        this.rootScope.dispatchEvent('star_gift_update', {input: gift, converted: true});
+        const peerId = gift.peer ? getPeerId(gift.peer) : this.rootScope.myId;
+        this.rootScope.dispatchEvent('star_gift_list_update', {peerId});
     }
     async getPremiumGiftOptions() {
         const res = await this.apiManager.invokeApiCacheable('payments.getPremiumGiftCodeOptions');

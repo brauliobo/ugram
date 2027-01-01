@@ -208,6 +208,7 @@ export default {
       _: 'payments.savedStarGifts',
       pFlags: {},
       count: list.length,
+      chat_notifications_enabled: resolveOwnerEntity(world, target).giftNotificationsEnabled,
       gifts: slice,
       ...(nextOffset && {next_offset: nextOffset}),
       ...world.peersIn(me, target, slice)

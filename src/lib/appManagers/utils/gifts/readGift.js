@@ -52,7 +52,7 @@ export function fromMessage(message, self) {
     gift,
     message: regular ? action.message : wrapped.collectibleAttributes.original?.message,
     msg_id: regular && pFlags.prepaid_upgrade ? action.gift_msg_id : message.id,
-    convert_stars: gift.convert_stars,
+    convert_stars: action.convert_stars,
     upgrade_stars: gift.upgrade_stars,
     transfer_stars: action.transfer_stars,
     saved_id: action.saved_id,

@@ -18,6 +18,8 @@ function createSnapshot(state) {
         loaded: state.loaded,
         error: state.error,
         canManageGifts: state.canManageGifts,
+        notifications: state.notifications,
+        saving: state.saving,
         chosenCollection: state.chosenCollection,
         sort: state.sort,
         unlimited: state.unlimited,
@@ -49,7 +51,6 @@ export function createProfileGiftsStore(props) {
     }, props.initialFilters);
     const listeners = new Set();
     const listenerSetter = new ListenerSetter();
-    const timers = new Set();
     let disposed = false;
     const store = {};
     FILTER_KEYS.forEach((key) => Object.defineProperty(store, key, {
@@ -139,6 +140,7 @@ export function createProfileGiftsStore(props) {
             state.loaded = !res.next;
             state.loading = false;
             state.error = undefined;
+            state.notifications = res.notifications;
             if(res.collections)
                 state.collections = res.collections;
             publish();
@@ -160,6 +162,30 @@ export function createProfileGiftsStore(props) {
     }
     const actions = {
         loadNext,
+        async setNotifications(enabled) {
+            if(state.saving) return;
+            update({saving: true});
+            try {
+                await backend.payments.setGiftNotifications(props.peerId, enabled);
+                update({notifications: enabled});
+            } finally {
+                update({saving: false});
+            }
+        },
+        async moveCollection(id, direction) {
+            if(state.saving) return;
+            const collections = state.collections.slice();
+            const index = collections.findIndex((it) => backend.model.gift.collectionId(it) === id);
+            const next = index + direction;
+            [collections[index], collections[next]] = [collections[next], collections[index]];
+            update({saving: true});
+            try {
+                await backend.payments.reorderGiftCollections(props.peerId, collections.map(backend.model.gift.collectionId));
+                update({collections});
+            } finally {
+                update({saving: false});
+            }
+        },
         setFilters: (filters) => {
             const onlyCollectionChange = Object.keys(filters).length === 1 && filters.chosenCollection !== undefined;
             const switchingCollection = onlyCollectionChange && filters.chosenCollection !== state.chosenCollection;
@@ -327,22 +353,13 @@ export function createProfileGiftsStore(props) {
         if(peerId !== props.peerId)
             return;
         collectionCache.clear();
-        const timer = setTimeout(() => {
-            timers.delete(timer);
-            if(disposed)
-                return;
-            currentOffset = '';
-            void loadNext(true);
-        }, 500);
-        timers.add(timer);
+        reload(true);
     }));
     const destroy = () => {
         if(disposed)
             return;
         disposed = true;
         nextReqId++;
-        timers.forEach((timer) => clearTimeout(timer));
-        timers.clear();
         listenerSetter.removeAll();
         listeners.clear();
     };

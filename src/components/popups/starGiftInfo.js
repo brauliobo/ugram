@@ -32,6 +32,9 @@ export default class PopupStarGiftInfo {
     const owner = details?.ownerPeerId;
     const listed = !!(gift.resellPriceStars || gift.resellPriceTon);
     const trade = backend.supports('payments.gifts') && backend.model.gift.isUnique(raw) && !details.burned;
+    const canTransfer = gift.ownerId === self || options.channelCreator;
+    const canConvert = backend.supports('payments.gifts') && canTransfer && gift.input && !gift.isConverted &&
+      !gift.isUpgraded && backend.model.gift.isRegular(raw) && !savedDetails?.refunded && +savedDetails?.convertStars > 0;
     const finish = () => this.hide();
     this.canAuction = backend.model.gift.isRegular(raw) && (!!details?.auctionSlug || backend.model.gift.isAuction(raw));
     this.canCraft = backend.model.gift.isUnique(raw) && details?.craftChancePermille !== undefined && !backend.model.gift.isCrafted(raw);
@@ -42,11 +45,12 @@ export default class PopupStarGiftInfo {
       canUpgrade: this.canUpgrade,
       canAuction: this.canAuction,
       canCraft: this.canCraft,
+      convertUntil: canConvert ? gift.saved.date + backend.session.peekLimits().giftConversionPeriod : undefined,
       listed,
       own: gift.ownerId === self,
-      onSell: trade && owner === self && gift.input && !savedDetails?.refunded &&
+      onSell: trade && canTransfer && owner === gift.ownerId && gift.input && !savedDetails?.refunded &&
         !(savedDetails?.canResellAt > tsNow(true)) ? () => sellGift(gift, listed, finish) : undefined,
-      onBuy: trade && owner && owner !== self && listed ? () => buyGift(gift, self, finish) : undefined,
+      onBuy: trade && owner && !canTransfer && listed ? () => buyGift(gift, self, finish) : undefined,
       onOffer: trade && owner?.isUser() && owner !== self && details.offerMinStars >= 0 ?
         () => offerGift(gift, finish) : undefined,
       onUpgrade: () => this.upgrade(),
