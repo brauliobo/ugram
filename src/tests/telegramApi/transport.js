@@ -45,20 +45,22 @@ export function installTransport(link) {
     },
 
     sendEncryptedRequest(message) {
-      this.telegramSend ||= link.connect(
-        {authKey: bytesToHex(this.authKey.key), dcId: this.dcId, connectionType: this.connectionType},
-        (messageId, bytes) => {
-          this.lastResponseTime = Date.now();
-          this.processMessage(this.parseResponseMessageBody(bytes), messageId, this.sessionId, Date.now());
-        },
-        (online) => {
-          if(!this.transport) {
-            return;
+      if(!this.telegramSend) {
+        this.setConnectionStatus(ConnectionStatus.Connected, undefined, false);
+        this.telegramSend = link.connect(
+          {authKey: bytesToHex(this.authKey.key), dcId: this.dcId, connectionType: this.connectionType},
+          (messageId, bytes) => {
+            this.lastResponseTime = Date.now();
+            this.processMessage(this.parseResponseMessageBody(bytes), messageId, this.sessionId, Date.now());
+          },
+          (online) => {
+            if(!this.transport) {
+              return;
+            }
+            online ? this.onTransportOpen() : this.setConnectionStatus(ConnectionStatus.Closed);
           }
-          online ? this.onTransportOpen() : this.setConnectionStatus(ConnectionStatus.Closed);
-        }
-      );
-      this.setConnectionStatus(ConnectionStatus.Connected, undefined, false);
+        );
+      }
       this.telegramSend(message.msg_id, message.body.slice());
       return Promise.resolve();
     }

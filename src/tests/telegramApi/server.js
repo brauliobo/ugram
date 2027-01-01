@@ -63,7 +63,12 @@ export class TelegramServer {
 
   connect(connection) {
     this.session(connection.authKey).connections.add(connection);
-    return () => this.session(connection.authKey).connections.delete(connection);
+    const {promise, resolve} = Promise.withResolvers();
+    connection.closed = promise;
+    return () => {
+      this.session(connection.authKey).connections.delete(connection);
+      resolve();
+    };
   }
 
   receive(connection, msgId, body) {
