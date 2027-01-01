@@ -1,10 +1,25 @@
+import {topPeersOf} from '../world/shell';
+
 export default {
   'contacts.getStatuses'() {
     return [];
   },
 
-  'contacts.getTopPeers'() {
-    return {_: 'contacts.topPeers', categories: [], chats: [], users: []};
+  'contacts.getTopPeers'({pFlags}, {world, me}) {
+    const peers = pFlags?.correspondents ? topPeersOf(world, me) : [];
+    if(!peers.length) {
+      return {_: 'contacts.topPeers', categories: [], chats: [], users: []};
+    }
+    return {
+      _: 'contacts.topPeers',
+      categories: [{
+        _: 'topPeerCategoryPeers',
+        category: {_: 'topPeerCategoryCorrespondents'},
+        count: peers.length,
+        peers: peers.map((peer, i) => ({_: 'topPeer', peer, rating: 100 - i}))
+      }],
+      ...world.peersIn(me, peers)
+    };
   },
 
   'contacts.getBirthdays'() {

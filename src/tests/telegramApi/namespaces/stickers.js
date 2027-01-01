@@ -1,3 +1,5 @@
+import {stickerSetOf} from '../world/shell';
+
 /** The sets every account has for animated emoji; this server holds no stickers in them. */
 const SYSTEM_SETS = [
   'inputStickerSetAnimatedEmoji',
@@ -9,7 +11,14 @@ const SYSTEM_SETS = [
 ];
 
 export default {
-  'messages.getStickerSet'({stickerset}, {error}) {
+  'messages.getStickerSet'({stickerset}, {world, error}) {
+    if(stickerset._ === 'inputStickerSetShortName') {
+      const custom = stickerSetOf(world, stickerset.short_name);
+      if(!custom) {
+        throw error('STICKERSET_INVALID');
+      }
+      return custom;
+    }
     const index = SYSTEM_SETS.indexOf(stickerset._);
     if(index < 0) {
       throw error('STICKERSET_INVALID');

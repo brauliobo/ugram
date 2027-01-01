@@ -3,6 +3,7 @@ import {CHATLIST_ERRORS} from './errorsChatlist';
 import {GROUP_ERRORS} from './errorsGroups';
 import {MEDIA_ERRORS} from './errorsMedia';
 import {PAYMENT_ERRORS} from './errorsPayments';
+import {SHELL_ERRORS} from './errorsShell';
 
 /**
  * Documented Telegram API RPC errors by method (core.telegram.org/api/errors).
@@ -34,6 +35,7 @@ const METHOD_ERRORS = {
   ...GROUP_ERRORS,
   ...MEDIA_ERRORS,
   ...PAYMENT_ERRORS,
+  ...SHELL_ERRORS,
   'auth.sendCode': {
     PHONE_NUMBER_INVALID: 400,
     PHONE_NUMBER_BANNED: 400,

@@ -114,11 +114,11 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup} = {}) {
+  send(fromId, peer, {text = '', entities, media, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, date} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
-      date: ++this.now,
+      date: date ?? ++this.now,
       message: text,
       ...(entities?.length && {entities}),
       ...(media && {media}),
