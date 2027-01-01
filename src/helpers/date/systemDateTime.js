@@ -4,10 +4,15 @@ const DATE_OPTION_KEYS = ['dateStyle', 'year', 'month', 'day', 'weekday', 'era']
 
 let activeTimeFormat = 'system';
 const formatterCache = new Map();
+let batchFormatting;
 
 function readPlatformFormatting() {
   try {
-    return getPlatformSystemFormatting();
+    if(batchFormatting === undefined) {
+      batchFormatting = getPlatformSystemFormatting();
+      queueMicrotask(() => batchFormatting = undefined);
+    }
+    return batchFormatting;
   } catch{
     return null;
   }
@@ -65,6 +70,7 @@ export function normalizeTimeFormat(format) {
 }
 
 export function clearDateTimeFormatCache() {
+  batchFormatting = undefined;
   formatterCache.clear();
 }
 

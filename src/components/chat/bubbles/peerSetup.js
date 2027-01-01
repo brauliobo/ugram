@@ -370,7 +370,7 @@ export const BubblesPeerSetupMixin = {
       }
       animationIntersector.lockGroup(this.chat.animationGroup);
       const setPeerPromise = m(promise).then(async() => {
-          var _a, _b;
+          var _a;
           log.warn('promise fulfilled');
           const mountedByLastMsgId = haveToScrollToBubble ? await m(lastMsgFullMid !== EMPTY_FULL_MID ? this.getMountedBubble(lastMsgFullMid) : {bubble: this.getLastBubble()}) : undefined;
           if(cached && !samePeer) {
@@ -398,9 +398,6 @@ export const BubblesPeerSetupMixin = {
               this.cleanupPlaceholders(oldPlaceholderBubble);
           }
           (_a = this.attachPlaceholderOnRender) === null || _a === void 0 ? void 0 : _a.call(this);
-          if(!isTarget && this.chat.isPinnedMessagesNeeded()) {
-              (_b = this.chat.topbar.pinnedMessage) === null || _b === void 0 ? void 0 : _b.setCorrectIndex(0);
-          }
           this.container.classList.toggle('has-groups', !!Object.keys(this.dateMessages).length);
           log.warn('mounted chat', this.chatInner === chatInner, this.chatInner.parentElement, performance.now() - perf);
           animationIntersector.unlockGroup(this.chat.animationGroup);
@@ -479,6 +476,9 @@ export const BubblesPeerSetupMixin = {
           }
           const shouldPinToBottom = !(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) &&
               (!haveToScrollToBubble || unreadFitsInViewport || (!followingUnread && !isTarget && isGoingToBottomEnd));
+          if(!isTarget && this.chat.isPinnedMessagesNeeded()) {
+              this.chat.topbar.pinnedMessage?.setCorrectIndex(0, shouldPinToBottom ? this.getLastBubble() : undefined);
+          }
           scrollable.updateThumb(scrollable.lastScrollPosition);
           // if(!cached) {
           this.onRenderScrollSet();

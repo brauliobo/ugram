@@ -199,7 +199,7 @@ export default function createChatPinnedMessage(topbar, chat) {
     // Implementation
     // ────────────────────────────────────────────────────────────────────────
     const setPinnedMessageDebounced = debounce(() => _setPinnedMessage(), 100, true, true);
-    function setCorrectIndex(lastScrollDirection) {
+    function setCorrectIndex(lastScrollDirection, bottomBubble) {
         const bound = log.bindPrefix('setCorrectIndex');
         if(isStatic) {
             debug && bound('not needed, static');
@@ -212,7 +212,7 @@ export default function createChatPinnedMessage(topbar, chat) {
             debug && bound('not needed 2');
             return;
         }
-        const el = chat.bubbles.getBubbleByPoint('bottom');
+        const el = bottomBubble ?? chat.bubbles.getBubbleByPoint('bottom');
         if(!el) {
             debug && bound('no element');
             return;
