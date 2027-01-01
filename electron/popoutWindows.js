@@ -315,8 +315,21 @@ function createPopoutWindowsManager({
     };
   }
 
-  function openChatPopout({peerId, threadId, title} = {}) {
+  // * build the popout from the opener's own page (keeps its path and account query) when it is the app
+  function resolveOpenerUrl(openerUrl) {
     const appUrl = resolveAppUrl();
+    if(!openerUrl || !isSameAppOrigin(openerUrl, appUrl)) {
+      return appUrl;
+    }
+    const url = new URL(openerUrl);
+    for(const param of ['ugramPopout', 'peerId', 'threadId', 'mid']) {
+      url.searchParams.delete(param);
+    }
+    return url.toString();
+  }
+
+  function openChatPopout({peerId, threadId, title, openerUrl} = {}) {
+    const appUrl = resolveOpenerUrl(openerUrl);
     const normalizedPeer = normalizePeerId(peerId);
     const normalizedThread = normalizePositiveId(threadId);
     const key = makeChatPopoutKey({peerId: normalizedPeer, threadId: normalizedThread});
@@ -334,8 +347,8 @@ function createPopoutWindowsManager({
     });
   }
 
-  function openMediaPopout({peerId, mid, title} = {}) {
-    const appUrl = resolveAppUrl();
+  function openMediaPopout({peerId, mid, title, openerUrl} = {}) {
+    const appUrl = resolveOpenerUrl(openerUrl);
     const normalizedPeer = normalizePeerId(peerId);
     const normalizedMid = normalizePositiveId(mid);
     const key = makeMediaPopoutKey({peerId: normalizedPeer, mid: normalizedMid});
@@ -351,6 +364,15 @@ function createPopoutWindowsManager({
       peerId: normalizedPeer,
       mid:    normalizedMid
     });
+  }
+
+  // * same-app URL (e.g. "Open in new tab") → another full app window instead of the system browser
+  function openAppWindow({url, title} = {}) {
+    const appUrl = resolveAppUrl();
+    if(!appUrl || typeof url !== 'string' || !isSameAppOrigin(url, appUrl)) {
+      return {ok: false, error: 'INVALID_PARAMS'};
+    }
+    return openOrFocus({kind: 'chat', key: `app:${url}`, url, title});
   }
 
   function getPopout(key) {
@@ -430,8 +452,14 @@ function createPopoutWindowsManager({
   const registeredChannels = [];
   if(ipcMain && typeof ipcMain.handle === 'function') {
     const handlers = [
-      [POPOUT_CHANNELS.openChat, (_event, payload) => serializeOpenResult(openChatPopout(payload))],
-      [POPOUT_CHANNELS.openMedia, (_event, payload) => serializeOpenResult(openMediaPopout(payload))],
+      [POPOUT_CHANNELS.openChat, (event, payload) => serializeOpenResult(openChatPopout({
+        ...payload,
+        openerUrl: event?.sender?.getURL?.()
+      }))],
+      [POPOUT_CHANNELS.openMedia, (event, payload) => serializeOpenResult(openMediaPopout({
+        ...payload,
+        openerUrl: event?.sender?.getURL?.()
+      }))],
       [POPOUT_CHANNELS.closeAll, () => {
         closeAll();
         return {ok: true};
@@ -466,6 +494,7 @@ function createPopoutWindowsManager({
     getPopout,
     listPopouts,
     openChatPopout,
+    openAppWindow,
     openMediaPopout
   };
 }

@@ -239,6 +239,9 @@ function isAllowedAppNavigation(urlString) {
 }
 
 function routeOrOpenExternal(url) {
+  if(isAllowedAppNavigation(url) && currentPopoutWindows?.openAppWindow({url})?.ok) {
+    return;
+  }
   if(currentMultimodal && typeof currentMultimodal.routeCrossLink === 'function') {
     void currentMultimodal.routeCrossLink(url).then((handled) => {
       if(!handled) {

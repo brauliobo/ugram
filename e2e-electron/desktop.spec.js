@@ -198,3 +198,28 @@ test.describe('developer control', () => {
     expect(await response.json()).toMatchObject({id: 1, result: {visible: true}});
   });
 });
+
+test('chat list menu opens the chat in a new tab and in a new window', async({desktop, page, telegram, boot}) => {
+  const {bob} = await startChat(telegram, boot);
+  const context = desktop.app.context();
+  const row = page.locator('.chatlist-chat', {hasText: 'Bob'});
+  await expect(row).toContainText('Hello Alice');
+  const openFromMenu = async(text) => {
+    await row.click({button: 'right'});
+    const item = page.locator('.btn-menu.active .btn-menu-item', {hasText: text});
+    await expect(item).toBeVisible();
+    const opened = context.waitForEvent('page');
+    await item.click();
+    const child = await opened;
+    await child.waitForLoadState('domcontentloaded');
+    return child;
+  };
+
+  const tab = await openFromMenu('Open in new tab');
+  await expect.poll(() => new URL(tab.url()).hash).toContain('p=' + bob.id);
+  await expect(tab.locator('.bubble .translatable-message', {hasText: 'Hello Alice'})).toBeVisible();
+
+  const popout = await openFromMenu('Open in New Window');
+  expect(new URL(popout.url()).searchParams.get('ugramPopout')).toBe('chat');
+  await expect(popout.locator('.bubble .translatable-message', {hasText: 'Hello Alice'})).toBeVisible();
+});

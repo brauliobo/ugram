@@ -229,7 +229,8 @@ export const forumAndClickMethods = {
     if(threadId) {
       params.set('thread', '' + threadId);
     }
-    const url = `#/im?${params.toString()}`;
+    // * absolute, so native hosts that reject relative URLs can open it as another app window
+    const url = new URL(`#/im?${params.toString()}`, location.href).href;
     getPlatformShell().openExternal?.(url);
   },
 
