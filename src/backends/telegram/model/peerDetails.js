@@ -63,6 +63,7 @@ export default {
   }),
   linkedMonoforumPeerId: (chat) => chatPeerId(chat?.linked_monoforum_id),
   linkedDiscussionPeerId: (full) => chatPeerId(full?.linked_chat_id),
+  timezoneOffsetMinutes: (zone) => zone ? zone.utc_offset / 60 : 0,
   communityLinkedPeers: (full) => full?.linked_peers || EMPTY_LIST,
   pendingLinkRequestsCount: (full) => full?.peer_link_requests_pending,
   migratedToPeerId: (chat) => chatPeerId(chat?.migrated_to?.channel_id),

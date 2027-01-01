@@ -6,7 +6,7 @@ import backend from '@backend';
 import {SearchFilterKind} from '@backend/model';
 export default async function openAvatarViewer(target, peerId, middleware, item, prevTargets, nextTargets, cachedPhoto, fallbackPhotoId) {
         let photo = cachedPhoto || (await backend.profile.getFullPhoto(peerId));
-        if (!middleware() || (photo === null || photo === void 0 ? void 0 : photo._) !== 'photo') {
+        if (!middleware() || !backend.model.media.isPhoto(photo)) {
             return;
         }
         const getTarget = () => {

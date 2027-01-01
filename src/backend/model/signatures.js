@@ -232,6 +232,7 @@ export const MODEL_SIGNATURES = {
     emojiStatus: ['peer?'],
     lastSeenAt: ['peer?'],
     photoId: ['peerPhoto?'],
+    timezoneOffsetMinutes: ['timezone?'],
     businessScheduleDetails: ['businessSchedule?'],
     channelLocationDetails: ['channelLocation?']
   },
@@ -613,7 +614,7 @@ export const MODEL_SIGNATURES = {
     canEdit: ['participant?'],
     isParticipantsForbidden: ['chatParticipants?'],
     isViewMessagesBanned: ['participant?'],
-    peerId: ['participant|adminLogEvent?'],
+    peerId: ['participant|adminLogEvent|missingInvitee?'],
     rank: ['participant?'],
     adminLogActionKind: ['adminLogAction|adminLogEvent?'],
     adminLogActionType: ['adminLogAction|adminLogEvent?'],

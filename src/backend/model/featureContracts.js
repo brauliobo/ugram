@@ -99,7 +99,7 @@ export const FEATURE_MODEL = {
         'isBusinessRecipientsNonContacts', 'isBusinessRecipientsExistingChats', 'isBusinessRecipientsNewChats',
         'isBusinessRecipientsExcludeSelected', 'isBoolFalse', 'hasBusinessBotRight'
       ],
-      undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot', 'businessScheduleDetails', 'businessRecipientsDetails'],
+      undefined: ['timezoneOffsetMinutes', 'businessScheduleKind', 'businessProfile', 'connectedBot', 'businessScheduleDetails', 'businessRecipientsDetails'],
       build: ['createBusinessBotRights']
     },
     input: {build: ['businessBotRecipients']},

@@ -164,7 +164,7 @@ export function createSharingAndFilesHandlers(webApp) {
     const {query = '', chat_types} = payload;
     const botId = getBotId(webApp);
     const user = await backend.peers.get(botId.toPeerId(false));
-    if(!user || user.bot_inline_placeholder === undefined) {
+    if(backend.model.peer.inlinePlaceholder(user) === undefined) {
       return;
     }
 

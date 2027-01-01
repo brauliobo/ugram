@@ -90,7 +90,7 @@ export default class EmojiTab extends EmoticonsTabC {
         }
         const emojiList = await backend.stickers.searchCustomEmoji(group.emoticons.join(''));
         const emojis = [
-          ...emojiList.document_id.map((docId) => ({docId, emoji: ''})),
+          ...backend.model.media.customEmojiIds(emojiList).map((docId) => ({docId, emoji: ''})),
           ...group.emoticons.map((emoji) => ({emoji}))
         ];
         return {emojis};

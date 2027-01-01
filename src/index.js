@@ -600,7 +600,7 @@ window['showIconLibrary'] = async () => {
     if (backend.model.auth.stateKind(authState) !== AuthStateKind.SIGNED_IN /*  || 1 === 1 */) {
         dismissColdStartSnapshot({restoreAuthState: true});
         clearColdStartSnapshot();
-        console.log('Will mount auth page:', authState._, Date.now() / 1000);
+        console.log('Will mount auth page:', backend.model.auth.stateKind(authState), Date.now() / 1000);
         (async () => {
             const totalAccounts = await AccountController.getTotalAccounts();
             const hasSomeonePremium = await backend.session.hasAnyAccountPremium();

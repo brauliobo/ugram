@@ -1,3 +1,4 @@
+import backend from '@backend';
 import OpeningHours from '@helpers/openingHours';
 import Row from '@components/row';
 import I18n, {i18n} from '@lib/langPack';
@@ -54,7 +55,7 @@ export default function BusinessHours(props = {}) {
 
   const getUtcOffset = (hours, timezones) => {
     const timezone = timezones?.find((entry) => entry.id === hours.timezoneId);
-    return -new Date().getTimezoneOffset() - (timezone?.utc_offset || 0) / 60;
+    return -new Date().getTimezoneOffset() - backend.model.peer.timezoneOffsetMinutes(timezone);
   };
 
   function updateContainerStyles() {

@@ -153,8 +153,9 @@ export function loadChats(searchSuper) {
         .then(onLoad)
         .then((contacts) => {
           if(contacts) {
-            setResults(contacts.my_results, searchSuper.searchGroups.contacts);
-            setResults(contacts.results, searchSuper.searchGroups.globalContacts);
+            const {myResults, results} = backend.model.peer.contactSearchResults(contacts);
+            setResults(myResults, searchSuper.searchGroups.contacts);
+            setResults(results, searchSuper.searchGroups.globalContacts);
             searchSuper.searchGroups.globalContacts.container.classList.add('is-short');
             if(searchSuper.searchGroups.globalContacts.nameEl.lastElementChild !== searchSuper.searchGroups.globalContacts.nameEl.firstElementChild) {
               searchSuper.searchGroups.globalContacts.nameEl.lastElementChild.remove();

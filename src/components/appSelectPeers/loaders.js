@@ -110,9 +110,8 @@ export async function getMoreContacts(selector) {
       return;
     }
     if(searchResult) {
-      let resultPeerIds = isGlobalSearch ?
-        searchResult.my_results.concat(searchResult.results) :
-        searchResult.my_results;
+      const {myResults, results} = backend.model.peer.contactSearchResults(searchResult);
+      let resultPeerIds = isGlobalSearch ? myResults.concat(results) : myResults;
       if(selector.chatRightsActions) {
         resultPeerIds = await filterAsync(resultPeerIds, (peerId) => selector.filterByRights(peerId));
         if(!middleware()) {
