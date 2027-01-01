@@ -10,7 +10,6 @@ import {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {ChatRight} from '@backend/model';
 export {
-  buildTrimMetadata,
   computeMinTrimSpanRatio,
   formatTrimmedDuration,
   getTrimBoundsSec

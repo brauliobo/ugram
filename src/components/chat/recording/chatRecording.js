@@ -20,10 +20,10 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import {ObjectURLScope} from '@helpers/objectUrl';
 import {normalizeTrimRange} from '@helpers/audio/trimAudioBlob';
 import {
-  applyVideoTrimMetadata,
   applyVoiceTrimBeforeSend,
   computeMinTrimSpanRatio,
-  getTrimBoundsSec
+  getTrimBoundsSec,
+  trimVideoRecording
 } from '@components/chat/recording/parts/trimUtils';
 import {
   RECORD_MIN_TIME,
@@ -33,6 +33,11 @@ import {
 import {voiceRecordingMethods} from '@components/chat/recording/parts/voice';
 import {videoRecordingMethods} from '@components/chat/recording/parts/video';
 import backend from '@backend';
+
+function reportTrimFailure(error) {
+  console.error('Recording trim failed', error);
+  toastNew({langPackKey: 'Error.AnError'});
+}
 
 export default class ChatRecording {
   constructor(input) {
@@ -265,25 +270,14 @@ export default class ChatRecording {
       } finally {
         opusDecodeController.setKeepAlive(false);
       }
-      let sendAudio = {
-        file: dataBlob,
-        objectURLBlob: decoded.blob,
-        duration: totalDurationSec | 0,
-        waveform: rawWaveform
-      };
-      if(capturedTrim.isTrimmed && totalDurationSec > 0) {
-        try {
-          sendAudio = await applyVoiceTrimBeforeSend({
-            dataBlob,
-            decodedBlob: decoded.blob,
-            rawWaveform,
-            trimRange: capturedTrim,
-            totalDurationSec
-          });
-        } catch(err) {
-          console.error('[ChatRecording] voice trim error, sending untrimmed:', err);
-        }
-      }
+      const sendAudio = await applyVoiceTrimBeforeSend({
+        dataBlob,
+        decodedBlob: decoded.blob,
+        rawWaveform,
+        trimRange: capturedTrim,
+        totalDurationSec
+      }).catch(reportTrimFailure);
+      if(!sendAudio) return;
       backend.messages.sendFile({
         ...sendingParams,
         file: sendAudio.file,
@@ -317,26 +311,30 @@ export default class ChatRecording {
         if(this.recordCanceled) {
           return;
         }
-        const thumbPromise = this.captureVideoPoster();
+        const source = capturedTrim.isTrimmed ? this.videoRecorder.getSnapshot() ?? blob : blob;
+        const poster = !capturedTrim.isTrimmed && this.captureVideoPoster();
         const prepared = await prepareRecordingSendingParams(this);
         if(!prepared) {
           return;
         }
         const {sendingParams, isEphemeral} = prepared;
-        const totalDurationSec = totalDurationMs / 1000;
-        const thumb = await thumbPromise;
-        const sendPayload = applyVideoTrimMetadata({
+        const recording = capturedTrim.isTrimmed ?
+          await trimVideoRecording(source, capturedTrim).catch(reportTrimFailure) :
+          {file: blob, duration: Math.floor(totalDurationMs / 1000), thumb: await poster};
+        if(!recording) return;
+        const {file, duration, thumb} = recording;
+        backend.messages.sendFile({
           ...sendingParams,
-          file: blob,
+          file,
+          duration,
           isRoundMessage: true,
           isMedia: true,
           width: 400,
           height: 400,
-          objectURLBlob: blob,
+          objectURLBlob: file,
           thumb,
           clearDraft: true
-        }, capturedTrim, totalDurationSec);
-        backend.messages.sendFile(sendPayload);
+        });
         this.input.onMessageSent(false, true, isEphemeral);
       };
     }

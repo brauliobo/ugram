@@ -11,7 +11,7 @@ import {
 import {formatTrimmedDuration} from '@components/chat/recording/parts/trimUtils';
 import '@components/chat/recording/videoRecordingTrim.scss';
 
-export function createVideoRecordingPanelModel() {
+function createVideoRecordingPanelModel() {
   const state = reactive({
     mode: undefined,
     playing: false,

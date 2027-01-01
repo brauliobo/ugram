@@ -1,12 +1,14 @@
+import canvasToBlob from '@helpers/canvas/canvasToBlob';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import {
   DEFAULT_MIN_TRIM_SPAN_RATIO,
+  TRIM_EPSILON,
   computeTrimmedWaveform,
   normalizeTrimRange,
   trimAudioRange
 } from '@helpers/audio/trimAudioBlob';
 
-export const TRIM_MIN_DURATION_MS = 500;
+const TRIM_MIN_DURATION_MS = 500;
 
 export function formatTrimmedDuration(durationSec) {
   const safeSec = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
@@ -24,7 +26,7 @@ export function getTrimBoundsSec(trimRange, totalDurationSec) {
   const normalized = normalizeTrimRange(
     trimRange?.startRatio ?? 0,
     trimRange?.endRatio ?? 1,
-    1e-4
+    TRIM_EPSILON
   );
   const total = Number.isFinite(totalDurationSec) && totalDurationSec > 0 ? totalDurationSec : 0;
   const startSec = total * normalized.startRatio;
@@ -38,21 +40,6 @@ export function getTrimBoundsSec(trimRange, totalDurationSec) {
     durationSec,
     totalDurationSec: total,
     isTrimmed: normalized.isTrimmed
-  };
-}
-
-export function buildTrimMetadata(trimRange, totalDurationSec) {
-  const bounds = getTrimBoundsSec(trimRange, totalDurationSec);
-  if(!bounds.isTrimmed || bounds.totalDurationSec <= 0) {
-    return undefined;
-  }
-  return {
-    trimStart: Number(bounds.startSec.toFixed(3)),
-    trimEnd: Number(bounds.endSec.toFixed(3)),
-    duration: Number(bounds.durationSec.toFixed(3)),
-    totalDuration: Number(bounds.totalDurationSec.toFixed(3)),
-    startRatio: bounds.startRatio,
-    endRatio: bounds.endRatio
   };
 }
 
@@ -80,15 +67,6 @@ export async function applyVoiceTrimBeforeSend({
     endSec: bounds.endSec,
     totalDuration: bounds.totalDurationSec
   });
-  if(!trimmed?.blob) {
-    return {
-      file: dataBlob,
-      objectURLBlob: decodedBlob,
-      duration: baseDuration,
-      waveform: rawWaveform,
-      trimmed: false
-    };
-  }
   return {
     file: trimmed.blob,
     objectURLBlob: trimmed.wavBlob || trimmed.blob,
@@ -98,19 +76,49 @@ export async function applyVoiceTrimBeforeSend({
   };
 }
 
-export function applyVideoTrimMetadata(basePayload, trimRange, totalDurationSec) {
-  const trimMetadata = buildTrimMetadata(trimRange, totalDurationSec);
-  const duration = trimMetadata ?
-    Math.max(1, Math.round(trimMetadata.duration)) :
-    (totalDurationSec > 0 ? (totalDurationSec | 0) : 0);
-  const payload = {
-    ...basePayload,
-    duration
-  };
-  if(trimMetadata) {
-    payload.trimStart = trimMetadata.trimStart;
-    payload.trimEnd = trimMetadata.trimEnd;
-    payload.trimRange = trimMetadata;
+export async function trimVideoRecording(blob, trimRange) {
+  const {
+    BlobSource, BufferTarget, Conversion, Input, MP4, Mp4OutputFormat, Output, WEBM, getFirstEncodableVideoCodec
+  } = await import('mediabunny');
+  const input = new Input({source: new BlobSource(blob), formats: [MP4, WEBM]});
+  try {
+    const bounds = getTrimBoundsSec(trimRange, await input.computeDuration());
+    const output = new Output({
+      format: new Mp4OutputFormat(),
+      target: new BufferTarget()
+    });
+    let thumb;
+    const conversion = await Conversion.init({
+      input,
+      output,
+      video: {
+        codec: await getFirstEncodableVideoCodec(['avc', 'vp9']),
+        async process(sample) {
+          if(!thumb) {
+            const canvas = document.createElement('canvas');
+            canvas.width = sample.displayWidth;
+            canvas.height = sample.displayHeight;
+            sample.draw(canvas.getContext('2d'), 0, 0);
+            const blob = await canvasToBlob(canvas, 'image/jpeg', 0.9);
+            thumb = {blob, size: {width: canvas.width, height: canvas.height}};
+          }
+          return sample;
+        }
+      },
+      trim: {start: bounds.startSec, end: bounds.endSec}
+    });
+    if(!conversion.isValid || conversion.discardedTracks.length) {
+      await conversion.cancel();
+      const reasons = conversion.discardedTracks.map(({track, reason}) => track.type + ': ' + reason);
+      throw new Error('Cannot trim recording: ' + reasons.join(', '));
+    }
+    await conversion.execute();
+    return {
+      thumb,
+      file: new Blob([output.target.buffer], {type: 'video/mp4'}),
+      duration: Math.max(1, Math.round(bounds.durationSec))
+    };
+  } finally {
+    input.dispose();
   }
-  return payload;
 }

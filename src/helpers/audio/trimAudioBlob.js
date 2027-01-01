@@ -56,7 +56,7 @@ export function normalizeTrimRange(
   };
 }
 
-export function unpackWaveform5Bit(bytes, sampleCount = WAVEFORM_SAMPLES_COUNT) {
+function unpackWaveform5Bit(bytes, sampleCount = WAVEFORM_SAMPLES_COUNT) {
   const samples = new Uint8Array(sampleCount);
   if(!bytes || !bytes.length) {
     return samples;
@@ -77,7 +77,7 @@ export function unpackWaveform5Bit(bytes, sampleCount = WAVEFORM_SAMPLES_COUNT) 
   return samples;
 }
 
-export function packWaveform5Bit(samples) {
+function packWaveform5Bit(samples) {
   const count = Math.min(samples.length, WAVEFORM_SAMPLES_COUNT);
   const result = new Uint8Array(WAVEFORM_BYTES_LENGTH);
   for(let i = 0; i < count; ++i) {
@@ -181,7 +181,7 @@ function writeAscii(view, offset, text) {
   }
 }
 
-export function encodePcmToWavBlob(channels, sampleRate) {
+function encodePcmToWavBlob(channels, sampleRate) {
   const numChannels = Math.max(1, channels.length);
   const frameCount = channels[0]?.length || 0;
   const bytesPerSample = 2;
@@ -226,7 +226,7 @@ function readAscii(view, offset, length) {
   return out;
 }
 
-export function decodeWavArrayBuffer(arrayBuffer) {
+function decodeWavArrayBuffer(arrayBuffer) {
   if(!arrayBuffer || arrayBuffer.byteLength < 44) {
     return undefined;
   }
