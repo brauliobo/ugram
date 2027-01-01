@@ -38,7 +38,7 @@ export const getCommonDatabaseState = () => ({
 });
 export const getDatabaseState = (accountNumber) => ({
     name: `tweb-account-${accountNumber}`,
-    version: 10,
+    version: 11,
     stores: [
         {
             name: 'session',
@@ -67,6 +67,10 @@ export const getDatabaseState = (accountNumber) => ({
         {
             name: 'webapp',
             encryptedName: 'webapp__encrypted'
+        },
+        {
+            name: 'secretChats',
+            encryptedName: 'secretChats__encrypted'
         },
         {
             name: 'ugramVault',

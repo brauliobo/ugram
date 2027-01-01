@@ -28,6 +28,7 @@ import {channelsContract} from './channels';
 import {forumsContract} from './forums';
 import {foldersContract} from './folders';
 import {monoforumsContract} from './monoforums';
+import {secretChatsContract} from './secretChats';
 import {localHistoryContract} from './localHistory';
 import {draftsContract} from './drafts';
 import {threadsContract} from './threads';
@@ -68,6 +69,7 @@ export const BACKEND_CONTRACT = Object.freeze({
   forums: forumsContract,
   folders: foldersContract,
   monoforums: monoforumsContract,
+  secretChats: secretChatsContract,
   localHistory: localHistoryContract,
   drafts: draftsContract,
   threads: threadsContract,

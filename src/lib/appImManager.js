@@ -373,6 +373,17 @@ export class AppImManager extends EventListenerBase {
         });
       }
     });
+    backend.events.on(BACKEND_EVENTS.SECRET_CHAT_INVITATION, async(userId) => {
+      const peer = await backend.peers.get(userId.toPeerId());
+      const name = backend.model.peer.title(peer);
+      const open = anchorCallback(async() => {
+        hideToast();
+        const {openSecretChat} = await import('@components/popups/secretChat');
+        openSecretChat(userId, name);
+      });
+      open.append(i18n('SecretChat'), ' · ', name);
+      toast(open, undefined, 6000);
+    });
     backend.events.on(BACKEND_EVENTS.EPHEMERAL_SEND_ERROR, ({retryId}) => {
       const retry = anchorCallback(() => {
         hideToast();

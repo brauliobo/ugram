@@ -98,7 +98,6 @@ class EncryptedStorageLayer {
         })();
     }
     async loadDecrypted(data) {
-        this.log('loading decrypted', data);
         this.data = data;
         await this.saveToIDB();
     }

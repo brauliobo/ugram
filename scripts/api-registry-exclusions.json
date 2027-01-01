@@ -80,6 +80,10 @@
     "reason": "Bot-only personal-channel history access; Ugram has no bot-account session or bot transport surface."
   },
   {
+    "method": "messages.sendScreenshotNotification",
+    "reason": "Android sends this for cloud messages on native screenshot detection. Browsers expose no screenshot event. Secret chats use an encrypted service action instead."
+  },
+  {
     "method": "messages.setBotCallbackAnswer",
     "reason": "Bot callback-query response endpoint; it is called by bot servers, not user-account clients."
   },

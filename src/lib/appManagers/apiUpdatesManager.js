@@ -227,10 +227,10 @@ class ApiUpdatesManager {
             pts: updatesState.pts,
             pts_total_limit: first /* && false  */ ? /* 50 */ 1200 : undefined,
             date: updatesState.date,
-            qts: -1
+            qts: this.appSecretChatsManager.qts
         }, {
             timeout: 0x7fffffff
-        }).then((differenceResult) => {
+        }).then(async(differenceResult) => {
             log('result', differenceResult);
             if (differenceResult._ === 'updates.differenceEmpty') {
                 log('apply empty diff', differenceResult.seq);
@@ -267,6 +267,7 @@ class ApiUpdatesManager {
                     });
                 });
                 const nextState = differenceResult._ === 'updates.difference' ? differenceResult.state : differenceResult.intermediate_state;
+                await this.appSecretChatsManager.receive(differenceResult.new_encrypted_messages, nextState.qts, true);
                 updatesState.seq = nextState.seq;
                 updatesState.pts = nextState.pts;
                 updatesState.date = nextState.date;
@@ -653,6 +654,7 @@ class ApiUpdatesManager {
                 this.log('will get new state');
                 this.updatesState.syncLoading = new Promise((resolve) => {
                     this.apiManager.invokeApi('updates.getState', {}, { noErrorBox: true }).then((stateResult) => {
+                        this.appSecretChatsManager.qts = stateResult.qts;
                         this.updatesState.seq = stateResult.seq;
                         this.updatesState.pts = stateResult.pts;
                         this.updatesState.date = stateResult.date;

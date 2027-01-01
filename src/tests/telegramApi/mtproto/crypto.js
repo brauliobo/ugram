@@ -31,8 +31,7 @@ function messageKey(key, data, x) {
   return sha256(key.subarray(88 + x, 120 + x), data).subarray(8, 24);
 }
 
-function crypt(key, msgKey, data, decrypt) {
-  const x = decrypt ? 0 : 8;
+function crypt(key, msgKey, data, decrypt, x) {
   const a = sha256(msgKey, key.subarray(x, x + 36));
   const b = sha256(key.subarray(x + 40, x + 76), msgKey);
   const combine = (first, second) => Buffer.concat([
@@ -41,15 +40,15 @@ function crypt(key, msgKey, data, decrypt) {
   return ige(data, combine(a, b), combine(b, a), decrypt);
 }
 
-export function open(key, packet) {
+export function open(key, packet, x = 0) {
   const msgKey = packet.subarray(8, 24);
-  const data = crypt(key, msgKey, packet.subarray(24), true);
-  assert.ok(messageKey(key, data, 0).equals(msgKey), 'wrong client message key');
+  const data = crypt(key, msgKey, packet.subarray(24), true, x);
+  assert.ok(messageKey(key, data, x).equals(msgKey), 'wrong client message key');
   return data;
 }
 
-export function seal(key, data, alter = (plain) => plain) {
+export function seal(key, data, alter = (plain) => plain, x = 8) {
   const plain = padded(data, 12);
-  const msgKey = messageKey(key, plain, 8);
-  return Buffer.concat([sha1(key).subarray(-8), msgKey, crypt(key, msgKey, alter(plain), false)]);
+  const msgKey = messageKey(key, plain, x);
+  return Buffer.concat([sha1(key).subarray(-8), msgKey, crypt(key, msgKey, alter(plain), false, x)]);
 }

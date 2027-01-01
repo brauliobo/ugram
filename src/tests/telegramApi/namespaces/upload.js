@@ -6,6 +6,14 @@ const KB = 1024;
 
 export default {
   'upload.getFile'({location, offset, limit}, {server, world, me, error}) {
+    if(location._ === 'inputEncryptedFileLocation') {
+      const other = server.secretDevice;
+      if(String(location.id) !== String(other.file.id) || String(location.access_hash) !== other.file.access_hash) {
+        throw error('LOCATION_INVALID');
+      }
+      const bytes = other.encryptedFile.subarray(Number(offset), Number(offset) + limit);
+      return {_: 'upload.file', type: {_: 'storage.fileUnknown'}, mtime: world.now, bytes};
+    }
     if(location?._ === 'inputGroupCallStream') {
       return {
         _: 'upload.file',

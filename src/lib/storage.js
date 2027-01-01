@@ -57,7 +57,7 @@ class AppStorage {
                 catch (e) {
                     // this.useCS = false;
                     this.saveFailed = true;
-                    this.log.error('set error', e, keys, values);
+                    this.log.error('set error', e);
                 }
             }
             this.pendingSaves.delete(deferred);

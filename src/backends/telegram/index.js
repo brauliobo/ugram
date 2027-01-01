@@ -38,6 +38,7 @@ import {createChannelsService, channelsBindings} from './services/channels';
 import {createForumsService, forumsBindings} from './services/forums';
 import {createFoldersService, foldersBindings} from './services/folders';
 import {createMonoforumsService, monoforumsBindings} from './services/monoforums';
+import {createSecretChatsService, secretChatsBindings} from './services/secretChats';
 import {createLocalHistoryService, localHistoryBindings} from './services/localHistory';
 import {createDraftsService, draftsBindings} from './services/drafts';
 import {createThreadsService, threadsBindings} from './services/threads';
@@ -76,6 +77,7 @@ const SERVICE_FACTORIES = Object.freeze({
   forums: createForumsService,
   folders: createFoldersService,
   monoforums: createMonoforumsService,
+  secretChats: createSecretChatsService,
   localHistory: createLocalHistoryService,
   drafts: createDraftsService,
   threads: createThreadsService,
@@ -118,6 +120,7 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
   forums: forumsBindings,
   folders: foldersBindings,
   monoforums: monoforumsBindings,
+  secretChats: secretChatsBindings,
   localHistory: localHistoryBindings,
   drafts: draftsBindings,
   threads: threadsBindings,

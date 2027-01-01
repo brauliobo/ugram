@@ -530,7 +530,6 @@ messages.sendPaidReaction
 messages.sendQuickReplyMessages
 messages.sendReaction
 messages.sendScheduledMessages
-messages.sendScreenshotNotification
 messages.sendVote
 messages.sendWebViewData
 messages.setChatAvailableReactions

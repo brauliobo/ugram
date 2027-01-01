@@ -20,6 +20,8 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.BOTFORUM_PENDING_TOPIC_CREATED]: 'botforum_pending_topic_created',
   [BACKEND_EVENTS.BUSINESS_CHAT_LINKS_UPDATE]: 'business_chat_links_update',
   [BACKEND_EVENTS.BUSINESS_SETTINGS_UPDATE]: 'business_settings_update',
+  [BACKEND_EVENTS.SECRET_CHAT_INVITATION]: 'encrypted_chat_invitation',
+  [BACKEND_EVENTS.SECRET_CHAT_UPDATE]: 'encrypted_chat_update',
   [BACKEND_EVENTS.CALL_SIGNALING]: 'call_signaling',
   [BACKEND_EVENTS.CALL_UPDATE]: 'call_update',
   [BACKEND_EVENTS.CHANNEL_UPDATE]: 'channel_update',

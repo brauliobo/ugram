@@ -129,6 +129,7 @@ function buildPeerProfileMoreItems(capabilities) {
   if(capabilities.addContact) items.push({action: 'addContact', icon: 'adduser', label: 'AddContact'});
   if(capabilities.openChannel) items.push({action: 'message', icon: 'message', label: 'Open'});
   if(capabilities.editContact) items.push({action: 'edit', icon: 'edit', label: 'Edit'});
+  if(capabilities.secretChat) items.push({action: 'secretChat', icon: 'lock', label: 'SecretChat'});
   if(capabilities.shareContact) items.push({action: 'share', icon: 'forward', label: 'ShareContact'});
   if(capabilities.report) items.push({action: 'report', icon: 'flag', label: 'ReportChat'});
   if(capabilities.qr) items.push({action: 'qr', icon: 'qr', label: 'QRCode.Title'});
@@ -209,6 +210,7 @@ function createPeerProfileActions({actions = {}, peerId, threadId} = {}) {
     );
 
   const defaults = {
+    secretChat: (_, profile) => import('@components/popups/secretChat').then(({openSecretChat}) => openSecretChat(getTargetUserId(peerId), getProfilePeerName(profile.peer))),
     addContact: (_value, profile) => {
       const peer = profile?.peer;
       const userId = profile?.peerId?.toUserId?.() || profile?.peerId || peerId?.toUserId?.() || peerId;
@@ -385,6 +387,7 @@ export function createPeerProfileController(options) {
       openChannel: !user && !!chatManagement?.isBroadcast && typeof actions.message === 'function',
       qr: typeof actions.qr === 'function',
       report: !self && !isSupport && typeof actions.report === 'function',
+      secretChat: user && !self && !isBot && !isSupport && backend.supports('secretChats'),
       shareContact: user && !self && isContact && !!peer?.phone && typeof actions.share === 'function',
       unblock: user && !self && !isSupport && blocked
     };
