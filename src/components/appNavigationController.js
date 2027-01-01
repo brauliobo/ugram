@@ -478,9 +478,10 @@ export class AppNavigationController {
         if (typeof (urlOrRemoveHash) === 'boolean') {
             urlOrRemoveHash && this.overrideHash();
         }
-        else if (typeof (urlOrRemoveHash) === 'string' && urlOrRemoveHash.length) {
+        else if ((typeof (urlOrRemoveHash) === 'string' || urlOrRemoveHash instanceof URL) && String(urlOrRemoveHash).length) {
+            const nextUrl = String(urlOrRemoveHash);
             this.modifyHistoryFromEvent(() => {
-                this.replaceState(urlOrRemoveHash);
+                this.replaceState(nextUrl);
             });
         }
         this.modifyHistoryFromEvent(() => {

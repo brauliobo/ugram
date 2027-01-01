@@ -53,7 +53,7 @@ export async function addAccount(e) {
     new AccountsLimitPopup().show();
     return;
   }
-  localStorage.setItem('previous-account', getCurrentAccount() + '');
+  await sessionStorage.set({previous_account: getCurrentAccount()});
   const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
   const openTabs = backend.session.peekOpenTabsCount();
   const hasNativeAccountSwitch = supportsNativeTelegramAccountSwitch();
@@ -61,7 +61,7 @@ export async function addAccount(e) {
   if(!newTab) {
     if(!hasNativeAccountSwitch) {
       appImManager.goOffline();
-      localStorage.setItem('should-animate-auth', 'true');
+      await sessionStorage.set({should_animate_auth: 1});
       const chatsPageEl = document.querySelector('.page-chats');
       chatsPageEl.classList.add('main-screen-exit');
       await doubleRaf();

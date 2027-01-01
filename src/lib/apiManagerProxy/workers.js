@@ -29,18 +29,12 @@ export const workerMethods = {
     let url = new URL(location.href);
     const currentAccount = getCurrentAccount();
     if(!accountNumber) {
-      url.hash = '';
-      url.search = '';
+      url = createAppURLForAccount(1);
     } else if(currentAccount > accountNumber) {
       const newAccountNumber = currentAccount - 1;
       url = createAppURLForAccount(newAccountNumber, undefined, true);
     } else if(currentAccount === accountNumber) {
-      if(migrateTo) {
-        url = createAppURLForAccount(migrateTo);
-      } else {
-        url.hash = '';
-        url.search = '';
-      }
+      url = createAppURLForAccount(migrateTo || 1);
     }
     if(Modes.test) {
       url.searchParams.set('test', '1');

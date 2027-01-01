@@ -374,7 +374,8 @@ export async function addTelegramAccount(options = {}) {
 
   try {
     if(typeof localStorage !== 'undefined') {
-      localStorage.setItem('previous-account', String(currentAccount));
+      const {default: sessionStorage} = await import('@lib/sessionStorage');
+      await sessionStorage.set({previous_account: currentAccount});
     }
   } catch(err) {
     // Ignore storage errors
