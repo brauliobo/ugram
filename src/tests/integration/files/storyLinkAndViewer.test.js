@@ -4,7 +4,7 @@ import {addStory} from '../../telegramApi/world/extras';
 it('opens a story viewer from a story link and fetches the story by id', async() => {
   const {server, user, bob} = await chatWithBob((world, alice, bob) => {
     bob.username = 'bob';
-    addStory(world, bob.id, {id: 1, out: false, caption: 'Hello from story'});
+    addStory(world, bob.id, {id: 1, out: false, pinned: true, expireDate: world.now - 60, caption: 'Hello from story'});
     world.send(bob.id, peerUser(alice), {
       text: 'https://t.me/bob/s/1',
       entities: [{_: 'messageEntityUrl', offset: 0, length: 20}]

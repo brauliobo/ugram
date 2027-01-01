@@ -6,7 +6,8 @@ export default {
     const wantHidden = !!pFlags?.hidden;
     const peerStories = [];
     for(const [userId, account] of world.accounts) {
-      if(userId === me || !account.stories?.length) {
+      const stories = (account.stories || []).filter((story) => !story.expire_date || story.expire_date > world.now);
+      if(userId === me || !stories.length) {
         continue;
       }
       const peer = peerUser(userId);
@@ -14,7 +15,7 @@ export default {
       if(isHidden !== wantHidden) {
         continue;
       }
-      peerStories.push({_: 'peerStories', pFlags: {}, peer, stories: account.stories});
+      peerStories.push({_: 'peerStories', pFlags: {}, peer, stories});
     }
     return {
       _: 'stories.allStories',
