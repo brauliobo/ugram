@@ -674,14 +674,11 @@ export class MessagesDialogsMixin {
       return this.apiManager.invokeApi('messages.reorderPinnedSavedDialogs', {force: true, order});
   }
 
-  toggleDialogFilterTags(enabled) {
-      enabled = !!enabled;
-      return this.apiManager.invokeApi('messages.toggleDialogFilterTags', {
-          enabled: enabled ? {_: 'boolTrue'} : {_: 'boolFalse'}
-      }).then((result) => {
-          this.rootScope.dispatchEvent('dialog_filter_tags', {enabled, result});
-          return result;
-      });
+  async toggleDialogFilterTags(enabled) {
+      const result = await this.apiManager.invokeApi('messages.toggleDialogFilterTags', {enabled});
+      if(!result) throw makeError('UNKNOWN');
+      this.filtersStorage.setTagsEnabled(enabled);
+      if(enabled) await this.filtersStorage.getDialogFilters(true);
   }
 
   migrateChecks(migrateFrom, migrateTo) {

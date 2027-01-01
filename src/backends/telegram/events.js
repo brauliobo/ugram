@@ -53,6 +53,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.FILTER_DELETE]: 'filter_delete',
   [BACKEND_EVENTS.FILTER_JOINED]: 'filter_joined',
   [BACKEND_EVENTS.FILTER_NEW]: 'filter_new',
+  [BACKEND_EVENTS.FOLDER_TAGS]: 'dialog_filter_tags',
   [BACKEND_EVENTS.FILTER_ORDER]: 'filter_order',
   [BACKEND_EVENTS.FILTER_UPDATE]: 'filter_update',
   [BACKEND_EVENTS.FOLDER_UNREAD]: 'folder_unread',

@@ -135,6 +135,7 @@ export default class FiltersStorage extends AppManager {
             }).catch(() => { });
         });
         return this.appStateManager.getState().then((state) => {
+            this.tagsEnabled = state.folderTagsEnabled;
             const filtersArr = this.prependFilters(state.filtersArr);
             filtersArr.map((filter) => {
                 this.saveDialogFilter(this.fromServerFilter(filter), false, true);
@@ -469,12 +470,22 @@ export default class FiltersStorage extends AppManager {
         });
         return reloadPromise;
     }
+    getTagsEnabled() {
+        return this.tagsEnabled;
+    }
+    setTagsEnabled(enabled) {
+        if(enabled === this.tagsEnabled) return;
+        this.tagsEnabled = enabled;
+        this.appStateManager.pushToState('folderTagsEnabled', enabled);
+        this.rootScope.dispatchEvent('dialog_filter_tags', enabled);
+    }
     async getDialogFilters(overwrite = false) {
         const keys = Object.keys(this.filters);
         if (keys.length > PREPENDED_FILTERS && !overwrite) {
             return keys.map((filterId) => this.filters[filterId]).sort((a, b) => a.localId - b.localId);
         }
         const messagesDialogFilters = await this.apiManager.invokeApiSingle('messages.getDialogFilters');
+        this.setTagsEnabled(!!messagesDialogFilters.pFlags.tags_enabled);
         const prepended = this.prependFilters(messagesDialogFilters.filters);
         return prepended.map((filter) => this.saveDialogFilter(this.fromServerFilter(filter), overwrite)).filter(Boolean);
     }
@@ -493,6 +504,7 @@ export default class FiltersStorage extends AppManager {
         }
         const oldFilter = this.filters[filter.id];
         if (oldFilter) {
+            if(filter.color === undefined) delete oldFilter.color;
             filter = Object.assign(oldFilter, filter);
         }
         else {

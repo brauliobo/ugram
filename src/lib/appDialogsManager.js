@@ -41,6 +41,7 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import FoldersTabs from '@components/foldersTabs';
 import clamp from '@helpers/number/clamp';
 import {foldersSource} from '@stores/folders';
+import {observeFolderTags} from '@lib/appDialogsManager/folderTags';
 import LruCache from '@helpers/lruCache';
 import {scheduleIdle, scheduleNextFrame} from '@helpers/schedulers';
 import {
@@ -656,6 +657,7 @@ export class AppDialogsManager {
     this.stateMiddlewareHelper.clean();
     const middleware = this.stateMiddlewareHelper.get();
     const supportsFolders = backend.supports('dialogs.folders');
+    if(backend.supports('dialogs.folderTags')) observeFolderTags(this, state.folderTagsEnabled, middleware);
     const haveFilters = supportsFolders && state.filtersArr.length > REAL_FOLDERS.size;
     this.disposeStories?.();
     this.disposeStories = this.resizeStoriesList = undefined;

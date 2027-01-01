@@ -23,6 +23,7 @@ export const STATE_INIT = {
         }
     },
     filtersArr: [],
+    folderTagsEnabled: false,
     maxSeenMsgId: 0,
     stateCreatedTime: Date.now(),
     topPeersCache: {},
