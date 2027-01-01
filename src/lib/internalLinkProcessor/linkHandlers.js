@@ -453,7 +453,7 @@ export function createLinkHandlers(processor) {
 
     processInstantViewLink: (link) => {
       openInstantViewInAppBrowser({
-        cachedPage: link.url
+        url: link.url
       });
     }
   };
