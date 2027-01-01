@@ -15,7 +15,7 @@ test('steps through pins, unpins all and shows only the current topic’s pins',
   const forum = world.addSupergroup({title: 'Forum Pins', creator: alice, members: [bob], forum: true});
   const topicPin = world.send(alice.id, forum.peer, {text: 'General announcement'}).message;
   pinMessage(world, alice.id, forum.peer, topicPin.id);
-  const casualTopic = addTopic(world, forum, {title: 'Casual', creator: alice});
+  const {topic: casualTopic} = addTopic(world, forum, {title: 'Casual', creator: alice});
   world.send(alice.id, forum.peer, {text: 'Casual talk', topicId: casualTopic.id});
 
   await boot([alice]);

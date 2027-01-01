@@ -20,7 +20,7 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   telegram.world.send(carol.id, peerUser(alice), {text: 'Carol chat anchor'});
 
   const forum = telegram.world.addSupergroup({title: 'Design Forum', creator: alice, members: [bob], forum: true});
-  const releasesTopic = addTopic(telegram.world, forum, {title: 'Releases', creator: alice});
+  const {topic: releasesTopic} = addTopic(telegram.world, forum, {title: 'Releases', creator: alice});
 
   const pubChannel = telegram.world.addChannel({title: 'Public Updates', creator: alice, username: 'pub_updates'});
   telegram.world.send(alice.id, pubChannel.peer, {text: 'Release announcement'});
