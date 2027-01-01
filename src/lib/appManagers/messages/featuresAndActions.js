@@ -220,42 +220,27 @@ export class MessagesFeaturesAndActionsMixin {
       });
   }
 
-  setChatTheme(peerId, theme) {
-      if(typeof theme === 'string') {
-          theme = theme ? {_: 'inputChatTheme', emoticon: theme} : {_: 'inputChatThemeEmpty'};
-      }
-      if(!theme) {
-          theme = {_: 'inputChatThemeEmpty'};
-      }
-      return this.apiManager.invokeApi('messages.setChatTheme', {
-          peer: this.appPeersManager.getInputPeerById(peerId),
-          theme
-      }).then((updates) => {
-          this.apiUpdatesManager.processUpdateMessage(updates);
-          this.rootScope.dispatchEvent('chat_theme_update', {peerId, theme});
-          return updates;
-      });
+  async setChatTheme(peerId, theme) {
+    const input = theme?.giftSlug ? {_: 'inputChatThemeUniqueGift', slug: theme.giftSlug} :
+      theme ? {_: 'inputChatTheme', emoticon: theme.emoticon} : {_: 'inputChatThemeEmpty'};
+    const updates = await this.apiManager.invokeApi('messages.setChatTheme', {
+      peer: this.appPeersManager.getInputPeerById(peerId),
+      theme: input
+    });
+    this.apiUpdatesManager.processUpdateMessage(updates);
+    if(!theme) this.appProfileManager.updateChatAppearance(peerId, {theme: undefined});
   }
 
-  setChatWallPaper(peerId, {forBoth, revert, wallpaper, settings, id} = {}) {
-      const flags = (wallpaper ? 1 : 0) |
-          (id !== undefined ? 2 : 0) |
-          (settings ? 4 : 0) |
-          (forBoth ? 8 : 0) |
-          (revert ? 16 : 0);
-      return this.apiManager.invokeApi('messages.setChatWallPaper', {
-          flags,
-          for_both: forBoth || undefined,
-          revert: revert || undefined,
-          peer: this.appPeersManager.getInputPeerById(peerId),
-          wallpaper,
-          settings,
-          id
-      }).then((updates) => {
-          this.apiUpdatesManager.processUpdateMessage(updates);
-          this.rootScope.dispatchEvent('chat_wallpaper_update', {peerId, wallpaper, settings, id, revert});
-          return updates;
-      });
+  async setChatWallPaper(peerId, {wallpaper, forBoth = false}) {
+    const updates = await this.apiManager.invokeApi('messages.setChatWallPaper', {
+      flags: (wallpaper ? 1 : 0) | (wallpaper?.settings ? 4 : 0) | (forBoth ? 8 : 0),
+      for_both: forBoth || undefined,
+      peer: this.appPeersManager.getInputPeerById(peerId),
+      wallpaper: wallpaper && this.appThemesManager.getInputWallPaper(wallpaper),
+      settings: wallpaper?.settings
+    });
+    this.apiUpdatesManager.processUpdateMessage(updates);
+    if(!wallpaper) this.appProfileManager.updateChatAppearance(peerId, {wallpaper: undefined});
   }
 
   sendScreenshotNotification({peerId, replyTo, replyToMsgId, threadId, randomId = randomLong()}) {

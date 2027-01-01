@@ -33,6 +33,7 @@ export default function wrapUrl(url, safe) {
                 case 'addlist':
                 case 'contact':
                 case 'joinchat':
+                case 'addtheme':
                 case 'addstickers':
                 case 'addemoji':
                 case 'voicechat':

@@ -141,6 +141,13 @@ export function registerAnchorListeners(processor) {
       }
     }
   });
+  const openTheme = (slug) => {
+    if(slug && backend.supports('themes')) {
+      return import('@components/appearance/cloud').then(({openCloudThemes}) => openCloudThemes(slug));
+    }
+  };
+  addAnchorListener({name: 'addtheme', callback: ({pathnameParams}) => openTheme(pathnameParams[1])});
+  addAnchorListener({name: 'addtheme', protocol: 'tg', callback: ({uriParams}) => openTheme(uriParams.slug)});
   [
     ['addstickers', INTERNAL_LINK_TYPE.STICKER_SET],
     ['addemoji', INTERNAL_LINK_TYPE.EMOJI_SET]

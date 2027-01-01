@@ -73,6 +73,13 @@ export function buildTopbarMenuButtons(topbar) {
     },
     verify: () => mediaSizes.isMobile && topbar.chat.type === ChatType.Logs
   }, {
+    icon: 'colorize',
+    text: 'ChangeChatTheme',
+    verify: () => backend.supports('themes') && canToggleMute() && topbar.peerId.isUser() &&
+      !topbar.chat.isBot && !backend.model.peer.specialKind(topbar.peerId) && !backend.model.peer.isDeleted(topbar.chat.peer),
+    onClick: () => import('@components/appearance/open').then(({openAppearance}) =>
+      openAppearance({peerId: topbar.peerId}))
+  }, {
     icon: 'mute',
     text: 'ChatList.Context.Mute',
     onClick: topbar.onMuteClick,

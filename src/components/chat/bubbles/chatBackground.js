@@ -1,3 +1,4 @@
+import resolveChatBackground from '@components/chat/resolveChatBackground';
 /**
  * Chat background — gradient + optional pattern/image, with cross-fade transitions.
  *
@@ -41,18 +42,7 @@ const log = logger('CHAT-BG', LogTypes.Log | LogTypes.Warn | LogTypes.Error);
 async function resolveFromPeer(peerId) {
     if(!peerId.isUser())
         return {};
-    const full = backend.profile.peekFull(peerId);
-    if(full?.wallpaper)
-        return {wallPaper: full.wallpaper};
-    if(full?.theme) {
-        const themeEmoticon = 'emoticon' in full.theme ? full.theme.emoticon : undefined;
-        const acctTheme = appState.accountThemes.themes?.find((theme) => theme.emoticon === themeEmoticon);
-        if(acctTheme) {
-            const wallPaper = acctTheme.settings?.find((settings) => settings.wallpaper)?.wallpaper;
-            return {theme: acctTheme, wallPaper};
-        }
-    }
-    return {};
+    return resolveChatBackground(backend.profile.peekFull(peerId), appState.accountThemes);
 }
 function resolveBackgroundSync(options, themeController) {
     const globalTheme = themeController.getTheme();

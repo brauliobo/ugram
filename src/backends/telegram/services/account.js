@@ -65,6 +65,9 @@ export const accountBindings = Object.freeze({
       ttlDays: result.authorization_ttl_days
     })
   ],
+  getProfilePhotoEmojis: ['appAccountManager', 'getDefaultProfilePhotoEmojis', undefined, (list) => list.document_id],
+  getGroupPhotoEmojis: ['appAccountManager', 'getDefaultGroupPhotoEmojis', undefined, (list) => list.document_id],
+  getBackgroundEmojis: ['appAccountManager', 'getDefaultBackgroundEmojis', undefined, (list) => list.document_id],
   getChannelEmojiStatuses: ['appAccountManager', 'getChannelDefaultEmojiStatuses'],
   getRestrictedChannelEmojiStatuses: ['appAccountManager', 'getChannelRestrictedStatusEmojis', undefined, (emojiList) => emojiList.document_id || []],
   getContactBirthdays: ['appPromoManager', 'getContactBirthdays'],

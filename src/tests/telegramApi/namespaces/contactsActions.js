@@ -282,11 +282,6 @@ export default {
     return true;
   },
 
-  'account.updateEmojiStatus'({emoji_status}, {world, me}) {
-    world.users.get(me).emojiStatus = emoji_status;
-    return true;
-  },
-
   'channels.exportMessageLink'({channel, id}, {world, me, error}) {
     const target = world.peerFromInput(me, channel, error);
     const chat = world.chats.get(target.channel_id);

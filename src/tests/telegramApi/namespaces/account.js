@@ -362,31 +362,6 @@ export default {
     return true;
   },
 
-  'account.getCollectibleEmojiStatuses'({hash}, {world, me}) {
-    const user = world.users.get(me);
-    const statuses = (user?.savedGifts || [])
-    .filter((s) => s.gift?._ === 'starGiftUnique')
-    .map((s) => {
-      const backdrop = s.gift.attributes?.find((a) => a._ === 'starGiftAttributeBackdrop');
-      const model = s.gift.attributes?.find((a) => a._ === 'starGiftAttributeModel');
-      const pattern = s.gift.attributes?.find((a) => a._ === 'starGiftAttributePattern');
-      return {
-        _: 'emojiStatusCollectible',
-        pFlags: {},
-        collectible_id: s.gift.id,
-        document_id: model?.document?.id || '1',
-        title: s.gift.title || 'Gift',
-        slug: s.gift.slug,
-        pattern_document_id: pattern?.document?.id || '1',
-        center_color: backdrop?.center_color || 0x3b82f6,
-        edge_color: backdrop?.edge_color || 0x1d4ed8,
-        pattern_color: backdrop?.pattern_color || 0x1e3a8a,
-        text_color: backdrop?.text_color || 0xffffff
-      };
-    });
-    return {_: 'account.emojiStatuses', hash: 1, statuses};
-  },
-
   'account.getReactionsNotifySettings'(params, {world, me}) {
     return settingsState(world, me).reactionsNotifySettings;
   },
@@ -463,7 +438,8 @@ export default {
     return wallPaper;
   },
 
-  'account.installWallPaper'() {
+  'account.installWallPaper'({wallpaper, settings}, {world, me}) {
+    settingsState(world, me).installedWallpaper = {wallpaper, settings};
     return true;
   }
 };

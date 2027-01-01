@@ -6,6 +6,7 @@ export const SETTINGS_ERRORS = {
   'bots.editPreviewMedia': {BOT_INVALID: 400},
   'bots.deletePreviewMedia': {BOT_INVALID: 400},
   'bots.reorderPreviewMedias': {BOT_INVALID: 400},
+  'account.getTheme': {THEME_INVALID: 400},
   'bots.canSendMessage': {BOT_INVALID: 400},
   'bots.allowSendMessage': {BOT_INVALID: 400},
   'account.changeAuthorizationSettings': {HASH_INVALID: 400},

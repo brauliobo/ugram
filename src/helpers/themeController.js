@@ -527,6 +527,10 @@ export class ThemeController {
             return Promise.resolve();
         return this.applyNewTheme(Object.assign(Object.assign({}, defaultTheme), { settings: defaultTheme.settings }));
     }
+    async installCloudTheme(theme) {
+        await backend.themes.installTheme(theme.id ? theme : undefined, this.isNightTheme(theme));
+        await this.applyNewTheme(theme);
+    }
     async applyNewTheme(theme) {
         var _a, _b;
         const currentTheme = this.getTheme();
@@ -553,7 +557,7 @@ export class ThemeController {
         const themeId = String((_b = theme.id) !== null && _b !== void 0 ? _b : '');
         const isCurated = themeId === '' || themeId.startsWith('preset:');
         const ts = wpModel.themeSettings(themeSettings);
-        let effectiveWallpaper = themeSettings.wallpaper;
+        let effectiveWallpaper = themeSettings.wallpaper || this.getThemeSettings(currentTheme).wallpaper;
         if (themeName === 'tinted' && !isCurated && effectiveWallpaper) {
             effectiveWallpaper = backend.model.wallpaper.blendWallpaperForTinted(effectiveWallpaper, ts.accentColor);
         }

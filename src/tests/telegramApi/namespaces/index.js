@@ -1,4 +1,5 @@
 import passport from './passport';
+import appearance from './appearance';
 import account from './account';
 import aicompose from './aicompose';
 import auth from './auth';
@@ -45,4 +46,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [passport, account, aicompose, auth, bots, botPreviews, business, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, ephemeral, fragment, gifts, groupSettings, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, secretChats, settings, shell, stats, stickerEditing, stickers, stories, takeout, topics, translations, updates, upload, users];
+export const namespaces = [appearance, passport, account, aicompose, auth, bots, botPreviews, business, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, ephemeral, fragment, gifts, groupSettings, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, secretChats, settings, shell, stats, stickerEditing, stickers, stories, takeout, topics, translations, updates, upload, users];

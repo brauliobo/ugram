@@ -1,5 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {toastNew} from '@components/toast';
+import Button from '@/vue/common/buttons/Button.vue';
 import ChatThemesPicker from '@components/vueTabs/ChatThemesPicker.vue';
 import InterfaceScaleControl from '@components/vueTabs/InterfaceScaleControl.vue';
 import Radio from '@/vue/common/inputs/Radio.vue';
@@ -60,11 +62,18 @@ function readSelfProfile() {
   const peer = backend.session.peekMyId() ? backend.peers.peek(backend.session.peekMyId()) : null;
   const name = getPeerDisplayName(peer, {fallback: 'You'});
   const colorId = peer?.color?.color ?? (backend.session.peekMyId() ? Math.abs(Number(backend.session.peekMyId())) % 7 : 0);
-  return {name, colorId};
+  return {name, colorId, patternId: backend.model.peer.colorDetails(peer?.color)?.patternEmojiId};
 }
 
 const selfProfile = shallowRef(readSelfProfile());
 const selectedNameColorId = ref(selfProfile.value.colorId);
+const patternId = ref(selfProfile.value.patternId);
+
+async function pickBackgroundEmoji(event) {
+  const anchor = event.currentTarget;
+  const {pickAppearanceEmoji} = await import('@components/appearance/emoji');
+  pickAppearanceEmoji(anchor, () => backend.account.getBackgroundEmojis(), (id) => selectNameColor(selectedNameColorId.value, id));
+}
 
 function peerColorClass(colorId) {
   return `peer-color-${((Number(colorId) % 7) + 7) % 7}`;
@@ -85,12 +94,13 @@ const fontFamilyOptions = computed(() => GENERAL_FONT_FAMILIES.map((option) => (
   label: t(option.langKey)
 })));
 
-async function selectNameColor(colorId) {
-  selectedNameColorId.value = colorId;
+async function selectNameColor(colorId, backgroundEmojiId = patternId.value) {
   try {
-    await backend.account.updateAccentColor({forProfile: false, colorId});
+    await backend.account.updateAccentColor({forProfile: false, colorId, backgroundEmojiId});
+    selectedNameColorId.value = colorId;
+    patternId.value = backgroundEmojiId;
   } catch(_error) {
-    // Non-premium accounts may reject account.updateColor; keep UI responsive without throwing
+    toastNew({langPackKey: 'ChatAppearanceError'});
   }
 }
 
@@ -211,7 +221,11 @@ function resetAccentPreset() {
 }
 
 function applyTheme(theme) {
-  void themeController.applyNewTheme(theme);
+  void themeController.installCloudTheme(theme).catch(() => toastNew({langPackKey: 'ChatAppearanceError'}));
+}
+
+function manageThemes() {
+  void import('@components/appearance/cloud').then(({openCloudThemes}) => openCloudThemes());
 }
 
 function centerAccentSelection() {
@@ -232,7 +246,7 @@ onMounted(() => {
   cancelTimeUpdates = eachMinute(() => {
     now.value = new Date();
   });
-  void ChatBackgroundStore.preloadWallPapers(appDownloadManager);
+  if(backend.supports('themes')) void ChatBackgroundStore.preloadWallPapers(appDownloadManager);
 });
 </script>
 
@@ -340,6 +354,9 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               @click="selectNameColor(colorId)"
             )
 
+          Button(v-if="nameColorExpanded && backend.supports('account.appearance') && backend.session.peekPremium()" variant="ghost" icon="smile" @click="pickBackgroundEmoji") {{ t('BackgroundEmoji') }}
+          Button(v-if="nameColorExpanded && patternId" variant="ghost" @click="selectNameColor(selectedNameColorId, null)") {{ t('Remove') }}
+
           .row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             data-testid="general-auto-night-mode"
             role="button"
@@ -391,7 +408,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               @change="onFontFamilyChange"
             )
 
-  .sidebar-left-section-container(data-testid="general-settings-wallpaper")
+  .sidebar-left-section-container(v-if="backend.supports('themes')" data-testid="general-settings-wallpaper")
     .sidebar-left
       .sidebar-left-section
         .sidebar-left-section-content
@@ -414,6 +431,7 @@ div.general-settings(data-testid="general-settings" :dir="isRTL ? 'rtl' : 'ltr'"
               :recenter-on-base-change="true"
               @select="applyTheme"
             )
+            Button(variant="ghost" @click="manageThemes") {{ t('ManageThemes') }}
 
   .sidebar-left-section-container(data-testid="general-settings-display")
     .sidebar-left

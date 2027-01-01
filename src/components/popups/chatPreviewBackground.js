@@ -1,5 +1,5 @@
 import {createChatBackground} from '@components/chat/bubbles/chatBackground';
-import {resolveChatPreviewBackground} from '@components/popups/chatPreviewModel';
+import resolveChatBackground from '@components/chat/resolveChatBackground';
 import themeController from '@helpers/themeController';
 import host, {HOST_EVENTS} from '@/host';
 import {appStateSource, getAppState} from '@stores/appStateSource';
@@ -18,7 +18,7 @@ export default function mountChatPreviewBackground({chat, element, peerId}) {
   element.append(background.element);
 
   function resolve() {
-    return resolveChatPreviewBackground(fullPeer.getSnapshot(), getAppState().accountThemes);
+    return resolveChatBackground(fullPeer.getSnapshot(), getAppState().accountThemes);
   }
 
   function refresh(forceTheme = false) {

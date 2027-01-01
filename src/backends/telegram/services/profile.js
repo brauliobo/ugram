@@ -40,6 +40,8 @@ export const profileBindings = Object.freeze({
   uploadContactPhoto: ['appProfileManager', 'uploadContactProfilePhoto'],
   uploadPhoto: ['appProfileManager', 'uploadProfilePhoto'],
   getDefaultEmojiStatuses: ['appUsersManager', 'getDefaultEmojiStatuses'],
+  clearRecentEmojiStatuses: ['appAccountManager', 'clearRecentEmojiStatuses'],
+  getCollectibleEmojiStatuses: ['appAccountManager', 'getCollectibleEmojiStatuses', undefined, (list) => list.statuses],
   getRecentEmojiStatuses: ['appUsersManager', 'getRecentEmojiStatuses']
 });
 

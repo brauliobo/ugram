@@ -343,12 +343,14 @@ export class AppDocsManager extends AppManager {
         delete this.uploadingWallPapers[id];
         this.thumbsStorage.deleteCacheContext(entry.document);
     }
-    uploadWallPaper(id) {
+    uploadWallPaper(id, forChat = false) {
         const { document, file } = this.uploadingWallPapers[id];
         delete this.uploadingWallPapers[id];
         const upload = this.apiFileManager.upload({ file, fileName: file.name });
         return upload.then((inputFile) => {
             return this.apiManager.invokeApi('account.uploadWallPaper', {
+                flags: forChat ? 1 : 0,
+                for_chat: forChat || undefined,
                 file: inputFile,
                 mime_type: file.type,
                 settings: {

@@ -31,6 +31,8 @@ export const profileContract = defineDomainContract({
     uploadContactPhoto: command({feature: 'profile.photos'}),
     uploadPhoto: command({feature: 'profile.photos'}),
     getDefaultEmojiStatuses: query({feature: 'users.emojiStatus'}),
+    clearRecentEmojiStatuses: command({feature: 'users.emojiStatus'}),
+    getCollectibleEmojiStatuses: query({feature: 'users.emojiStatus'}),
     getRecentEmojiStatuses: query({feature: 'users.emojiStatus'})
   }
 });

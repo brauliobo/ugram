@@ -20,7 +20,7 @@ import {
   wrapTruncatedText
 } from '@components/wrappers/messageActionText/helpers';
 import backend from '@backend';
-import {ChatThemeKind, CurrencyAmountKind, MediaKind, MessageActionKind} from '@backend/model';
+import {CurrencyAmountKind, MediaKind, MessageActionKind} from '@backend/model';
 
 export async function resolveModernMessageAction(options, action) {
   const {plain, message, noLinks} = options;
@@ -91,10 +91,9 @@ export async function resolveModernMessageAction(options, action) {
       }
       args = authorElement ? [authorElement] : [];
       const theme = action.theme;
-      if(backend.model.wallpaper.chatThemeKind(theme) === ChatThemeKind.UNIQUE_GIFT) {
-        // unsupported now
-      } else if(theme.emoticon) {
-        args.push(wrapSomeText(theme.emoticon, plain));
+      const title = backend.model.wallpaper.giftTheme(theme)?.title || theme.emoticon;
+      if(title) {
+        args.push(wrapSomeText(title, plain));
         langPackKey = isMe ? 'ChatThemeChangedYou' : 'ChatThemeChangedTo';
       } else {
         langPackKey = isMe ? 'ChatThemeDisabledYou' : 'ChatThemeDisabled';

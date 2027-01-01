@@ -1,4 +1,5 @@
-import backend from '@backend';
+import {getFullPeerAccessor} from '@stores/fullPeers';
+import resolveChatBackground from '@components/chat/resolveChatBackground';
 import host, {HOST_EVENTS} from '@/host';
 import themeController from '@helpers/themeController';
 import noop from '@helpers/noop';
@@ -117,33 +118,16 @@ export const backgroundMethods = {
         }
       });
     };
-    const getThemeByEmoticon = (emoticon) => {
-      if(!emoticon) {
-        return;
-      }
-      const {accountThemes} = this.appState;
-      return accountThemes.themes?.find((theme) => theme.emoticon === emoticon);
-    };
     const update = () => {
       const _fullPeer = fullPeer();
-      let wallPaper;
-      let theme;
-      if(_fullPeer) {
-        wallPaper = _fullPeer.wallpaper;
-        const emoticon = backend.model.peer.chatThemeEmoji(_fullPeer) ||
-          _fullPeer.theme?.emoticon ||
-          wallPaper?.settings?.emoticon;
-        theme = getThemeByEmoticon(emoticon);
-        if(emoticon && theme) {
-          wallPaper = undefined;
-        }
-      }
+      const {theme, wallPaper} = resolveChatBackground(_fullPeer, this.appState.accountThemes);
       this.currentTheme = theme;
       this.currentWallPaper = wallPaper;
       log('updating', _fullPeer, theme, wallPaper);
       publish();
     };
     const fullPeer = this.fullPeer;
+    this.middlewareHelper.get().onClean(getFullPeerAccessor(this.peerId).subscribe(update));
     update();
     const onThemeChanged = async() => {
       this.applyContainerTheme();

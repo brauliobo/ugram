@@ -60,13 +60,13 @@ export class Files {
     });
   }
 
-  customEmoji(id) {
+  customEmoji(id, webp = ONE_PIXEL_WEBP) {
     const key = String(id);
     const existing = this.files.get(key);
     if(existing) {
       return existing.document;
     }
-    const bytes = fromBase64(ONE_PIXEL_WEBP);
+    const bytes = fromBase64(webp);
     const document = {
       _: 'document',
       id,
