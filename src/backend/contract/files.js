@@ -23,7 +23,7 @@ export const filesContract = defineDomainContract({
     invalidateMediaURL: command({feature: 'core'}),
     invalidateThumbURL: command({feature: 'core'}),
     isDownloading: query({feature: 'core'}),
-    onDownloadRequestReceived: subscribe({feature: 'core'}),
+    onDownloadRegistered: subscribe({feature: 'core'}),
     onSharedObjectURLUpdated: subscribe({feature: 'core'}),
     peekCacheContext: peek({feature: 'core'}),
     peekHasServiceWorkerDownloads: peek({feature: 'core'}),

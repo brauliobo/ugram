@@ -40,8 +40,8 @@ export function createFilesService(context) {
       requireTelegramProxy('files.createSharedObjectURL').invoke('createSharedObjectURL', payload),
     invalidateThumbURL: (media, thumbSize, failedUrl, options) =>
       requireTelegramProxy('files.invalidateThumbURL').invalidateThumbURL(media, thumbSize, failedUrl, options),
-    onDownloadRequestReceived: (listener) =>
-      subscribeTelegramServicePortEvent('downloadRequestReceived', listener),
+    onDownloadRegistered: (listener) =>
+      subscribeTelegramServicePortEvent('downloadRegistered', listener),
     onSharedObjectURLUpdated: (listener) =>
       subscribeTelegramSharedObjectURLUpdate(listener),
     peekCacheContext: (media, thumbSize, key) =>

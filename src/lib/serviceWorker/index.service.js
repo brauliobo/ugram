@@ -32,7 +32,7 @@ let _mtprotoMessagePort;
 export const getMtprotoMessagePort = () => _mtprotoMessagePort;
 let _cryptoMessagePort;
 export const invokeVoidAll = (...args) => {
-    getWindowClients().then((windowClients) => {
+    return getWindowClients().then((windowClients) => {
         windowClients.forEach((windowClient) => {
             // @ts-ignore
             serviceMessagePort.invokeVoid(...args, windowClient);

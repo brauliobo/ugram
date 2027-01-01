@@ -3,37 +3,9 @@ import makeError from '@helpers/makeError';
 import { logger } from '@lib/logger';
 import { invokeVoidAll, log } from '@lib/serviceWorker/index.service';
 const downloadMap = new Map();
-const pendingFetchWaiters = new Map();
-const DOWNLOAD_FETCH_WAIT_MS = 10_000;
 const DOWNLOAD_ERROR = makeError('UNKNOWN');
 const DOWNLOAD_TEST = false;
 self.downloadMap = downloadMap;
-function settlePendingFetch(id, item) {
-    const waiter = pendingFetchWaiters.get(id);
-    if (waiter) {
-        pendingFetchWaiters.delete(id);
-        waiter(item);
-    }
-}
-function waitForDownloadItem(id) {
-    const existing = downloadMap.get(id);
-    if (existing) {
-        return Promise.resolve(existing);
-    }
-    return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-            if (pendingFetchWaiters.get(id) === finish) {
-                pendingFetchWaiters.delete(id);
-            }
-            resolve(downloadMap.get(id));
-        }, DOWNLOAD_FETCH_WAIT_MS);
-        const finish = (item) => {
-            clearTimeout(timer);
-            resolve(item);
-        };
-        pendingFetchWaiters.set(id, finish);
-    });
-}
 const events = {
     download: (payload) => {
         const { id } = payload;
@@ -85,7 +57,7 @@ const events = {
             controller,
             log });
         downloadMap.set(id, item);
-        settlePendingFetch(id, item);
+        invokeVoidAll('downloadRegistered', id);
         // return downloadPromise;
         return promise.catch(() => { throw DOWNLOAD_ERROR; });
     },
@@ -112,7 +84,6 @@ const events = {
         return item.controller.close();
     },
     downloadCancel: (id) => {
-        settlePendingFetch(id, undefined);
         const item = downloadMap.get(id);
         if (!item) {
             return;
@@ -132,19 +103,17 @@ export default function handleDownload(serviceMessagePort) {
     };
 }
 function onDownloadFetch(event, params) {
-    invokeVoidAll('downloadRequestReceived', params);
-    const promise = waitForDownloadItem(params).then((item) => {
-        if (!item || (item.used && !DOWNLOAD_TEST)) {
-            log.warn('no such download', params);
-            return;
-        }
-        item.log('fetch');
-        item.used = true;
-        const stream = item.readableStream;
-        const response = new Response(stream, { headers: item.headers, status: 200 });
-        return response;
-    });
-    event.respondWith(promise);
+    const item = downloadMap.get(params);
+    if (!item || (item.used && !DOWNLOAD_TEST)) {
+        log.warn('no such download', params);
+        event.respondWith(Response.error());
+        return;
+    }
+    item.log('fetch');
+    item.used = true;
+    const stream = item.readableStream;
+    const response = new Response(stream, { headers: item.headers, status: 200 });
+    event.respondWith(response);
 }
 function cancelAllDownloads() {
     log('cancelling all downloads');

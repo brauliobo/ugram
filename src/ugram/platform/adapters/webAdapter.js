@@ -75,7 +75,7 @@ export function saveFileInBrowser(options = {}, win = typeof window !== 'undefin
 
   const delay = typeof revokeDelayMs === 'number'
     ? revokeDelayMs
-    : 1000;
+    : (objectUrlScope ? 1000 : 100);
   const cleanup = () => {
     anchor.remove?.();
     if(ownsObjectUrl) {

@@ -22,11 +22,8 @@ const bindMouseDownTracker = (win) => {
 };
 bindMouseDownTracker(getAppWindow());
 onAppWindowChange((win) => bindMouseDownTracker(win));
-export function hasMouseMovedSinceDown(e, container) {
+export function hasMouseMovedSinceDown(e) {
     if (e.isTrusted && e.type === 'click' && e.target !== lastMouseDownElement) {
-        if (container && lastMouseDownElement instanceof Node && container.contains(lastMouseDownElement)) {
-            return false;
-        }
         return true;
     }
 }
@@ -69,7 +66,7 @@ export function attachClickEvent(elem, callback, options = {}) {
     if (CLICK_EVENT_NAME === 'click' && !options.ignoreMove) {
         const cb = callback;
         callback = (e) => {
-            if (hasMouseMovedSinceDown(e, elem)) {
+            if (hasMouseMovedSinceDown(e)) {
                 return;
             }
             cb(e);
