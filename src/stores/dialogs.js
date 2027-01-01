@@ -2,6 +2,7 @@ import backend from '@backend';
 import {FOLDER_ID_ALL, REAL_FOLDERS} from '@backend/constants';
 import {createObservableSnapshot, createSnapshotAccessor} from '@helpers/observableSnapshot';
 import {reconcileValueWithStatus} from '@helpers/object/reconcileValue';
+import host from '@/host';
 
 const LIST_KINDS = ['topics', 'saved', 'monoforum'];
 const EMPTY_LIST = [];
@@ -276,7 +277,7 @@ export function createDialogsStore(options = {}) {
 
 export const dialogsStore = createDialogsStore({
   getDialogs: () => backend.dialogs.peekAll(),
-  getExtras: () => backend.dialogs.peekDialogLists()
+  getExtras: () => host.history.peekDialogLists()
 });
 
 let dialogsBackendUnsubscribes = null;
@@ -290,7 +291,7 @@ export function initDialogsBackendSync() {
     backend.dialogs.subscribe((change) => {
       dialogsStore.notifyDialogsChange(change);
     }),
-    backend.dialogs.subscribeDialogLists((change) => {
+    host.history.subscribeDialogLists((change) => {
       dialogsStore.notifyDialogListsChange(change);
     })
   ];

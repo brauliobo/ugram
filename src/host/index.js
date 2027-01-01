@@ -2,6 +2,7 @@ import botStorage from '@/host/botStorage';
 import caches from '@/host/caches';
 import downloads from '@/host/downloads';
 import {events} from '@/host/events';
+import history from '@/host/history';
 import objectUrls from '@/host/objectUrls';
 import push from '@/host/push';
 import security from '@/host/security';
@@ -16,6 +17,7 @@ export const host = Object.freeze({
   caches,
   downloads,
   events,
+  history,
   objectUrls,
   push,
   security,

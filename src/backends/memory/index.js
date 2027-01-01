@@ -137,6 +137,7 @@ export function createMemoryProvider(options = {}) {
   };
 }
 
+export {createMemoryHistorySource} from './historySource';
 export {
   MEMORY_ENTITY_TYPES,
   deepFreeze,

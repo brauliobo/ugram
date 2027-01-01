@@ -15,7 +15,7 @@ import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
 import {setTelegramInvoker, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
-import {setHostProxy} from '@/host/runtime';
+import {setHistorySource, setHostProxy} from '@/host/runtime';
 import {freezeInvokeResultForDev} from '@/backends/telegram/devFreeze';
 import noop from '@helpers/noop';
 import AccountController from '@lib/accounts/accountController';
@@ -468,6 +468,17 @@ const apiManagerProxy = new ApiManagerProxy();
 setTelegramInvoker((payload, ack) => apiManagerProxy.invokeForBackend(payload, ack));
 setTelegramProxy(apiManagerProxy);
 setHostProxy(apiManagerProxy);
+setHistorySource({
+  peekStorageKey: (peerId) => apiManagerProxy.getHistoryMessagesStorage(peerId),
+  peekStorages: () => apiManagerProxy.mirrors.historyStorages,
+  peekMessageFromStorage: (storageKey, messageId) => apiManagerProxy.getMessageFromStorage(storageKey, messageId),
+  peekStorageMessages: (storageKey) => storageKey ? apiManagerProxy.mirrors.messages[storageKey] : undefined,
+  subscribeStorages: (listener) => apiManagerProxy.mirrorHub.subscribe('historyStorage', listener),
+  peekDialogLists: () => apiManagerProxy.mirrors.dialogLists,
+  subscribeDialogLists: (listener) => apiManagerProxy.mirrorHub.subscribe('dialogLists', listener),
+  toggleKeySubscription: (historyKey, subscribe) =>
+    rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(historyKey, subscribe)
+});
 setTelegramRootScope(rootScope);
 MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;
 export default apiManagerProxy;

@@ -19,6 +19,7 @@ import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistoryS
 import backend from '@backend';
 import {ParticipantsFilterKind, SearchFilterKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
+import host from '@/host';
 
 const SEARCH_TYPES = ['this', 'my', 'public'];
 const MAX_HEIGHT = 271;
@@ -302,7 +303,7 @@ export function createSearchController(props, inputSearch, results) {
       localResult = result;
     } else {
       const key = backend.model.message.historyStorageKey({type: backend.model.message.historyStorageType(requestHistoryOptions), ...requestHistoryOptions});
-      backend.messages.toggleHistoryKeySubscription(key, true);
+      host.history.toggleKeySubscription(key, true);
       const shouldRunLocal = isFirstPage && (isScopedThisChat || Boolean(requestHistoryOptions.query?.trim()));
       const localPromise = shouldRunLocal ? runLocalSearch() : Promise.resolve(null);
       try {
@@ -310,7 +311,7 @@ export function createSearchController(props, inputSearch, results) {
       } catch(_err) {
         result = null;
       } finally {
-        backend.messages.toggleHistoryKeySubscription(key, false);
+        host.history.toggleKeySubscription(key, false);
       }
       localResult = await localPromise;
       if(!result) {

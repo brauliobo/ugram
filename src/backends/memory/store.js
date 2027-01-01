@@ -6,7 +6,8 @@ import {
   makeMemoryMessage,
   makeMemoryPhoto,
   makeMemoryServiceMessage,
-  makeMemoryUser
+  makeMemoryUser,
+  memoryDialogIndex
 } from './entities';
 
 export function createMemoryStore(options = {}) {
@@ -140,6 +141,12 @@ export function createMemoryStore(options = {}) {
     return [...map.values()].sort((a, b) => b.id - a.id);
   }
 
+  function getOrderedDialogs(folderId = 0) {
+    return [...dialogs.values()]
+      .filter((d) => d.folderId === folderId)
+      .sort((a, b) => memoryDialogIndex(b) - memoryDialogIndex(a));
+  }
+
   function notifyPeers(peerId) {
     for(const listener of peerSubscribers) listener(peerId);
   }
@@ -192,6 +199,7 @@ export function createMemoryStore(options = {}) {
     allocateMessageId,
     putMessage,
     getOrderedMessages,
+    getOrderedDialogs,
     makeMemoryUser,
     makeMemoryChat,
     makeMemoryFullPeer,

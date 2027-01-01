@@ -24,9 +24,7 @@ export const dialogsContract = defineDomainContract({
     isDialogsLoaded: query({feature: 'core'}),
     peekAll: peek({feature: 'core'}),
     peek: peek({feature: 'core'}),
-    peekDialogLists: peek({feature: 'core'}),
     searchFolderDialogs: query({feature: 'core'}),
-    subscribeDialogLists: subscribe({feature: 'core'}),
     subscribe: subscribe({feature: 'core'})
   }
 });

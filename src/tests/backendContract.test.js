@@ -20,7 +20,7 @@ import {MODEL_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import host from '@/host';
-import {setHostProxy} from '@/host/runtime';
+import {getHistorySource, setHistorySource, setHostProxy} from '@/host/runtime';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -396,8 +396,10 @@ describe('backend contract & Telegram provider', () => {
   });
 
   it('throws on host peeks when host proxy is unregistered', () => {
+    const prevHistorySource = getHistorySource();
     try {
       setHostProxy(null);
+      setHistorySource(null);
       expect(() => host.tabs.peekAllStates()).toThrow(/is not registered/i);
       expect(() => host.tabs.peekOpenCount()).toThrow(/is not registered/i);
       expect(() => host.tabs.peekState()).toThrow(/is not registered/i);
@@ -414,8 +416,11 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.state.peek()).toThrow(/is not registered/i);
       expect(() => host.state.peekCommonSettings()).toThrow(/is not registered/i);
       expect(() => host.state.loadCurrentAccount()).toThrow(/is not registered/i);
+      expect(() => host.history.peekStorages()).toThrow(/is not registered/i);
+      expect(() => host.history.peekDialogLists()).toThrow(/is not registered/i);
     } finally {
       setHostProxy(apiManagerProxy);
+      setHistorySource(prevHistorySource);
     }
   });
 

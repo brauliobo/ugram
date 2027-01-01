@@ -30,6 +30,7 @@ import copyMessageMediaWithFeedback from '@components/copyMessageMediaWithFeedba
 import { canEditMessageMediaWithEditor, getEditMediaLangKey } from '@components/chat/editMessageMedia';
 import AlbumThumbs, { ALBUM_THUMBS_CLASSNAME, getAlbumThumbsHeight } from '@components/mediaViewer/albumThumbs';
 import { createObservableSnapshot } from '@helpers/observableSnapshot';
+import host from '@/host';
 import {
   canAndroidSystemShare,
   isAndroidNativeFilesSupported,
@@ -450,7 +451,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             return target.message;
         }
         return this.searchContext?.isScheduled ?
-            backend.messages.peekMessageFromStorage(`${target.peerId}_scheduled`, target.mid) :
+            host.history.peekMessageFromStorage(`${target.peerId}_scheduled`, target.mid) :
             backend.messages.peek(target.peerId, target.mid);
     }
     getAlbumKey(target) {

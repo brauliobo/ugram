@@ -1,6 +1,7 @@
 import backend from '@backend';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
+import host from '@/host';
 
 const readUpdate = (value, update) => typeof update === 'function' ? update(value) : update;
 
@@ -105,7 +106,7 @@ export function createHistoryStoragesStore(options = {}) {
 }
 
 export const historyStoragesStore = createHistoryStoragesStore({
-  getBackingMap: () => backend.messages.peekHistoryStorages()
+  getBackingMap: () => host.history.peekStorages()
 });
 
 let historyStoragesBackendUnsubscribe = null;
@@ -114,7 +115,7 @@ export function initHistoryStoragesBackendSync() {
   if(historyStoragesBackendUnsubscribe) {
     return () => disposeHistoryStoragesBackendSync();
   }
-  historyStoragesBackendUnsubscribe = backend.messages.subscribeHistoryStorages((event) => {
+  historyStoragesBackendUnsubscribe = host.history.subscribeStorages((event) => {
     historyStoragesStore.handleExternal(event);
   });
   return () => disposeHistoryStoragesBackendSync();

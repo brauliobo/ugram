@@ -33,6 +33,7 @@ import backend from '@backend';
 import {ChatRight, SpecialPeerKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
+import host from '@/host';
 
 export {CHAT_SEARCH_KEYS};
 
@@ -376,9 +377,9 @@ export default class Chat extends EventListenerBase {
     }
     this.historyStorage = getHistoryStorage(key);
     this.historyStorageNoThreadId = getHistoryStorage(keyNoThreadId);
-    backend.messages.toggleHistoryKeySubscription(key, true);
+    host.history.toggleKeySubscription(key, true);
     this.disposeHistoryStorage = () => {
-      backend.messages.toggleHistoryKeySubscription(key, false);
+      host.history.toggleKeySubscription(key, false);
     };
   }
 
@@ -473,11 +474,11 @@ export default class Chat extends EventListenerBase {
     if(typeof mid === 'string') {
       const {peerId, mid: _mid} = splitFullMid(mid);
       if(this.type === ChatType.Scheduled && peerId === this.peerId) {
-        return backend.messages.peekMessageFromStorage(this.messagesStorageKey, _mid);
+        return host.history.peekMessageFromStorage(this.messagesStorageKey, _mid);
       }
       return backend.messages.peek(peerId, _mid);
     }
-    return backend.messages.peekMessageFromStorage(this.messagesStorageKey, mid);
+    return host.history.peekMessageFromStorage(this.messagesStorageKey, mid);
   }
 
   getMessageByPeer(peerId, mid) {

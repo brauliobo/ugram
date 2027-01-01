@@ -201,21 +201,10 @@ export function createMemoryMessagesService(store, events, context) {
       events.dispatch(BACKEND_EVENTS.PEER_TYPINGS, {peerId, typings: list});
       return true;
     },
-    subscribeHistoryStorages: (listener) => {
-      store.historySubscribers.add(listener);
-      return () => store.historySubscribers.delete(listener);
-    },
     getTypings: (peerId) => store.typingsByPeer.get(peerId) ?? []
   }, {
     peek: getMessageByPeer,
     peekMessageById: getMessageById,
-    peekMessageFromStorage: (storage, mid) => storage?.get?.(mid) ?? getMessageById(mid),
-    peekHistoryMessagesStorageKey: (peerId) => `memory:${peerId}`,
-    peekHistoryStorages: () => store.messagesByPeer,
-    peekStorageMessages: (storageKey) => {
-      const peerId = Number(String(storageKey || '').replace(/^memory:/, ''));
-      return store.getMessagesMap(peerId);
-    },
     peekGroupsFirstMessage: (msg) => msg,
     peekMessagesByGroupedId: () => [],
     peekMidsByGroupedId: () => []

@@ -28,8 +28,6 @@ export function createDialogsService(context) {
   return Object.assign(service, {
     peekAll: () => requireTelegramProxy('dialogs.peekAll').mirrors.dialogs,
     peek: (peerId) => requireTelegramProxy('dialogs.peek').getDialog(peerId),
-    peekDialogLists: () => requireTelegramProxy('dialogs.peekDialogLists').mirrors.dialogLists,
-    subscribeDialogLists: (listener) => subscribeTelegramMirror('dialogLists', listener),
     subscribe: (listener) => subscribeTelegramMirror('dialogs', listener)
   });
 }
