@@ -413,9 +413,6 @@ export class ThemeController {
         var _a;
         return (_a = themeNameToBaseThemeKind[name]) !== null && _a !== void 0 ? _a : (this.isNightThemeName(name) ? BaseThemeKind.NIGHT : BaseThemeKind.CLASSIC);
     }
-    getBaseThemeForName(name) {
-        return this.getBaseThemeKindForName(name);
-    }
     // theme applier
     bindColorApplier(options, 
     // Effective surface for this theme apply pass. When themeName === 'tinted', `applyTheme`
@@ -505,7 +502,7 @@ export class ThemeController {
     applyAccentPreset(preset) {
         var _a;
         const currentTheme = this.getTheme();
-        const baseTheme = this.getBaseThemeForName(currentTheme.name);
+        const baseTheme = this.getBaseThemeKindForName(currentTheme.name);
         const settings = presetToThemeSettings(preset, baseTheme);
         // iOS dayColorPresets have `wallpaper: nil` — those presets only swap accent + bubbles
         // and keep the current wallpaper. Mirror that here: setBackgroundDocument requires a

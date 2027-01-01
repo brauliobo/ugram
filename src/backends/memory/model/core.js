@@ -201,7 +201,30 @@ export const memoryMessageModel = Object.freeze({
   isMentionUnread: () => false,
   isEmptySearchFilter: (filter) => !filter || filter.filterKind === SearchFilterKind.EMPTY,
   searchFilterKind: (filter) => filter?.filterKind || SearchFilterKind.UNKNOWN,
-  searchFilterType: (filter) => filter?.filterKind || SearchFilterKind.EMPTY
+  searchFilterType: (filter) => filter?.filterKind || SearchFilterKind.EMPTY,
+  filterMessages: (messages, kind) => {
+    const list = messages || [];
+    if(kind === SearchFilterKind.EMPTY) return list;
+    return list.filter((msg) => {
+      if(!msg) return false;
+      if(kind === SearchFilterKind.PINNED) return Boolean(msg.flags?.pinned);
+      if(!isRegular(msg)) return false;
+      if(kind === SearchFilterKind.URL) return /https?:\/\//.test(msg.body || '');
+      const att = msg.attachment;
+      if(!att || att.ttlSeconds) return false;
+      const docKind = att.asset?.documentKind;
+      switch(kind) {
+        case SearchFilterKind.PHOTOS: return att.mediaKind === 'photo';
+        case SearchFilterKind.VIDEO: return att.mediaKind === 'document' && docKind === DocumentKind.VIDEO;
+        case SearchFilterKind.PHOTO_VIDEO: return att.mediaKind === 'photo' || (att.mediaKind === 'document' && docKind === DocumentKind.VIDEO);
+        case SearchFilterKind.DOCUMENT: return att.mediaKind === 'document' && (!docKind || docKind === DocumentKind.EMPTY);
+        case SearchFilterKind.VOICE: return att.mediaKind === 'document' && docKind === DocumentKind.VOICE;
+        case SearchFilterKind.ROUND_VOICE: return att.mediaKind === 'document' && (docKind === DocumentKind.VOICE || docKind === DocumentKind.ROUND_VIDEO);
+        case SearchFilterKind.MUSIC: return att.mediaKind === 'document' && docKind === DocumentKind.AUDIO;
+        default: return false;
+      }
+    });
+  }
 });
 
 const MEDIA_KINDS = Object.freeze({photo: MediaKind.PHOTO, document: MediaKind.DOCUMENT, empty: MediaKind.EMPTY});

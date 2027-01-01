@@ -18,6 +18,11 @@ const peer = makeEntityCheck([
 const photo = makeEntityCheck([MEMORY_ENTITY_TYPES.PHOTO]);
 const document = makeEntityCheck([MEMORY_ENTITY_TYPES.DOCUMENT]);
 const dialog = makeEntityCheck([MEMORY_ENTITY_TYPES.DIALOG]);
+const message = makeEntityCheck([
+  MEMORY_ENTITY_TYPES.MESSAGE,
+  MEMORY_ENTITY_TYPES.SERVICE_MESSAGE,
+  MEMORY_ENTITY_TYPES.EMPTY_MESSAGE
+]);
 const messageEntity = makeEntityCheck([MEMORY_ENTITY_TYPES.FORMAT_RUN]);
 
 export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
@@ -25,11 +30,8 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   fullPeer: makeEntityCheck([MEMORY_ENTITY_TYPES.USER_FULL, MEMORY_ENTITY_TYPES.CHAT_FULL]),
   peerRef: makeEntityCheck([MEMORY_ENTITY_TYPES.PEER_REF]),
   userStatus: (value) => typeof value === 'string' || peer(value),
-  message: makeEntityCheck([
-    MEMORY_ENTITY_TYPES.MESSAGE,
-    MEMORY_ENTITY_TYPES.SERVICE_MESSAGE,
-    MEMORY_ENTITY_TYPES.EMPTY_MESSAGE
-  ]),
+  message,
+  messageList: (value) => Array.isArray(value) && value.every((item) => !item || message(item)),
   messageAction: (value) => typeof value?.actionType === 'string',
   typingAction: (value) => typeof value?.actionKind === 'string',
   messageMedia: makeEntityCheck([MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE]),

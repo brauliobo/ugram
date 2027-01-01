@@ -445,9 +445,10 @@ describe('check-backend-boundary', () => {
       switch(y._) {
         case 'messageActionPinMessage': break;
       }
-      // Generic lowercase words and harnesses are ignored
+      // Generic lowercase words, property-in checks, and harnesses are ignored
       const safe = ['user', 'error', 'photo', 'true'];
-      console.log(a, b, map, lit, cmp, safe);
+      const hasProp = 'storyReaction' in map;
+      console.log(a, b, map, lit, cmp, safe, hasProp);
     `;
     const findings = analyzeSource(sample, 'src/components/example.js')
       .filter((f) => f.rule === 'ui_tl_constructor_name');

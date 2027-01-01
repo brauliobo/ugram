@@ -11,13 +11,7 @@
  */
 import { hsvToRgb, rgbToHsv } from '@helpers/color';
 import { BaseThemeKind } from '@backend/model/kinds.js';
-
-export const BASE_THEME_TO_TL = {
-    [BaseThemeKind.CLASSIC]: 'baseThemeClassic',
-    [BaseThemeKind.NIGHT]: 'baseThemeNight',
-    [BaseThemeKind.DAY]: 'baseThemeDay',
-    [BaseThemeKind.TINTED]: 'baseThemeTinted'
-};
+import { baseThemeTlForKind } from '@helpers/localSettings/wallPaper';
 // dayClassic — tweb's `day` AppTheme. iOS dayClassicColorPresets, indices 101..107.
 const dayClassicAccentPresets = [
     { id: 106, accent_color: 0xf55783, message_colors: [0xd6f5ff, 0xc9fdfe], wallpaper: { intensity: 50, background_color: 0x8dc0eb, second_background_color: 0xb9d1ea, third_background_color: 0xc6b1ef, fourth_background_color: 0xebd7ef } },
@@ -223,7 +217,7 @@ export function presetToThemeSettings(preset, base) {
     return {
         _: 'themeSettings',
         pFlags: {},
-        base_theme: { _: BASE_THEME_TO_TL[base] || base },
+        base_theme: { _: baseThemeTlForKind(base) },
         accent_color: preset.accent_color,
         message_colors: preset.message_colors,
         wallpaper: buildPresetWallpaper(preset)

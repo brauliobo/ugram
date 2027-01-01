@@ -302,6 +302,7 @@ export const MODEL_SIGNATURES = {
     senderPeerIdOrName: ['message?'],
     searchFilterKind: ['searchFilter?'],
     searchFilterType: ['searchFilter?'],
+    filterMessages: ['messageList?', null],
     isComposeToneCreator: ['composeTone?'],
     buildLocal: [],
     mainGrouped: ['messageList?'],

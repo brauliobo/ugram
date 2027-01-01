@@ -100,7 +100,7 @@ function readThemeState() {
   return {
     id: String(theme.id ?? ''),
     name: theme.name,
-    baseTheme: themeController.getBaseThemeForName(theme.name)
+    baseTheme: themeController.getBaseThemeKindForName(theme.name)
   };
 }
 

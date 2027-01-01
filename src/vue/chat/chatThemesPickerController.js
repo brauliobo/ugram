@@ -26,7 +26,7 @@ export function createChatThemesPickerController(options) {
     let lastOnFrameNo;
     let mounted = false;
     let disposed = false;
-    const getBaseTheme = () => baseTheme !== null && baseTheme !== void 0 ? baseTheme : themeController.getBaseThemeForName(themeController.getTheme().name);
+    const getBaseTheme = () => baseTheme !== null && baseTheme !== void 0 ? baseTheme : themeController.getBaseThemeKindForName(themeController.getTheme().name);
     const applyThemeOnItem = (item) => {
         var _a;
         const base = getBaseTheme();

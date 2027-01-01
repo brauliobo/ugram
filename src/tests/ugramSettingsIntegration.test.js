@@ -25,7 +25,7 @@ vi.mock('@lib/chatBackgroundStore', () => ({
 vi.mock('@helpers/themeController', () => ({
   default: {
     getTheme: () => ({id: '', name: 'day'}),
-    getBaseThemeForName: () => BaseThemeKind.DAY,
+    getBaseThemeKindForName: () => BaseThemeKind.DAY,
     getResolvedThemeName: () => 'day',
     applyAccentPreset: vi.fn(async() => {}),
     resetActiveTheme: vi.fn(async() => {}),

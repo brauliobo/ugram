@@ -41,6 +41,7 @@ import {
   TransactionPeerKind,
   WallpaperKind
 } from '@backend/model/kinds.js';
+import {SearchFilterKind} from '@backend/model/input.js';
 import model from './index.js';
 
 describe('telegram model: reaction & participant', () => {
@@ -206,6 +207,8 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.keyboard.inlineQueryPeerKind(undefined)).toBe(InlineQueryPeerKind.UNKNOWN);
     expect(model.message.searchFilterType({_: 'inputMessagesFilterPhotos'})).toBe('inputMessagesFilterPhotos');
     expect(model.message.searchFilterType(undefined)).toBe('inputMessagesFilterEmpty');
+    expect(model.message.filterMessages([{_: 'message', mid: 1, peerId: 1, media: {_: 'messageMediaPhoto'}}], SearchFilterKind.PHOTOS)).toHaveLength(1);
+    expect(() => model.message.filterMessages([], 'bogus')).toThrow();
     expect(model.media.stickerSetRefKey({_: 'inputStickerSetAnimatedEmoji'})).toBe('inputStickerSetAnimatedEmoji');
     expect(model.media.stickerSetRefKey({_: 'inputStickerSetID', id: '42'})).toBe('42');
 

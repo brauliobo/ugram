@@ -9,7 +9,8 @@ import {
   TypingActionKind,
   UrlAuthResultKind
 } from '@backend/model/kinds.js';
-import {FILTER_MAP} from './input/search.js';
+import {FILTER_MAP, toTelegramSearchFilter} from './input/search.js';
+import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
 import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
@@ -364,6 +365,11 @@ export default Object.freeze({
   senderPeerIdOrName: (msg) => (msg ? getMessageSenderPeerIdOrName(msg) : undefined),
   searchFilterKind: (filter) => (filter && Object.hasOwn(REVERSE_FILTER_MAP, filter._) ? REVERSE_FILTER_MAP[filter._] : SearchFilterKind.UNKNOWN),
   searchFilterType: (filter) => filter?._ || 'inputMessagesFilterEmpty',
+  filterMessages: (messages, kind) => filterMessagesByInputFilter({
+    inputFilter: toTelegramSearchFilter(kind),
+    messages: messages || [],
+    limit: messages?.length || 0
+  }),
   isComposeToneCreator: (tone) => !!tone?.pFlags?.creator,
   buildLocal: ({
     service = false,

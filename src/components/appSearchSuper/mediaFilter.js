@@ -3,7 +3,6 @@ import wrapSticker from '@components/wrappers/sticker';
 import {fastRaf} from '@helpers/schedulers';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import {getMediaTypeForProfileTab} from '@components/sharedMediaProfileTab';
-import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import {createFilterPillElement} from '@components/appSearchSuper/fileTypeFilter';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend from '@backend';
@@ -31,11 +30,7 @@ export function filterSearchSuperMessagesByType(messages, type) {
       return doc?.type === 'gif' || backend.model.media.isAnimated(doc);
     });
   }
-  return filterMessagesByInputFilter({
-    inputFilter: backend.model.message.searchFilterType(backend.model.input.searchFilter(type)),
-    messages,
-    limit: messages.length
-  });
+  return backend.model.message.filterMessages(messages, type);
 }
 
 export function updateMediaFilterBarActive(searchSuper, inputFilter) {

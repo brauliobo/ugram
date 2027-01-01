@@ -97,6 +97,9 @@ export function createConstructorNameVisitor(names, report) {
     if(parent?.type === 'CallExpression' && parent.callee?.type === 'Import') {
       return;
     }
+    if(parent?.type === 'BinaryExpression' && parent.operator === 'in' && parent.left === node) {
+      return;
+    }
     if(isCountedByConstructorLiteral(node, ancestors)) return;
     report(node, `'${str}'`);
   };

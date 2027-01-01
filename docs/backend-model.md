@@ -836,6 +836,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `canSaveMessageMedia(message, noForwards)` | `backend.model.message.canSaveMedia` | `boolean` |
 | `getMessageSenderPeerIdOrName(message)` | `backend.model.message.senderPeerIdOrName` | `{peerId} \| {fromName} \| undefined` |
 | `inputMessagesFilter*` -> `SearchFilterKind` | `backend.model.message.searchFilterKind` | `SearchFilterKind` |
+| `messages, SearchFilterKind` | `backend.model.message.filterMessages` | `message[]` |
 | `inputGroupCall` | `backend.model.call.isInputGroupCall` | `boolean` |
 | `inputGroupCall.access_hash` | `backend.model.call.inputGroupCallAccessHash` | `string \| undefined` |
 | `getStarGiftMessageTextDetails(message, action, myId)` | `backend.model.gift.messageTextDetails` | `{direction, fromId}` |

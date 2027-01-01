@@ -12,7 +12,8 @@ import {
 } from '@helpers/color';
 import themeController, {colorMap} from '@helpers/themeController';
 import {SETTINGS_INIT} from '@config/state';
-import {BASE_THEME_TO_TL, getAccentPresetsForBase, presetToThemeSettings} from '@config/themePresets';
+import {getAccentPresetsForBase, presetThemeId, presetToThemeSettings} from '@config/themePresets';
+import {baseThemeTlForKind} from '@helpers/localSettings/wallPaper';
 
 const BASE_THEME_NAMES = ['day', 'night', 'tinted', 'light'];
 
@@ -209,7 +210,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
 
   it('validates every built-in accent preset across all 4 base themes', () => {
     for(const themeName of BASE_THEME_NAMES) {
-      const baseTheme = themeController.getBaseThemeForName(themeName);
+      const baseTheme = themeController.getBaseThemeKindForName(themeName);
       const isNight = themeController.isNightThemeName(themeName);
       const presets = getAccentPresetsForBase(baseTheme);
       expect(presets.length).toBeGreaterThan(0);
@@ -236,7 +237,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
 
   it('validates bright cloud themes, duck green, and extreme custom/system accents across all 4 base themes', () => {
     for(const themeName of BASE_THEME_NAMES) {
-      const baseTheme = themeController.getBaseThemeForName(themeName);
+      const baseTheme = themeController.getBaseThemeKindForName(themeName);
       const isNight = themeController.isNightThemeName(themeName);
 
       for(const accent of CLOUD_AND_CUSTOM_ACCENTS) {
@@ -247,7 +248,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
           settings: [{
             _: 'themeSettings',
             pFlags: {},
-            base_theme: {_: BASE_THEME_TO_TL[baseTheme]},
+            base_theme: {_: baseThemeTlForKind(baseTheme)},
             accent_color: accent.color,
             message_colors: [accent.color]
           }]
@@ -266,7 +267,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
 
   it('finalizes all WCAG tokens even when a theme omits message_colors', () => {
     for(const themeName of BASE_THEME_NAMES) {
-      const baseTheme = themeController.getBaseThemeForName(themeName);
+      const baseTheme = themeController.getBaseThemeKindForName(themeName);
       const isNight = themeController.isNightThemeName(themeName);
       const syntheticTheme = {
         _: 'theme',
@@ -275,7 +276,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
         settings: [{
           _: 'themeSettings',
           pFlags: {},
-          base_theme: {_: BASE_THEME_TO_TL[baseTheme]},
+          base_theme: {_: baseThemeTlForKind(baseTheme)},
           accent_color: 0x7cd068
         }]
       };
