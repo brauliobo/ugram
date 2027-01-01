@@ -254,5 +254,25 @@ export default {
 
   'messages.getEmojiStickerGroups'() {
     return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  },
+
+  'account.getWebAuthorizations'() {
+    return {_: 'account.webAuthorizations', authorizations: [], users: []};
+  },
+
+  'account.getConnectedBots'() {
+    return {_: 'account.connectedBots', connected_bots: [], users: []};
+  },
+
+  'payments.getStarsStatus'(params) {
+    return {
+      _: 'payments.starsStatus',
+      pFlags: {},
+      balance: params?.pFlags?.ton ?
+        {_: 'starsTonAmount', amount: 0} :
+        {_: 'starsAmount', amount: 0, nanos: 0},
+      chats: [],
+      users: []
+    };
   }
 };
