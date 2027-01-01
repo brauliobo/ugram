@@ -283,7 +283,7 @@ export default {
       _: 'webViewResultUrl',
       pFlags: {},
       query_id: queryId,
-      url: world.mainWebViewUrl || 'https://shop.example/app'
+      url: world.mainWebViewUrl
     };
   },
 
@@ -293,7 +293,7 @@ export default {
 
   'messages.getPreparedInlineMessage'({bot, id}, {world, me, error}) {
     const botPeer = world.peerFromInput(me, bot, error);
-    const prepared = world.preparedInlineMessages?.get(`${botPeer.user_id}:${id}`) || world.preparedInlineMessages?.get(id);
+    const prepared = world.preparedInlineMessages?.get(`${botPeer.user_id}:${id}`);
     if(!prepared) {
       throw error('MESSAGE_ID_INVALID');
     }
@@ -316,7 +316,7 @@ export default {
     if(!prepared) {
       throw error('QUERY_ID_INVALID');
     }
-    const text = prepared.result.send_message?.message || prepared.result.title || '';
+    const text = prepared.result.send_message.message;
     const sent = world.send(me, peer, {text});
     params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
     const message = world.messageView(me, sent.message);
