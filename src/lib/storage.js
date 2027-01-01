@@ -67,9 +67,11 @@ class AppStorage {
                 }
                 catch (e) {
                     // this.useCS = false;
+                    this.saveFailed = true;
                     this.log.error('set error', e, keys, values);
                 }
             }
+            this.pendingSaves.delete(deferred);
             deferred.resolve();
             if (set.size) {
                 this.saveThrottled();
@@ -143,6 +145,7 @@ class AppStorage {
         this.cache = {};
         this.getPromises = new Map();
         this.keysToSet = new Set();
+        this.pendingSaves = new Set();
         this.saveDeferred = deferredPromise();
         this.keysToDelete = new Set();
         this.deleteDeferred = deferredPromise();
@@ -246,9 +249,14 @@ class AppStorage {
             }
         }
         if(scheduledWrite) {
+            this.pendingSaves.add(this.saveDeferred);
             this.saveThrottled();
         }
         return canUseStorage && scheduledWrite ? this.saveDeferred : Promise.resolve();
+    }
+    async waitForSaves() {
+        await Promise.all(this.pendingSaves);
+        return this.useStorage && !this.saveFailed;
     }
     delete(key, saveLocal = false) {
         /* if(!this.cache.hasOwnProperty(key)) {
@@ -276,6 +284,7 @@ class AppStorage {
         try {
             const currentStorage = await this.getStorage();
             await currentStorage.clear();
+            this.saveFailed = false;
             if (currentStorage instanceof EncryptedStorageLayer) {
                 const otherStorage = new IDBStorage(this.db, this.storeName);
                 await otherStorage.clear();

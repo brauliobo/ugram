@@ -33,7 +33,7 @@ export default class DialogsStorage extends AppManager {
           void clearAccountLocalCache(accountNumber).catch(noop);
         }
         this.allDialogsLoaded = {};
-        this.saveAllDialogsLoaded();
+        this.appStateManager.pushToState('allDialogsLoaded', {});
         // * clear not numerable properties
         this.pinnedOrders = Object.assign({}, this.pinnedOrders);
         for(const folderId of REAL_FOLDERS) {
@@ -299,7 +299,7 @@ export default class DialogsStorage extends AppManager {
       if(dialogs.length) {
         AppStorage.freezeSaving(this.setDialogsFromState.bind(this, dialogs), ['chats', 'dialogs', 'messages', 'users']);
       }
-      this.allDialogsLoaded = state.allDialogsLoaded || {};
+      this.allDialogsLoaded = {...state.allDialogsLoaded};
       if(dialogs.length) {
         this.appDraftsManager.addMissedDialogs();
       }

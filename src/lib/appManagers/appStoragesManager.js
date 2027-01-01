@@ -24,6 +24,10 @@ export class AppStoragesManager extends AppManager {
     // public setStoragesResults(storagesResults: StoragesResults) {
     //   this.loadPromise.resolve(storagesResults);
     // }
+    async waitForSaves() {
+        const saved = await Promise.all(Object.values(this.storages).map((storage) => storage.waitForSaves()));
+        return saved.every(Boolean);
+    }
     async loadStorage(name) {
         return this.loadStorages().then((storagesResults) => {
             return {

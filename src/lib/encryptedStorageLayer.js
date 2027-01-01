@@ -1,4 +1,5 @@
 import DEBUG from '@config/debug';
+import deferredPromise from '@helpers/cancellablePromise';
 import toArray from '@helpers/array/toArray';
 import convertToUint8Array from '@helpers/bytes/convertToUint8Array';
 import { IS_WORKER } from '@helpers/context';
@@ -36,7 +37,17 @@ class EncryptedStorageLayer {
                     `-- (encrypted in ${f(encryptionTime - startTime)}ms, saved in ${f(endTime - encryptionTime)}ms)`);
             }
         };
-        this.saveToIDBThrottled = asyncThrottle(() => this.saveToIDB(), EncryptedStorageLayer.STORAGE_THROTTLE_TIME_MS);
+        this.saveDeferred = deferredPromise();
+        this.saveToIDBThrottled = asyncThrottle(async() => {
+            const deferred = this.saveDeferred;
+            this.saveDeferred = deferredPromise();
+            try {
+                await this.saveToIDB();
+                deferred.resolve();
+            } catch(error) {
+                deferred.reject(error);
+            }
+        }, EncryptedStorageLayer.STORAGE_THROTTLE_TIME_MS);
         this.storage = new IDBStorage(db, encryptedStoreName);
         this.log = logger(`encrypted-storage-${encryptedStoreName}`);
     }
@@ -123,6 +134,7 @@ class EncryptedStorageLayer {
             this.data[name] = values[idx];
         });
         this.saveToIDBThrottled();
+        return this.saveDeferred;
     }
     async get(entryNames) {
         await this.waitToLoad();
@@ -147,6 +159,7 @@ class EncryptedStorageLayer {
             delete this.data[name];
         });
         this.saveToIDBThrottled();
+        return this.saveDeferred;
     }
     async clear() {
         // await this.waitToLoad();

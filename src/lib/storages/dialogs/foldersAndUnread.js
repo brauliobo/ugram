@@ -104,11 +104,15 @@ export const foldersAndUnreadMethods = {
     if(Array.from(REAL_FOLDERS).every((folderId) => this.allDialogsLoaded[folderId])) {
       this.allDialogsLoaded[GLOBAL_FOLDER_ID] = true;
     }
-    this.saveAllDialogsLoaded();
+    void this.saveAllDialogsLoaded();
   },
 
-  saveAllDialogsLoaded() {
-    this.appStateManager.pushToState('allDialogsLoaded', this.allDialogsLoaded);
+  async saveAllDialogsLoaded() {
+    const folders = this.allDialogsLoaded;
+    const snapshot = {...folders};
+    if(await this.appStoragesManager.waitForSaves() && folders === this.allDialogsLoaded) {
+      await this.appStateManager.pushToState('allDialogsLoaded', snapshot);
+    }
   },
 
   createSearchIndex() {
