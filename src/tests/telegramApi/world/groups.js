@@ -157,7 +157,14 @@ export function fullFields(chat, viewerId) {
     ...(chat.defaultJoinAs?.get(viewerId) && {groupcall_default_join_as: chat.defaultJoinAs.get(viewerId)})
   };
   if(chat.kind === 'group') {
-    return {_: 'chatFull', pFlags: {...(viewerId === chat.creatorId && {can_set_username: true})}, ...common, participants: chatParticipants(chat)};
+    return {
+      _: 'chatFull',
+      pFlags: {...(viewerId === chat.creatorId && {can_set_username: true})},
+      ...common,
+      participants: chatParticipants(chat),
+      ...(chat.availableReactions && {available_reactions: chat.availableReactions}),
+      ...(chat.reactionsLimit !== undefined && {reactions_limit: chat.reactionsLimit})
+    };
   }
 
   if(chat.kind === 'community') {
@@ -186,12 +193,15 @@ export function fullFields(chat, viewerId) {
       ...(chat.participantsHidden && {participants_hidden: true}),
       ...(chat.hiddenPrehistory && {hidden_prehistory: true}),
       ...(chat.antispam && {antispam: true}),
-      ...(chat.paidMessageStars > 0 && {paid_messages_available: true})
+      ...(chat.paidMessageStars > 0 && {paid_messages_available: true}),
+      ...(chat.paidReactionsAvailable && {paid_reactions_available: true})
     },
     chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
     bot_info: [],
     ...common,
     ...(admin && {stats_dc: chat.statsDc ?? 2}),
+    ...(chat.availableReactions && {available_reactions: chat.availableReactions}),
+    ...(chat.reactionsLimit !== undefined && {reactions_limit: chat.reactionsLimit}),
     participants_count: chat.members.size,
     ...(chat.savedGifts?.length && {stargifts_count: chat.savedGifts.length}),
     pts: chat.pts,

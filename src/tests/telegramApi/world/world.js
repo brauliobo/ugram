@@ -3,6 +3,7 @@ import {Files} from './files';
 import {stickersOf} from './stickers';
 import {replyHeaderView} from './topics';
 import {groupView} from './groups';
+import {reactionsView, unreadReactionsCount} from './contentReactions';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private
@@ -355,7 +356,7 @@ export class World extends Entities {
       read_outbox_max_id: state.readOutbox,
       unread_count: this.unread(userId, peer).length,
       unread_mentions_count: 0,
-      unread_reactions_count: 0,
+      unread_reactions_count: unreadReactionsCount(this, userId, peer),
       unread_poll_votes_count: 0,
       notify_settings: state.notifySettings ?? {_: 'peerNotifySettings', pFlags: {}},
       ...(this.isChannel(peer) && {pts: this.chats.get(peerId(peer)).pts}),
@@ -367,6 +368,7 @@ export class World extends Entities {
   messageView(viewerId, message) {
     const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId, fwdFrom, replyMarkup} = message;
     const replyTo = replyHeaderView(message);
+    const reactions = reactionsView(this, viewerId, message);
     const out = fromId === viewerId && !post;
     const base = {
       pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true}), ...(message.pinned && {pinned: true})},
@@ -375,7 +377,8 @@ export class World extends Entities {
       peer_id: peer,
       date,
       ...(replyTo && {reply_to: replyTo}),
-      ...(fwdFrom && {fwd_from: fwdFrom})
+      ...(fwdFrom && {fwd_from: fwdFrom}),
+      ...(reactions && {reactions})
     };
     if(action) {
       const viewerAction = action.call?._ === 'inputGroupCall' ?

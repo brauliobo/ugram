@@ -1,3 +1,5 @@
+import {appConfigReactionValues, configReactionFields} from '../world/contentReactions';
+
 function toJsonValue(value) {
   if(value === null || value === undefined) return {_: 'jsonNull'};
   if(typeof value === 'boolean') return {_: 'jsonBool', value};
@@ -49,7 +51,8 @@ export default {
       caption_length_max: 1024,
       message_length_max: 4096,
       gif_search_username: 'gif',
-      webfile_dc_id: DC_ID
+      webfile_dc_id: DC_ID,
+      ...configReactionFields(world)
     };
   },
 
@@ -113,7 +116,11 @@ export default {
       premium_promo_order: ['double_limits', 'stories', 'voice_to_text', 'faster_download', 'translations'],
       ...(world.appConfig || {})
     };
-    return {_: 'help.appConfig', hash: ++world.now, config: toJsonValue(entries)};
+    return {
+      _: 'help.appConfig',
+      hash: ++world.now,
+      config: {_: 'jsonObject', value: [...toJsonValue(entries).value, ...appConfigReactionValues(world)]}
+    };
   },
 
   'help.dismissSuggestion'({suggestion}, {world, me}) {
