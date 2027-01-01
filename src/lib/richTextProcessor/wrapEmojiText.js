@@ -17,12 +17,3 @@ export default function wrapEmojiText(text, isDraft = false, entities) {
 export function wrapEmojiTextWithEntities(obj, isDraft = false) {
   return wrapEmojiText(obj.text, isDraft, obj.entities);
 }
-
-export function EmojiTextTsx(props) {
-  const span = document.createElement('span');
-  const render = () => {
-    span.replaceChildren(wrapEmojiText(props.text, props.isDraft, props.entities));
-  };
-  render();
-  return span;
-}

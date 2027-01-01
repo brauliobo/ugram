@@ -7,7 +7,7 @@ import {processMessageForTranslation} from '@stores/peerLanguage';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import backend from '@backend';
 
-export function TranslatableMessageTsx(props) {
+export default function TranslatableMessage(props) {
     var _a, _b;
     const translation = getPeerTranslation(props.peerId);
     const deferred = deferredPromise();
@@ -132,8 +132,4 @@ export function TranslatableMessageTsx(props) {
     });
     void refresh();
     return container;
-}
-
-export default function TranslatableMessage(props) {
-    return TranslatableMessageTsx(props);
 }
