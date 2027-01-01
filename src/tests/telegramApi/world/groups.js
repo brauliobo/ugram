@@ -150,7 +150,7 @@ export function fullFields(chat, viewerId) {
     about: chat.about,
     notify_settings: {_: 'peerNotifySettings', pFlags: {}},
     ...(chat.pinnedMsgId && {pinned_msg_id: chat.pinnedMsgId}),
-    ...(chat.photo && {chat_photo: chat.photo}),
+    ...(chat.fullPhoto && {chat_photo: chat.fullPhoto}),
     ...(invite && {exported_invite: invite.view()}),
     ...(chat.call && !chat.call.discarded && {call: chat.call.inputFor(viewerId)}),
     ...(chat.defaultJoinAs?.get(viewerId) && {groupcall_default_join_as: chat.defaultJoinAs.get(viewerId)})
