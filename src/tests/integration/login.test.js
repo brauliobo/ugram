@@ -15,6 +15,6 @@ it('signs in with a phone number and code, and shows the chats', async() => {
 
   await user.see('.chatlist-chat .peer-title', 'Bob');
   await user.see('.chatlist-chat .dialog-subtitle', 'Hello Alice');
-  expect(server.requestsOf('auth.sendCode').map((request) => request.params.phone_number)).toEqual(['+1 5550100001']);
+  expect(server.requestsOf('auth.sendCode').map((request) => request.params.phone_number)).toEqual(['+1 555 010 0001']);
   expect(server.requestsOf('auth.signIn').map((request) => request.params.phone_code)).toEqual(['12345']);
 });

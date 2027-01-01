@@ -106,7 +106,7 @@ export default {
         pFlags: {},
         iso2: 'US',
         default_name: 'United States',
-        country_codes: [{_: 'help.countryCode', country_code: '1'}]
+        country_codes: [{_: 'help.countryCode', country_code: '1', patterns: ['XXX XXX XXXX']}]
       }],
       hash: 1
     };
