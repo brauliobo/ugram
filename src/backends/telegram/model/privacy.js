@@ -5,7 +5,7 @@ import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 const REVERSE_PRIVACY_KEY_MAP = Object.freeze(
   Object.fromEntries(Object.entries(PRIVACY_KEY_MAP).map(([kind, tl]) => [tl, kind]))
 );
-import autoDownload from '@helpers/localSettings/autoDownload';
+import autoDownload from '@/backends/shared/localSettings/autoDownload';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 
 const PRIVACY_RULE_MAP = Object.freeze({

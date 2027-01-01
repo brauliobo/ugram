@@ -1,5 +1,5 @@
 import {ChatThemeKind} from '@backend/model/kinds.js';
-import localWallPaper from '@helpers/localSettings/wallPaper';
+import localWallPaper from '@/backends/shared/localSettings/wallPaper';
 import {EMPTY_LIST} from './values';
 
 const CHAT_THEME_KIND_MAP = Object.freeze({

@@ -1,6 +1,6 @@
 import {PeerStatusKind} from '@backend/model/kinds.js';
-import autoDownload from '@helpers/localSettings/autoDownload';
-import localWallPaper from '@helpers/localSettings/wallPaper';
+import autoDownload from '@/backends/shared/localSettings/autoDownload';
+import localWallPaper from '@/backends/shared/localSettings/wallPaper';
 import {
   memoryAuthModel,
   memoryDialogModel,
