@@ -11,7 +11,7 @@ export const e2eConferenceMethods = {
       this.dispatchEvent('e2eStatus', status);
     });
     this.unsubFrameCryptoFailed = frameCrypto.onFailed(() => {
-      this.hangUp(true);
+      this.hangUp();
     });
   },
 

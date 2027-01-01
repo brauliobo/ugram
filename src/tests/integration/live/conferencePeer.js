@@ -6,12 +6,12 @@ import {PrivateKey} from '@lib/calls/e2e/keys';
 import {groupCallsOf} from '../../telegramApi/world/groupCalls';
 import {peerUser} from '../chat';
 
-function selfParticipant(user, key) {
+function selfParticipant(user, key, {canRemoveUsers = true} = {}) {
   return {
     userId: BigInt(user.id),
     publicKey: key.publicKeyBytes,
     canAddUsers: true,
-    canRemoveUsers: true,
+    canRemoveUsers,
     version: 0
   };
 }
@@ -48,11 +48,13 @@ export class ConferencePeer {
     return this.call;
   }
 
-  async join(call, {relayBlock = true} = {}) {
+  async join(call, {relayBlock = true, canRemoveUsers} = {}) {
     await this.createKey();
     this.call = call;
     const tip = call.chains[0].at(-1);
-    const selfAddLocal = await E2eCall.createSelfAddBlock(this.privateKey, tip, selfParticipant(this.user, this.privateKey));
+    const selfAddLocal = await E2eCall.createSelfAddBlock(
+      this.privateKey, tip, selfParticipant(this.user, this.privateKey, {canRemoveUsers})
+    );
     const {serverBlock, nextOffset} = this.calls.appendBlock(call, 0, selfAddLocal, {relay: relayBlock});
     this.chain0Offset = nextOffset;
     this.calls.join(call, this.user.id, peerUser(this.user), {muted: true});
@@ -119,16 +121,18 @@ export class ConferencePeer {
     return deserializeGroupCallMessage(plain)?.message?.text;
   }
 
-  async removeParticipant(targetUser, {relayBlock = true} = {}) {
+  /** Signs the removal and hands it to the server, which relays it without judging the signer's rights. */
+  async submitRemoval(targetUser, {relayBlock = true} = {}) {
     const remaining = this.e2e.getGroupState().participants.filter((p) => p.userId !== BigInt(targetUser.id));
     const localBlock = await this.e2e.buildChangeStateBlock({
       participants: remaining,
       externalPermissions: 3
     });
-    const {serverBlock, nextOffset} = this.calls.appendBlock(this.call, 0, localBlock, {
-      relay: relayBlock,
-      skipUserId: this.user.id
-    });
+    return this.calls.appendBlock(this.call, 0, localBlock, {relay: relayBlock, skipUserId: this.user.id});
+  }
+
+  async removeParticipant(targetUser, {relayBlock = true} = {}) {
+    const {serverBlock, nextOffset} = await this.submitRemoval(targetUser, {relayBlock});
     this.chain0Offset = nextOffset;
     await this.e2e.applyBlockBytes(serverBlock);
     this.flushOutbound({relay: relayBlock});
