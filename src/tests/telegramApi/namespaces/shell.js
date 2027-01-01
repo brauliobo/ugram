@@ -56,25 +56,6 @@ export default {
     return true;
   },
 
-  'contacts.resolveUsername'({username}, {world, me, error}) {
-    const needle = String(username || '').trim().replace(/^@/, '').toLowerCase();
-    if(!needle) {
-      throw error('USERNAME_INVALID');
-    }
-    for(const user of world.users.values()) {
-      if(user.username?.toLowerCase() === needle) {
-        const peer = peerUser(user.id);
-        return {_: 'contacts.resolvedPeer', peer, ...world.peersIn(me, peer)};
-      }
-    }
-    for(const chat of world.chats.values()) {
-      if(chat.username?.toLowerCase() === needle) {
-        return {_: 'contacts.resolvedPeer', peer: chat.peer, ...world.peersIn(me, chat.peer)};
-      }
-    }
-    throw error('USERNAME_NOT_OCCUPIED');
-  },
-
   'messages.searchGlobal'(params, context) {
     const {world, me} = context;
     const {q = '', filter, min_date = 0, max_date = 0, folder_id, pFlags, offset_id = 0, offset_peer, limit = 20} = params;
@@ -235,10 +216,6 @@ export default {
 
   'stories.getPinnedStories'() {
     return {_: 'stories.stories', pFlags: {}, count: 0, stories: [], chats: [], users: []};
-  },
-
-  'messages.getSavedHistory'() {
-    return {_: 'messages.messages', messages: [], topics: [], chats: [], users: []};
   },
 
   'messages.getSavedDialogs'() {
