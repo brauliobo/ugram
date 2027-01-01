@@ -2,6 +2,7 @@ import { AppManager } from '@appManagers/manager';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import formatStarsAmount from '@appManagers/utils/payments/formatStarsAmount';
+import resolveInputPeerFields from '@appManagers/utils/peers/resolveInputPeerFields';
 import forEachReverse from '@helpers/array/forEachReverse';
 import makeError from '@helpers/makeError';
 export default class AppPaymentsManager extends AppManager {
@@ -98,40 +99,24 @@ export default class AppPaymentsManager extends AppManager {
         return this.appUsersManager.getUserInput(peerId.toUserId());
     }
     resolveStorePaymentPeers(purpose) {
-        if(!purpose || typeof purpose !== 'object') {
-            return purpose;
-        }
-        const next = Object.assign({}, purpose);
-        if(next._ === 'inputStorePaymentPremiumGiftCode') {
+        const next = resolveInputPeerFields(this.appPeersManager, purpose, [
+            ['boostPeerId', 'boost_peer'],
+            ['additionalPeerIds', 'additional_peers', true]
+        ]);
+        if(next?._ === 'inputStorePaymentPremiumGiftCode') {
             next.users = next.users.map((peerId) => this.toInputUser(peerId));
         }
-        if(next._ === 'inputStorePaymentStarsGift') {
+        if(next?._ === 'inputStorePaymentStarsGift') {
             next.user_id = this.toInputUser(next.user_id);
         }
-        if(next.boostPeerId !== undefined && !next.boost_peer) {
-            next.boost_peer = this.appPeersManager.getInputPeerById(next.boostPeerId);
-        }
-        delete next.boostPeerId;
-        if(next.additionalPeerIds !== undefined && !next.additional_peers) {
-            next.additional_peers = next.additionalPeerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId));
-        }
-        delete next.additionalPeerIds;
         return next;
     }
     resolveInvoicePeers(invoice) {
-        if(!invoice || typeof invoice !== 'object') {
-            return invoice;
-        }
-        const next = Object.assign({}, invoice);
-        if(next.peerId !== undefined && !next.peer) {
-            next.peer = this.appPeersManager.getInputPeerById(next.peerId);
-        }
-        delete next.peerId;
-        if(next.toPeerId !== undefined && !next.to_id) {
-            next.to_id = this.appPeersManager.getInputPeerById(next.toPeerId);
-        }
-        delete next.toPeerId;
-        if(next.purpose) {
+        const next = resolveInputPeerFields(this.appPeersManager, invoice, [
+            ['peerId', 'peer'],
+            ['toPeerId', 'to_id']
+        ]);
+        if (next.purpose) {
             next.purpose = this.resolveStorePaymentPeers(next.purpose);
         }
         if(next._ === 'inputInvoicePremiumGiftStars') {

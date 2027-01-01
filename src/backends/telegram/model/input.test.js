@@ -55,7 +55,7 @@ describe('telegram model: input builders', () => {
 
     const giftInv = model.input.invoice({
       kind: InvoiceKind.STAR_GIFT,
-      peer: {_: 'inputPeerSelf'},
+      peerId: 1,
       giftId: '42',
       hideName: true
     });
@@ -207,12 +207,12 @@ describe('telegram model: input builders', () => {
 
     expect(model.input.peerFromMessage({
       kind: PeerFromMessageKind.USER,
-      peer: {_: 'inputPeerChannel', channel_id: 1, access_hash: 'h'},
+      peerId: -1,
       msgId: 10,
       userId: 20
     })).toEqual({
       _: 'inputUserFromMessage',
-      peer: {_: 'inputPeerChannel', channel_id: 1, access_hash: 'h'},
+      peerId: -1,
       msg_id: 10,
       user_id: 20
     });

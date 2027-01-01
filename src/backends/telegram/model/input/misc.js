@@ -219,16 +219,14 @@ export function peerFromMessage(spec) {
     case PeerFromMessageKind.USER:
       return {
         _: 'inputUserFromMessage',
-        ...(spec.peer !== undefined ? {peer: spec.peer} : {}),
-        ...(spec.peerId !== undefined ? {peerId: spec.peerId} : {}),
+        peerId: spec.peerId,
         msg_id: spec.msgId,
         user_id: spec.userId
       };
     case PeerFromMessageKind.CHANNEL:
       return {
         _: 'inputChannelFromMessage',
-        ...(spec.peer !== undefined ? {peer: spec.peer} : {}),
-        ...(spec.peerId !== undefined ? {peerId: spec.peerId} : {}),
+        peerId: spec.peerId,
         msg_id: spec.msgId,
         channel_id: spec.channelId
       };

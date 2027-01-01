@@ -145,34 +145,32 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     });
   });
 
-  it('builds inputInvoiceStarGiftResale deep-equal with ton true and false', () => {
-    const toPeer = {_: 'inputPeerUser', user_id: 7, access_hash: 'h'};
+  it('builds inputInvoiceStarGiftResale with toPeerId', () => {
     expect(model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_RESALE,
       ton: true,
       slug: 'PlushPepe-1',
-      toPeer
+      toPeerId: 7
     })).toStrictEqual({
       _: 'inputInvoiceStarGiftResale',
       pFlags: {ton: true},
       slug: 'PlushPepe-1',
-      to_id: toPeer
+      toPeerId: 7
     });
     expect(model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_RESALE,
       ton: false,
       slug: 'PlushPepe-1',
-      toPeer
+      toPeerId: 7
     })).toStrictEqual({
       _: 'inputInvoiceStarGiftResale',
       pFlags: {ton: undefined},
       slug: 'PlushPepe-1',
-      to_id: toPeer
+      toPeerId: 7
     });
   });
 
-  it('builds inputInvoiceStarGift, inputInvoicePremiumGiftStars, and inputInvoicePremiumGiftCode deep-equal', () => {
-    const peer = {_: 'inputPeerUser', user_id: 9, access_hash: 'h'};
+  it('builds inputInvoiceStarGift, inputInvoicePremiumGiftStars, and inputInvoicePremiumGiftCode with peerId', () => {
     const text = model.input.textWithEntities('Happy birthday!', []);
     expect(text).toStrictEqual({_: 'textWithEntities', text: 'Happy birthday!', entities: []});
 
@@ -181,12 +179,12 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       hideName: false,
       includeUpgrade: true,
       message: undefined,
-      peer,
+      peerId: 9,
       giftId: '101'
     })).toStrictEqual({
       _: 'inputInvoiceStarGift',
       pFlags: {include_upgrade: true},
-      peer,
+      peerId: 9,
       gift_id: '101',
       message: undefined
     });
@@ -242,18 +240,17 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     });
   });
 
-  it('builds transfer, auction bid, upgrade, collectible, and emojiStatusCollectible payloads deep-equal', () => {
+  it('builds transfer, auction bid, upgrade, collectible, and emojiStatusCollectible payloads', () => {
     const savedGiftInput = {_: 'inputSavedStarGiftUser', msg_id: 55};
-    const toPeer = {_: 'inputPeerUser', user_id: 12, access_hash: 'h'};
 
     expect(model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_TRANSFER,
       savedGiftInput,
-      toPeer
+      toPeerId: 12
     })).toStrictEqual({
       _: 'inputInvoiceStarGiftTransfer',
       stargift: savedGiftInput,
-      to_id: toPeer
+      toPeerId: 12
     });
 
     expect(model.input.invoice({
@@ -272,10 +269,10 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     expect(model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_PREPAID_UPGRADE,
       hash: 'prepaid_hash',
-      peer: toPeer
+      peerId: 12
     })).toStrictEqual({
       _: 'inputInvoiceStarGiftPrepaidUpgrade',
-      peer: toPeer,
+      peerId: 12,
       hash: 'prepaid_hash'
     });
 
@@ -304,18 +301,15 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     });
   });
 
-  it('builds giveaway store payments and invoices matching da7f214d9 wire fields', () => {
-    const boostPeer = {_: 'inputPeerChannel', channel_id: 100, access_hash: 'h'};
-    const extraPeer = {_: 'inputPeerChannel', channel_id: 200, access_hash: 'h2'};
-
+  it('builds giveaway store payments and invoices with boostPeerId and additionalPeerIds', () => {
     const starsPurpose = model.input.storePayment({
       kind: StorePaymentKind.STARS_GIVEAWAY,
       onlyNewSubscribers: false,
       winnersAreVisible: true,
-      boostPeer,
+      boostPeerId: -100,
       randomId: '12345',
       untilDate: 1700000000,
-      additionalPeers: [extraPeer],
+      additionalPeerIds: [-200],
       countriesIso2: ['US'],
       prizeDescription: 'Bonus',
       stars: 1000,
@@ -327,8 +321,8 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       _: 'inputStorePaymentStarsGiveaway',
       pFlags: {only_new_subscribers: undefined, winners_are_visible: true},
       stars: 1000,
-      boost_peer: boostPeer,
-      additional_peers: [extraPeer],
+      boostPeerId: -100,
+      additionalPeerIds: [-200],
       countries_iso2: ['US'],
       prize_description: 'Bonus',
       random_id: '12345',
@@ -346,10 +340,10 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       kind: StorePaymentKind.PREMIUM_GIVEAWAY,
       onlyNewSubscribers: true,
       winnersAreVisible: false,
-      boostPeer,
+      boostPeerId: -100,
       randomId: '99999',
       untilDate: 1700000000,
-      additionalPeers: undefined,
+      additionalPeerIds: undefined,
       countriesIso2: undefined,
       prizeDescription: undefined,
       currency: 'USD',
@@ -358,8 +352,7 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     expect(premiumPurpose).toStrictEqual({
       _: 'inputStorePaymentPremiumGiveaway',
       pFlags: {only_new_subscribers: true, winners_are_visible: undefined},
-      boost_peer: boostPeer,
-      additional_peers: undefined,
+      boostPeerId: -100,
       countries_iso2: undefined,
       prize_description: undefined,
       random_id: '99999',

@@ -1,5 +1,6 @@
 import isObject from '@helpers/object/isObject';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import resolveInputPeerFields from '@appManagers/utils/peers/resolveInputPeerFields';
 import callbackify from '@helpers/callbackify';
 import {getStickerSetInputById} from '@appManagers/utils/stickers/getStickerSetInput';
 
@@ -36,19 +37,13 @@ export class ChatsChannelSettingsMixin {
   }
 
   resolveChannel(id) {
-    let channelInput = id;
-    if(isObject(id)) {
-      if(!id.peer && id.peerId !== undefined) {
-        channelInput = {...id, peer: this.appPeersManager.getInputPeerById(id.peerId)};
-        delete channelInput.peerId;
-      }
-    } else {
-      channelInput = {
+    const channelInput = isObject(id) ?
+      resolveInputPeerFields(this.appPeersManager, id) :
+      {
         _: 'inputChannel',
         channel_id: id,
         access_hash: '0'
       };
-    }
     return this.apiManager.invokeApiSingle('channels.getChannels', {
       id: [channelInput]
     }).then((messagesChats) => {

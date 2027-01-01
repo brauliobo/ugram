@@ -13,6 +13,7 @@ import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import applyMixins from '@helpers/applyMixins';
 import {AppManager} from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import resolveInputPeerFields from '@appManagers/utils/peers/resolveInputPeerFields';
 import deepEqual from '@helpers/object/deepEqual';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import {NULL_PEER_ID} from '@appManagers/constants';
@@ -438,17 +439,7 @@ export class AppUsersManager extends AppManager {
     }
     getApiUsers(userIds) {
         return this.apiManager.invokeApi('users.getUsers', {
-            id: userIds.map((userId) => {
-                if(!isObject(userId)) {
-                    return this.getUserInput(userId);
-                }
-                if(!userId.peer && userId.peerId !== undefined) {
-                    const next = {...userId, peer: this.appPeersManager.getInputPeerById(userId.peerId)};
-                    delete next.peerId;
-                    return next;
-                }
-                return userId;
-            })
+            id: userIds.map((userId) => isObject(userId) ? resolveInputPeerFields(this.appPeersManager, userId) : this.getUserInput(userId))
         }).then((users) => {
             this.saveApiUsers(users);
             return users;

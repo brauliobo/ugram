@@ -17,7 +17,6 @@ export function storePayment(spec) {
         currency: spec.currency,
         amount: spec.amount
       };
-      if(spec.boostPeer !== undefined) out.boost_peer = spec.boostPeer;
       if(spec.boostPeerId !== undefined) out.boostPeerId = spec.boostPeerId;
       if('message' in spec) out.message = spec.message;
       return out;
@@ -29,9 +28,7 @@ export function storePayment(spec) {
           only_new_subscribers: spec.onlyNewSubscribers || undefined,
           winners_are_visible: spec.winnersAreVisible || undefined
         },
-        ...(spec.boostPeer !== undefined ? {boost_peer: spec.boostPeer} : {}),
         ...(spec.boostPeerId !== undefined ? {boostPeerId: spec.boostPeerId} : {}),
-        ...(spec.additionalPeers !== undefined ? {additional_peers: spec.additionalPeers} : {}),
         ...(spec.additionalPeerIds !== undefined ? {additionalPeerIds: spec.additionalPeerIds} : {}),
         countries_iso2: spec.countriesIso2,
         prize_description: spec.prizeDescription,
@@ -48,9 +45,7 @@ export function storePayment(spec) {
           winners_are_visible: spec.winnersAreVisible || undefined
         },
         stars: spec.stars,
-        ...(spec.boostPeer !== undefined ? {boost_peer: spec.boostPeer} : {}),
         ...(spec.boostPeerId !== undefined ? {boostPeerId: spec.boostPeerId} : {}),
-        ...(spec.additionalPeers !== undefined ? {additional_peers: spec.additionalPeers} : {}),
         ...(spec.additionalPeerIds !== undefined ? {additionalPeerIds: spec.additionalPeerIds} : {}),
         countries_iso2: spec.countriesIso2,
         prize_description: spec.prizeDescription,
@@ -110,7 +105,6 @@ export function invoice(spec) {
       return {
         _: 'inputInvoiceStarGift',
         pFlags,
-        ...(spec.peer !== undefined ? {peer: spec.peer} : {}),
         ...(spec.peerId !== undefined ? {peerId: spec.peerId} : {}),
         gift_id: spec.giftId,
         message: spec.message
@@ -126,7 +120,6 @@ export function invoice(spec) {
         gift_id: spec.giftId,
         bid_amount: String(spec.bidAmount)
       };
-      if(spec.peer !== undefined) out.peer = spec.peer;
       if(spec.peerId !== undefined) out.peerId = spec.peerId;
       if('message' in spec) out.message = spec.message;
       return out;
@@ -134,7 +127,6 @@ export function invoice(spec) {
     case InvoiceKind.STAR_GIFT_PREPAID_UPGRADE:
       return {
         _: 'inputInvoiceStarGiftPrepaidUpgrade',
-        ...(spec.peer !== undefined ? {peer: spec.peer} : {}),
         ...(spec.peerId !== undefined ? {peerId: spec.peerId} : {}),
         hash: spec.hash
       };
@@ -145,14 +137,12 @@ export function invoice(spec) {
           ton: spec.ton || undefined
         },
         slug: spec.slug,
-        ...(spec.toPeer !== undefined ? {to_id: spec.toPeer} : {}),
         ...(spec.toPeerId !== undefined ? {toPeerId: spec.toPeerId} : {})
       };
     case InvoiceKind.STAR_GIFT_TRANSFER:
       return {
         _: 'inputInvoiceStarGiftTransfer',
         stargift: spec.savedGiftInput,
-        ...(spec.toPeer !== undefined ? {to_id: spec.toPeer} : {}),
         ...(spec.toPeerId !== undefined ? {toPeerId: spec.toPeerId} : {})
       };
     case InvoiceKind.STAR_GIFT_UPGRADE:

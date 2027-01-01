@@ -6,6 +6,7 @@ import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProperties';
 import noop from '@helpers/noop';
 import {makeMessageMediaInputForSuggestedPost} from '@appManagers/utils/messages/makeMessageMediaInput';
+import resolveInputPeerFields from '@appManagers/utils/peers/resolveInputPeerFields';
 import pickKeys from '@helpers/object/pickKeys';
 import namedPromises from '@helpers/namedPromises';
 import {
@@ -538,9 +539,8 @@ export class MessagesSendTextAndOtherMixin {
   async sendOther(options) {
       var _a;
       let {peerId, inputMedia} = options;
-      if(inputMedia?._ === 'inputMediaStory' && !inputMedia.peer && inputMedia.peerId !== undefined) {
-          inputMedia = options.inputMedia = {...inputMedia, peer: this.appPeersManager.getInputPeerById(inputMedia.peerId)};
-          delete inputMedia.peerId;
+      if(inputMedia?._ === 'inputMediaStory') {
+          inputMedia = options.inputMedia = resolveInputPeerFields(this.appPeersManager, inputMedia);
       }
       peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
       options.peerId = peerId;
