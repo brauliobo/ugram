@@ -270,7 +270,8 @@ export function settingsUserView(world, viewerId, user, view) {
     pFlags: {
       ...view.pFlags,
       ...(user.premium && {premium: true}),
-      ...(user.botBusiness && {bot_business: true})
+      ...(user.botBusiness && {bot_business: true}),
+      ...(user.botCanEdit && {bot_can_edit: true})
     },
     ...(photo && {photo}),
     ...(user.usernames?.length && {usernames: user.usernames}),

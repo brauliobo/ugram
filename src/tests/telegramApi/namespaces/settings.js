@@ -745,11 +745,13 @@ export default {
     return upload['upload.getFile'](params, context);
   },
 
-  'photos.uploadProfilePhoto'({file, pFlags}, {world, me}) {
-    const state = settingsState(world, me);
-    const user = world.users.get(me);
-    const bytes = assembleUploadedParts(state, file?.id);
-    const photoId = state.photos.length + 700001;
+  'photos.uploadProfilePhoto'({file, bot, pFlags}, {world, me, error}) {
+    const targetUserId = bot ? world.peerFromInput(me, bot, error).user_id : me;
+    const uploaderState = settingsState(world, me);
+    const targetState = settingsState(world, targetUserId);
+    const user = world.users.get(targetUserId);
+    const bytes = assembleUploadedParts(uploaderState, file?.id);
+    const photoId = targetState.photos.length + 700001;
     const photo = {
       _: 'photo',
       pFlags: {},
@@ -765,16 +767,16 @@ export default {
     };
     Object.defineProperty(photo, '_bytes', {value: bytes, enumerable: false});
     if(pFlags?.fallback) {
-      state.fallbackPhoto = photo;
+      targetState.fallbackPhoto = photo;
     } else {
-      state.photos.unshift(photo);
+      targetState.photos.unshift(photo);
       user.photo = {_: 'userProfilePhoto', pFlags: {}, photo_id: photoId, dc_id: 2};
     }
-    world.publish(me, {_: 'updateUser', user_id: me});
+    world.publish(me, {_: 'updateUser', user_id: targetUserId});
     return {
       _: 'photos.photo',
       photo,
-      users: [world.userView(me, me)]
+      users: [world.userView(me, targetUserId)]
     };
   },
 

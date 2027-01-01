@@ -120,5 +120,30 @@ export const SETTINGS_ERRORS = {
   },
   'account.confirmBotConnection': {
     USER_ID_INVALID: 400
+  },
+  'bots.checkUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_OCCUPIED: 400
+  },
+  'bots.createBot': {
+    USERNAME_INVALID: 400,
+    USERNAME_OCCUPIED: 400,
+    BOT_CREATE_LIMIT_EXCEEDED: 400
+  },
+  'bots.getBotInfo': {
+    BOT_INVALID: 400,
+    USER_BOT_INVALID: 400
+  },
+  'bots.setBotInfo': {
+    BOT_INVALID: 400,
+    USER_BOT_INVALID: 400,
+    NAME_TOO_LONG: 400
+  },
+  'bots.toggleUsername': {
+    USERNAME_INVALID: 400,
+    USERNAMES_ACTIVE_TOO_MUCH: 400
+  },
+  'bots.reorderUsernames': {
+    ORDER_INVALID: 400
   }
 };
