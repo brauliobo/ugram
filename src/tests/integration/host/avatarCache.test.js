@@ -9,7 +9,7 @@ it('loads and recovers peer avatars through host.caches', async() => {
   const bob = server.world.addUser({
     firstName: 'Bob',
     phone: '15550100002',
-    photo: server.world.files.photo()
+    photo: server.world.files.media.photo()
   });
   server.world.send(bob.id, peerUser(alice), {text: 'Hello Alice'});
   const {user} = await boot({server, accounts: [alice]});

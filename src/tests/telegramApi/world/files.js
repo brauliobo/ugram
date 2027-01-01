@@ -10,7 +10,6 @@ export const fromBase64 = (data) => Uint8Array.from(atob(data), (char) => char.c
 /** The files the server stores, addressed by id, access hash and file reference. */
 export class Files {
   files = new Map();
-  photos = new Map();
 
   constructor(world) {
     this.world = world;
@@ -98,26 +97,8 @@ export class Files {
     return mediaOf(this.world).expire(target);
   }
 
-  photo({bytes = fromBase64(ONE_PIXEL_WEBP)} = {}) {
-    const id = this.files.size + this.photos.size + 1;
-    this.photos.set(id, bytes);
-    return {
-      _: 'userProfilePhoto',
-      pFlags: {},
-      photo_id: id,
-      dc_id: DC_ID
-    };
-  }
-
   /** The bytes and storage file type at `location`, checked as `upload.getFile` checks them. */
   readWithType(location, error, viewerId) {
-    if(location._ === 'inputPeerPhotoFileLocation') {
-      const bytes = this.photos.get(Number(location.photo_id));
-      if(!bytes) {
-        throw error('FILE_ID_INVALID');
-      }
-      return {bytes, fileType: storageFileTypeFor('image/webp')};
-    }
     if(location._ === 'inputDocumentFileLocation') {
       const file = this.files.get(String(location.id));
       if(file) {
