@@ -13,13 +13,6 @@ export default {
     return false;
   },
 
-  'account.getPasskeys'() {
-    return {
-      _: 'account.passkeys',
-      passkeys: []
-    };
-  },
-
   'account.getReactionsNotifySettings'() {
     return {
       _: 'reactionsNotifySettings',
@@ -53,13 +46,6 @@ export default {
   'account.unregisterDevice'({token_type, token}, {world, session}) {
     sessionDevices(world, session).delete(`${token_type}:${token}`);
     return true;
-  },
-
-  'messages.getDefaultHistoryTTL'() {
-    return {
-      _: 'defaultHistoryTTL',
-      period: 0
-    };
   },
 
   'messages.requestWebView'({bot, peer, url}, {world, me, error}) {
