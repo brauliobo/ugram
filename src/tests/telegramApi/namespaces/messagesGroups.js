@@ -4,6 +4,7 @@ import {
   assertChannelLimit,
   canAdminister,
   canInvite,
+  channelParticipant,
   createGroup,
   editChatAdmin,
   editChatPhoto,
@@ -624,18 +625,32 @@ export default {
     const {world, me, session, server, error} = context;
     const chat = chatOf(context, peer);
     if(chat.creatorId !== me) {
-      throw error('CHAT_CREATOR_REQUIRED');
+      throw error('CHAT_ADMIN_REQUIRED');
     }
     const user = world.users.get(me);
-    if(user?.password) {
-      checkPassword(session, user.password, password, error);
-    }
+    if(!user.password) throw error('PASSWORD_MISSING');
+    checkPassword(session, user.password, password, error);
     const targetId = userIdOf(context, user_id);
-    if(!chat.members.has(targetId)) {
-      throw error('USER_NOT_PARTICIPANT');
+    if(!chat.members.has(targetId)) throw error('CHAT_MEMBER_ADD_FAILED');
+    if(!isChannel(chat)) {
+      chat.creatorId = targetId;
+      return server.updates(me, [publishParticipants(world, chat)]);
     }
+    const previous = channelParticipant(chat, targetId, me);
     chat.creatorId = targetId;
-    const updates = chat.kind === 'group' ? [publishParticipants(world, chat)] : [{_: 'updateChannel', channel_id: chat.id}];
-    return server.updates(me, updates);
+    chat.roles.delete(targetId);
+    const update = {
+      _: 'updateChannelParticipant',
+      pFlags: {},
+      channel_id: chat.id,
+      date: ++world.now,
+      actor_id: me,
+      user_id: targetId,
+      prev_participant: previous,
+      new_participant: channelParticipant(chat, targetId, me),
+      qts: 0
+    };
+    chat.members.forEach((id) => world.publish(id, update));
+    return server.updates(me, [update, {_: 'updateChannel', channel_id: chat.id}]);
   }
 };
