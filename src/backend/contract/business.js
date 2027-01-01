@@ -15,7 +15,7 @@ export const businessContract = defineDomainContract({
     getBotConnectionReviews: query({feature: 'business'}),
     getBusinessChatLinks: query({feature: 'business'}),
     getConnectedBot: query({feature: 'business'}),
-    getQuickReplies: query({feature: 'business'}),
+    getQuickReplies: query({feature: 'business', returns: 'QuickRepliesPage'}),
     rejectBotConnection: command({feature: 'business'}),
     reorderQuickReplies: command({feature: 'business'}),
     resolveBusinessChatLink: query({feature: 'business'}),

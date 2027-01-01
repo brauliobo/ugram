@@ -259,6 +259,7 @@ export const MODEL_SIGNATURES = {
     isForumTopicReply: ['message|replyHeader?'],
     isQuoteReply: ['message|replyHeader?'],
     isSavedOutForward: ['message?'],
+    text: ['message?'],
     isSuggestedPostAccepted: ['message?'],
     isSuggestedPostRejected: ['message?'],
     isActionAccepted: ['messageAction?'],

@@ -605,5 +605,34 @@ describe('backend contract & Telegram provider', () => {
       items: [{_: 'document', id: 9}],
       nextCursor: 'p2'
     });
+
+    invokeSpy.mockResolvedValueOnce({
+      quick_replies: [{_: 'quickReply', shortcut_id: 3, shortcut: 'hi', top_message: 10, count: 1}],
+      messages: [{id: 10, message: 'Hi'}]
+    });
+    await expect(backend.business.getQuickReplies()).resolves.toEqual({
+      items: [{shortcutId: 3, shortcut: 'hi', topMessageId: 10, count: 1}],
+      messages: [{id: 10, message: 'Hi'}]
+    });
+
+    const listeners = new Map();
+    const fakeRootScope = {
+      addEventListener: (name, fn) => listeners.set(name, fn),
+      removeEventListener: (name, fn) => {
+        if(listeners.get(name) === fn) listeners.delete(name);
+      }
+    };
+    const prevRootScope = getTelegramRootScope();
+    try {
+      setTelegramRootScope(fakeRootScope);
+      const seen = [];
+      const off = backend.events.on(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, (payload) => seen.push(payload));
+      listeners.get('quick_replies_update')([{_: 'quickReply', shortcut_id: 4, shortcut: 'bye', top_message: 11, count: 2}]);
+      expect(seen).toEqual([[{shortcutId: 4, shortcut: 'bye', topMessageId: 11, count: 2}]]);
+      off();
+      expect(listeners.has('quick_replies_update')).toBe(false);
+    } finally {
+      setTelegramRootScope(prevRootScope);
+    }
   });
 });

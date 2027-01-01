@@ -52,6 +52,10 @@ export default {
     return {_: 'account.connectedBots', connected_bots: [], users: []};
   },
 
+  'account.getBusinessChatLinks'() {
+    return {_: 'account.businessChatLinks', links: [], chats: [], users: []};
+  },
+
   'account.getGlobalPrivacySettings'(params, {world, me}) {
     return globalPrivacy(world, me);
   },

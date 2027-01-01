@@ -244,18 +244,14 @@ export function validateAndBuildLocation({address, latitude, longitude}) {
 }
 
 export function normalizeQuickRepliesResult(result) {
-  const replies = Array.isArray(result) ?
-    result :
-    (Array.isArray(result?.quick_replies) ? result.quick_replies : []);
+  const replies = result.items.slice();
   const messagesById = new Map();
-  if(Array.isArray(result?.messages)) {
-    for(const msg of result.messages) {
-      if(msg?.id !== undefined) {
-        messagesById.set(msg.id, msg);
-      }
+  for(const msg of result.messages) {
+    if(msg?.id !== undefined) {
+      messagesById.set(msg.id, msg);
     }
   }
-  return {replies: replies.slice(), messagesById};
+  return {replies, messagesById};
 }
 
 export function normalizeShortcutName(value) {
@@ -268,9 +264,9 @@ export function normalizeShortcutName(value) {
 
 export function getQuickReplyPreviewText(reply, messagesById) {
   if(!reply) return '';
-  const topMsg = messagesById?.get?.(reply.top_message);
-  if(topMsg?.message) return topMsg.message;
-  if(reply.message) return reply.message;
+  const topMsg = messagesById?.get?.(reply.topMessageId);
+  const text = topMsg ? backend.model.message.text(topMsg) : '';
+  if(text) return text;
   const count = Number(reply.count || 0);
   return count ? `${count} ${count === 1 ? 'message' : 'messages'}` : '';
 }
@@ -283,7 +279,7 @@ export function reorderShortcutIds(replies, index, delta) {
   const copy = replies.slice();
   const [moved] = copy.splice(index, 1);
   copy.splice(nextIndex, 0, moved);
-  return copy.map((item) => item.shortcut_id);
+  return copy.map((item) => item.shortcutId);
 }
 
 export function normalizeBusinessChatLinksResult(result) {

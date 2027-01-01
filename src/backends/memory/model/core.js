@@ -171,6 +171,7 @@ export const memoryMessageModel = Object.freeze({
   isClientOnly: (msg) => Boolean(msg?.flags?.local),
   isUnread: (msg) => Boolean(msg?.flags?.unread),
   isOwn: (msg, myId) => isOutgoing(msg) || senderPeerId(msg) === myId,
+  text: (msg) => msg?.body || '',
   media: (msg, onlyInner) => msg?.attachment?.asset || (onlyInner ? undefined : msg?.attachment || undefined),
   mediaDuration: (msg) => msg?.attachment?.asset?.duration,
   senderPeerId,

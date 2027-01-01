@@ -334,17 +334,21 @@ export default class AppBusinessManager extends AppManager {
         this.rootScope.dispatchEvent('business_settings_update', {field, value});
     }
     getQuickReplies({hash = 0, overwrite = false} = {}) {
-        if (!overwrite && this.quickReplies && hash === this.quickRepliesHash) return Promise.resolve(this.quickReplies);
+        if (!overwrite && this.quickRepliesResult && hash === this.quickRepliesHash) {
+            return Promise.resolve(this.quickRepliesResult);
+        }
         return this.apiManager.invokeApiSingleProcess({
             method: 'messages.getQuickReplies',
             params: {hash},
             processResult: (result) => {
-                if (result?._ === 'messages.quickRepliesNotModified') return this.quickReplies;
+                if (result?._ === 'messages.quickRepliesNotModified') {
+                    return this.quickRepliesResult;
+                }
                 if (result?.chats || result?.users) this.appPeersManager.saveApiPeers(result);
                 if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
-                this.quickReplies = result?.quick_replies || [];
+                this.quickRepliesResult = result;
                 this.quickRepliesHash = hash;
-                this.rootScope.dispatchEvent('quick_replies_update', this.quickReplies);
+                this.rootScope.dispatchEvent('quick_replies_update', result.quick_replies);
                 return result;
             },
             options: {overwrite}
@@ -368,9 +372,12 @@ export default class AppBusinessManager extends AppManager {
     reorderQuickReplies(order) {
         return this.apiManager.invokeApiSingle('messages.reorderQuickReplies', {order}).then((result) => {
             if (apiResultSucceeded(result)) {
-                const byId = new Map((this.quickReplies || []).map((reply) => [reply.shortcut_id, reply]));
-                this.quickReplies = order.map((id) => byId.get(id)).filter(Boolean);
-                this.rootScope.dispatchEvent('quick_replies_update', this.quickReplies);
+                const byId = new Map((this.quickRepliesResult?.quick_replies || []).map((reply) => [reply.shortcut_id, reply]));
+                const reordered = order.map((id) => byId.get(id)).filter(Boolean);
+                if (this.quickRepliesResult) {
+                    this.quickRepliesResult = {...this.quickRepliesResult, quick_replies: reordered};
+                }
+                this.rootScope.dispatchEvent('quick_replies_update', reordered);
             }
             return result;
         });
@@ -410,7 +417,7 @@ export default class AppBusinessManager extends AppManager {
             .sort((a, b) => a - b) :
             [];
         if(!ids.length) {
-            const cached = (this.quickReplies || []).find((reply) => reply.shortcut_id === shortcutId);
+            const cached = (this.quickRepliesResult?.quick_replies || []).find((reply) => reply.shortcut_id === shortcutId);
             if(cached?.top_message) {
                 ids = [cached.top_message];
             }
@@ -448,7 +455,7 @@ export default class AppBusinessManager extends AppManager {
         });
     }
     invalidateQuickReplies() {
-        this.quickReplies = undefined;
+        this.quickRepliesResult = undefined;
         this.quickRepliesHash = undefined;
         this.rootScope.dispatchEvent('quick_replies_invalidated');
     }

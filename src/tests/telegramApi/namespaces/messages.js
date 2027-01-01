@@ -1,5 +1,5 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
-import {peerKey} from '../world/entities';
+import {peerKey, peerUser} from '../world/entities';
 import {destination} from '../world/topics';
 import {getPeerSettings} from '../world/contacts';
 
@@ -15,6 +15,16 @@ const isRoundDoc = (message) => docHas(message, (a) => a._ === 'documentAttribut
 const isVoiceDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeAudio' && a.pFlags?.voice);
 const isMusicDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeAudio' && !a.pFlags?.voice);
 const isStickerDoc = (message) => docHas(message, (a) => a._ === 'documentAttributeSticker');
+
+function quickReplyView(entry) {
+  return {
+    _: 'quickReply',
+    shortcut_id: entry.shortcutId,
+    shortcut: entry.shortcut,
+    top_message: entry.messages[entry.messages.length - 1]?.id ?? 0,
+    count: entry.messages.length
+  };
+}
 
 const SEARCH_FILTERS = {
   inputMessagesFilterEmpty: () => true,
@@ -154,6 +164,42 @@ export default {
 
   'messages.sendMessage'(params, context) {
     const {world, me, server} = context;
+    if(params.quick_reply_shortcut) {
+      const account = world.account(me);
+      account.quickReplies ??= [];
+      const qrs = account.quickReplies;
+      let isNew = false;
+      let entry = params.quick_reply_shortcut._ === 'inputQuickReplyShortcutId' ?
+        qrs.find((item) => item.shortcutId === params.quick_reply_shortcut.shortcut_id) :
+        qrs.find((item) => item.shortcut === params.quick_reply_shortcut.shortcut);
+      if(!entry) {
+        isNew = true;
+        const nextId = qrs.reduce((max, item) => Math.max(max, item.shortcutId), 0) + 1;
+        entry = {
+          shortcutId: nextId,
+          shortcut: params.quick_reply_shortcut.shortcut || `shortcut_${nextId}`,
+          messages: []
+        };
+        qrs.push(entry);
+      }
+      const msgId = ++account.nextMessageId;
+      const msg = {
+        _: 'message',
+        pFlags: {out: true},
+        id: msgId,
+        peer_id: {_: 'peerUser', user_id: me},
+        date: world.now,
+        message: textOf(context, params.message),
+        ...(params.entities && {entities: params.entities})
+      };
+      entry.messages.push(msg);
+      const updates = [
+        ...(isNew ? [{_: 'updateNewQuickReply', quick_reply: quickReplyView(entry)}] : []),
+        {_: 'updateQuickReplyMessage', message: msg}
+      ];
+      updates.forEach((update) => world.publish(me, update));
+      return server.updates(me, updates);
+    }
     const peer = peerOf(context, params.peer);
     const sent = world.send(me, peer, {
       text: textOf(context, params.message),
@@ -289,5 +335,86 @@ export default {
       .slice(0, limit)
       .map((chat) => world.chatView(me, chat.id));
     return {_: 'messages.chats', chats};
+  },
+
+  'messages.getQuickReplies'(params, {world, me}) {
+    const account = world.account(me);
+    const list = account.quickReplies || [];
+    return {
+      _: 'messages.quickReplies',
+      quick_replies: list.map(quickReplyView),
+      messages: list.flatMap((entry) => entry.messages),
+      chats: [],
+      users: []
+    };
+  },
+
+  'messages.checkQuickReplyShortcut'({shortcut}, {world, me}) {
+    const list = world.account(me).quickReplies || [];
+    return !list.some((entry) => entry.shortcut === shortcut);
+  },
+
+  'messages.editQuickReplyShortcut'({shortcut_id, shortcut}, {world, me, error}) {
+    const list = world.account(me).quickReplies || [];
+    const entry = list.find((item) => item.shortcutId === shortcut_id);
+    if(!entry) {
+      throw error('SHORTCUT_ID_INVALID');
+    }
+    entry.shortcut = shortcut;
+    world.publish(me, {_: 'updateNewQuickReply', quick_reply: quickReplyView(entry)});
+    return true;
+  },
+
+  'messages.deleteQuickReplyShortcut'({shortcut_id}, {world, me, error}) {
+    const account = world.account(me);
+    const list = account.quickReplies || [];
+    const idx = list.findIndex((item) => item.shortcutId === shortcut_id);
+    if(idx === -1) {
+      throw error('SHORTCUT_ID_INVALID');
+    }
+    list.splice(idx, 1);
+    world.publish(me, {_: 'updateDeleteQuickReply', shortcut_id});
+    return true;
+  },
+
+  'messages.reorderQuickReplies'({order}, {world, me, error}) {
+    const account = world.account(me);
+    const list = account.quickReplies || [];
+    const byId = new Map(list.map((item) => [item.shortcutId, item]));
+    if(order.length !== byId.size || order.some((id) => !byId.has(id))) {
+      throw error('SHORTCUT_ID_INVALID');
+    }
+    account.quickReplies = order.map((id) => byId.get(id));
+    world.publish(me, {_: 'updateQuickReplies', quick_replies: account.quickReplies.map(quickReplyView)});
+    return true;
+  },
+
+  'messages.getQuickReplyMessages'({shortcut_id}, {world, me, error}) {
+    const entry = (world.account(me).quickReplies || []).find((item) => item.shortcutId === shortcut_id);
+    if(!entry) {
+      throw error('SHORTCUT_ID_INVALID');
+    }
+    return {
+      _: 'messages.messages',
+      messages: entry.messages,
+      topics: [],
+      chats: [],
+      users: []
+    };
+  },
+
+  'messages.sendQuickReplyMessages'({peer, shortcut_id}, context) {
+    const {world, me, server, error} = context;
+    const target = peerOf(context, peer);
+    const entry = (world.account(me).quickReplies || []).find((item) => item.shortcutId === shortcut_id);
+    if(!entry) {
+      throw error('SHORTCUT_ID_INVALID');
+    }
+    const updates = [];
+    for(const msg of entry.messages) {
+      const sent = world.send(me, target, {text: msg.message, entities: msg.entities});
+      updates.push({_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1});
+    }
+    return server.updates(me, updates);
   }
 };

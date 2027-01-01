@@ -48,7 +48,7 @@ function t(key, args) {
 }
 
 const shortcutOptions = computed(() => shortcuts.value.map((item) => ({
-  value: String(item.shortcut_id),
+  value: String(item.shortcutId),
   label: `/${item.shortcut}`
 })));
 
@@ -132,27 +132,33 @@ i18nAdapter.subscribe(() => {
 onMounted(async() => {
   const myId = backend.session.peekMyId();
   const userId = typeof myId?.toUserId === 'function' ? myId.toUserId() : myId;
-  const [repliesRes, fullRes] = await Promise.all([
-    backend.business.getQuickReplies().catch(() => []),
-    (!props.payload?.greeting && !props.payload?.away) ?
-      backend.profile.getFull({peerId: userId.toPeerId(false)}).catch(() => ({})) :
-      Promise.resolve(undefined)
-  ]);
-  if(lifecycle.disposed) return;
+  try {
+    const [repliesRes, fullRes] = await Promise.all([
+      backend.business.getQuickReplies(),
+      (!props.payload?.greeting && !props.payload?.away) ?
+        backend.profile.getFull({peerId: userId.toPeerId(false)}) :
+        Promise.resolve(undefined)
+    ]);
+    if(lifecycle.disposed) return;
 
-  shortcuts.value = normalizeQuickRepliesResult(repliesRes).replies;
-  const profile = backend.model.peer.businessProfile(fullRes);
-  if(profile?.greetingMessage) {
-    greetingState.value = parseGreetingMessage(profile.greetingMessage);
-  }
-  if(profile?.awayMessage) {
-    awayState.value = parseAwayMessage(profile.awayMessage);
-  }
-  if(!greetingState.value.shortcutId && shortcuts.value.length) {
-    updateGreetingField('shortcutId', String(shortcuts.value[0].shortcut_id));
-  }
-  if(!awayState.value.shortcutId && shortcuts.value.length) {
-    updateAwayField('shortcutId', String(shortcuts.value[0].shortcut_id));
+    shortcuts.value = normalizeQuickRepliesResult(repliesRes).replies;
+    const profile = backend.model.peer.businessProfile(fullRes);
+    if(profile?.greetingMessage) {
+      greetingState.value = parseGreetingMessage(profile.greetingMessage);
+    }
+    if(profile?.awayMessage) {
+      awayState.value = parseAwayMessage(profile.awayMessage);
+    }
+    if(!greetingState.value.shortcutId && shortcuts.value.length) {
+      updateGreetingField('shortcutId', String(shortcuts.value[0].shortcutId));
+    }
+    if(!awayState.value.shortcutId && shortcuts.value.length) {
+      updateAwayField('shortcutId', String(shortcuts.value[0].shortcutId));
+    }
+  } catch{
+    if(!lifecycle.disposed) {
+      errorText.value = t('ChatAutomation.LoadFailed');
+    }
   }
 });
 

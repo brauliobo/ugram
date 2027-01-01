@@ -313,7 +313,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.PRIVACY_UPDATE]: 'updatePrivacy entity',
   [BACKEND_EVENTS.PROMO_DATA_UPDATE]: 'promoData entity',
   [BACKEND_EVENTS.QUICK_REACTION]: 'availableReaction entity',
-  [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: 'quick replies update payload',
+  [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: 'QuickReplySummary[] ({shortcutId, shortcut, topMessageId, count}[])',
   [BACKEND_EVENTS.QUICK_REPLIES_INVALIDATED]: 'void',
   [BACKEND_EVENTS.AVATAR_UPDATE]: '{peerId: PeerId, threadId?: number}',
   [BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE]: '{botId: BotId}',

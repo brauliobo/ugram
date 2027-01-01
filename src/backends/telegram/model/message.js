@@ -354,6 +354,7 @@ export default Object.freeze({
     return msg.peerId ?? (msg.peer_id ? getPeerId(msg.peer_id) : undefined);
   },
   unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
+  text: (msg) => msg?.message || '',
   isMentionUnread: (msg) => !!(msg && isMentionUnread(msg)),
   mediaDuration: (msg) => (msg ? getMediaDurationFromMessage(msg) : undefined),
   isOutAlwaysRead: (peer, msg, myId) => !!(msg && isMessageOutAlwaysRead(peer, msg, myId)),

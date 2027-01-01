@@ -115,10 +115,10 @@ async function loadOverview() {
   try {
     const userId = getMyUserId();
     const [profileRes, repliesRes, linksRes, botRes] = await Promise.all([
-      backend.profile.getFull({peerId: userId.toPeerId(false)}).catch(() => undefined),
-      backend.business.getQuickReplies().catch(() => []),
-      backend.business.getBusinessChatLinks().catch(() => []),
-      backend.business.getConnectedBot().catch(() => undefined)
+      backend.profile.getFull({peerId: userId.toPeerId(false)}),
+      backend.business.getQuickReplies(),
+      backend.business.getBusinessChatLinks(),
+      backend.business.getConnectedBot()
     ]);
     if(lifecycle.disposed) return;
     fullUser.value = profileRes;
@@ -189,7 +189,7 @@ subscribeToRootScopeEvent(BACKEND_EVENTS.BUSINESS_SETTINGS_UPDATE, ({field, valu
 }, lifecycle);
 
 subscribeToRootScopeEvent(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, (replies) => {
-  quickReplies.value = normalizeQuickRepliesResult(replies).replies;
+  quickReplies.value = replies.slice();
 }, lifecycle);
 
 subscribeToRootScopeEvent(BACKEND_EVENTS.BUSINESS_CHAT_LINKS_UPDATE, (links) => {

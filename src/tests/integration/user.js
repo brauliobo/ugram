@@ -71,6 +71,15 @@ export function user(server) {
         element.value = value;
       } else {
         element.textContent = value;
+        const node = element.firstChild;
+        if(node) {
+          const range = document.createRange();
+          range.setStart(node, node.textContent.length);
+          range.collapse(true);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+        }
       }
       element.dispatchEvent(new InputEvent('input', {bubbles: true, inputType: 'insertText', data: value}));
       return element;

@@ -107,7 +107,7 @@ async function createShortcut() {
 }
 
 function startEdit(reply) {
-  editingShortcutId.value = reply.shortcut_id;
+  editingShortcutId.value = reply.shortcutId;
   editingShortcutName.value = reply.shortcut || '';
 }
 
@@ -122,9 +122,9 @@ async function saveEdit(reply) {
   busy.value = true;
   errorText.value = '';
   try {
-    await backend.business.editQuickReplyShortcut(reply.shortcut_id, nextName);
+    await backend.business.editQuickReplyShortcut(reply.shortcutId, nextName);
     replies.value = replies.value.map((item) => (
-      item.shortcut_id === reply.shortcut_id ? {...item, shortcut: nextName} : item
+      item.shortcutId === reply.shortcutId ? {...item, shortcut: nextName} : item
     ));
     cancelEdit();
     toastNew({langPackKey: 'Saved'});
@@ -144,9 +144,9 @@ async function deleteShortcut(reply) {
   busy.value = true;
   errorText.value = '';
   try {
-    await backend.business.deleteQuickReplyShortcut(reply.shortcut_id);
-    replies.value = replies.value.filter((item) => item.shortcut_id !== reply.shortcut_id);
-    if(editingShortcutId.value === reply.shortcut_id) {
+    await backend.business.deleteQuickReplyShortcut(reply.shortcutId);
+    replies.value = replies.value.filter((item) => item.shortcutId !== reply.shortcutId);
+    if(editingShortcutId.value === reply.shortcutId) {
       cancelEdit();
     }
   } catch{
@@ -168,7 +168,7 @@ async function moveShortcut(index, delta) {
   errorText.value = '';
   try {
     await backend.business.reorderQuickReplies(order);
-    const byId = new Map(replies.value.map((item) => [item.shortcut_id, item]));
+    const byId = new Map(replies.value.map((item) => [item.shortcutId, item]));
     replies.value = order.map((id) => byId.get(id)).filter(Boolean);
   } catch{
     if(!lifecycle.disposed) {
@@ -190,8 +190,7 @@ i18nAdapter.subscribe(() => {
 }, lifecycle);
 
 subscribeToRootScopeEvent(BACKEND_EVENTS.QUICK_REPLIES_UPDATE, (nextReplies) => {
-  const normalized = normalizeQuickRepliesResult(nextReplies);
-  replies.value = normalized.replies;
+  replies.value = nextReplies.slice();
 }, lifecycle);
 
 onMounted(() => {
@@ -273,15 +272,15 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
 
     Section.business-item-card(
       v-for="(reply, index) in filteredReplies"
-      :key="reply.shortcut_id"
+      :key="reply.shortcutId"
       variant="subtle"
       gap="sm"
-      :data-testid="'quick-reply-item-' + reply.shortcut_id"
+      :data-testid="'quick-reply-item-' + reply.shortcutId"
     )
-      template(v-if="editingShortcutId === reply.shortcut_id")
+      template(v-if="editingShortcutId === reply.shortcutId")
         Stack(direction="row" gap="sm" align="center")
           TextField(
-            :input-test-id="'quick-reply-edit-input-' + reply.shortcut_id"
+            :input-test-id="'quick-reply-edit-input-' + reply.shortcutId"
             aria-label="Shortcut"
             v-model="editingShortcutName"
           )
@@ -289,7 +288,7 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             variant="primary"
             size="sm"
             :disabled="busy"
-            :test-id="'quick-reply-edit-save-' + reply.shortcut_id"
+            :test-id="'quick-reply-edit-save-' + reply.shortcutId"
             @click="saveEdit(reply)"
           ) {{ t('Save') }}
           Button(
@@ -309,7 +308,7 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             size="sm"
             icon="up"
             :disabled="busy || index === 0 || !!searchQuery.trim()"
-            :test-id="'quick-reply-move-up-' + reply.shortcut_id"
+            :test-id="'quick-reply-move-up-' + reply.shortcutId"
             aria-label="Move up"
             @click="moveShortcut(index, -1)"
           )
@@ -318,7 +317,7 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             size="sm"
             icon="down"
             :disabled="busy || index === filteredReplies.length - 1 || !!searchQuery.trim()"
-            :test-id="'quick-reply-move-down-' + reply.shortcut_id"
+            :test-id="'quick-reply-move-down-' + reply.shortcutId"
             aria-label="Move down"
             @click="moveShortcut(index, 1)"
           )
@@ -327,7 +326,7 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             size="sm"
             icon="edit"
             :disabled="busy"
-            :test-id="'quick-reply-edit-' + reply.shortcut_id"
+            :test-id="'quick-reply-edit-' + reply.shortcutId"
             @click="startEdit(reply)"
           ) {{ t('Edit') }}
           Button(
@@ -335,7 +334,7 @@ Stack.quick-replies-tab(gap="md" data-testid="quick-replies-tab")
             size="sm"
             icon="delete"
             :disabled="busy"
-            :test-id="'quick-reply-delete-' + reply.shortcut_id"
+            :test-id="'quick-reply-delete-' + reply.shortcutId"
             @click="deleteShortcut(reply)"
           ) {{ t('Delete') }}
 </template>

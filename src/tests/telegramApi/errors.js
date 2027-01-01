@@ -284,6 +284,25 @@ const METHOD_ERRORS = {
     BOT_INVALID: 400,
     PEER_ID_INVALID: 400,
     USER_ID_INVALID: 400
+  },
+  'messages.editQuickReplyShortcut': {
+    SHORTCUT_ID_INVALID: 400,
+    SHORTCUT_INVALID: 400,
+    SHORTCUT_OCCUPIED: 400
+  },
+  'messages.deleteQuickReplyShortcut': {
+    SHORTCUT_ID_INVALID: 400,
+    SHORTCUT_INVALID: 400
+  },
+  'messages.reorderQuickReplies': {
+    SHORTCUT_ID_INVALID: 400
+  },
+  'messages.getQuickReplyMessages': {
+    SHORTCUT_ID_INVALID: 400
+  },
+  'messages.sendQuickReplyMessages': {
+    PEER_ID_INVALID: 400,
+    SHORTCUT_ID_INVALID: 400
   }
 };
 

@@ -1,5 +1,21 @@
 import {createManagerService} from '../transport';
 
+export function toNeutralQuickReply(reply) {
+  return {
+    shortcutId: reply.shortcut_id,
+    shortcut: reply.shortcut,
+    topMessageId: reply.top_message,
+    count: reply.count
+  };
+}
+
+function toNeutralQuickReplies(result) {
+  return {
+    items: result.quick_replies.map(toNeutralQuickReply),
+    messages: result.messages
+  };
+}
+
 export const businessBindings = Object.freeze({
   checkQuickReplyShortcut: ['appBusinessManager', 'checkQuickReplyShortcut'],
   confirmBotConnection: ['appBusinessManager', 'confirmBotConnection'],
@@ -13,7 +29,7 @@ export const businessBindings = Object.freeze({
   getBotConnectionReviews: ['appBusinessManager', 'getBotConnectionReviews'],
   getBusinessChatLinks: ['appBusinessManager', 'getBusinessChatLinks'],
   getConnectedBot: ['appBusinessManager', 'getConnectedBot'],
-  getQuickReplies: ['appBusinessManager', 'getQuickReplies'],
+  getQuickReplies: ['appBusinessManager', 'getQuickReplies', undefined, toNeutralQuickReplies],
   rejectBotConnection: ['appBusinessManager', 'rejectBotConnection'],
   reorderQuickReplies: ['appBusinessManager', 'reorderQuickReplies'],
   resolveBusinessChatLink: ['appBusinessManager', 'resolveBusinessChatLink'],

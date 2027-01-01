@@ -101,11 +101,7 @@ export class QuickReplyHelper {
     }
 
     this.handleQuickRepliesUpdate = (replies) => {
-      if(Array.isArray(replies)) {
-        this.cachedReplies = replies.slice();
-      } else {
-        this.cachedReplies = null;
-      }
+      this.cachedReplies = replies.slice();
     };
     this.handleQuickRepliesInvalidated = () => {
       this.cachedReplies = null;
@@ -184,8 +180,8 @@ export class QuickReplyHelper {
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'quick-reply-helper-item';
-      button.dataset.testid = `quick-reply-suggestion-${reply.shortcut_id}`;
-      button.dataset.shortcutId = String(reply.shortcut_id);
+      button.dataset.testid = `quick-reply-suggestion-${reply.shortcutId}`;
+      button.dataset.shortcutId = String(reply.shortcutId);
 
       const title = document.createElement('span');
       title.className = 'quick-reply-helper-shortcut';
@@ -208,7 +204,7 @@ export class QuickReplyHelper {
   }
 
   async selectShortcut(shortcutOrId, peerId = this.activePeerId) {
-    const shortcutId = typeof shortcutOrId === 'object' ? shortcutOrId?.shortcut_id : shortcutOrId;
+    const shortcutId = typeof shortcutOrId === 'object' ? shortcutOrId?.shortcutId : shortcutOrId;
     if(shortcutId === undefined || shortcutId === null || !peerId) {
       return false;
     }
@@ -217,19 +213,7 @@ export class QuickReplyHelper {
       await this.onSelect(shortcutOrId, peerId);
     }
 
-    const businessManager = this.getBusinessManager();
-    let result;
-    if(businessManager?.sendQuickReplyShortcut) {
-      result = await businessManager.sendQuickReplyShortcut(peerId, shortcutId);
-    } else if(businessManager?.sendQuickReplyMessages) {
-      const replyObj = typeof shortcutOrId === 'object' ?
-        shortcutOrId :
-        (this.cachedReplies || []).find((item) => item.shortcut_id === shortcutId);
-      const ids = replyObj?.top_message ? [replyObj.top_message] : [];
-      result = await businessManager.sendQuickReplyMessages({peerId, shortcutId, ids, randomIds: []});
-    } else {
-      return false;
-    }
+    const result = await this.getBusinessManager().sendQuickReplyShortcut(peerId, shortcutId);
 
     this.hide();
     if(this.chatInput?.messageInput) {

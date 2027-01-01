@@ -4,6 +4,7 @@ import {
   removeTelegramRootScopeListener
 } from './transport';
 import {freezeForDev} from './devFreeze';
+import {toNeutralQuickReply} from './services/business';
 
 export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.ACCOUNT_LOGGED_IN]: 'account_logged_in',
@@ -156,26 +157,18 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
 
 const EVENT_NAMES = new Set(Object.values(BACKEND_EVENTS));
 const localListeners = new Map();
-const wrappedRootScopeListeners = new WeakMap();
-
-function wrapListenerForDev(listener) {
-  if(import.meta.env.PROD || typeof listener !== 'function') {
-    return listener;
-  }
-  let wrapped = wrappedRootScopeListeners.get(listener);
-  if(!wrapped) {
-    wrapped = (payload) => listener(freezeForDev(payload));
-    wrappedRootScopeListeners.set(listener, wrapped);
-  }
-  return wrapped;
-}
+const EVENT_PAYLOAD_MAPPERS = Object.freeze({
+  [BACKEND_EVENTS.QUICK_REPLIES_UPDATE]: (replies) => replies.map(toNeutralQuickReply)
+});
 
 export function emitTelegramEvent(neutralName, payload) {
   const set = localListeners.get(neutralName);
   if(!set) {
     return;
   }
-  const delivered = import.meta.env.PROD ? payload : freezeForDev(payload);
+  const mapper = EVENT_PAYLOAD_MAPPERS[neutralName];
+  const mapped = mapper ? mapper(payload) : payload;
+  const delivered = import.meta.env.PROD ? mapped : freezeForDev(mapped);
   for(const entry of [...set]) {
     if(entry.once) {
       set.delete(entry);
@@ -185,6 +178,27 @@ export function emitTelegramEvent(neutralName, payload) {
 }
 
 export function createTelegramEvents() {
+  const wrappedListeners = new Map();
+  const wrapListener = (name, listener) => {
+    const mapper = EVENT_PAYLOAD_MAPPERS[name];
+    if(!mapper && (import.meta.env.PROD || typeof listener !== 'function')) {
+      return listener;
+    }
+    let map = wrappedListeners.get(name);
+    if(!map) {
+      wrappedListeners.set(name, map = new WeakMap());
+    }
+    let wrapped = map.get(listener);
+    if(!wrapped) {
+      wrapped = (payload) => {
+        const nextPayload = mapper ? mapper(payload) : payload;
+        return listener(import.meta.env.PROD ? nextPayload : freezeForDev(nextPayload));
+      };
+      map.set(listener, wrapped);
+    }
+    return wrapped;
+  };
+
   const addEventListener = (name, listener, options) => {
     if(!EVENT_NAMES.has(name)) {
       throw new Error(`Unknown backend event: ${name}`);
@@ -192,7 +206,7 @@ export function createTelegramEvents() {
 
     const rawName = TELEGRAM_EVENT_MAP[name];
     if(rawName) {
-      addTelegramRootScopeListener(rawName, wrapListenerForDev(listener), options);
+      addTelegramRootScopeListener(rawName, wrapListener(name, listener), options);
       return;
     }
     let set = localListeners.get(name);
@@ -205,7 +219,7 @@ export function createTelegramEvents() {
   const removeEventListener = (name, listener, options) => {
     const rawName = TELEGRAM_EVENT_MAP[name];
     if(rawName) {
-      const target = import.meta.env.PROD ? listener : (wrappedRootScopeListeners.get(listener) || listener);
+      const target = wrappedListeners.get(name)?.get(listener) || listener;
       removeTelegramRootScopeListener(rawName, target, options);
       return;
     }

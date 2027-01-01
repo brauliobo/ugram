@@ -88,9 +88,9 @@ function setCheckbox(el, checked) {
 function createBusinessBackendMock(overrides = {}) {
   const business = {
     getQuickReplies: vi.fn(async() => ({
-      quick_replies: [
-        {shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1},
-        {shortcut_id: 2, shortcut: 'pricing', top_message: 102, count: 2}
+      items: [
+        {shortcutId: 1, shortcut: 'hello', topMessageId: 101, count: 1},
+        {shortcutId: 2, shortcut: 'pricing', topMessageId: 102, count: 2}
       ],
       messages: [
         {id: 101, message: 'Hello! How can I help?'},
@@ -497,9 +497,9 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     expect(isPrivateUserPeer(2002)).toBe(true);
     expect(isPrivateUserPeer(-5005)).toBe(false);
     expect(filterQuickReplies([
-      {shortcut_id: 1, shortcut: 'hello'},
-      {shortcut_id: 2, shortcut: 'pricing'}
-    ], 'PR')).toEqual([{shortcut_id: 2, shortcut: 'pricing'}]);
+      {shortcutId: 1, shortcut: 'hello'},
+      {shortcutId: 2, shortcut: 'pricing'}
+    ], 'PR')).toEqual([{shortcutId: 2, shortcut: 'pricing'}]);
 
     const {business} = createBusinessBackendMock({
       users: {
@@ -521,7 +521,7 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
     // Matching prefix in private chat renders suggestion and sends on click
     const matches = await helper.checkQuery('/pri', 2002);
     expect(matches).toHaveLength(1);
-    expect(matches[0].shortcut_id).toBe(2);
+    expect(matches[0].shortcutId).toBe(2);
 
     const suggestionBtn = appendTo.querySelector('[data-testid="quick-reply-suggestion-2"]');
     expect(suggestionBtn).not.toBeNull();
@@ -582,15 +582,15 @@ describe('Telegram Business UI & Quick Replies (Wave A3)', () => {
           quickCalls++;
           if(quickCalls === 1) {
             return Promise.resolve({
-              quick_replies: [{shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1}],
+              items: [{shortcutId: 1, shortcut: 'hello', topMessageId: 101, count: 1}],
               messages: [{id: 101, message: 'Hello!'}]
             });
           }
           return new Promise((resolve) => {
             resolveQuickRepliesReload = () => resolve({
-              quick_replies: [
-                {shortcut_id: 1, shortcut: 'hello', top_message: 101, count: 1},
-                {shortcut_id: 2, shortcut: 'thanks', top_message: 102, count: 1}
+              items: [
+                {shortcutId: 1, shortcut: 'hello', topMessageId: 101, count: 1},
+                {shortcutId: 2, shortcut: 'thanks', topMessageId: 102, count: 1}
               ],
               messages: [{id: 101, message: 'Hello!'}, {id: 102, message: 'Thanks!'}]
             });
