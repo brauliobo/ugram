@@ -1,9 +1,0 @@
-/* Applied to a contenteditable element that lives inside a SimpleFormField,
-   replacing the legacy input-field-input class. */
-.editableFieldContent {
-  word-break: break-word;
-  padding: var(--ds-space-2) 0;
-  min-height: var(--ds-em-1);
-  width: 100%;
-  font-size: inherit;
-}
