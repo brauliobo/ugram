@@ -1,18 +1,8 @@
+import {makePng} from '../../../src/tests/telegramApi/world/mediaBytes';
+import {extrasFor} from '../../../src/tests/telegramApi/world/extras';
 import {expect, test} from '../telegram';
 import {defaultSampleThemes, defaultSampleWallPapers, settingsState} from '../../../src/tests/telegramApi/world/settings';
 import {closeCurrentLeftTab, openSettings, openSettingsSubtab} from './helpers';
-
-const ONE_PIXEL_PNG = Buffer.from([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
-  0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-  0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53,
-  0xde, 0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41,
-  0x54, 0x08, 0xd7, 0x63, 0xf8, 0xcf, 0xc0, 0x00,
-  0x00, 0x03, 0x01, 0x01, 0x00, 0x18, 0xdd, 0x8d,
-  0xb0, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e,
-  0x44, 0xae, 0x42, 0x60, 0x82
-]);
 
 async function setRangeValue(locator, value) {
   await locator.evaluate((element, nextValue) => {
@@ -29,7 +19,7 @@ test('changes theme, text size, wallpaper, power saving, send shortcut and proxy
 
   const state = settingsState(telegram.world, alice.id);
   state.themes = defaultSampleThemes();
-  state.wallPapers = defaultSampleWallPapers(telegram.world);
+  extrasFor(telegram.world).wallPapersByUser.set(alice.id, defaultSampleWallPapers(telegram.world));
 
   await boot([alice]);
 
@@ -101,7 +91,7 @@ test('changes theme, text size, wallpaper, power saving, send shortcut and proxy
   await fileChooser.setFiles({
     name: 'custom.png',
     mimeType: 'image/png',
-    buffer: ONE_PIXEL_PNG
+    buffer: Buffer.from(makePng())
   });
   await expect.poll(() => telegram.requestsOf('account.uploadWallPaper').length).toBe(1);
 

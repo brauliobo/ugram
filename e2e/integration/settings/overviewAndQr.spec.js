@@ -1,3 +1,4 @@
+import {paymentsWorld} from '../../../src/tests/telegramApi/world/payments';
 import {expect, test} from '../telegram';
 import {defaultSampleThemes, setPrivacyRule, settingsState} from '../../../src/tests/telegramApi/world/settings';
 
@@ -36,16 +37,8 @@ test('opens Settings, checks profile summary and every route, shares QR code, an
   telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
 
   const state = settingsState(telegram.world, alice.id);
-  state.about = 'Building Ugram';
-  state.starsBalance = 42;
-  state.starsTransactions = [{
-    _: 'starsTransaction',
-    pFlags: {},
-    id: 'tx-1',
-    amount: {_: 'starsAmount', amount: 42, nanos: 0},
-    date: telegram.world.now,
-    peer: {_: 'starsTransactionPeerPremiumBot'}
-  }];
+  alice.about = 'Building apps';
+  paymentsWorld(telegram.world).creditStars(alice.id, 42, {notify: false});
   state.themes = defaultSampleThemes();
   setPrivacyRule(telegram.world, alice.id, 'privacyKeyAddedByPhone', [{_: 'privacyValueAllowContacts'}]);
 
@@ -60,7 +53,7 @@ test('opens Settings, checks profile summary and every route, shares QR code, an
 
   await expect(settingsTab.getByTestId('settings-profile-name')).toHaveText('Alice Wonder');
   await expect(settingsTab.getByTestId('settings-profile-phone')).toHaveText('15550100001');
-  await expect(settingsTab.getByTestId('settings-profile-about')).toHaveText('Building Ugram');
+  await expect(settingsTab.getByTestId('settings-profile-about')).toHaveText('Building apps');
   await expect(settingsTab.getByTestId('settings-row-active-sessions')).toContainText('1');
   await expect(settingsTab.getByTestId('settings-row-stars')).toContainText('42');
   await expect(settingsTab.getByTestId('settings-row-language')).toContainText('English');
