@@ -151,8 +151,8 @@ export function createAdminRecentActionsController(options) {
             if (disposed)
                 return;
             admins = (result.participants || [])
-                .filter((participant) => 'user_id' in participant)
-                .map((participant) => participant.user_id.toPeerId());
+                .filter((participant) => !backend.model.participant.isBannedRecord(participant) && !backend.model.participant.isLeft(participant))
+                .map((participant) => backend.model.participant.peerId(participant));
             adminCount = result.count || admins.length;
             adminsLoaded = true;
             if (!committedFilters) {

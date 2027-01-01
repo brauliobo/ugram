@@ -4,10 +4,11 @@ export function isActiveInvite(invite, now = tsNow(true)) {
     if(backend.model.chatInvite.isRevoked(invite)) {
         return false;
     }
-    if (invite.expire_date && invite.expire_date <= now) {
+    const details = backend.model.chatInvite.linkDetails(invite);
+    if (details?.expiresAt && details.expiresAt <= now) {
         return false;
     }
-    if (invite.usage_limit && invite.usage_limit <= (invite.usage || 0)) {
+    if (details?.usageLimit && details.usageLimit <= (details.usage || 0)) {
         return false;
     }
     return true;

@@ -95,7 +95,7 @@ export function createChatDiscussionController(options) {
             const channelFull = await backend.profile.getChannelFull(updatedChatId);
             if (disposed)
                 return;
-            linkedChatId = channelFull.linked_chat_id;
+            linkedChatId = backend.model.peer.linkedDiscussionPeerId(channelFull)?.toChatId();
             if (linkedChatId)
                 await updateLinkedRow(linkedChatId);
             syncReady();

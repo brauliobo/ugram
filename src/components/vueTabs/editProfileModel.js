@@ -8,8 +8,8 @@ export async function loadEditProfileData(payload) {
         return { bioMaxLength, user, userFull };
     }
 export function isEditProfileDirty(draft, data, usernameChanged, personalChannelChanged, hasAvatar) {
-    return draft.firstName !== (data.user.first_name || '') ||
-        draft.lastName !== (data.user.last_name || '') ||
+    return draft.firstName !== backend.model.peer.firstName(data.user) ||
+        draft.lastName !== backend.model.peer.lastName(data.user) ||
         draft.bio !== (data.userFull.about || '') ||
         usernameChanged ||
         personalChannelChanged ||

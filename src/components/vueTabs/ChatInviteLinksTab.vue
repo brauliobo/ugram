@@ -50,7 +50,7 @@ function rowStatus(row) {
     if(row.expired)
         return t('ExportedInvitation.Status.Expired');
     if(row.remaining !== undefined)
-        return `${row.joined}/${row.invite.usage_limit}`;
+        return `${row.joined}/${backend.model.chatInvite.linkDetails(row.invite)?.usageLimit}`;
     return row.joined ? t('InviteLink.JoinedNew', [row.joined]) : t('Chat.VoiceChat.JoinLink.Participants_ZeroValueHolder');
 }
 function openInvite(invite) {

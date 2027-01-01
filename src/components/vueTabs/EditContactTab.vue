@@ -67,7 +67,7 @@ const validation = computed(() => validateEditContactDraft(currentDraft()));
 const isDirty = computed(() => !!data.value && isEditContactDirty(currentDraft(), data.value));
 const canSave = computed(() => isDirty.value && validation.value.valid && !isLoading.value && !isSaving.value);
 const isNew = computed(() => !!data.value?.isNew);
-const hasPersonalPhoto = computed(() => !!data.value?.fullUser?.personal_photo);
+const hasPersonalPhoto = computed(() => !!backend.model.peer.profilePhotos(data.value?.fullUser)?.personal);
 const profileName = computed(() => getUserFullName(data.value?.user));
 const phoneTitle = computed(() => data.value?.user.phone ? formattedPhone.value || data.value.user.phone : t('MobileHidden'));
 const phoneVisible = computed(() => !!data.value?.user.phone);
@@ -183,8 +183,8 @@ async function initialize() {
     if(lifecycle.disposed)
       return;
     data.value = loaded;
-    firstName.value = loaded.user.first_name || '';
-    lastName.value = loaded.user.last_name || '';
+    firstName.value = backend.model.peer.firstName(loaded.user);
+    lastName.value = backend.model.peer.lastName(loaded.user);
     noteText.value = loaded.fullUser?.note?.text || '';
     formattedPhone.value = loaded.user.phone ? formatUserPhone(loaded.user.phone) : '';
     sharePhone.value = true;

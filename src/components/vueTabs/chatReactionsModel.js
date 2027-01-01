@@ -47,11 +47,12 @@ function getCustomIds(reactions) {
   const seen = new Set();
   const ids = [];
   for(const reaction of reactions.reactions || []) {
-    if(backend.model.reaction.isCustomEmoji(reaction) && reaction.document_id !== undefined) {
-      const key = String(reaction.document_id);
+    const docId = backend.model.media.customEmojiId(reaction);
+    if(backend.model.reaction.isCustomEmoji(reaction) && docId !== undefined) {
+      const key = String(docId);
       if(!seen.has(key)) {
         seen.add(key);
-        ids.push(reaction.document_id);
+        ids.push(docId);
       }
     }
   }
@@ -98,20 +99,21 @@ export function getInitialChatReactions(chatFull) {
   if(!chatFull || backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY) {
     return backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
   }
-  return chatFull.available_reactions || backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
+  return backend.model.peer.chatReactions(chatFull) || backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
 }
 
 export function getInitialReactionSettings(chatFull, isBroadcast) {
   const availableReactions = getInitialChatReactions(chatFull);
   const maxReactionsLimit = DEFAULT_MAX_REACTIONS_LIMIT;
-  const hasLimit = typeof chatFull?.reactions_limit === 'number' && chatFull.reactions_limit > 0;
+  const reactionsLimit = backend.model.peer.reactionsLimit(chatFull);
+  const hasLimit = typeof reactionsLimit === 'number' && reactionsLimit > 0;
   return {
     availableReactions,
     allowCustom: backend.model.reaction.chatReactionsKind(availableReactions) === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(availableReactions) : true,
     paidEnabled: isBroadcast ? backend.model.peer.isPaidReactionsAvailable(chatFull) : false,
-    reactionsLimit: hasLimit ? clampReactionsLimit(chatFull.reactions_limit, maxReactionsLimit) : maxReactionsLimit,
+    reactionsLimit: hasLimit ? clampReactionsLimit(reactionsLimit, maxReactionsLimit) : maxReactionsLimit,
     hasExplicitLimit: hasLimit,
-    boostsApplied: Number(chatFull?.boosts_applied || 0),
+    boostsApplied: Number(backend.model.peer.appliedBoosts(chatFull) || 0),
     maxReactionsLimit
   };
 }
@@ -124,9 +126,10 @@ export function getReactionMode(reactions) {
 }
 
 export function getReactionArtworkDoc(availableReaction) {
-  return availableReaction?.static_icon ||
-    availableReaction?.select_animation ||
-    availableReaction?.center_icon ||
+  const assets = backend.model.reaction.assets(availableReaction);
+  return assets?.staticIcon ||
+    assets?.selectAnimation ||
+    assets?.centerIcon ||
     undefined;
 }
 

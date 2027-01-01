@@ -154,9 +154,9 @@ async function loadMembers() {
       return;
     const self = await backend.users.getSelf();
     const names = members.value
-      .map((user) => [user.first_name, user.last_name, user.username].find(Boolean))
+      .map((user) => [backend.model.peer.firstName(user), backend.model.peer.lastName(user), user.username].find(Boolean))
       .filter(Boolean);
-    title.value = names.length ? `${self.first_name} & ${names.join(', ')}` : '';
+    title.value = names.length ? `${backend.model.peer.firstName(self)} & ${names.join(', ')}` : '';
     await nextTick();
     titleInput.value?.select();
   } catch(error) {

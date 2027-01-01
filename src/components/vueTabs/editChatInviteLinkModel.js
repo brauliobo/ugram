@@ -15,13 +15,13 @@ export function normalizeEditChatInviteLinkDraft(draft) {
     };
 }
 export function getEditChatInviteLinkInitialDraft(invite) {
-    var _a;
+    const details = backend.model.chatInvite.linkDetails(invite);
     return {
         title: (invite === null || invite === void 0 ? void 0 : invite.title) || '',
-        expireDate: invite === null || invite === void 0 ? void 0 : invite.expire_date,
-        usageLimit: (invite === null || invite === void 0 ? void 0 : invite.usage_limit) ? Math.max(1, Number(invite.usage_limit) - Number(invite.usage || 0)) : undefined,
+        expireDate: details?.expiresAt,
+        usageLimit: details?.usageLimit ? Math.max(1, Number(details.usageLimit) - Number(details.usage || 0)) : undefined,
         requestNeeded: backend.model.chatInvite.isRequestNeeded(invite),
-        stars: ((_a = invite === null || invite === void 0 ? void 0 : invite.subscription_pricing) === null || _a === void 0 ? void 0 : _a.amount) === undefined ? undefined : Number(invite.subscription_pricing.amount)
+        stars: details?.subscription?.amount === undefined ? undefined : Number(details.subscription.amount)
     };
 }
 export function createEditChatInviteLinkController(options) {

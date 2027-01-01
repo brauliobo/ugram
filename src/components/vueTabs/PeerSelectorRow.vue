@@ -47,7 +47,7 @@ const role = computed(() => {
   if(backend.model.peer.isUser(current)) return getUserStatusString(current).textContent;
   if((backend.model.peer.isChannel(current) && !backend.model.peer.isForbidden(current)) || backend.model.peer.isChat(current)) {
     if(backend.model.peer.isForbidden(current)) return i18n.t('YouWereKicked');
-    const count = current.participants_count || current.participants?.participants.length || 1;
+    const count = backend.model.peer.reportedParticipantsCount(current) || current.participants?.participants.length || 1;
     return i18n.t(backend.model.peer.isBroadcast(current) ? 'Peer.Status.Subscribers' : 'Peer.Status.Member', [numberThousandSplitter(count)]);
   }
   return '';

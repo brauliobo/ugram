@@ -27,14 +27,14 @@ function channelFullHiddenPrehistory(chatFull) {
 
 function getChannelLocation(chatFull) {
   const location = chatFull?.location;
-  const geoPoint = location?.geo_point;
-  if(!backend.model.peer.isChannelLocation(location) || !geoPoint) {
+  const details = backend.model.peer.channelLocationDetails(location);
+  if(!backend.model.peer.isChannelLocation(location) || !details?.point) {
     return;
   }
   return {
-    latitude: geoPoint.lat,
-    longitude: geoPoint.long,
-    address: (location.address ?? '').trim()
+    latitude: details.point.latitude,
+    longitude: details.point.longitude,
+    address: (details.address ?? '').trim()
   };
 }
 
@@ -64,7 +64,7 @@ function locationsEqual(first, second) {
 }
 
 function computeReactionsLabel(chatFull) {
-  const available = chatFull?.available_reactions;
+  const available = backend.model.peer.chatReactions(chatFull);
   const paidAvailable = backend.model.peer.isPaidReactionsAvailable(chatFull);
   const kind = available ? backend.model.reaction.chatReactionsKind(available) : undefined;
   if(kind === ChatReactionsKind.ALL) {
@@ -87,7 +87,7 @@ function computePermissionsSummary(chat, isBroadcast) {
   if(!chat || isBroadcast) {
     return undefined;
   }
-  const rights = chat.default_banned_rights || backend.model.input.chatBannedRights();
+  const rights = backend.model.peer.defaultBannedRights(chat) || backend.model.input.chatBannedRights();
   const fields = createRestrictionPermissionFields({
     chat,
     rights,
@@ -101,13 +101,13 @@ function computePermissionsSummary(chat, isBroadcast) {
 }
 
 function computeDirectMessagesState(chat, chatFull, linkedMonoforumChat) {
-  const linkedId = chat?.linked_monoforum_id || chatFull?.linked_monoforum_id;
+  const linkedPeerId = backend.model.peer.linkedMonoforumPeerId(chat) || backend.model.peer.linkedMonoforumPeerId(chatFull);
   const disabled = backend.model.peer.isMonoforumDisabled(linkedMonoforumChat);
-  const enabled = !!linkedId && !disabled;
+  const enabled = !!linkedPeerId && !disabled;
   const rawStars = Number(
-    linkedMonoforumChat?.send_paid_messages_stars ??
-    chat?.send_paid_messages_stars ??
-    chatFull?.send_paid_messages_stars ??
+    backend.model.peer.paidMessagesStars(linkedMonoforumChat) ??
+    backend.model.peer.paidMessagesStars(chat) ??
+    backend.model.peer.paidMessagesStars(chatFull) ??
     0
   );
   const stars = Number.isFinite(rawStars) && rawStars > 0 ? rawStars : 0;
@@ -199,10 +199,11 @@ export function createEditChatController(options) {
     const canDeleteChat = !!currentChat && backend.model.peer.hasRights(currentChat, 'delete_chat');
     const canInviteUsers = !!currentChat && backend.model.peer.hasRights(currentChat, 'invite_users');
     const isForum = backend.model.peer.isForum(channel);
+    const linkedDiscussionPeerId = backend.model.peer.linkedDiscussionPeerId(chatFull);
     const showTopics = !!currentChat &&
       backend.model.peer.hasRights(currentChat, 'toggle_forum') &&
       !isBroadcastValue &&
-      (isForum || ((channel?.participants_count || 0) > 0));
+      (isForum || ((backend.model.peer.reportedParticipantsCount(channel) || 0) > 0));
     const storedLocation = savedLocation;
     const locationDraft = getLocationDraft(locationAddress, locationLatitude, locationLongitude);
     const activeUsernames = currentChat ? backend.model.peer.activeUsernames(currentChat) : [];
@@ -211,7 +212,7 @@ export function createEditChatController(options) {
       canChangeType &&
       !isPublic &&
       !storedLocation &&
-      !chatFull?.linked_chat_id &&
+      !linkedDiscussionPeerId &&
       !isForum &&
       !topics;
     const canChangeLocation = !!channel &&
@@ -219,7 +220,7 @@ export function createEditChatController(options) {
       !isBroadcastValue &&
       (!!storedLocation || backend.model.peer.canSetLocation(chatFull));
     const canEditPermissions = !isBroadcastValue && !!currentChat && backend.model.peer.hasRights(currentChat, 'change_permissions');
-    const canViewOrEditDiscussion = !!channel && (!!chatFull?.linked_chat_id || (isBroadcastValue && canChangeInfo));
+    const canViewOrEditDiscussion = !!channel && (!!linkedDiscussionPeerId || (isBroadcastValue && canChangeInfo));
     const canEditDirectMessages = !!channel && isBroadcastValue && canChangeInfo;
     const canEditReactions = canChangeInfo;
     const canEditWelcomeMessages = !!currentChat && (channel ?
@@ -273,7 +274,7 @@ export function createEditChatController(options) {
       isMonoforum,
       isPublic,
       chatTypeLabel: isPublic ? 'Public' : 'Private',
-      linkedChatId: chatFull?.linked_chat_id,
+      linkedChatId: linkedDiscussionPeerId?.toChatId(),
       linkedChatTitle,
       linkedCommunityId,
       linkedCommunityTitle,
@@ -282,10 +283,10 @@ export function createEditChatController(options) {
       welcomeMessagePreview: computeWelcomeMessagePreview(chatFull, guardBotTitle),
       permissionsSummary: computePermissionsSummary(currentChat, isBroadcastValue),
       inviteLinksCount,
-      adminsCount: chatFull?.admins_count,
-      membersCount: chatFull?.participants_count ?? currentChat?.participants_count,
-      kickedCount: chatFull?.kicked_count,
-      requestsCount: chatFull?.requests_pending,
+      adminsCount: backend.model.peer.adminsCount(chatFull),
+      membersCount: backend.model.peer.reportedParticipantsCount(chatFull) ?? backend.model.peer.reportedParticipantsCount(currentChat),
+      kickedCount: backend.model.peer.removedCount(chatFull),
+      requestsCount: backend.model.peer.joinRequests(chatFull)?.count,
       boostsLevel,
       stickersTitle: chatFull?.stickerset?.title,
       canChangeInfo,
@@ -400,8 +401,8 @@ export function createEditChatController(options) {
         title = chat.title;
         about = chatFull.about || '';
         channelColor = extractPeerColor(chat?.color);
-        profileColor = extractPeerColor(chat?.profile_color);
-        emojiStatus = chat.emoji_status;
+        profileColor = extractPeerColor(backend.model.peer.profileColor(chat));
+        emojiStatus = backend.model.peer.emojiStatus(chat);
         pendingPhoto = undefined;
         photoRemoved = false;
         linkedChatTitle = undefined;
@@ -418,19 +419,20 @@ export function createEditChatController(options) {
         updateFlags();
 
         const extraRequests = [];
-        if(chatFull?.linked_chat_id) {
+        const linkedDiscussionPeerId = backend.model.peer.linkedDiscussionPeerId(chatFull);
+        if(linkedDiscussionPeerId) {
           extraRequests.push(
-            Promise.resolve(backend.chats.getChat(chatFull.linked_chat_id)).then((linkedChat) => {
+            Promise.resolve(backend.chats.getChat(linkedDiscussionPeerId.toChatId())).then((linkedChat) => {
               if(!disposed && linkedChat?.title) {
                 linkedChatTitle = linkedChat.title;
               }
             })
           );
         }
-        const monoforumId = chat?.linked_monoforum_id || chatFull?.linked_monoforum_id;
-        if(monoforumId) {
+        const monoforumPeerId = backend.model.peer.linkedMonoforumPeerId(chat) || backend.model.peer.linkedMonoforumPeerId(chatFull);
+        if(monoforumPeerId) {
           extraRequests.push(
-            Promise.resolve(backend.chats.getChat(monoforumId)).then((monoChat) => {
+            Promise.resolve(backend.chats.getChat(monoforumPeerId.toChatId())).then((monoChat) => {
               if(!disposed && monoChat) {
                 linkedMonoforumChat = monoChat;
               }
@@ -447,11 +449,12 @@ export function createEditChatController(options) {
             })
           );
         }
-        if(chatFull?.guard_bot_id) {
+        const guardBotPeerId = backend.model.peer.guardBotPeerId(chatFull);
+        if(guardBotPeerId) {
           extraRequests.push(
-            Promise.resolve(backend.users.getUser(chatFull.guard_bot_id)).then((guardBot) => {
+            Promise.resolve(backend.users.getUser(guardBotPeerId.toUserId())).then((guardBot) => {
               if(!disposed && guardBot) {
-                guardBotTitle = guardBot.username ? `@${guardBot.username}` : (guardBot.first_name || undefined);
+                guardBotTitle = guardBot.username ? `@${guardBot.username}` : (backend.model.peer.firstName(guardBot) || undefined);
               }
             })
           );

@@ -48,7 +48,8 @@ let controller;
 const permissions = computed(() => snapshot.value ? getCommunityEditPermissions(snapshot.value.community) : {canEditInfo: false, canManageChats: false, canDeleteCommunity: false});
 const changes = computed(() => getCommunityEditChanges({title: title.value, savedTitle: savedTitle.value, about: about.value, savedAbout: savedAbout.value, mode: mode.value, savedMode: savedMode.value, hasAvatarPreview: hasAvatarPreview.value, permissions: permissions.value, saving: saving.value}));
 const communityPeerId = computed(() => snapshot.value?.community.id.toPeerId(true));
-const linkedPeers = computed(() => snapshot.value?.full.linked_peers || []);
+const linkedPeers = computed(() => backend.model.peer.communityLinkedPeers(snapshot.value?.full));
+const pendingRequestsCount = computed(() => backend.model.peer.pendingLinkRequestsCount(snapshot.value?.full));
 const aboutInvalid = computed(() => [...about.value].length > COMMUNITY_DESCRIPTION_MAX_LENGTH);
 
 function t(key, args) { languageVersion.value; return i18n.t(key, args); }
@@ -204,16 +205,16 @@ Stack.community-edit-tab(
         clickable
         icon="admin"
         :title="t('PeerInfo.Administrators')"
-        :value="snapshot.full.admins_count || 0"
+        :value="backend.model.peer.adminsCount(snapshot.full) || 0"
         test-id="community-edit-administrators"
         @click="navigation.openAdministrators?.(payload.communityId)"
       )
       Row(
-        v-if="permissions.canManageChats && snapshot.full.peer_link_requests_pending"
+        v-if="permissions.canManageChats && pendingRequestsCount"
         clickable
         icon="adduser"
         :title="t('Community.PendingRequests')"
-        :value="snapshot.full.peer_link_requests_pending"
+        :value="pendingRequestsCount"
         test-id="community-edit-pending"
         @click="navigation.openPendingRequests?.(payload.communityId)"
       )
@@ -221,7 +222,7 @@ Stack.community-edit-tab(
         clickable
         icon="deleteuser"
         :title="t('ChannelBlockedUsers')"
-        :value="snapshot.full.kicked_count || 0"
+        :value="backend.model.peer.removedCount(snapshot.full) || 0"
         test-id="community-edit-removed"
         @click="navigation.openRemovedUsers?.(payload.communityId)"
       )

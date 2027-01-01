@@ -30,6 +30,7 @@ const controller = createChatInviteLinkController({
     onError: (error) => console.error('chat invite link error', error)
 });
 const isRequested = computed(() => !!props.payload.chatInvite.requested);
+const adminPeerId = computed(() => backend.model.chatInvite.linkDetails(props.payload.chatInvite)?.adminPeerId);
 function openPeer(peerId) {
     if(props.navigation?.openPeer) {
         void props.navigation.openPeer(peerId);
@@ -112,7 +113,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
           button.btn-primary.btn-transparent.danger(v-if="!backend.model.chatInvite.isRevoked(payload.chatInvite)" type="button" data-testid="chat-invite-link-revoke-detail" @click="revokeLink") {{ t('RevokeLink') }}
           button.btn-primary.btn-transparent.danger(v-else="" type="button" data-testid="chat-invite-link-delete-detail" @click="deleteLink") {{ t('DeleteLink') }}
   .sidebar-left-section-caption.sidebar-left-section-content(v-if="payload.chatInvite.title") {{ payload.chatInvite.title }}
-  .sidebar-left-section-container(v-if="payload.chatInvite.admin_id")
+  .sidebar-left-section-container(v-if="adminPeerId")
     .sidebar-left-section
       .sidebar-left-section-content
         Row(
@@ -121,7 +122,7 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
           :title="t('LinkCreatedeBy')"
           :subtitle="String(payload.chatInvite.date)"
           test-id="chat-invite-link-admin"
-          @click="openPeer(payload.chatInvite.admin_id.toPeerId(false))"
+          @click="openPeer(adminPeerId)"
         )
   .input-wrapper(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
     SearchInput(

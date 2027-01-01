@@ -102,7 +102,7 @@ function setPermissionField(fields, key, checked) {
 function createFields(chat) {
   return createRestrictionPermissionFields({
     chat,
-    rights: chat.default_banned_rights,
+    rights: backend.model.peer.defaultBannedRights(chat),
     forChat: true
   }).map((field) => ({
     ...field,
@@ -146,7 +146,7 @@ export function createGroupPermissionsController(options) {
   const currentDraft = () => ({
     rights: takeOutBannedRights(
       snapshot.fields,
-      originalRights?.until_date || 0,
+      backend.model.participant.bannedUntil(originalRights) || 0,
       originalRights
     ),
     slowModeSeconds: snapshot.slowModeSeconds,
@@ -164,14 +164,17 @@ export function createGroupPermissionsController(options) {
       error: undefined
     });
   };
-  const restrictionKeys = (participant) => snapshot.fields.flatMap((field) => {
-    const flag = field.flags[0];
-    return flag && field.exceptionText && backend.model.peer.hasRightsFlag(participant.banned_rights, flag) &&
-      !backend.model.peer.hasRightsFlag(originalRights, flag) ? [field.exceptionText] : [];
-  });
+  const restrictionKeys = (participant) => {
+    const bannedRights = backend.model.participant.bannedRights(participant);
+    return snapshot.fields.flatMap((field) => {
+      const flag = field.flags[0];
+      return flag && field.exceptionText && backend.model.peer.hasRightsFlag(bannedRights, flag) &&
+        !backend.model.peer.hasRightsFlag(originalRights, flag) ? [field.exceptionText] : [];
+    });
+  };
   const buildException = async(participant, users = new Map()) => {
     const peerId = backend.model.peer.peerId(participant.peer);
-    const restrictedByPeerId = participant.kicked_by?.toPeerId(false);
+    const restrictedByPeerId = backend.model.participant.removedByPeerId(participant);
     const userId = peerId.toUserId();
     const restrictedById = restrictedByPeerId?.toUserId();
     const [user, restrictedBy] = await Promise.all([
@@ -234,10 +237,11 @@ export function createGroupPermissionsController(options) {
     void loadMoreExceptions();
   };
   const handleParticipant = async(updateEvent) => {
-    if(updateEvent.channel_id !== currentChatId || !isAlive()) return;
-    const previousParticipant = updateEvent.prev_participant;
-    const participant = updateEvent.new_participant;
-    const peerId = updateEvent.user_id.toPeerId(false);
+    const details = backend.model.participant.updateDetails(updateEvent);
+    if(details?.chatPeerId !== currentChatId.toPeerId(true) || !isAlive()) return;
+    const previousParticipant = details.previous;
+    const participant = details.next;
+    const peerId = details.userPeerId;
     const hadException = isExceptionParticipant(previousParticipant);
     const hasException = isExceptionParticipant(participant);
     let exceptions = snapshot.exceptions.filter((item) => item.peerId !== peerId);
@@ -266,11 +270,11 @@ export function createGroupPermissionsController(options) {
       ]);
       if(!isAlive()) return;
       const isChannel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
-      const slowModeSeconds = isChannel ? chatFull.slowmode_seconds || 0 : 0;
-      const paidMessageStars = isChannel ? +chat.send_paid_messages_stars || 0 : 0;
-      const boostersUnrestrict = isChannel ? chatFull.boosts_unrestrict : undefined;
-      const participantsCount = chatFull.participants_count || chat.participants_count || 0;
-      originalRights = chat.default_banned_rights;
+      const slowModeSeconds = isChannel ? backend.model.peer.slowModeSeconds(chatFull) || 0 : 0;
+      const paidMessageStars = isChannel ? +(backend.model.peer.paidMessagesStars(chat) || 0) : 0;
+      const boostersUnrestrict = isChannel ? backend.model.peer.boostsToUnrestrict(chatFull) : undefined;
+      const participantsCount = backend.model.peer.reportedParticipantsCount(chatFull) || backend.model.peer.reportedParticipantsCount(chat) || 0;
+      originalRights = backend.model.peer.defaultBannedRights(chat);
       snapshot = {
         ...snapshot,
         isChannel,

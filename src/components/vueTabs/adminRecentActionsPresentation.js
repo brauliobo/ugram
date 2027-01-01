@@ -3,6 +3,7 @@ import {formatDate} from '@helpers/date';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {fullPeersStore} from '@stores/fullPeers';
 import {peersStore} from '@stores/peers';
+import backend from '@backend';
 
 const peerKey = (peerId) => String(peerId);
 
@@ -66,7 +67,7 @@ export function createAdminRecentActionsPresentation(options = {}) {
         fullPeer,
         peer,
         peerId,
-        title: getPeerDisplayName(peer, {fallback: fullPeer?.private_forward_name || String(peerId)})
+        title: getPeerDisplayName(peer, {fallback: backend.model.peer.privateForwardName(fullPeer) || String(peerId)})
       };
     },
     resolveEntry(args) {

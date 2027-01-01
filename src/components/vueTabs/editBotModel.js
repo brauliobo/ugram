@@ -14,7 +14,7 @@ export async function loadEditBotData(payload) {
 }
 
 export function isEditBotProfileChanged(draft, data) {
-  return draft.firstName !== data.user.first_name || draft.about !== (data.botInfo.about || '');
+  return draft.firstName !== backend.model.peer.firstName(data.user) || draft.about !== (data.botInfo.about || '');
 }
 
 export function isEditBotDirty(draft, data, usernameChanged, hasAvatarPreview) {
@@ -143,7 +143,7 @@ export function createEditBotCommunityController(options) {
   let disposed = false;
   let snapshot = {
     communities: options.data.joinedCommunities,
-    linkedCommunityId: options.data.user.linked_community_id?.toChatId(),
+    linkedCommunityId: backend.model.peer.linkedCommunityId(options.data.user),
     loading: false,
     removing: false
   };
@@ -179,7 +179,7 @@ export function createEditBotCommunityController(options) {
         await options.confirm({
           titleLangKey: 'Community.RemoveBot',
           descriptionLangKey: 'Community.RemoveConfirm',
-          descriptionLangArgs: [options.data.user.first_name],
+          descriptionLangArgs: [backend.model.peer.firstName(options.data.user)],
           button: {langKey: 'Remove', isDanger: true}
         });
       } catch{

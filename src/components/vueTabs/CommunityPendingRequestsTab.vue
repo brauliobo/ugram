@@ -104,7 +104,7 @@ function openRequest(request) {
     return;
   }
   const peerId = backend.model.peer.peerId(request.peer);
-  const requestedByPeerId = request.requested_by.toPeerId(false);
+  const requestedByPeerId = backend.model.peer.requestedByPeerId(request);
   showCommunityPrivateChat({
     peerId,
     requestedByPeerId: peersAdapter.getPeer(requestedByPeerId) ? requestedByPeerId : undefined,

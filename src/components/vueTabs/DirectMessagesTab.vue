@@ -41,8 +41,9 @@ function t(key, args) {
 }
 
 async function loadSettings() {
-  const linkedChat = props.payload.chat.linked_monoforum_id ?
-    await Promise.resolve(backend.chats.getChat(props.payload.chat.linked_monoforum_id)) :
+  const linkedMonoforumPeerId = backend.model.peer.linkedMonoforumPeerId(props.payload.chat);
+  const linkedChat = linkedMonoforumPeerId ?
+    await Promise.resolve(backend.chats.getChat(linkedMonoforumPeerId.toChatId())) :
     undefined;
   if(lifecycle.disposed) return;
   const draft = createDirectMessagesDraft(linkedChat);

@@ -4,6 +4,7 @@ import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {SpecialPeerKind} from '@backend/model';
 
 const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
 const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
@@ -129,13 +130,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const initialPeer = options.peer || peers.peekPeer(options.peerId);
     const initialDeleted = !!options.deleted ||
       (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(initialPeer));
+    const initialSpecialKind = backend.model.peer.specialKind(options.peerId);
     if(
       !initialDeleted &&
       !(options.savedMessages && options.peerId === myId) &&
-      options.peerId !== backend.constants.repliesPeerId &&
-      options.peerId !== backend.constants.hiddenForwardPeerId &&
+      initialSpecialKind !== SpecialPeerKind.REPLIES &&
+      initialSpecialKind !== SpecialPeerKind.HIDDEN_AUTHOR &&
       initialPeer &&
-      !(backend.model.peer.isMonoforum(initialPeer) && initialPeer.linked_monoforum_id)
+      !(backend.model.peer.isMonoforum(initialPeer) && backend.model.peer.linkedMonoforumPeerId(initialPeer))
     ) {
       const initialPhoto = backend.model.peer.photo(initialPeer);
       if(initialPhoto) {
@@ -144,7 +146,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
         const seededUrl = exactUrl || fallbackUrl;
         if(seededUrl) {
           currentPhoto = initialPhoto;
-          currentPhotoId = initialPhoto.photo_id;
+          currentPhotoId = backend.model.peer.photoId(initialPhoto);
           snapshot = {
             ...snapshot,
             color: backend.model.peer.avatarColor(initialPeer),
@@ -154,7 +156,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
             initials: '',
             label: getPeerDisplayName(initialPeer, {fallback: 'Avatar', includeUsername: false}),
             loading: !exactUrl,
-            subscribed: !!initialPeer.subscription_until_date
+            subscribed: !!backend.model.peer.subscriptionUntil(initialPeer)
           };
         }
       }
@@ -303,9 +305,10 @@ export function createSessionAvatarController(options, dependencies = {}) {
 
     let photoPeer = peer;
     let monoforum = false;
-    if(backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id) {
+    const monoforumPeerId = backend.model.peer.isMonoforum(peer) ? backend.model.peer.linkedMonoforumPeerId(peer) : undefined;
+    if(monoforumPeerId) {
       try {
-        photoPeer = await chats.getChat(peer.linked_monoforum_id);
+        photoPeer = await chats.getChat(monoforumPeerId.toChatId());
       } catch{
         photoPeer = peer;
       }
@@ -316,7 +319,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
 
     const photo = backend.model.peer.photo(photoPeer || peer);
     currentPhoto = photo;
-    currentPhotoId = photo?.photo_id;
+    currentPhotoId = backend.model.peer.photoId(photo);
     if(!photo) {
       clearVideoPin();
       publish({
@@ -328,7 +331,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
         label,
         loading: false,
         monoforum,
-        subscribed: !!peer?.subscription_until_date
+        subscribed: !!backend.model.peer.subscriptionUntil(peer)
       });
       return;
     }
@@ -351,7 +354,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       monoforum,
       peerId: options.peerId,
       size: options.size,
-      subscribed: !!peer?.subscription_until_date
+      subscribed: !!backend.model.peer.subscriptionUntil(peer)
     };
     if(seededImageUrl && seededImageUrl !== snapshot.imageUrl) {
       metadataPatch.imageUrl = seededImageUrl;
@@ -533,11 +536,12 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     }
     const peer = resolvePeer(true);
-    const photoPeer = backend.model.peer.isMonoforum(peer) && peer.linked_monoforum_id ?
-      (peers.peekPeer(peer.linked_monoforum_id.toPeerId?.(true)) || peer) :
+    const linkedMonoforumPeerId = backend.model.peer.isMonoforum(peer) ? backend.model.peer.linkedMonoforumPeerId(peer) : undefined;
+    const photoPeer = linkedMonoforumPeerId ?
+      (peers.peekPeer(linkedMonoforumPeerId) || peer) :
       peer;
     const nextPhoto = backend.model.peer.photo(photoPeer);
-    const nextPhotoId = nextPhoto?.photo_id;
+    const nextPhotoId = backend.model.peer.photoId(nextPhoto);
     const photoChanged = nextPhotoId !== currentPhotoId || (!!nextPhoto !== snapshot.hasPhoto);
     if(photoChanged) {
       void refresh({preferLivePeer: true});
@@ -551,10 +555,11 @@ export function createSessionAvatarController(options, dependencies = {}) {
       }
       return;
     }
+    const specialKind = backend.model.peer.specialKind(options.peerId);
     if(
       (options.savedMessages && options.peerId === myId) ||
-      options.peerId === backend.constants.repliesPeerId ||
-      options.peerId === backend.constants.hiddenForwardPeerId
+      specialKind === SpecialPeerKind.REPLIES ||
+      specialKind === SpecialPeerKind.HIDDEN_AUTHOR
     ) {
       return;
     }
@@ -562,7 +567,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const nextInitials = nextPhoto ? '' : getInitials(peer);
     const nextColor = backend.model.peer.avatarColor(peer);
     const nextForum = backend.model.peer.isForum(peer);
-    const nextSubscribed = !!peer?.subscription_until_date;
+    const nextSubscribed = !!backend.model.peer.subscriptionUntil(peer);
     if(
       nextLabel !== snapshot.label ||
       nextInitials !== snapshot.initials ||
@@ -585,7 +590,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
     const peer = resolvePeer(true);
     const nextPhoto = backend.model.peer.photo(peer);
-    const nextPhotoId = nextPhoto?.photo_id;
+    const nextPhotoId = backend.model.peer.photoId(nextPhoto);
     const needsRecovery = snapshot.hasPhoto && (!snapshot.imageUrl || snapshot.imageError || !!snapshot.error);
     const photoChanged = nextPhotoId !== currentPhotoId || (!!nextPhoto !== snapshot.hasPhoto);
     if(photoChanged || needsRecovery) {

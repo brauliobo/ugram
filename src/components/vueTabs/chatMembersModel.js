@@ -52,7 +52,7 @@ export function getChatMemberActions(options) {
     return actions;
 }
 export function getChatMembersState(chat, isBroadcast, channelFull, hiddenMembersGroupSizeMin, rights = {}) {
-    const participantsCount = chat.participants_count;
+    const participantsCount = backend.model.peer.reportedParticipantsCount(chat);
     return {
         titleKey: isBroadcast ? 'PeerInfo.Subscribers' : 'GroupMembers',
         canAddMembers: backend.model.peer.hasRights(chat, 'invite_users'),

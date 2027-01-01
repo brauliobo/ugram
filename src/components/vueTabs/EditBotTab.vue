@@ -118,7 +118,7 @@ async function load() {
     const loaded = await loadEditBotData(props.payload);
     if(lifecycle.disposed) return;
     data.value = loaded;
-    firstName.value = loaded.user.first_name;
+    firstName.value = backend.model.peer.firstName(loaded.user);
     about.value = loaded.botInfo.about || '';
     username.value = backend.model.peer.editableUsername(loaded.user) || '';
     usernameController = createEditBotUsernameController({

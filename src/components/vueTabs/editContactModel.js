@@ -59,8 +59,8 @@ export async function loadEditContactData(peerId) {
     isNew,
     phonePrivacy,
     notificationsEnabled,
-    originalFirstName: isNew ? '' : user.first_name || '',
-    originalLastName: isNew ? '' : user.last_name || ''
+    originalFirstName: isNew ? '' : backend.model.peer.firstName(user),
+    originalLastName: isNew ? '' : backend.model.peer.lastName(user)
   };
 }
 

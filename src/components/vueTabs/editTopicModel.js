@@ -33,11 +33,11 @@ export function validateEditTopicDraft(draft, original) {
   const nextHidden = resolveHiddenFlag(draft);
   const originalHidden = backend.model.dialog.isHidden(original);
   const nextIconId = normalizeTopicIconEmojiId(draft.iconEmojiId);
-  const originalIconId = normalizeTopicIconEmojiId(original?.icon_emoji_id);
+  const originalIconId = normalizeTopicIconEmojiId(backend.model.dialog.topicIcon(original)?.emojiId);
   const iconChanged = String(nextIconId ?? '') !== String(originalIconId ?? '');
   const changed = !original ||
     draft.title !== original.title ||
-    draft.iconColor !== original.icon_color ||
+    draft.iconColor !== backend.model.dialog.topicIcon(original)?.color ||
     iconChanged ||
     (nextHidden !== undefined && nextHidden !== originalHidden);
   return {titleValid, changed, canSave: titleValid && changed};
@@ -181,12 +181,13 @@ export function createEditTopicController(options) {
         update({isLoading: false});
         return undefined;
       }
-      const normalizedIcon = normalizeTopicIconEmojiId(topic.icon_emoji_id);
+      const topicIcon = backend.model.dialog.topicIcon(topic);
+      const normalizedIcon = normalizeTopicIconEmojiId(topicIcon?.emojiId);
       const selectedIconDoc = findIconDoc(normalizedIcon, state.defaultIcons, state.selectedIconDoc);
       update({
         original: topic,
         title: topic.title || '',
-        iconColor: topic.icon_color ?? TOPIC_COLORS[0],
+        iconColor: topicIcon?.color ?? TOPIC_COLORS[0],
         iconEmojiId: normalizedIcon,
         selectedIconDoc,
         showInTopics: !backend.model.dialog.isHidden(topic),

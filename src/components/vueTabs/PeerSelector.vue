@@ -134,11 +134,12 @@ onMounted(() => {
   });
   const eventSource = props.options.eventSource || backend.events;
   const peerTypes = props.options.peerTypes?.length ? props.options.peerTypes : ['contacts'];
-  const channelChatId = props.options.channelPeerId?.toChatId?.();
+  const channelPeerId = props.options.channelPeerId;
   for(const event of getSubscribedEvents(peerTypes)) {
     const listener = (payload) => {
       if(event === BACKEND_EVENTS.CHAT_PARTICIPANT) {
-        if(channelChatId !== undefined && payload?.channel_id !== undefined && String(payload.channel_id) !== String(channelChatId)) {
+        const details = backend.model.participant.updateDetails(payload);
+        if(channelPeerId !== undefined && details?.chatPeerId !== undefined && details.chatPeerId !== channelPeerId) {
           return;
         }
         void controller.refresh({preserveRows: true});

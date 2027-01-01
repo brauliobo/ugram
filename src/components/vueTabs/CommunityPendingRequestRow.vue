@@ -22,7 +22,7 @@ const props = defineProps({
 const emit = defineEmits(['activate', 'apply']);
 const i18n = createI18nAdapter();
 const peerId = computed(() => backend.model.peer.peerId(props.request.peer));
-const requestedByPeerId = computed(() => props.request.requested_by.toPeerId(false));
+const requestedByPeerId = computed(() => backend.model.peer.requestedByPeerId(props.request));
 const {peer} = usePeers({adapter: props.peersAdapter});
 const candidate = peer(peerId);
 const requester = peer(requestedByPeerId);

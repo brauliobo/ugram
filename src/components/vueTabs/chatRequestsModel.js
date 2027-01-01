@@ -6,8 +6,9 @@ function getUserUsername(user) {
     return user && !backend.model.peer.isEmpty(user) ? user.username : undefined;
 }
 function createRow(importer, users) {
-    const peerId = importer.user_id.toPeerId(false);
-    const user = users.find((candidate) => String(candidate.id) === String(importer.user_id));
+    const peerId = backend.model.chatInvite.importerPeerId(importer);
+    const userId = peerId.toUserId();
+    const user = users.find((candidate) => String(candidate.id) === String(userId));
     return {
         peerId,
         title: (user && !backend.model.peer.isEmpty(user) && getUserFullName(user)) || String(peerId),

@@ -30,7 +30,7 @@ const controller = createRemovedUsersController({
         if(!backend.model.participant.isBanned(participant))
             return;
         return i18n('UserRemovedBy', [
-            await wrapPeerTitle({peerId: participant.kicked_by.toPeerId(false)})
+            await wrapPeerTitle({peerId: backend.model.participant.removedByPeerId(participant)})
         ]);
     },
     onError: (error) => {

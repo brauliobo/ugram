@@ -308,10 +308,11 @@ async function initialize() {
   if(lifecycle.disposed)
     return;
   data.value = loaded;
-  firstName.value = loaded.user.first_name || '';
-  lastName.value = loaded.user.last_name || '';
+  firstName.value = backend.model.peer.firstName(loaded.user);
+  lastName.value = backend.model.peer.lastName(loaded.user);
   bio.value = loaded.userFull.about || '';
-  initialPersonalChannelId.value = loaded.userFull.personal_channel_id ? loaded.userFull.personal_channel_id.toChatId() : 0;
+  const personalChannelPeerId = backend.model.peer.personalChannel(loaded.userFull)?.peerId;
+  initialPersonalChannelId.value = personalChannelPeerId ? personalChannelPeerId.toChatId() : 0;
   personalChannelId.value = initialPersonalChannelId.value;
   hasBirthday.value = !!loaded.userFull.birthday;
   initializeUsernames(loaded.user);
@@ -445,8 +446,8 @@ div.edit-profile-tab(data-testid="edit-profile-tab" :data-ready="data ? 'true' :
             Icon.row-icon.bots(name="bots")
             .row-title-row.row-row
               .row-title(v-if="connectedBotSnapshot.bot")
-                span(v-if="actions?.peerTitle") {{ injectedPeerTitle(connectedBotSnapshot.bot.bot_id.toPeerId(false)) }}
-                SessionPeerTitle(v-else :peer-id="connectedBotSnapshot.bot.bot_id.toPeerId(false)")
+                span(v-if="actions?.peerTitle") {{ injectedPeerTitle(backend.model.peer.connectedBot(connectedBotSnapshot.bot)?.peerId) }}
+                SessionPeerTitle(v-else :peer-id="backend.model.peer.connectedBot(connectedBotSnapshot.bot)?.peerId")
               .row-title(v-else) {{ t('ChatAutomation.ProfileLabel') }}
               span.row-title.row-title-right.primary(v-if="!connectedBotSnapshot.bot") {{ connectedBotSnapshot.failed ? t('ChatAutomation.LoadFailed') : connectedBotSnapshot.loaded ? t('ChatAutomation.Off') : t('Loading') }}
   StateBlock(

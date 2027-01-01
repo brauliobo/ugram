@@ -270,8 +270,8 @@ export function filterCommunityCandidates(chats, bots, query) {
         .map((chat) => chat.id.toPeerId(true));
     const botPeerIds = bots
         .filter((bot) => backend.model.peer.isUser(bot) && matches([
-        bot.first_name,
-        bot.last_name,
+        backend.model.peer.firstName(bot),
+        backend.model.peer.lastName(bot),
         bot.username
     ]))
         .map((bot) => bot.id.toPeerId(false));

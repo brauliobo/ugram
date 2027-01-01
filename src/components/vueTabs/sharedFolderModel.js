@@ -105,7 +105,7 @@ export function createSharedFolderController(options) {
       const full = await backend.profile.getCachedFullChat(peer.id);
       participantsCount = full ?
         backend.model.peer.participantsCount(full) :
-        peer.participants_count || peer.participants?.participants.length || 1;
+        backend.model.peer.reportedParticipantsCount(peer) || peer.participants?.participants.length || 1;
     }
     return {
       peerId,

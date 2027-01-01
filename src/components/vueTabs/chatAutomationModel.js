@@ -98,7 +98,7 @@ function makeRights(connectedBot) {
     }));
 }
 function makeInitialState(connectedBot) {
-    return Object.assign(Object.assign({}, makeChatAutomationRecipientsDraft(connectedBot === null || connectedBot === void 0 ? void 0 : connectedBot.recipients)), { botId: connectedBot === null || connectedBot === void 0 ? void 0 : connectedBot.bot_id, rights: makeRights(connectedBot) });
+    return Object.assign(Object.assign({}, makeChatAutomationRecipientsDraft(connectedBot === null || connectedBot === void 0 ? void 0 : connectedBot.recipients)), { botId: backend.model.peer.connectedBot(connectedBot)?.peerId?.toUserId(), rights: makeRights(connectedBot) });
 }
 function getWarningKey(key) {
     if (key === 'edit_username')

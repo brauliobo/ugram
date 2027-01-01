@@ -197,7 +197,7 @@ function toChatPeerId(chatId) {
 }
 
 function getExportedInviteLink(chatFull) {
-  const invite = chatFull?.exported_invite;
+  const invite = backend.model.peer.primaryInvite(chatFull);
   return backend.model.chatInvite.isExported(invite) ? invite.link : '';
 }
 
@@ -331,7 +331,7 @@ export function createChatTypeController(options) {
       ...state,
       ...flags,
       isBroadcast: broadcast,
-      linkedChatId: full?.linked_chat_id,
+      linkedChatId: backend.model.peer.linkedDiscussionPeerId(full)?.toChatId(),
       username: editableUsername,
       visibility,
       privateLink: getExportedInviteLink(full),

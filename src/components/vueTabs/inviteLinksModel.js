@@ -9,11 +9,12 @@ function asChatInvite(value) {
     return backend.model.chatInvite.isExported(value) ? value : undefined;
 }
 function toRow(invite, revoked) {
-    const joined = invite.usage || 0;
+    const details = backend.model.chatInvite.linkDetails(invite);
+    const joined = details?.usage || 0;
     const requested = invite.requested || 0;
     const now = Math.floor(Date.now() / 1000);
-    const expired = !!invite.expire_date && invite.expire_date <= now;
-    const remaining = invite.usage_limit ? Math.max(0, invite.usage_limit - joined) : undefined;
+    const expired = !!details?.expiresAt && details.expiresAt <= now;
+    const remaining = details?.usageLimit ? Math.max(0, details.usageLimit - joined) : undefined;
     return {
         invite,
         revoked,
@@ -34,12 +35,13 @@ function getPrimaryInvite(chat, chatFull, adminId, invites) {
         return invites[0];
     if (backend.model.peer.activeUsernames(chat).length || backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY)
         return undefined;
-    return asChatInvite(chatFull.exported_invite);
+    return asChatInvite(backend.model.peer.primaryInvite(chatFull));
 }
 function createImporterRows(importers, users, requested) {
     return importers.map((importer) => {
-        const peerId = importer.user_id.toPeerId(false);
-        const user = users.find((candidate) => String(candidate.id) === String(importer.user_id));
+        const peerId = backend.model.chatInvite.importerPeerId(importer);
+        const userId = peerId.toUserId();
+        const user = users.find((candidate) => String(candidate.id) === String(userId));
         return {
             peerId,
             title: (user && !backend.model.peer.isEmpty(user) && getUserFullName(user)) || String(peerId),
@@ -334,10 +336,11 @@ export function createChatInviteLinkController(options) {
     };
 }
 export function getInviteLinkDisplay(invite, now = Math.floor(Date.now() / 1000)) {
+    const details = backend.model.chatInvite.linkDetails(invite);
     const active = isActiveInvite(invite, now);
-    const expired = !!invite.expire_date && invite.expire_date <= now;
-    const usage = invite.usage || 0;
-    const usageLabel = invite.usage_limit ? `${usage}/${invite.usage_limit}` : `${usage}`;
+    const expired = !!details?.expiresAt && details.expiresAt <= now;
+    const usage = details?.usage || 0;
+    const usageLabel = details?.usageLimit ? `${usage}/${details.usageLimit}` : `${usage}`;
     const statusLabel = backend.model.chatInvite.isRevoked(invite) ? 'revoked' : expired ? 'expired' : active ? 'active' : 'limit-reached';
     return { active, expired, usageLabel, statusLabel };
 }

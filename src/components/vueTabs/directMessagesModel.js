@@ -3,7 +3,7 @@ import backend from '@backend';
 export function createDirectMessagesDraft(linkedChat) {
     return {
         enabled: !!linkedChat,
-        stars: backend.model.peer.isChannel(linkedChat) && !backend.model.peer.isForbidden(linkedChat) ? +linkedChat.send_paid_messages_stars || 0 : 0
+        stars: backend.model.peer.isChannel(linkedChat) && !backend.model.peer.isForbidden(linkedChat) ? +(backend.model.peer.paidMessagesStars(linkedChat) || 0) : 0
     };
 }
 export function directMessagesDraftHasChanges(initial, draft) {
