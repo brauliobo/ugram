@@ -17,6 +17,7 @@ import backend, {
 } from '@backend';
 import {BACKEND_PROVIDER_CONSTANT_KEYS, NULL_PEER_ID} from '@backend/constants';
 import {MODEL_FEATURES} from '@backend/model/contract.js';
+import {ConnectionState} from '@backend/model/kinds';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import host from '@/host';
@@ -387,7 +388,7 @@ describe('backend contract & Telegram provider', () => {
       expect(host.tabs.peekOpenCount()).toBe(0);
       expect(backend.session.peekMyId()).toBe(NULL_PEER_ID);
       expect(backend.session.peekPremium()).toBe(false);
-      expect(backend.session.peekConnectionStatus()).toEqual({});
+      expect(backend.session.peekConnectionStatus()).toEqual({status: ConnectionState.CONNECTING, offline: false});
     } finally {
       setTelegramProxy(prevProxy);
       setTelegramRootScope(prevRootScope);
