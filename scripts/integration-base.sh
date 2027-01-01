@@ -3,13 +3,14 @@
 # behaviour. Usage: scripts/integration-base.sh [dir] [commit]
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-dir=${1:-/tmp/ugram-int-base}
+id=$(printf '%s' "$root" | sha1sum | cut -c1-8)
+dir=${1:-/tmp/ugram-int-base-$(basename "$root")-$id}
 commit=${2:-da7f214d9}
 
 if [ ! -d "$dir/src" ]; then
   mkdir -p "$dir"
   git -C "$root" archive "$commit" | tar -x -C "$dir"
-  ln -s "$root/node_modules" "$dir/node_modules"
+  ln -sfn "$(readlink -f "$root/node_modules")" "$dir/node_modules"
 fi
 for path in src/tests/telegramApi src/tests/integration src/tests/fakes src/tests/mocks e2e/integration \
   vitest.integration.config.mjs vite.integration.config.mjs playwright.integration.config.mjs; do
