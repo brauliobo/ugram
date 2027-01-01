@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, ref, shallowRef} from 'vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import DownloadPresets from '@components/vueTabs/DownloadPresets.vue';
+import BrowserSettings from '@components/vueTabs/BrowserSettings.vue';
 import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
@@ -200,6 +201,8 @@ div.data-storage-settings(data-testid="data-storage-settings" :dir="isRTL ? 'rtl
             Icon.button-icon(name="delete" size="lg")
             | {{ t('ResetAutomaticMediaDownload') }}
         .sidebar-left-section-caption {{ t('AutoDownloadAudioInfo') }}
+
+  BrowserSettings(v-if="backend.supports('account.browser')" :t="t")
 
   StorageQuota(
     :confirm="confirmClear"

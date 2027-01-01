@@ -62,6 +62,8 @@ export default class AppAccountManager extends AppManager {
         const pendingUpdates = [];
         let loaded = false;
         this.apiUpdatesManager.addMultipleEventsListeners({
+            updateWebBrowserSettings: () => this.rootScope.dispatchEvent('browser_settings_update'),
+            updateWebBrowserException: () => this.rootScope.dispatchEvent('browser_settings_update'),
             updateNewAuthorization: (update) => {
                 if (!loaded) {
                     pendingUpdates.push(update);
@@ -755,11 +757,11 @@ export default class AppAccountManager extends AppManager {
         });
     }
     updateWebBrowserSettings({openExternalBrowser, displayCloseButton} = {}) {
-        const flags = (openExternalBrowser === undefined ? 0 : 1) | (displayCloseButton === undefined ? 0 : 2);
+        const flags = (openExternalBrowser ? 1 : 0) | (displayCloseButton ? 2 : 0);
         return this.apiManager.invokeApi('account.updateWebBrowserSettings', {
             flags,
-            open_external_browser: openExternalBrowser,
-            display_close_button: displayCloseButton
+            open_external_browser: openExternalBrowser || undefined,
+            display_close_button: displayCloseButton || undefined
         });
     }
     toggleWebBrowserSettingsException(url, options = {}) {
@@ -773,7 +775,7 @@ export default class AppAccountManager extends AppManager {
             url
         }).then((updates) => {
             this.apiUpdatesManager.processUpdateMessage(updates);
-            return updates;
+            return this.getWebBrowserSettings();
         });
     }
     deleteWebBrowserSettingsExceptions() {

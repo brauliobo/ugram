@@ -127,6 +127,7 @@ function createBrowserContext() {
     },
     render() {
       root.classList.toggle(styles.collapsed, this.collapsed);
+      back.hidden = !!this.pages[this.index]?.hideBack;
       tabs.replaceChildren();
       this.pages.forEach((page, index) => {
         const tab = document.createElement('div');
@@ -340,11 +341,20 @@ export async function openInstantViewInAppBrowser({webPageId, cachedPage: page, 
   }
   if(!page) return;
   if(!url) url = page.url;
+  let hideBack = false;
+  if(webPageId && url && backend.supports('account.browser')) {
+    const settings = await backend.account.getBrowserSettings();
+    const host = new URL(url).hostname;
+    const preference = settings.exceptions.find(({domain}) => domain === host);
+    if(preference?.external ?? settings.openExternalBrowser) return safeWindowOpen(url);
+    hideBack = !settings.displayCloseButton;
+  }
   const titleBlock = page.blocks?.find((block) => backend.model.richDocument.blockKind(block) === RichBlockKind.TITLE);
   const title = titleBlock ? limitSymbols(richTextToString(titleBlock.text), 20) : siteName || 'Instant View';
   const content = InstantView({webPageId, page, anchor, collapse: () => lastContext?.toggleCollapsed(true)});
   const pageState = {
     title,
+    hideBack,
     icon: Icon('boostcircle'),
     content,
     url,
