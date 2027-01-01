@@ -40,6 +40,8 @@ test('keeps local edits and deletions across reload and exports only current cha
   };
   await page.locator(`.chatlist-chat[data-peer-id="${bob.id}"]`, {hasText: 'Bob'}).click();
   await expect(chat.getByText('Last note', {exact: true})).toBeVisible();
+  const currentEntry = () => page.evaluate(() => navigation.currentEntry.key);
+  const chatEntry = await currentEntry();
   await openHistory();
   const download = telegram.hold('messages.getHistory');
   await history('download-row').click();
@@ -121,6 +123,7 @@ test('keeps local edits and deletions across reload and exports only current cha
   await expect(popup).toHaveCount(0);
   await history('modal-close').click();
   await expect(history('modal')).toHaveCount(0);
+  await expect.poll(currentEntry).toBe(chatEntry);
   await page.reload({waitUntil: 'domcontentloaded'});
   await expect(edited).toBeVisible();
   await expect(deleted).toBeVisible();
