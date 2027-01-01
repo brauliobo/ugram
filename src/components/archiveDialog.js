@@ -33,7 +33,9 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
   let fetching;
   let disposed = false;
   let hasMore = false;
-  let refreshing = false;
+  let dialogRevision = 0;
+  let fetchGeneration = 0;
+  let detailsLoaded = false;
   let storiesSegments;
   let totalUnreadCount = 0;
   let lastProjectedKey;
@@ -85,6 +87,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     if(visible || ready) onHasArchiveDialogChanged?.(visible);
   };
   const setDialogs = (next) => {
+    ++dialogRevision;
     dialogs = next;
     emit();
   };
@@ -103,19 +106,8 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     const next = dialogs.filter((item) => item.peerId !== dialog.peerId);
     if(next.length === dialogs.length) return;
     setDialogs(next);
-    if(next.length < limit && hasMore && !refreshing) {
-      refreshing = true;
-      void backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
-      .then((result) => {
-        if(disposed) return;
-        hasMore = !result.isEnd;
-        dialogs = result.dialogs.filter((d) => backend.model.dialog.isDialog(d));
-        emit();
-      })
-      .catch(() => {})
-      .finally(() => {
-        refreshing = false;
-      });
+    if(next.length < limit && hasMore) {
+      fetching = fetchDialogs();
     }
   };
   const updateDialog = (dialog) => canKeepDialog(dialog) ? addDialog(dialog) : removeDialog(dialog);
@@ -192,6 +184,31 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     emit();
   }
 
+  function fetchDialogs({withDetails = false} = {}) {
+    const generation = ++fetchGeneration;
+    const startRevision = dialogRevision;
+    const shouldLoadDetails = withDetails || !detailsLoaded;
+    return backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
+    .then(async(result) => {
+      if(disposed || generation !== fetchGeneration) return result;
+      hasMore = !result.isEnd;
+      const fetched = result.dialogs.filter((d) => backend.model.dialog.isDialog(d));
+      ready = true;
+      if(dialogRevision === startRevision) {
+        dialogs = fetched;
+      } else if(dialogs.length < limit && hasMore) {
+        return fetchDialogs({withDetails: shouldLoadDetails});
+      }
+      if(shouldLoadDetails) {
+        await Promise.all([refreshUnreadCount(), refreshStoriesSegments()]);
+        if(disposed || generation !== fetchGeneration) return result;
+        detailsLoaded = true;
+      }
+      emit();
+      return result;
+    });
+  }
+
   async function ensureHydrated() {
     const local = getFolderDialogs(FOLDER_ID_ARCHIVE, limit).filter((d) => backend.model.dialog.isDialog(d));
     if(local.length) {
@@ -200,16 +217,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
       emit();
     }
     if(fetching) return fetching;
-    fetching = backend.dialogs.getDialogs({filterId: FOLDER_ID_ARCHIVE, limit})
-      .then(async(result) => {
-        if(disposed) return result;
-        hasMore = !result.isEnd;
-        dialogs = result.dialogs.filter((d) => backend.model.dialog.isDialog(d));
-        ready = true;
-        await Promise.all([refreshUnreadCount(), refreshStoriesSegments()]);
-        emit();
-        return result;
-      });
+    fetching = fetchDialogs({withDetails: true});
     return fetching;
   }
 
