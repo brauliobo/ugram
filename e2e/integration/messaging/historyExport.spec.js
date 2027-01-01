@@ -1,4 +1,4 @@
-import {readFile} from 'node:fs/promises';
+import {buffer} from 'node:stream/consumers';
 import {unzipSync} from 'fflate';
 import {expect, test} from '../telegram';
 
@@ -78,7 +78,7 @@ test('keeps local edits and deletions across reload and exports only current cha
     const file = page.waitForEvent('download', {timeout: 15000});
     await start.click();
     const download = await file;
-    return readFile(await download.path());
+    return buffer(await download.createReadStream());
   };
   const payload = JSON.parse(await exportFile());
   const finished = await telegram.request('account.finishTakeoutSession', (params) => params.pFlags?.success);
