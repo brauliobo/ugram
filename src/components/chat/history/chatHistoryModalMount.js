@@ -1,14 +1,12 @@
 import ChatHistoryModal from '@components/chat/history/ChatHistoryModal.vue';
 import {createChatHistoryModalController} from '@components/chat/history/chatHistoryModalController';
 import {mountOverlayEditModal} from '@components/profile/editModalOverlay';
-import rootScope from '@lib/rootScope';
 
 export function openChatHistoryModal({
   peerId,
   threadId,
   chat,
-  downloader,
-  deps
+  downloader
 } = {}) {
   return mountOverlayEditModal({
     component: ChatHistoryModal,
@@ -18,8 +16,7 @@ export function openChatHistoryModal({
         peerId,
         threadId,
         chat,
-        downloader,
-        deps
+        downloader
       });
       void controller.load();
       return {

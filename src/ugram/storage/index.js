@@ -36,7 +36,4 @@ export {
   readCachedMessages,
   setProtectedHistoryPeers
 } from '@/ugram/storage/localCacheHydrator';
-export {
-  chatHistoryDownloader,
-  createChatHistoryDownloader
-} from '@/ugram/storage/chatHistoryDownloader';
+export {chatHistoryDownloader} from '@/ugram/storage/chatHistoryDownloader';

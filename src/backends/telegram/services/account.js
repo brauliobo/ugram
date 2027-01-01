@@ -1,4 +1,4 @@
-import {createManagerService} from '../transport';
+import {createManagerService, invokeTelegramManager} from '../transport';
 
 export const accountBindings = Object.freeze({
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
@@ -23,7 +23,7 @@ export const accountBindings = Object.freeze({
   getContactBirthdays: ['appPromoManager', 'getContactBirthdays'],
   getContactJoinedNotify: ['appNotificationsManager', 'getContactSignUpNotification'],
   getExportHistory: ['appExportManager', 'getTakeoutHistory'],
-  getExportRanges: ['appExportManager', 'getSplitRanges', ({force, ...rest}) => [{...rest, overwrite: force}]],
+  getExportRanges: ['appExportManager', 'getSplitRanges', ({force, ...rest} = {}) => [{...rest, overwrite: force}]],
   getDefaultNotifySettings: ['appNotificationsManager', 'getNotifyPeerTypeSettings'],
   getNotifySettings: ['appNotificationsManager', 'getNotifySettings'],
   getPasskeys: ['appAccountManager', 'getPasskeys'],
@@ -46,7 +46,6 @@ export const accountBindings = Object.freeze({
   setSessionTtlDays: ['appAccountManager', 'setAuthorizationTTL'],
   setContactSignUpNotification: ['appNotificationsManager', 'setContactSignUpNotification'],
   setReactionsNotifySettings: ['appNotificationsManager', 'setReactionsNotifySettings'],
-  startExport: ['appExportManager', 'initTakeoutSession'],
   updateAccentColor: ['appAccountManager', 'updateColor', ({colorId, ...rest}) => [{...rest, color: colorId}]],
   updateNotifySettings: ['appNotificationsManager', 'updateNotifySettings'],
   uploadRingtone: ['appAccountManager', 'uploadRingtone'],
@@ -56,5 +55,16 @@ export const accountBindings = Object.freeze({
 });
 
 export function createAccountService(context) {
-  return createManagerService(accountBindings, context);
+  return {
+    ...createManagerService(accountBindings, context),
+    async startExport(options) {
+      try {
+        return await invokeTelegramManager('appExportManager', 'initTakeoutSession', [options], context);
+      } catch(error) {
+        const delay = /^TAKEOUT_INIT_DELAY_(\d+)$/.exec(error.type);
+        if(!delay) throw error;
+        throw Object.assign(new Error('Export unavailable'), {retryAfterSeconds: Number(delay[1])});
+      }
+    }
+  };
 }

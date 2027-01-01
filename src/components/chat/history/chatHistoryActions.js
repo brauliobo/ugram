@@ -124,7 +124,7 @@ function collectCandidateChats(peerId, chat) {
   return candidates;
 }
 
-export function purgeDeletedBubblesFromOpenChats(peerId, chat) {
+function purgeDeletedBubblesFromOpenChats(peerId, chat) {
   const allMids = new Set();
   const candidates = collectCandidateChats(peerId, chat);
 
@@ -206,12 +206,11 @@ export function purgeDeletedBubblesFromOpenChats(peerId, chat) {
 
 export async function toggleDownloadFullHistory({
   peerId,
-  downloader,
-  notify = toastNew
+  downloader
 } = {}) {
   const dl = await loadChatHistoryDownloader(downloader);
   if(!dl) {
-    notify({langPackKey: 'ChatHistory.DownloadFailed'});
+    toastNew({langPackKey: 'ChatHistory.DownloadFailed'});
     return {action: 'failed', savedCount: 0};
   }
   const currentStatus = normalizeDownloadStatus(peerId, dl.getStatus?.(peerId));
@@ -220,20 +219,20 @@ export async function toggleDownloadFullHistory({
       const stopResult = await dl.stop?.(peerId);
       const nextStatus = normalizeDownloadStatus(peerId, stopResult || dl.getStatus?.(peerId));
       const savedCount = nextStatus.savedCount || currentStatus.savedCount;
-      notify({
+      toastNew({
         langPackKey: 'ChatHistory.DownloadStopped',
         langPackArguments: [savedCount]
       });
       return {action: 'stopped', savedCount};
     } catch(_err) {
-      notify({langPackKey: 'ChatHistory.DownloadFailed'});
+      toastNew({langPackKey: 'ChatHistory.DownloadFailed'});
       return {action: 'failed', savedCount: currentStatus.savedCount};
     }
   }
 
-  notify({langPackKey: 'ChatHistory.DownloadStarted'});
+  toastNew({langPackKey: 'ChatHistory.DownloadStarted'});
   try {
-    const startResult = dl.start?.(peerId, {});
+    const startResult = dl.start?.(peerId);
     if(startResult && typeof startResult.then === 'function') {
       void startResult.then((finalRaw) => {
         const finalStatus = normalizeDownloadStatus(peerId, finalRaw || dl.getStatus?.(peerId));
@@ -241,30 +240,29 @@ export async function toggleDownloadFullHistory({
           return;
         }
         if(finalStatus.error) {
-          notify({langPackKey: 'ChatHistory.DownloadFailed'});
+          toastNew({langPackKey: 'ChatHistory.DownloadFailed'});
           return;
         }
         if(finalStatus.completed) {
-          notify({
+          toastNew({
             langPackKey: 'ChatHistory.DownloadDone',
             langPackArguments: [finalStatus.savedCount]
           });
         }
       }).catch(() => {
-        notify({langPackKey: 'ChatHistory.DownloadFailed'});
+        toastNew({langPackKey: 'ChatHistory.DownloadFailed'});
       });
     }
     return {action: 'started', savedCount: currentStatus.savedCount};
   } catch(_err) {
-    notify({langPackKey: 'ChatHistory.DownloadFailed'});
+    toastNew({langPackKey: 'ChatHistory.DownloadFailed'});
     return {action: 'failed', savedCount: 0};
   }
 }
 
 export async function toggleKeepFullHistory({
   peerId,
-  enabled,
-  notify = toastNew
+  enabled
 } = {}) {
   let nextValue = enabled;
   if(typeof nextValue !== 'boolean') {
@@ -276,7 +274,7 @@ export async function toggleKeepFullHistory({
   if(typeof result === 'boolean') {
     effective = result;
   }
-  notify({
+  toastNew({
     langPackKey: effective ? 'ChatHistory.KeepFullEnabled' : 'ChatHistory.KeepFullDisabled'
   });
   return effective;
@@ -284,17 +282,13 @@ export async function toggleKeepFullHistory({
 
 export async function openExportChatHistory({
   peerId,
-  threadId,
-  openExport
+  threadId
 } = {}) {
   const payload = {
     peerId,
     threadId,
     scope: threadId ? 'topic' : 'chat'
   };
-  if(typeof openExport === 'function') {
-    return openExport(payload);
-  }
   const {showExportDataPopup} = await import('@components/popups/exportData');
   return showExportDataPopup(payload);
 }
@@ -302,16 +296,14 @@ export async function openExportChatHistory({
 export async function removeDeletedMessagesWithConfirmation({
   peerId,
   count,
-  chat,
-  confirm = confirmationPopup,
-  notify = toastNew
+  chat
 } = {}) {
   const resolvedCount = typeof count === 'number' ?
     toNonNegativeCount(count) :
     (await getPeerHistoryStatsSafe(peerId)).deletedMessages;
 
   try {
-    await confirm({
+    await confirmationPopup({
       peerId,
       titleLangKey: 'ChatHistory.RemoveDeletedTitle',
       descriptionLangKey: 'ChatHistory.RemoveDeletedConfirm',
@@ -328,7 +320,7 @@ export async function removeDeletedMessagesWithConfirmation({
   const removedRaw = await backend.localHistory.clearDeletions(peerId);
   const removed = typeof removedRaw === 'number' ? toNonNegativeCount(removedRaw) : resolvedCount;
   purgeDeletedBubblesFromOpenChats(peerId, chat);
-  notify({
+  toastNew({
     langPackKey: 'ChatHistory.RemoveDeletedDone',
     langPackArguments: [removed]
   });
@@ -336,12 +328,10 @@ export async function removeDeletedMessagesWithConfirmation({
 }
 
 export async function clearEditHistoryWithConfirmation({
-  peerId,
-  confirm = confirmationPopup,
-  notify = toastNew
+  peerId
 } = {}) {
   try {
-    await confirm({
+    await confirmationPopup({
       peerId,
       titleLangKey: 'ChatHistory.ClearEditsTitle',
       descriptionLangKey: 'ChatHistory.ClearEditsConfirm',
@@ -357,22 +347,20 @@ export async function clearEditHistoryWithConfirmation({
   const clearedRaw = await backend.localHistory.clearEdits(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : 0;
   invalidateUgramHistorySummaryCache(peerId);
-  notify({langPackKey: 'ChatHistory.ClearEditsDone'});
+  toastNew({langPackKey: 'ChatHistory.ClearEditsDone'});
   return {confirmed: true, cleared};
 }
 
 export async function clearOfflineCopyWithConfirmation({
   peerId,
-  count,
-  confirm = confirmationPopup,
-  notify = toastNew
+  count
 } = {}) {
   const resolvedCount = typeof count === 'number' ?
     toNonNegativeCount(count) :
     (await getPeerHistoryStatsSafe(peerId)).savedMessages;
 
   try {
-    await confirm({
+    await confirmationPopup({
       peerId,
       titleLangKey: 'ChatHistory.ClearOfflineCopyTitle',
       descriptionLangKey: 'ChatHistory.ClearOfflineCopyConfirm',
@@ -388,18 +376,16 @@ export async function clearOfflineCopyWithConfirmation({
 
   const clearedRaw = await backend.localHistory.clearCachedMessages(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : resolvedCount;
-  notify({langPackKey: 'ChatHistory.ClearOfflineCopyDone'});
+  toastNew({langPackKey: 'ChatHistory.ClearOfflineCopyDone'});
   return {confirmed: true, cleared};
 }
 
 export async function clearAllSavedHistoryWithConfirmation({
   peerId,
-  chat,
-  confirm = confirmationPopup,
-  notify = toastNew
+  chat
 } = {}) {
   try {
-    await confirm({
+    await confirmationPopup({
       peerId,
       titleLangKey: 'ChatHistory.ClearAllSavedTitle',
       descriptionLangKey: 'ChatHistory.ClearAllSavedConfirm',
@@ -414,7 +400,7 @@ export async function clearAllSavedHistoryWithConfirmation({
 
   const result = await backend.localHistory.clearPeer(peerId);
   purgeDeletedBubblesFromOpenChats(peerId, chat);
-  notify({langPackKey: 'ChatHistory.ClearAllSavedDone'});
+  toastNew({langPackKey: 'ChatHistory.ClearAllSavedDone'});
   return {confirmed: true, result};
 }
 
@@ -423,15 +409,11 @@ async function defaultOpenChatHistoryModal(options) {
   return openChatHistoryModal(options);
 }
 
-export async function buildChatHistorySubmenuButtons({
+async function buildChatHistorySubmenuButtons({
   peerId,
   threadId,
   chat,
-  downloader,
-  confirm = confirmationPopup,
-  notify = toastNew,
-  openExport,
-  openModal = defaultOpenChatHistoryModal
+  downloader
 } = {}) {
   const [stats, dl] = await Promise.all([
     getPeerHistoryStatsSafe(peerId),
@@ -445,18 +427,18 @@ export async function buildChatHistorySubmenuButtons({
     {
       icon: isDownloading ? 'stop' : 'download',
       text: isDownloading ? 'ChatHistory.StopDownload' : 'ChatHistory.DownloadFull',
-      onClick: () => toggleDownloadFullHistory({peerId, downloader: dl, notify})
+      onClick: () => toggleDownloadFullHistory({peerId, downloader: dl})
     },
     {
       icon: keepFull ? 'checkround_filled' : 'saved',
       text: keepFull ? 'ChatHistory.KeepFullActive' : 'ChatHistory.KeepFull',
-      onClick: () => toggleKeepFullHistory({peerId, enabled: !keepFull, notify})
+      onClick: () => toggleKeepFullHistory({peerId, enabled: !keepFull})
     },
     {
       icon: 'forward',
       text: 'ChatHistory.Export',
       separatorDown: true,
-      onClick: () => openExportChatHistory({peerId, threadId, openExport})
+      onClick: () => openExportChatHistory({peerId, threadId})
     },
     {
       icon: 'delete',
@@ -465,9 +447,7 @@ export async function buildChatHistorySubmenuButtons({
       onClick: () => removeDeletedMessagesWithConfirmation({
         peerId,
         count: stats.deletedMessages,
-        chat,
-        confirm,
-        notify
+        chat
       }),
       verify: () => stats.deletedMessages > 0
     },
@@ -475,9 +455,7 @@ export async function buildChatHistorySubmenuButtons({
       icon: 'edit',
       text: 'ChatHistory.ClearEdits',
       onClick: () => clearEditHistoryWithConfirmation({
-        peerId,
-        confirm,
-        notify
+        peerId
       }),
       verify: () => stats.editedMessages > 0
     },
@@ -486,16 +464,14 @@ export async function buildChatHistorySubmenuButtons({
       text: 'ChatHistory.ClearOfflineCopy',
       onClick: () => clearOfflineCopyWithConfirmation({
         peerId,
-        count: stats.savedMessages,
-        confirm,
-        notify
+        count: stats.savedMessages
       }),
       verify: () => stats.savedMessages > 0
     },
     {
       icon: 'settings',
       text: 'ChatHistory.Manage',
-      onClick: () => openModal({peerId, threadId, chat, downloader: dl})
+      onClick: () => defaultOpenChatHistoryModal({peerId, threadId, chat, downloader: dl})
     }
   ];
 }

@@ -4,11 +4,11 @@ import {MIME_TYPE_EXTENSION_MAP} from '@environment/mimeTypeMap';
 
 export const MB = 1024 * 1024;
 export const DEFAULT_MEDIA_MAX_SIZE_MB = 8;
-export const MIN_MEDIA_MAX_SIZE_MB = 1;
-export const MAX_MEDIA_MAX_SIZE_MB = 64;
+const MIN_MEDIA_MAX_SIZE_MB = 1;
+const MAX_MEDIA_MAX_SIZE_MB = 64;
 export const MEDIA_MAX_SIZE_PRESETS_MB = [8, 16, 32, 64];
 
-export const MEDIA_FOLDER_BY_TYPE = {
+const MEDIA_FOLDER_BY_TYPE = {
   photo: 'photos',
   videos: 'video_files',
   videoMessages: 'video_files',
@@ -52,7 +52,7 @@ export function clampMediaMaxSizeMb(value) {
   return Math.min(MAX_MEDIA_MAX_SIZE_MB, Math.max(MIN_MEDIA_MAX_SIZE_MB, Math.round(numeric)));
 }
 
-export function classifyDocumentMediaType(document) {
+function classifyDocumentMediaType(document) {
   const mimeType = String(backend.model.media.mimeType(document) || '');
   switch(backend.model.media.documentKind(document)) {
     case DocumentKind.STICKER:
@@ -82,7 +82,7 @@ function getPhotoSizeBytes(sizeObj) {
   return 0;
 }
 
-export function selectPhotoDownloadThumb(photo) {
+function selectPhotoDownloadThumb(photo) {
   const sizes = Array.isArray(photo?.sizes) ? photo.sizes : [];
   if(!sizes.length) return undefined;
 
@@ -157,7 +157,7 @@ export function extractMediaDescriptor(message, mediaOptions) {
   return undefined;
 }
 
-export function sanitizeFileNameSegment(rawName) {
+function sanitizeFileNameSegment(rawName) {
   if(typeof rawName !== 'string') return '';
   const base = rawName.split(/[\\/]/).pop() || '';
   return base
@@ -214,7 +214,7 @@ export function buildMediaRelativePath(descriptor, usedPaths = new Set()) {
   return candidate;
 }
 
-export async function blobToUint8Array(data) {
+async function blobToUint8Array(data) {
   if(!data) return undefined;
   if(data instanceof Uint8Array) return data;
   if(ArrayBuffer.isView(data)) {
@@ -247,7 +247,6 @@ export async function blobToUint8Array(data) {
 export async function downloadMediaForExport({
   descriptor,
   maxSizeBytes,
-  downloadManager,
   isCancelled
 }) {
   if(isCancelled?.()) return {status: 'cancelled'};
@@ -260,13 +259,6 @@ export async function downloadMediaForExport({
     };
   }
 
-  if(typeof downloadManager?.downloadMedia !== 'function') {
-    return {
-      status: 'failed',
-      reason: 'Download manager is unavailable'
-    };
-  }
-
   const baseOptions = {media: descriptor.media};
   if(descriptor.thumb) {
     baseOptions.thumb = descriptor.thumb;
@@ -275,7 +267,7 @@ export async function downloadMediaForExport({
   let rawData;
   let fromCache = false;
   try {
-    rawData = await downloadManager.downloadMedia({...baseOptions, onlyCache: true}, 'blob');
+    rawData = await backend.files.download({...baseOptions, onlyCache: true});
     if(rawData) fromCache = true;
   } catch{
     rawData = undefined;
@@ -284,7 +276,7 @@ export async function downloadMediaForExport({
   if(!rawData) {
     if(isCancelled?.()) return {status: 'cancelled'};
     try {
-      rawData = await downloadManager.downloadMedia(baseOptions, 'blob');
+      rawData = await backend.files.download(baseOptions);
     } catch(error) {
       return {
         status: 'failed',

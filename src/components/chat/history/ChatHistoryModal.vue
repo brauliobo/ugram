@@ -261,7 +261,7 @@ onBeforeUnmount(() => {
 .chat-history-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--ds-z-menu);
+  z-index: var(--ds-z-drawer);
   display: flex;
   align-items: center;
   justify-content: center;

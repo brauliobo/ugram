@@ -36,6 +36,7 @@ export class TelegramServer {
   failQueue = [];
   watchers = new Set();
   connectivity = new Set();
+  lastTakeoutId = 0;
   nextServerMessageId = BigInt(Math.floor(Date.now() / 1000)) << 32n;
 
   constructor() {
@@ -105,11 +106,16 @@ export class TelegramServer {
     }
 
     let call;
+    let takeoutId;
     try {
       call = decodeMessage(body);
       while(call.params?.query?.method) {
         if(call.method === 'invokeWithLayer' && call.params.layer !== LAYER) {
           throw new Error(`The app invoked layer ${call.params.layer}, the schema is layer ${LAYER}`);
+        }
+        if(call.method === 'invokeWithTakeout') {
+          takeoutId = call.params.takeout_id;
+          if(takeoutId !== session.takeout?.id) throw new Error('Unknown takeout session');
         }
         call = call.params.query;
       }
@@ -120,6 +126,7 @@ export class TelegramServer {
 
     const request = {
       method: call.method,
+      takeoutId,
       params: call.params,
       resultType: call.resultType,
       userId: session.userId,
@@ -279,7 +286,7 @@ export class TelegramServer {
     const waiters = [];
     const hold = {
       requests,
-      matches: (request) => request.method === method && predicate(request.params),
+      matches: (request) => request.method === method && predicate(request.params, request),
       add: (request) => {
         requests.push(request);
         waiters.shift()?.(request);

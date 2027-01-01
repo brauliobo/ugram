@@ -6,7 +6,7 @@ export const DEFAULT_RELEASES_URL = 'https://github.com/brauliobo/ugram/releases
 export const UPDATE_CHECK_INTERVAL_MS = 1800e3; // 30 minutes
 export const INITIAL_UPDATE_CHECK_DELAY_MS = 15000;
 
-export function isValidVersionManifest(data) {
+function isValidVersionManifest(data) {
   return Boolean(
     data &&
     typeof data === 'object' &&

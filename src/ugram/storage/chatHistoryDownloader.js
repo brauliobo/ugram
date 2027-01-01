@@ -1,11 +1,11 @@
-import rootScope from '@lib/rootScope';
+import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {persistMessagesSnapshot} from '@/ugram/storage/localCacheHydrator';
 import {parseFloodWaitMs} from '@/ugram/storage/localHistorySyncer';
 import backend from '@backend';
 
-export const DEFAULT_HISTORY_DOWNLOAD_PAGE_SIZE = 100;
-export const DEFAULT_HISTORY_DOWNLOAD_PAGE_SPACING_MS = 350;
-export const DEFAULT_HISTORY_DOWNLOAD_MAX_FLOOD_RETRIES = 3;
+const DEFAULT_HISTORY_DOWNLOAD_PAGE_SIZE = 100;
+const DEFAULT_HISTORY_DOWNLOAD_PAGE_SPACING_MS = 350;
+const DEFAULT_HISTORY_DOWNLOAD_MAX_FLOOD_RETRIES = 3;
 
 function createIdleStatus(peerId) {
   return {
@@ -38,12 +38,7 @@ function extractNumericMid(msgOrMid) {
   return Number.isFinite(num) && num > 0 ? num : null;
 }
 
-export function createChatHistoryDownloader(options = {}) {
-  const defaultPageSize = options.pageSize ?? DEFAULT_HISTORY_DOWNLOAD_PAGE_SIZE;
-  const defaultPageSpacingMs = options.pageSpacingMs ?? DEFAULT_HISTORY_DOWNLOAD_PAGE_SPACING_MS;
-  const maxFloodRetries = options.maxFloodRetries ?? DEFAULT_HISTORY_DOWNLOAD_MAX_FLOOD_RETRIES;
-  const now = options.now || (() => Date.now());
-
+function createChatHistoryDownloader() {
   const jobs = new Map();
   const peerListeners = new Map();
   const allListeners = new Set();
@@ -172,12 +167,9 @@ export function createChatHistoryDownloader(options = {}) {
     return {messages, lowestMid};
   }
 
-  async function runDownload(job, startOptions) {
+  async function runDownload(job) {
     const {peerId, peerKey, status} = job;
-    const accountNumber = startOptions.accountNumber ?? 1;
-    const pageSize = startOptions.pageSize ?? defaultPageSize;
-    const pageSpacingMs = startOptions.pageSpacingMs ?? defaultPageSpacingMs;
-    const db = startOptions.db;
+    const accountNumber = getCurrentAccount();
 
     if(backend.supports('localHistory')) {
       try {
@@ -203,7 +195,7 @@ export function createChatHistoryDownloader(options = {}) {
           pageResult = await backend.messages.getHistory({
             peerId,
             offsetId,
-            limit: pageSize
+            limit: DEFAULT_HISTORY_DOWNLOAD_PAGE_SIZE
           });
           status.floodWaitUntil = 0;
           break;
@@ -212,9 +204,9 @@ export function createChatHistoryDownloader(options = {}) {
             return Object.assign({}, status);
           }
           const floodMs = parseFloodWaitMs(error);
-          if(floodMs > 0 && floodRetries < maxFloodRetries) {
+          if(floodMs > 0 && floodRetries < DEFAULT_HISTORY_DOWNLOAD_MAX_FLOOD_RETRIES) {
             floodRetries += 1;
-            status.floodWaitUntil = now() + floodMs;
+            status.floodWaitUntil = Date.now() + floodMs;
             emitStatus(peerKey);
             await sleepForJob(job, floodMs);
             if(job.cancelled) {
@@ -227,7 +219,7 @@ export function createChatHistoryDownloader(options = {}) {
           status.floodWaitUntil = 0;
           status.running = false;
           status.error = error?.type || error?.message || String(error);
-          status.finishedAt = now();
+          status.finishedAt = Date.now();
           emitStatus(peerKey);
           return Object.assign({}, status);
         }
@@ -252,8 +244,7 @@ export function createChatHistoryDownloader(options = {}) {
           peerId,
           messages,
           maxMessagesPerChat: Infinity,
-          immediate: true,
-          db
+          immediate: true
         });
         for(const msg of messages) {
           const mid = msg.mid ?? msg.id;
@@ -280,21 +271,19 @@ export function createChatHistoryDownloader(options = {}) {
         status.running = false;
         status.completed = true;
         status.floodWaitUntil = 0;
-        status.finishedAt = now();
+        status.finishedAt = Date.now();
         emitStatus(peerKey);
         return Object.assign({}, status);
       }
 
       offsetId = lowestMid;
-      if(pageSpacingMs > 0) {
-        await sleepForJob(job, pageSpacingMs);
-      }
+      await sleepForJob(job, DEFAULT_HISTORY_DOWNLOAD_PAGE_SPACING_MS);
     }
 
     return Object.assign({}, status);
   }
 
-  function start(peerId, startOptions = {}) {
+  function start(peerId) {
     if(peerId === undefined || peerId === null) {
       return Promise.resolve(createIdleStatus(peerId));
     }
@@ -314,7 +303,7 @@ export function createChatHistoryDownloader(options = {}) {
       pagesFetched: 0,
       floodWaitUntil: 0,
       error: null,
-      startedAt: now(),
+      startedAt: Date.now(),
       finishedAt: 0
     };
     const job = {
@@ -329,7 +318,7 @@ export function createChatHistoryDownloader(options = {}) {
     jobs.set(peerKey, job);
     emitStatus(peerKey);
 
-    job.promise = runDownload(job, startOptions);
+    job.promise = runDownload(job);
     return job.promise;
   }
 
@@ -346,7 +335,7 @@ export function createChatHistoryDownloader(options = {}) {
     job.status.running = false;
     job.status.cancelled = true;
     job.status.floodWaitUntil = 0;
-    job.status.finishedAt = now();
+    job.status.finishedAt = Date.now();
     clearJobSleep(job);
     emitStatus(peerKey);
     return true;

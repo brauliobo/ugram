@@ -18,14 +18,8 @@ export function createChatHistoryModalController({
   peerId,
   threadId,
   chat,
-  downloader,
-  deps = {}
+  downloader
 } = {}) {
-  const resolvePeerTitle = deps.getPeerTitle || ((id) => getPeerTitle({peerId: id, plainText: true}));
-  const confirm = deps.confirm;
-  const notify = deps.notify;
-  const openExport = deps.openExport;
-
   let disposed = false;
   let resolvedDownloader = downloader;
   let unsubscribeDownloader;
@@ -145,7 +139,7 @@ export function createChatHistoryModalController({
     bindRootScopeEvents();
     try {
       const [titleResult, stats, dl] = await Promise.all([
-        Promise.resolve().then(() => resolvePeerTitle(peerId)).catch(() => ''),
+        getPeerTitle({peerId, plainText: true}),
         getPeerHistoryStatsSafe(peerId),
         loadChatHistoryDownloader(resolvedDownloader)
       ]);
@@ -154,7 +148,7 @@ export function createChatHistoryModalController({
       }
       resolvedDownloader = dl;
       setState({
-        peerTitle: typeof titleResult === 'string' ? titleResult : '',
+        peerTitle: titleResult,
         stats,
         loading: false,
         error: ''
@@ -190,8 +184,7 @@ export function createChatHistoryModalController({
       const target = typeof nextEnabled === 'boolean' ? nextEnabled : !state.stats.keepFullHistory;
       const effective = await toggleKeepFullHistory({
         peerId,
-        enabled: target,
-        notify
+        enabled: target
       });
       if(!disposed) {
         setState({
@@ -213,8 +206,7 @@ export function createChatHistoryModalController({
       bindDownloader(dl);
       const outcome = await toggleDownloadFullHistory({
         peerId,
-        downloader: dl,
-        notify
+        downloader: dl
       });
       if(dl && !disposed) {
         setState({
@@ -229,8 +221,7 @@ export function createChatHistoryModalController({
   async function exportHistory() {
     return openExportChatHistory({
       peerId,
-      threadId,
-      openExport
+      threadId
     });
   }
 
@@ -242,9 +233,7 @@ export function createChatHistoryModalController({
       const res = await removeDeletedMessagesWithConfirmation({
         peerId,
         count: state.stats.deletedMessages,
-        chat,
-        confirm,
-        notify
+        chat
       });
       if(res.confirmed) {
         await refreshStats();
@@ -259,9 +248,7 @@ export function createChatHistoryModalController({
     }
     return runBusyAction('clearEdits', async() => {
       const res = await clearEditHistoryWithConfirmation({
-        peerId,
-        confirm,
-        notify
+        peerId
       });
       if(res.confirmed) {
         await refreshStats();
@@ -277,9 +264,7 @@ export function createChatHistoryModalController({
     return runBusyAction('clearOffline', async() => {
       const res = await clearOfflineCopyWithConfirmation({
         peerId,
-        count: state.stats.savedMessages,
-        confirm,
-        notify
+        count: state.stats.savedMessages
       });
       if(res.confirmed) {
         await refreshStats();
@@ -292,9 +277,7 @@ export function createChatHistoryModalController({
     return runBusyAction('clearAll', async() => {
       const res = await clearAllSavedHistoryWithConfirmation({
         peerId,
-        chat,
-        confirm,
-        notify
+        chat
       });
       if(res.confirmed) {
         await refreshStats();

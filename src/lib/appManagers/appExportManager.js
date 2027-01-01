@@ -17,9 +17,6 @@ export class AppExportManager extends AppManager {
         this.splitRanges = undefined;
         this.splitRangesPromise = undefined;
     }
-    getTakeoutSession() {
-        return this.takeoutSession;
-    }
     initTakeoutSession({contacts = false, files = false, fileMaxSize, messageChannels = false, messageChats = false, messageMegagroups = false, messageUsers = false} = {}) {
         if (this.takeoutSession) return Promise.resolve(this.takeoutSession);
         if (this.takeoutSessionPromise) return this.takeoutSessionPromise;
@@ -42,6 +39,7 @@ export class AppExportManager extends AppManager {
             message_megagroups: messageMegagroups || undefined,
             message_users: messageUsers || undefined
         }).then((session) => {
+            this.splitRanges = undefined;
             this.takeoutSession = session;
             this.rootScope.dispatchEvent('takeout_session_update', session);
             return session;
@@ -57,7 +55,7 @@ export class AppExportManager extends AppManager {
         const session = this.takeoutSession;
         if (!session) return undefined;
         try {
-            return await this.apiManager.invokeApi('account.finishTakeoutSession', {
+            return await this.invokeWithTakeout('account.finishTakeoutSession', {
                 flags: success ? 1 : 0,
                 success: success || undefined
             });
@@ -72,7 +70,7 @@ export class AppExportManager extends AppManager {
     getSplitRanges({overwrite = false} = {}) {
         if (!overwrite && this.splitRanges) return Promise.resolve(this.splitRanges);
         if (!overwrite && this.splitRangesPromise) return this.splitRangesPromise;
-        const promise = this.apiManager.invokeApi('messages.getSplitRanges').then((ranges) => {
+        const promise = this.invokeWithTakeout('messages.getSplitRanges').then((ranges) => {
             const valid = ranges.filter(({min_id, max_id}) => min_id <= max_id);
             this.splitRanges = valid.length ? valid : [backend.model.message.createRange(1, 2147483647)];
             return this.splitRanges;
@@ -108,40 +106,6 @@ export class AppExportManager extends AppManager {
             if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
             return result;
         });
-    }
-    getTakeoutFile({limit = 1024 * 1024, offset = 0} = {}, options = {}) {
-        return this.invokeWithTakeout('upload.getFile', {
-            limit,
-            location: {_: 'inputTakeoutFileLocation'},
-            offset
-        }, options);
-    }
-    async getTakeoutHistoryPages({limit = 100, maxPages = 10000, ...options} = {}, apiOptions = {}) {
-        const pages = [];
-        let offsetId = options.offsetId || 0;
-        for (let page = 0; page < maxPages; ++page) {
-            const result = await this.getTakeoutHistory({...options, limit, offsetId}, apiOptions);
-            pages.push(result);
-            const messages = result?.messages || [];
-            if (messages.length < limit) break;
-            const nextOffsetId = messages.reduce((minimum, message) => Math.min(minimum, message.id), Number.MAX_SAFE_INTEGER);
-            if (!Number.isSafeInteger(nextOffsetId) || nextOffsetId <= 0 || (offsetId && nextOffsetId >= offsetId)) break;
-            offsetId = nextOffsetId;
-        }
-        return pages;
-    }
-    async collectTakeoutHistory(options = {}, apiOptions = {}) {
-        const pages = await this.getTakeoutHistoryPages(options, apiOptions);
-        const messages = [];
-        const seen = new Set();
-        for (const page of pages) {
-            for (const message of page?.messages || []) {
-                if (seen.has(message.id)) continue;
-                seen.add(message.id);
-                messages.push(message);
-            }
-        }
-        return {messages, pages};
     }
     checkHistoryImport(importHead) {
         return this.apiManager.invokeApiSingle('messages.checkHistoryImport', {import_head: importHead});

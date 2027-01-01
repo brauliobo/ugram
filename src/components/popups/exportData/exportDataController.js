@@ -18,18 +18,14 @@ import {
 } from '@lib/export/exportMedia';
 import {escapeHtml} from '@lib/export/exportWriters';
 import backend from '@backend';
+import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@backend/constants';
 
-export {
-  clampMediaMaxSizeMb,
-  DEFAULT_MEDIA_MAX_SIZE_MB,
-  MEDIA_MAX_SIZE_PRESETS_MB,
-  serializeContactsToHtml
-};
+export {MEDIA_MAX_SIZE_PRESETS_MB};
 
-export const EXPORT_SCOPES = ['chat', 'topic', 'account'];
-export const EXPORT_FORMATS = ['json', 'html'];
+const EXPORT_SCOPES = ['chat', 'topic', 'account'];
+const EXPORT_FORMATS = ['json', 'html'];
 
-export const DEFAULT_MEDIA_OPTIONS = {
+const DEFAULT_MEDIA_OPTIONS = {
   photos: true,
   videos: false,
   voiceMessages: false,
@@ -39,7 +35,7 @@ export const DEFAULT_MEDIA_OPTIONS = {
   files: false
 };
 
-export const DEFAULT_ACCOUNT_SECTIONS = {
+const DEFAULT_ACCOUNT_SECTIONS = {
   contacts: true,
   personalChats: true,
   groups: true,
@@ -85,7 +81,7 @@ export function createExportDataState(options = {}) {
   };
 }
 
-export function parseDateInputToUnix(value, endOfDay = false) {
+function parseDateInputToUnix(value, endOfDay = false) {
   if(!value || typeof value !== 'string') return 0;
   const trimmed = value.trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return 0;
@@ -95,7 +91,7 @@ export function parseDateInputToUnix(value, endOfDay = false) {
   return Math.floor(ms / 1000);
 }
 
-export function filterMessagesByDateRange(messages, fromUnix = 0, toUnix = 0) {
+function filterMessagesByDateRange(messages, fromUnix = 0, toUnix = 0) {
   if(!Array.isArray(messages)) return [];
   return messages.filter((message) => {
     const date = Number(message?.date || 0);
@@ -105,7 +101,7 @@ export function filterMessagesByDateRange(messages, fromUnix = 0, toUnix = 0) {
   });
 }
 
-export function filterMessagesByThread(messages, threadId) {
+function filterMessagesByThread(messages, threadId) {
   if(!Array.isArray(messages)) return [];
   if(!threadId) return messages;
   const normalizedThreadId = Number(threadId);
@@ -120,7 +116,7 @@ export function filterMessagesByThread(messages, threadId) {
   });
 }
 
-export function extractMediaMetadata(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
+function extractMediaMetadata(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
   const descriptor = extractMediaDescriptor(message, mediaOptions);
   if(!descriptor) return undefined;
   if(descriptor.type === 'photo') {
@@ -139,7 +135,7 @@ export function extractMediaMetadata(message, mediaOptions = DEFAULT_MEDIA_OPTIO
   };
 }
 
-export function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
+function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
   const date = Number(message?.date || 0);
   const fromId = backend.model.message.senderPeerId(message);
   const media = extractMediaMetadata(message, mediaOptions);
@@ -154,7 +150,7 @@ export function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPT
   return entry;
 }
 
-export function serializeExportToJson(payload) {
+function serializeExportToJson(payload) {
   const data = payload.contacts ? {...payload, contacts: contactsForJson(payload.contacts)} : payload;
   return JSON.stringify(data, null, 2);
 }
@@ -197,7 +193,7 @@ function renderMessageMediaHtml(msg) {
   return `<div class="msg-media">[${escapeHtml(msg.media.type)}${msg.media.fileName ? `: ${escapeHtml(msg.media.fileName)}` : ''}${statusNote}]</div>`;
 }
 
-export function serializeExportToHtml(payload) {
+function serializeExportToHtml(payload) {
   const topicTitle = payload.topicTitle || payload.chats?.[0]?.topicTitle;
   const title = payload.scope === 'topic' ?
     `Telegram Topic Export${topicTitle ? ` — ${topicTitle}` : ''}` :
@@ -261,7 +257,7 @@ export function serializeExportToHtml(payload) {
   ].join('\n');
 }
 
-export function buildExportFileName(state, now = new Date()) {
+function buildExportFileName(state, now = new Date()) {
   const stamp = now.toISOString().slice(0, 10);
   const ext = state.archive || state.includeMediaFiles ?
     'zip' :
@@ -275,7 +271,7 @@ export function buildExportFileName(state, now = new Date()) {
   return `telegram-export-${stamp}.${ext}`;
 }
 
-export function triggerBrowserDownload({
+function triggerBrowserDownload({
   content,
   mimeType,
   fileName,
@@ -291,60 +287,44 @@ export function triggerBrowserDownload({
 }
 
 function errorMessage(error) {
+  if(error.retryAfterSeconds) {
+    const minutes = Math.ceil(error.retryAfterSeconds / 60);
+    return `Export unavailable. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`;
+  }
   if(error instanceof Error && error.message) return error.message;
   return String(error || 'Export failed');
 }
 
-function resolveDownloadManager(options) {
-  if(options.downloadManager) return options.downloadManager;
-  return {
-    downloadMedia: (downloadOptions) => backend.files.download(downloadOptions)
-  };
-}
-
-async function resolveAccountPeerTargets(state, explicitPeerIds) {
-  if(Array.isArray(explicitPeerIds) && explicitPeerIds.length) {
-    return explicitPeerIds.map((peerId) => ({peerId, title: String(peerId)}));
-  }
-  try {
-    const result = await backend.dialogs.list({folderId: 0, limit: 100});
-    const dialogs = Array.isArray(result) ? result : (result?.dialogs || []);
-    const targets = [];
-    for(const dialog of dialogs) {
-      const peerId = dialog?.peerId ?? backend.model.peer.peerId(dialog?.peer);
-      if(peerId === undefined || peerId === null) continue;
-      targets.push({peerId, title: dialog?.title || String(peerId)});
+async function resolveAccountPeerTargets({personalChats, groups, channels}) {
+  if(!personalChats && !groups && !channels) return [];
+  const targets = new Map();
+  for(const folderId of [FOLDER_ID_ALL, FOLDER_ID_ARCHIVE]) {
+    const indexKey = backend.model.dialog.getIndexKey(folderId);
+    let cursor;
+    while(true) {
+      const {dialogs, isEnd} = await backend.dialogs.list({folderId, cursor, limit: 100, skipMigrated: true});
+      for(const {peerId} of dialogs) {
+        const peer = backend.peers.peek(peerId);
+        const selected = backend.model.peer.isUser(peer) ? personalChats :
+          backend.model.peer.isBroadcastChannel(peer) ? channels :
+          (backend.model.peer.isChat(peer) || backend.model.peer.isMegagroup(peer)) && groups;
+        if(selected) targets.set(peerId, {peerId, title: backend.model.peer.title(peer)});
+      }
+      if(isEnd || !dialogs.length) break;
+      cursor = backend.model.dialog.getIndex(dialogs.at(-1), indexKey);
     }
-    if(targets.length) return targets;
-  } catch{
-    // Fall back to peerId if provided.
   }
-  if(state.peerId) {
-    return [{peerId: state.peerId, title: state.peerTitle || String(state.peerId)}];
-  }
-  return [];
+  return [...targets.values()];
 }
 
-export function createExportDataController(options) {
-  const {
-    state,
-    peerIds,
-    pageLimit = 100,
-    maxPagesPerPeer = 200,
-    now = () => new Date(),
-    onStateChange
-  } = options;
-  const objectUrlScope = options.objectUrlScope || new ObjectURLScope();
-  const downloadImpl = options.triggerDownload || triggerBrowserDownload;
-  const downloadManager = resolveDownloadManager(options);
+export function createExportDataController({state}) {
+  const pageLimit = 100;
+  const maxPagesPerPeer = 200;
+  const objectUrlScope = new ObjectURLScope();
   let cancelled = false;
   let disposed = false;
   let takeoutActive = false;
   let finishPromise;
-
-  function notify() {
-    onStateChange?.(state);
-  }
 
   function setProgress(current, total, phase) {
     const safeTotal = Math.max(total || 0, current || 0);
@@ -355,7 +335,6 @@ export function createExportDataController(options) {
       percent,
       phase
     };
-    notify();
   }
 
   async function finishTakeout(success) {
@@ -374,44 +353,37 @@ export function createExportDataController(options) {
   function setScope(scope) {
     if(state.status === 'running' || !EXPORT_SCOPES.includes(scope)) return;
     state.scope = scope;
-    notify();
   }
 
   function setFormat(format) {
     if(state.status === 'running' || !EXPORT_FORMATS.includes(format)) return;
     state.format = format;
-    notify();
   }
 
   function setDateRange({fromDate, toDate}) {
     if(state.status === 'running') return;
     if(fromDate !== undefined) state.fromDate = fromDate;
     if(toDate !== undefined) state.toDate = toDate;
-    notify();
   }
 
   function setIncludeMediaFiles(enabled) {
     if(state.status === 'running') return;
     state.includeMediaFiles = Boolean(enabled);
-    notify();
   }
 
   function setMediaMaxSizeMb(sizeMb) {
     if(state.status === 'running') return;
     state.mediaMaxSizeMb = clampMediaMaxSizeMb(sizeMb);
-    notify();
   }
 
   function toggleMediaOption(key, enabled) {
     if(state.status === 'running' || !(key in state.media)) return;
     state.media[key] = Boolean(enabled);
-    notify();
   }
 
   function toggleAccountSection(key, enabled) {
     if(state.status === 'running' || !(key in state.accountSections)) return;
     state.accountSections[key] = Boolean(enabled);
-    notify();
   }
 
   async function fetchPeerMessages(peerId, fromUnix, toUnix, onPageFetched) {
@@ -461,7 +433,6 @@ export function createExportDataController(options) {
     if(fromUnix && toUnix && fromUnix > toUnix) {
       state.status = 'error';
       state.error = 'Start date must be before end date';
-      notify();
       return false;
     }
 
@@ -505,21 +476,20 @@ export function createExportDataController(options) {
       takeoutActive = true;
       if(cancelled || disposed) return false;
 
-      await backend.account.getExportRanges().catch(() => []);
+      await backend.account.getExportRanges();
       if(cancelled || disposed) return false;
 
-      const exportDate = now();
+      const exportDate = new Date();
       let contactsPayload;
       if(state.scope === 'account' && state.accountSections.contacts) {
         setProgress(5, 100, 'contacts');
         contactsPayload = await fetchExportContacts({exportDate});
         if(cancelled || disposed) return false;
         state.exportedContactsCount = contactsPayload.list.length;
-        notify();
       }
 
       const targets = state.scope === 'account' ?
-        await resolveAccountPeerTargets(state, peerIds) :
+        await resolveAccountPeerTargets(state.accountSections) :
         [{peerId: state.peerId, title: state.peerTitle || String(state.peerId || '')}];
 
       const exportedChats = [];
@@ -588,7 +558,6 @@ export function createExportDataController(options) {
           const result = await downloadMediaForExport({
             descriptor,
             maxSizeBytes: mediaMaxSizeBytes,
-            downloadManager,
             isCancelled: () => cancelled || disposed
           });
           if(result.status === 'cancelled' || cancelled || disposed) return false;
@@ -669,7 +638,7 @@ export function createExportDataController(options) {
         }
 
         const zipBytes = createZipArchive(archiveEntries);
-        downloadImpl({
+        triggerBrowserDownload({
           content: zipBytes,
           mimeType: 'application/zip',
           fileName,
@@ -678,7 +647,7 @@ export function createExportDataController(options) {
       } else {
         const content = isHtml ? serializeExportToHtml(payload) : serializeExportToJson(payload);
         const mimeType = isHtml ? 'text/html;charset=utf-8' : 'application/json;charset=utf-8';
-        downloadImpl({
+        triggerBrowserDownload({
           content,
           mimeType,
           fileName,
@@ -697,7 +666,6 @@ export function createExportDataController(options) {
       if(!cancelled && !disposed) {
         state.status = 'error';
         state.error = errorMessage(error);
-        notify();
       }
       return false;
     } finally {
@@ -714,7 +682,6 @@ export function createExportDataController(options) {
         ...state.progress,
         phase: 'cancelled'
       };
-      notify();
     }
     await finishTakeout(false);
   }

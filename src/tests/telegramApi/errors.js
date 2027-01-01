@@ -448,6 +448,9 @@ export class TelegramRpcError extends Error {
 }
 
 export function createRpcError(method, type) {
+  if(method === 'account.initTakeoutSession' && /^TAKEOUT_INIT_DELAY_\d+$/.test(type)) {
+    return new TelegramRpcError(420, type);
+  }
   if(method === 'stories.sendStory' && /^STORY_SEND_FLOOD_\d+$/.test(type)) {
     return new TelegramRpcError(420, type);
   }

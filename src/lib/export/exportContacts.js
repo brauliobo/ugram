@@ -1,9 +1,9 @@
 import {escapeHtml} from '@lib/export/exportWriters';
 import backend from '@backend';
 
-export const CONTACTS_EXPORT_ABOUT = 'If you allow access, your contacts are continuously synced with Telegram.';
+const CONTACTS_EXPORT_ABOUT = 'If you allow access, your contacts are continuously synced with Telegram.';
 
-export function normalizeContactEntry(contact, date = '') {
+function normalizeContactEntry(contact, date = '') {
   const {id, firstName, lastName, username, phoneNumber} = backend.model.peer.exportContact(contact);
   return {
     id,
