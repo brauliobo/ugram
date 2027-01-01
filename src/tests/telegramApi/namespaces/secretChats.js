@@ -5,12 +5,12 @@ import {Reader, Writer} from '../codec';
 import {mediaOf} from '../world/media';
 import {ige, open, seal, sha1} from '../mtproto/crypto';
 
-export function secretDevice(server) {
-  return server.secretDevice;
+function createExchange() {
+  return createDiffieHellman(Buffer.from(DH_PRIME.toString(16), 'hex'), 3);
 }
 
 export class SecretDevice {
-  dh = createDiffieHellman(Buffer.from(DH_PRIME.toString(16), 'hex'), 3);
+  dh = createExchange();
   publicValue = this.dh.generateKeys();
   qts = 0;
   messages = [];
@@ -54,7 +54,28 @@ export class SecretDevice {
     this.deliver(this.compose(text));
   }
 
-  compose(text) {
+  requestKey() {
+    this.exchange = createExchange();
+    this.exchangeId = randomBytes(8).readBigInt64LE().toString();
+    const publicValue = this.exchange.generateKeys();
+    this.deliver(this.compose(null, (writer) => {
+      writer.uint(0xf3c9611b);
+      writer.long(this.exchangeId);
+      writer.buffer(publicValue);
+    }));
+  }
+
+  commitKey() {
+    const message = this.compose(null, (writer) => {
+      writer.uint(0xec2e0b9b);
+      writer.long(this.exchangeId);
+      writer.long(this.nextFingerprint);
+    });
+    this.key = this.nextKey;
+    this.deliver(message);
+  }
+
+  compose(text, service) {
     const writer = new Writer();
     const random_id = randomBytes(8).readBigInt64LE().toString();
     writer.uint(0);
@@ -64,15 +85,22 @@ export class SecretDevice {
     writer.uint(this.received);
     writer.uint(this.sent);
     this.sent += 2;
-    writer.uint(0x91cc4674);
-    writer.uint(0);
-    writer.long(random_id);
-    writer.uint(0);
-    writer.buffer(Buffer.from(text));
+    if(service) {
+      writer.uint(0x73164160);
+      writer.long(random_id);
+      service(writer);
+    } else {
+      writer.uint(0x91cc4674);
+      writer.uint(0);
+      writer.long(random_id);
+      writer.uint(0);
+      writer.buffer(Buffer.from(text));
+    }
     writer.view.setUint32(0, writer.offset - 4, true);
     const bytes = seal(this.key, writer.result, undefined, this.initiator ? 0 : 8);
-    return {_: 'encryptedMessage', random_id, chat_id: this.chat.id, bytes,
-      date: this.server.world.now, file: {_: 'encryptedFileEmpty'}};
+    const envelope = {random_id, chat_id: this.chat.id, bytes, date: this.server.world.now};
+    return service ? {_: 'encryptedMessageService', ...envelope} :
+      {_: 'encryptedMessage', ...envelope, file: {_: 'encryptedFileEmpty'}};
   }
 
   deliver(message) {
@@ -97,7 +125,14 @@ export class SecretDevice {
     assert.equal(String(reader.long()), String(random_id));
     if(service) {
       const action = reader.uint();
-      if(action === 0x511110b0) {
+      if(action === 0x6fe1735b) {
+        assert.equal(String(reader.long()), this.exchangeId);
+        this.nextKey = this.exchange.computeSecret(Buffer.from(reader.buffer()));
+        this.nextFingerprint = sha1(this.nextKey).readBigInt64LE(12).toString();
+        assert.ok(this.nextFingerprint === String(reader.long()));
+      } else if(action === 0xa82fdd63) {
+        this.rotated = true;
+      } else if(action === 0x511110b0) {
         this.resend = [reader.uint(), reader.uint()];
       } else if(action === 0xa1733aec) {
         this.ttl = reader.uint();
@@ -127,7 +162,7 @@ export class SecretDevice {
 }
 
 function device({peer}, {server}) {
-  const other = secretDevice(server);
+  const other = server.secretDevice;
   assert.equal(peer.chat_id, other.chat.id);
   assert.equal(String(peer.access_hash), other.chat.access_hash);
   return other;
@@ -179,7 +214,7 @@ export default {
     return true;
   },
   'messages.receivedQueue'({max_qts}, {server}) {
-    const other = secretDevice(server);
+    const other = server.secretDevice;
     assert.ok(max_qts <= other.qts);
     other.ack = max_qts;
     return [];
@@ -189,7 +224,7 @@ export default {
     return true;
   },
   'messages.discardEncryption'({chat_id}, {server}) {
-    const other = secretDevice(server);
+    const other = server.secretDevice;
     assert.equal(chat_id, other.chat.id);
     other.deleted = true;
     return true;
