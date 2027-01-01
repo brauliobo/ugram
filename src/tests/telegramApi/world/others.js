@@ -87,7 +87,7 @@ export function addStory(world, peerId, {
     map = new Map();
     state.storiesByPeer.set(peerId, map);
   }
-  const photo = world.files.sticker('📷');
+  const photo = world.files.media.photo({width: 240, height: 320, thumb: true, stripped: true});
   const story = {
     _: 'storyItem',
     pFlags: {
@@ -100,9 +100,9 @@ export function addStory(world, peerId, {
     expire_date: expireDate,
     caption,
     media: {
-      _: 'messageMediaDocument',
+      _: 'messageMediaPhoto',
       pFlags: {},
-      document: photo
+      photo
     }
   };
   map.set(id, story);
