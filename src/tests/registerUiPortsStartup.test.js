@@ -9,7 +9,7 @@ import {
   getGroupCallAudioAssetPort,
   getPttControllerPort
 } from '@lib/calls/ports';
-import {rendererSpellcheckManager} from '@appManagers/appSpellcheckManager';
+import {rendererSpellcheckManager} from '@/ugram/spellcheck/rendererSpellcheck';
 import rootScope from '@lib/rootScope';
 import {appSettings} from '@stores/appSettings';
 import {getPeer, getPeerAccessor} from '@stores/peers';

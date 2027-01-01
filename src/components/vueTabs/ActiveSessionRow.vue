@@ -4,6 +4,7 @@ import {formatDateAccordingToTodayNew} from '@helpers/date';
 import Row from '@/vue/common/layout/Row.vue';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
+import {ACTIVE_SESSION_ROW_KIND} from '@components/vueTabs/activeSessionsModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import backend from '@backend';
 
@@ -39,7 +40,7 @@ function handleContextMenu(event) {
 }
 
 function rowTestId() {
-  if(props.row.kind === 'web') return 'active-web-session-row';
+  if(props.row.kind === ACTIVE_SESSION_ROW_KIND.WEB) return 'active-web-session-row';
   return props.row.current ? 'active-session-current' : 'active-session-row';
 }
 
@@ -58,17 +59,17 @@ Row.session-row(
   :disabled="Boolean(row.disabled)"
   :test-id="rowTestId()"
   :data-session-id="row.id"
-  :data-hash="row.kind === 'web' ? row.id : row.hash"
-  :data-business-bot="row.kind === 'connected_bot' ? String(backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()) : undefined"
+  :data-hash="row.kind === ACTIVE_SESSION_ROW_KIND.WEB ? row.id : row.hash"
+  :data-business-bot="row.kind === ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT ? String(backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()) : undefined"
   :data-peer-id="row.peerId"
   @click="handleClick"
   @contextmenu="handleContextMenu"
 )
   template(v-if="row.peerId" #leading="")
-    SessionAvatar(:peer-id="row.peerId" :size="avatarSize || (row.kind === 'web' ? 48 : 40)" :middleware="middleware")
+    SessionAvatar(:peer-id="row.peerId" :size="avatarSize || (row.kind === ACTIVE_SESSION_ROW_KIND.WEB ? 48 : 40)" :middleware="middleware")
   .session-row__title-row
     .session-row__title
-      SessionPeerTitle(v-if="row.peerId" :peer-id="row.peerId" :username="row.kind === 'connected_bot'")
+      SessionPeerTitle(v-if="row.peerId" :peer-id="row.peerId" :username="row.kind === ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT")
       template(v-else) {{ row.title }}
     span.session-row__date(v-if="row.dateTimestamp") {{ dateText(row.dateTimestamp) }}
   .session-row__details(v-if="row.details") {{ row.details }}

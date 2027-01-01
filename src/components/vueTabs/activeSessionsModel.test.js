@@ -1,5 +1,5 @@
 import '@helpers/peerIdPolyfill';
-import {createActiveSessionsSnapshot, createWebSessionRows} from '@components/vueTabs/activeSessionsModel';
+import {ACTIVE_SESSION_ROW_KIND, createActiveSessionsSnapshot, createWebSessionRows} from '@components/vueTabs/activeSessionsModel';
 
 function authorization(hash, current) {
   return {
@@ -45,7 +45,7 @@ describe('active session view models', () => {
     ], connectedBot());
     expect(snapshot.current?.id).toBe('0');
     expect(snapshot.current?.interactive).toBe(false);
-    expect(snapshot.rows.map((row) => row.kind)).toEqual(['connected_bot', 'authorization']);
+    expect(snapshot.rows.map((row) => row.kind)).toEqual([ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT, ACTIVE_SESSION_ROW_KIND.AUTHORIZATION]);
     expect(snapshot.rows[0].peerId).toBe(77..toPeerId(false));
     expect(snapshot.rows[1].hash).toBe('11');
     expect(snapshot.rows[1].details).toBe('Browser, Test OS');
@@ -58,7 +58,7 @@ describe('active session view models', () => {
       disabled: false,
       hash: 21,
       id: '21',
-      kind: 'web',
+      kind: ACTIVE_SESSION_ROW_KIND.WEB,
       peerId: 91..toPeerId()
     });
   });

@@ -1,4 +1,5 @@
 import {CHAT_AUTOMATION_RECIPIENT_CATEGORIES} from '@components/vueTabs/chatAutomationModel';
+import {PEER_SOURCE} from '@components/vueTabs/peerSelectorController';
 
 export function createChatAutomationRecipientsPayload(options, onSelected) {
   const extraCategories = options.excludeUsersOnly ? undefined : CHAT_AUTOMATION_RECIPIENT_CATEGORIES
@@ -16,7 +17,7 @@ export function createChatAutomationRecipientsPayload(options, onSelected) {
     selectedExtras: new Set(options.selectedExtras),
     extraCategories,
     extraCategoriesSectionLangKey: options.excludeUsersOnly ? undefined : 'ChatAutomation.RecipientCategories',
-    peerType: ['dialogs', 'contacts'],
+    peerType: [PEER_SOURCE.DIALOGS, PEER_SOURCE.CONTACTS],
     exceptSelf: true,
     filterPeerTypeBy: ['isRegularUser'],
     limit: 100

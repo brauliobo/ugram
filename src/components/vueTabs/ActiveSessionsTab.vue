@@ -10,6 +10,9 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Select from '@/vue/common/inputs/Select.vue';
 import {getActiveSessionPeerTitle} from '@components/vueTabs/activeSessionsPeerTitle';
 import {
+  ACTIVE_SESSION_ROW_KIND
+} from '@components/vueTabs/activeSessionsModel';
+import {
   AUTHORIZATION_TTL_OPTIONS,
   createActiveSessionsController
 } from '@components/vueTabs/activeSessionsController';
@@ -81,7 +84,7 @@ async function confirmTermination(terminateConnectedBot) {
   const currentDialog = dialog.value;
   if(currentDialog.mode === 'all') {
     await controller.terminateAll(terminateConnectedBot);
-  } else if(currentDialog.row?.kind === 'connected_bot') {
+  } else if(currentDialog.row?.kind === ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT) {
     await controller.terminateConnectedBot(currentDialog.row);
   } else if(currentDialog.row) {
     await controller.terminateAuthorization(currentDialog.row);
@@ -92,7 +95,7 @@ async function confirmTermination(terminateConnectedBot) {
 
 function activateRow(row) {
   if(!row.interactive || row.disabled) return;
-  if(row.kind === 'connected_bot') {
+  if(row.kind === ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT) {
     if(row.connectedBot) props.tab.openConnectedBot(row.connectedBot);
     return;
   }

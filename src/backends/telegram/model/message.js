@@ -354,10 +354,7 @@ export default Object.freeze({
     const fwd = source?._ === 'messageFwdHeader' ? source : source?.fwd_from;
     return fwd ? getFwdFromName(fwd) : undefined;
   },
-  peerId: (msg) => {
-    if(!msg) return undefined;
-    return msg.peerId ?? (msg.peer_id ? getPeerId(msg.peer_id) : undefined);
-  },
+  peerId: (msg) => msg?.peerId,
   senderPeerId: (msg) => {
     if(!msg) return undefined;
     if(msg.fromId !== undefined) return msg.fromId;
@@ -377,8 +374,8 @@ export default Object.freeze({
   searchFilterType: (filter) => filter?._ || 'inputMessagesFilterEmpty',
   filterMessages: (messages, kind) => filterMessagesByInputFilter({
     inputFilter: toTelegramSearchFilter(kind),
-    messages: messages || [],
-    limit: messages?.length || 0
+    messages,
+    limit: messages.length
   }),
   isComposeToneCreator: (tone) => !!tone?.pFlags?.creator,
   buildLocal: ({

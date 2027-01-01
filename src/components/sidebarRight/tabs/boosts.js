@@ -36,7 +36,7 @@ function appendRow(list, boost, middleware) {
   const media = document.createElement('span');
   media.className = 'row-media abitbigger';
   const details = backend.model.peer.boostDetails(boost);
-  const peerId = details?.peerId;
+  const peerId = details.peerId;
   const avatar = avatarNew({peerId, size: 42, middleware});
   media.append(avatar.node);
   const content = document.createElement('span');
@@ -50,8 +50,8 @@ function appendRow(list, boost, middleware) {
       if(middleware()) title.append(element);
     });
   else
-    title.textContent = boost.stars ? i18n('Stars', [boost.stars]).textContent : i18n(backend.model.peer.isBoostUnclaimed(boost) ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
-  subtitle.textContent = i18n('BoostsExpiration', [boost.multiplier || 1, formatSystemDateTimestamp(boost.expires)]).textContent;
+    title.textContent = details.stars ? i18n('Stars', [details.stars]).textContent : i18n(backend.model.peer.isBoostUnclaimed(boost) ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
+  subtitle.textContent = i18n('BoostsExpiration', [details.multiplier || 1, formatSystemDateTimestamp(details.expires)]).textContent;
   content.append(title, subtitle);
   row.append(media, content);
   list.append(row);
@@ -119,7 +119,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
       const canCreateGiveaway = !!(isBroadcast && canPost);
       const statusDetails = backend.model.peer.boostsStatusDetails(status);
       const fragment = document.createDocumentFragment();
-      const overviewSection = createSection(i18n('BoostsLevel', [statusDetails?.level || 0]).textContent);
+      const overviewSection = createSection(i18n('BoostsLevel', [statusDetails.level || 0]).textContent);
       const grid = document.createElement('div');
       grid.className = 'statistics-overview';
       const addMetric = (val, label) => {
@@ -134,12 +134,12 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         item.append(strong, name);
         grid.append(item);
       };
-      addMetric(statusDetails?.boosts || 0, i18n('Boosts').textContent);
-      if(statusDetails?.nextLevelBoosts !== undefined) {
+      addMetric(statusDetails.boosts || 0, i18n('Boosts').textContent);
+      if(statusDetails.nextLevelBoosts !== undefined) {
         addMetric(Math.max(0, statusDetails.nextLevelBoosts - (statusDetails.boosts || 0)), i18n('BoostsLevel', [(statusDetails.level || 0) + 1]).textContent);
       }
       overviewSection.body.append(grid);
-      if(statusDetails?.boostUrl) {
+      if(statusDetails.boostUrl) {
         const linkBtn = document.createElement('button');
         linkBtn.type = 'button';
         linkBtn.className = 'btn-primary btn-transparent primary';

@@ -553,7 +553,14 @@ export const FEATURE_MODEL = {
     privacy: {false: ['isPremiumRequiredForPm', 'isPremiumWouldAllowInvite']}
   },
   statistics: {
-    peer: {false: ['canViewStats', 'isStatsValueAverage'], undefined: ['statsKind', 'statsDetails'], build: ['createAbsStats']}
+    peer: {
+      false: ['canViewStats', 'isStatsValueAverage'],
+      undefined: [
+        'statsKind', 'statsPeriod', 'statsGraphDetails', 'statsInteractionDetails', 'statsTopMemberDetails',
+        'statsOverviewDetails', 'statsValueDetails'
+      ],
+      build: ['createAbsStats']
+    }
   },
   stickers: {
     peer: {undefined: ['emojiGroupKind', 'groupStickerSet']},

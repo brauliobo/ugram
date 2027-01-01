@@ -195,7 +195,10 @@ export function applyChartCssVars(wrapper, colors, fontFamily = FontFamily) {
 
 export function isEmptyGraphError(error) {
   if(!error) return true;
-  const text = typeof error === 'string' ? error : error.error || error.type || error.message || '';
+  const graphError = typeof error === 'object' && error._ && backend.model.peer.statsKind(error) === StatsKind.GRAPH_ERROR ?
+    backend.model.peer.statsGraphDetails(error).error :
+    undefined;
+  const text = typeof error === 'string' ? error : graphError ?? error.error ?? error.type ?? error.message ?? '';
   if(!text) return true;
   return EMPTY_GRAPH_ERROR_RE.test(text);
 }
@@ -282,14 +285,24 @@ export function parseGraphData(statsGraph, {title, percentage = false, formatter
     } catch{
       return null;
     }
-  } else if(statsGraph.json && typeof statsGraph.json.data === 'string') {
-    try {
-      parsed = JSON.parse(statsGraph.json.data);
-    } catch{
-      return null;
-    }
   } else if(typeof statsGraph === 'object') {
-    parsed = cloneRawGraphObject(statsGraph);
+    if(statsGraph._ && backend.model.peer.statsKind(statsGraph) === StatsKind.GRAPH) {
+      const {data} = backend.model.peer.statsGraphDetails(statsGraph);
+      if(typeof data !== 'string') return null;
+      try {
+        parsed = JSON.parse(data);
+      } catch{
+        return null;
+      }
+    } else if(statsGraph.json && typeof statsGraph.json.data === 'string') {
+      try {
+        parsed = JSON.parse(statsGraph.json.data);
+      } catch{
+        return null;
+      }
+    } else {
+      parsed = cloneRawGraphObject(statsGraph);
+    }
   }
 
   if(!parsed || !Array.isArray(parsed.columns) || parsed.columns.length < 2 || !parsed.types) {
@@ -337,8 +350,7 @@ export function parseGraphData(statsGraph, {title, percentage = false, formatter
 
 export function formatStatDelta(value) {
   if(!value || backend.model.peer.statsKind(value) !== StatsKind.ABS_VALUE) return null;
-  const current = value.current || 0;
-  const previous = value.previous || 0;
+  const {current = 0, previous = 0} = backend.model.peer.statsValueDetails(value);
   const diff = current - previous;
   if(!diff) return null;
   const isNegative = diff < 0;
@@ -354,8 +366,7 @@ export function formatStatDelta(value) {
 
 export function formatPercentMetric(value) {
   if(!value || backend.model.peer.statsKind(value) !== StatsKind.PERCENT_VALUE) return null;
-  const part = value.part || 0;
-  const total = value.total || 0;
+  const {part = 0, total = 0} = backend.model.peer.statsValueDetails(value);
   const pct = total ? Math.round((part / total) * 1000) / 10 : 0;
   return {
     text: `${pct}%`,
@@ -363,9 +374,9 @@ export function formatPercentMetric(value) {
   };
 }
 
-export function formatPeriod(period) {
-  const details = backend.model.peer.statsDetails(period);
-  if(!details?.minDate || !details?.maxDate) return '';
+export function formatPeriod(statsOrPeriod) {
+  const details = backend.model.peer.statsPeriod(statsOrPeriod);
+  if(!details || !details.minDate || !details.maxDate) return '';
   const options = {day: 'numeric', month: 'short', year: 'numeric'};
   return `${formatSystemDateTimestamp(details.minDate, options)} – ${formatSystemDateTimestamp(details.maxDate, options)}`;
 }
@@ -386,12 +397,11 @@ export function formatOverviewMetric(key, titleKey, value) {
   }
 
   if(valueKind === StatsKind.ABS_VALUE) {
-    const current = value.current || 0;
-    const previous = value.previous || 0;
+    const {current = 0, previous = 0, approximate} = backend.model.peer.statsValueDetails(value);
     if(OPTIONAL_ZERO_METRICS.has(key) && current <= 0 && previous <= 0) {
       return null;
     }
-    const prefix = value.approximate ? '≈' : '';
+    const prefix = approximate ? '≈' : '';
     return {
       key,
       titleKey,
@@ -413,44 +423,44 @@ export function formatOverviewMetric(key, titleKey, value) {
 
 export function buildOverviewMetrics(stats, {isPoll = false} = {}) {
   if(!stats || typeof stats !== 'object') return [];
+  const overview = backend.model.peer.statsOverviewDetails(stats);
   if(isPoll) {
-    const metric = formatOverviewMetric('votes', 'PollStats.Votes', stats.votes || stats.views);
+    const metric = formatOverviewMetric('votes', 'PollStats.Votes', overview.votes || overview.views);
     return metric ? [metric] : [];
   }
 
   let specs;
   const statsKind = backend.model.peer.statsKind(stats);
-  const statsDetails = backend.model.peer.statsDetails(stats);
-  if(statsKind === StatsKind.BROADCAST || stats.followers || statsDetails?.viewsPerPost || statsDetails?.enabledNotifications) {
+  if(statsKind === StatsKind.BROADCAST || overview.followers || overview.viewsPerPost || overview.enabledNotifications) {
     specs = [
-      ['followers', 'FollowersChartTitle'],
-      ['enabled_notifications', 'EnabledNotifications'],
-      ['views_per_post', 'ViewsPerPost'],
-      ['shares_per_post', 'SharesPerPost'],
-      ['reactions_per_post', 'ReactionsPerPost'],
-      ['views_per_story', 'ViewsPerStory'],
-      ['shares_per_story', 'SharesPerStory'],
-      ['reactions_per_story', 'ReactionsPerStory']
+      ['followers', 'FollowersChartTitle', overview.followers],
+      ['enabled_notifications', 'EnabledNotifications', overview.enabledNotifications],
+      ['views_per_post', 'ViewsPerPost', overview.viewsPerPost],
+      ['shares_per_post', 'SharesPerPost', overview.sharesPerPost],
+      ['reactions_per_post', 'ReactionsPerPost', overview.reactionsPerPost],
+      ['views_per_story', 'ViewsPerStory', overview.viewsPerStory],
+      ['shares_per_story', 'SharesPerStory', overview.sharesPerStory],
+      ['reactions_per_story', 'ReactionsPerStory', overview.reactionsPerStory]
     ];
-  } else if(statsKind === StatsKind.SUPERGROUP || stats.members || stats.messages || stats.viewers || stats.posters) {
+  } else if(statsKind === StatsKind.SUPERGROUP || overview.members || overview.messages || overview.viewers || overview.posters) {
     specs = [
-      ['members', 'MembersOverviewTitle'],
-      ['messages', 'MessagesOverview'],
-      ['viewers', 'ViewingMembers'],
-      ['posters', 'PostingMembers']
+      ['members', 'MembersOverviewTitle', overview.members],
+      ['messages', 'MessagesOverview', overview.messages],
+      ['viewers', 'ViewingMembers', overview.viewers],
+      ['posters', 'PostingMembers', overview.posters]
     ];
   } else {
     specs = [
-      ['views', 'StatisticViews'],
-      ['public_shares', 'PublicShares'],
-      ['reactions', 'Reactions'],
-      ['private_shares', 'PrivateShares']
+      ['views', 'StatisticViews', overview.views],
+      ['public_shares', 'PublicShares', overview.publicShares],
+      ['reactions', 'Reactions', overview.reactions],
+      ['private_shares', 'PrivateShares', overview.privateShares]
     ];
   }
 
   const metrics = [];
-  for(const [key, titleKey] of specs) {
-    const item = formatOverviewMetric(key, titleKey, stats[key]);
+  for(const [key, titleKey, value] of specs) {
+    const item = formatOverviewMetric(key, titleKey, value);
     if(item) metrics.push(item);
   }
   return metrics;
@@ -565,7 +575,9 @@ export async function mountStatisticsChart({
   colors
 }) {
   const TChart = await ensureTChart();
-  const zoomToken = backend.model.peer.statsDetails(statsGraph)?.zoomToken;
+  const zoomToken = statsGraph && typeof statsGraph === 'object' && statsGraph._ && backend.model.peer.statsKind(statsGraph) === StatsKind.GRAPH ?
+    backend.model.peer.statsGraphDetails(statsGraph).zoomToken :
+    undefined;
   const xOnZoom = zoomToken && typeof loadAsyncGraph === 'function' ? async(x) => {
     const zoomedGraph = await loadAsyncGraph(zoomToken, x, dcId);
     if(!zoomedGraph || backend.model.peer.statsKind(zoomedGraph) !== StatsKind.GRAPH) {

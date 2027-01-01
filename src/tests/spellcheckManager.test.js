@@ -101,13 +101,14 @@ vi.mock('@/vue/adapters', async(importOriginal) => {
   };
 });
 
-import AppSpellcheckManager, {
+import {
+  SpellcheckController,
   applyDomSpellcheck,
   createRendererSpellcheckManager,
   filterAndSortSpellcheckLanguages,
   getElectronSpellcheckBridge,
   rendererSpellcheckManager
-} from '@appManagers/appSpellcheckManager';
+} from '@/ugram/spellcheck/rendererSpellcheck';
 import {createUserPreferencesStore} from '@lib/userPreferences';
 import userPreferences from '@lib/userPreferences';
 import {mountVueRegion, VueRegionMode} from '@/vue';
@@ -154,7 +155,7 @@ describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
     composer.setAttribute('contenteditable', 'true');
     document.body.append(composer);
 
-    const manager = new AppSpellcheckManager({
+    const manager = new SpellcheckController({
       prefs,
       getBridge: () => null,
       getDocument: () => document,
@@ -168,7 +169,7 @@ describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
       reason: expectedBrowserSupported ? undefined : 'BROWSER_SPELLCHECK_UNAVAILABLE',
       supported: expectedBrowserSupported
     });
-    expect(new AppSpellcheckManager({
+    expect(new SpellcheckController({
       prefs,
       getBridge: () => null,
       getDocument: () => ({createElement: () => ({spellcheck: true})})
@@ -191,7 +192,7 @@ describe('AppSpellcheckManager & LanguageSettingsTab spellcheck UI', () => {
     // Persist selected languages
     await expect(manager.setLanguages(['pt-BR', 'en-US', 'pt-br'])).resolves.toEqual(['pt-BR', 'en-US']);
 
-    const reloaded = new AppSpellcheckManager({
+    const reloaded = new SpellcheckController({
       prefs: createUserPreferencesStore({storage}),
       getBridge: () => null,
       getDocument: () => document

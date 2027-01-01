@@ -79,7 +79,10 @@ function createSection(titleText, rightText) {
 }
 
 function errorText(error) {
-  const raw = typeof error === 'string' ? error : error?.error || error?.type || error?.message || '';
+  const graphError = error && typeof error === 'object' && error._ && backend.model.peer.statsKind(error) === StatsKind.GRAPH_ERROR ?
+    backend.model.peer.statsGraphDetails(error).error :
+    undefined;
+  const raw = typeof error === 'string' ? error : graphError ?? error?.error ?? error?.type ?? error?.message ?? '';
   if(!raw) return i18n('Error.AnError').textContent;
   return raw;
 }
@@ -122,11 +125,11 @@ function createChartPlaceholder() {
   return placeholder;
 }
 
-function createPostCountersFragment(item) {
+function createPostCountersFragment(details) {
   const fragment = document.createDocumentFragment();
   const pairs = [
-    ['reactions', item.reactions],
-    ['reply', item.forwards]
+    ['reactions', details.reactions],
+    ['reply', details.forwards]
   ];
   for(const [iconName, count] of pairs) {
     if(!count) continue;
@@ -194,11 +197,12 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
         continue;
       }
       const isStory = itemKind === StatsKind.INTERACTION_STORY;
+      const itemDetails = backend.model.peer.statsInteractionDetails(item);
       const row = new Row({
         title: true,
-        titleRight: i18n('Views', [numberThousandSplitter(item.views || 0)]),
+        titleRight: i18n('Views', [numberThousandSplitter(itemDetails.views || 0)]),
         subtitle: true,
-        subtitleRight: createPostCountersFragment(item),
+        subtitleRight: createPostCountersFragment(itemDetails),
         clickable: true,
         noWrap: true
       });
@@ -209,7 +213,6 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       mediaEl.className = 'statistics-post-media';
       row.applyMediaElement(mediaEl, 'abitbigger');
 
-      const itemDetails = backend.model.peer.statsDetails(item);
       if(isStory) {
         row.title.textContent = i18n('Story').textContent;
         const avatar = avatarNew({middleware, peerId, size: 42});
@@ -291,8 +294,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
   }
 
   createTopPeerRow(item, middleware) {
-    const itemDetails = backend.model.peer.statsDetails(item);
-    const userPeerId = itemDetails?.peerId;
+    const itemDetails = backend.model.peer.statsTopMemberDetails(item);
+    const userPeerId = itemDetails.peerId;
     const row = new Row({
       title: true,
       subtitle: true,
@@ -322,18 +325,18 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
     const itemKind = backend.model.peer.statsKind(item);
     if(itemKind === StatsKind.TOP_POSTER) {
       parts = [
-        item.messages && i18n('messages', [item.messages]),
+        itemDetails.messages && i18n('messages', [itemDetails.messages]),
         itemDetails.avgChars && i18n('CharactersPerMessage', [i18n('Characters', [itemDetails.avgChars])])
       ];
     } else if(itemKind === StatsKind.TOP_ADMIN) {
       parts = [
-        item.deleted && i18n('Deletions', [item.deleted]),
-        item.banned && i18n('Bans', [item.banned]),
-        item.kicked && i18n('Restrictions', [item.kicked])
+        itemDetails.deleted && i18n('Deletions', [itemDetails.deleted]),
+        itemDetails.banned && i18n('Bans', [itemDetails.banned]),
+        itemDetails.kicked && i18n('Restrictions', [itemDetails.kicked])
       ];
     } else {
       parts = [
-        item.invitations && i18n('Invitations', [item.invitations])
+        itemDetails.invitations && i18n('Invitations', [itemDetails.invitations])
       ];
     }
 
@@ -346,11 +349,11 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
   }
 
   renderTopPeersSections({stats, periodText, middleware}) {
-    const statsDetails = backend.model.peer.statsDetails(stats);
+    const overview = backend.model.peer.statsOverviewDetails(stats);
     const groups = [
-      ['TopMembers', statsDetails?.topPosters],
-      ['TopAdmins', statsDetails?.topAdmins],
-      ['TopInviters', statsDetails?.topInviters]
+      ['TopMembers', overview.topPosters],
+      ['TopAdmins', overview.topAdmins],
+      ['TopInviters', overview.topInviters]
     ];
     const sections = [];
     for(const [titleKey, items] of groups) {
@@ -442,7 +445,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       }
       const nextContent = document.createDocumentFragment();
 
-      const periodText = formatPeriod(stats.period);
+      const periodText = formatPeriod(stats);
       const overviewMetrics = buildOverviewMetrics(stats, {isPoll});
       if(overviewMetrics.length) {
         const overviewSection = createSection(i18n('StatisticOverview').textContent, periodText);
@@ -578,6 +581,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             graphSection.container.remove();
           });
         } else if(graphKind === StatsKind.GRAPH_ASYNC) {
+          const graphDetails = backend.model.peer.statsGraphDetails(graph);
           chartHost.append(createChartPlaceholder());
           const loadThisAsyncGraph = (priority = false) => {
             if(!chartHost.firstElementChild || chartHost.querySelector('.statistics-chart-error')) {
@@ -585,7 +589,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             }
             void asyncQueue.enqueue(async() => {
               if(!middleware()) return;
-              const resolved = await backend.statistics.loadAsyncGraph({token: graph.token, internal: dcId});
+              const resolved = await backend.statistics.loadAsyncGraph({token: graphDetails.token, internal: dcId});
               if(!middleware()) return;
               const isResolvedError = backend.model.peer.statsKind(resolved) === StatsKind.GRAPH_ERROR;
               if(!resolved || isResolvedError) {
@@ -640,7 +644,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
       const recentPostsSection = this.renderRecentPostsSection({
         peerId,
-        items: backend.model.peer.statsDetails(stats)?.recentPostsInteractions,
+        items: backend.model.peer.statsOverviewDetails(stats).recentPostsInteractions,
         middleware
       });
       if(recentPostsSection) {

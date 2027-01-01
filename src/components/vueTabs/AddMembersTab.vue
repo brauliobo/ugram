@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Fab from '@/vue/common/buttons/Fab.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
 import {collectAddMembersSelection, getAddMembersInitialSelection} from '@components/vueTabs/addMembersModel';
+import {PEER_SOURCE} from '@components/vueTabs/peerSelectorController';
 import backend from '@backend';
 
 const props = defineProps({
@@ -33,8 +34,8 @@ const selectorOptions = computed(() => ({
   limit: props.payload.limit,
   participantFilterResult: props.payload.channelParticipantsUpdateFilter,
   peerTypes: props.payload.peerType || [
-    props.payload.peerLoader ? 'custom' : props.payload.channelParticipantsPeerId ? 'channelParticipants' : isPrivacy.value ? 'dialogs' : 'contacts',
-    ...((isPrivacy.value && !props.payload.peerLoader && !props.payload.channelParticipantsPeerId) ? ['contacts'] : [])
+    props.payload.peerLoader ? PEER_SOURCE.CUSTOM : props.payload.channelParticipantsPeerId ? PEER_SOURCE.MEMBERS : isPrivacy.value ? PEER_SOURCE.DIALOGS : PEER_SOURCE.CONTACTS,
+    ...((isPrivacy.value && !props.payload.peerLoader && !props.payload.channelParticipantsPeerId) ? [PEER_SOURCE.CONTACTS] : [])
   ],
   selfPeerId: backend.session.peekMyId()
 }));

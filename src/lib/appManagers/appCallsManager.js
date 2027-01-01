@@ -3,6 +3,7 @@ import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import { nextRandomUint } from '@helpers/random';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import { createCallHistoryRequest, projectCallHistoryResult } from '@lib/calls/callHistory';
+import getPeerId from '@appManagers/utils/peers/getPeerId';
 import appTabsManager from '@appManagers/appTabsManager';
 import { AppManager } from '@appManagers/manager';
 const CALL_CONFIG_REFRESH_MS = 12 * 60 * 60 * 1000;
@@ -138,7 +139,11 @@ export class AppCallsManager extends AppManager {
     async getCallHistory(offsetId = 0, limit = 20) {
         const result = await this.apiManager.invokeApiSingle('messages.search', createCallHistoryRequest(offsetId, limit), { noErrorBox: true });
         this.appPeersManager.saveApiPeers(result);
-        return projectCallHistoryResult(result);
+        const projected = projectCallHistoryResult(result);
+        for(const message of projected.messages) {
+            message.peerId = getPeerId(message.peer_id);
+        }
+        return projected;
     }
     savePhonePhoneCall(phonePhoneCall) {
         this.appUsersManager.saveApiUsers(phonePhoneCall.users);

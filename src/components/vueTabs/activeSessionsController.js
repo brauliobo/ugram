@@ -1,4 +1,7 @@
-import {createActiveSessionsSnapshot} from '@components/vueTabs/activeSessionsModel';
+import {
+  ACTIVE_SESSION_ROW_KIND,
+  createActiveSessionsSnapshot
+} from '@components/vueTabs/activeSessionsModel';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {subscribeToRootScopeEvent} from '@/vue/adapters/rootScope';
 import backend, {BACKEND_EVENTS} from '@backend';
@@ -124,7 +127,7 @@ export function createActiveSessionsController(options) {
   }
 
   async function terminateAuthorization(row) {
-    if(row.kind !== 'authorization' || !row.authorization || !beginRowMutation(row)) return false;
+    if(row.kind !== ACTIVE_SESSION_ROW_KIND.AUTHORIZATION || !row.authorization || !beginRowMutation(row)) return false;
     try {
       const value = await backend.account.terminateSession(String(row.authorization.hash));
       if(lifecycle.disposed) return false;
@@ -143,7 +146,7 @@ export function createActiveSessionsController(options) {
   }
 
   async function terminateConnectedBot(row) {
-    if(row.kind !== 'connected_bot' || !row.connectedBot || !beginRowMutation(row)) return false;
+    if(row.kind !== ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT || !row.connectedBot || !beginRowMutation(row)) return false;
     try {
       await backend.business.updateConnectedBot({previousBotId: backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()});
       if(lifecycle.disposed) return false;

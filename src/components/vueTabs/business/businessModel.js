@@ -312,7 +312,7 @@ export function parseBusinessRecipients(recipients) {
     newChats: backend.model.peer.isBusinessRecipientsNewChats(recipients),
     contacts: backend.model.peer.isBusinessRecipientsContacts(recipients),
     nonContacts: backend.model.peer.isBusinessRecipientsNonContacts(recipients),
-    users: recipients.users?.slice() ?? []
+    users: backend.model.peer.businessRecipientsDetails(recipients).users.slice()
   };
 }
 

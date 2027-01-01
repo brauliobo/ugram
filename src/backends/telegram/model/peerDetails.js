@@ -181,21 +181,64 @@ export default {
     nextLevelBoosts: status.next_level_boosts,
     boostUrl: status.boost_url
   },
-  statsDetails: (stats) => stats && {
-    period: stats.period,
-    minDate: stats.min_date,
-    maxDate: stats.max_date,
+  statsPeriod: (statsOrPeriod) => {
+    const range = statsOrPeriod?._ === 'statsDateRangeDays' ? statsOrPeriod : statsOrPeriod?.period;
+    return range && {
+      minDate: range.min_date,
+      maxDate: range.max_date
+    };
+  },
+  statsGraphDetails: (graph) => graph && {
+    data: graph.json?.data,
+    token: graph.token,
+    zoomToken: graph.zoom_token,
+    error: graph.error
+  },
+  statsInteractionDetails: (item) => item && {
+    msgId: item.msg_id,
+    storyId: item.story_id,
+    views: item.views,
+    forwards: item.forwards,
+    reactions: item.reactions
+  },
+  statsTopMemberDetails: (item) => item && {
+    peerId: userPeerId(item.user_id),
+    messages: item.messages,
+    avgChars: item.avg_chars,
+    deleted: item.deleted,
+    banned: item.banned,
+    kicked: item.kicked,
+    invitations: item.invitations
+  },
+  statsOverviewDetails: (stats) => stats && {
+    followers: stats.followers,
+    enabledNotifications: stats.enabled_notifications,
+    viewsPerPost: stats.views_per_post,
+    sharesPerPost: stats.shares_per_post,
+    reactionsPerPost: stats.reactions_per_post,
+    viewsPerStory: stats.views_per_story,
+    sharesPerStory: stats.shares_per_story,
+    reactionsPerStory: stats.reactions_per_story,
+    members: stats.members,
+    messages: stats.messages,
+    viewers: stats.viewers,
+    posters: stats.posters,
+    views: stats.views,
+    votes: stats.votes,
+    publicShares: stats.public_shares,
+    reactions: stats.reactions,
+    privateShares: stats.private_shares,
+    recentPostsInteractions: stats.recent_posts_interactions,
     topPosters: stats.top_posters,
     topAdmins: stats.top_admins,
-    topInviters: stats.top_inviters,
-    recentPostsInteractions: stats.recent_posts_interactions,
-    viewsPerPost: stats.views_per_post,
-    enabledNotifications: stats.enabled_notifications,
-    zoomToken: stats.zoom_token,
-    storyId: stats.story_id,
-    msgId: stats.msg_id,
-    peerId: userPeerId(stats.user_id),
-    avgChars: stats.avg_chars
+    topInviters: stats.top_inviters
+  },
+  statsValueDetails: (value) => value && {
+    current: value.current,
+    previous: value.previous,
+    approximate: !!value.approximate,
+    part: value.part,
+    total: value.total
   },
   channelLocationDetails: (location) => location && {
     address: location.address,

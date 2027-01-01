@@ -9,7 +9,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
 import PeerSelectorRow from '@components/vueTabs/PeerSelectorRow.vue';
-import {createPeerSelectorController} from '@components/vueTabs/peerSelectorController';
+import {createPeerSelectorController, PEER_SOURCE} from '@components/vueTabs/peerSelectorController';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
@@ -82,15 +82,15 @@ function updateLoadingIndicator(isLoading) {
   }, LOADING_DELAY_MS);
 }
 
-function getSubscribedEvents(peerTypes = ['contacts']) {
+function getSubscribedEvents(peerTypes = [PEER_SOURCE.CONTACTS]) {
   const events = [];
-  if(peerTypes.includes('channelParticipants') || peerTypes.includes('channel_participants_contacts')) {
+  if(peerTypes.includes(PEER_SOURCE.MEMBERS) || peerTypes.includes(PEER_SOURCE.CONTACT_MEMBERS)) {
     events.push(BACKEND_EVENTS.CHAT_PARTICIPANT, BACKEND_EVENTS.CHAT_FULL_UPDATE);
   }
-  if(peerTypes.includes('contacts') || peerTypes.includes('channel_participants_contacts')) {
+  if(peerTypes.includes(PEER_SOURCE.CONTACTS) || peerTypes.includes(PEER_SOURCE.CONTACT_MEMBERS)) {
     events.push(BACKEND_EVENTS.CONTACTS_UPDATE);
   }
-  if(peerTypes.includes('dialogs')) {
+  if(peerTypes.includes(PEER_SOURCE.DIALOGS)) {
     events.push(BACKEND_EVENTS.DIALOGS_MULTIUPDATE);
   }
   return events;
@@ -133,7 +133,7 @@ onMounted(() => {
     updateLoadingIndicator(nextSnapshot.loading);
   });
   const eventSource = props.options.eventSource || backend.events;
-  const peerTypes = props.options.peerTypes?.length ? props.options.peerTypes : ['contacts'];
+  const peerTypes = props.options.peerTypes?.length ? props.options.peerTypes : [PEER_SOURCE.CONTACTS];
   const channelPeerId = props.options.channelPeerId;
   for(const event of getSubscribedEvents(peerTypes)) {
     const listener = (payload) => {

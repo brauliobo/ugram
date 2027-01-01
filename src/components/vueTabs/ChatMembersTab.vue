@@ -4,6 +4,7 @@ import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
 import addChatUsers from '@components/addChatUsers';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
+import {PEER_SOURCE} from '@components/vueTabs/peerSelectorController';
 import {
   createChatMembersController,
   formatChatMemberSubtitle,
@@ -60,7 +61,7 @@ function t(key, args) {
 const selectorOptions = computed(() => ({
   channelPeerId: props.chatId.toPeerId(true),
   participantFilterResult: (participant) => !!participant,
-  peerTypes: isChannel.value ? ['channel_participants_contacts', 'channelParticipants'] : ['channelParticipants']
+  peerTypes: isChannel.value ? [PEER_SOURCE.CONTACT_MEMBERS, PEER_SOURCE.MEMBERS] : [PEER_SOURCE.MEMBERS]
 }));
 
 const sectionTitles = computed(() => (isChannel.value ? {

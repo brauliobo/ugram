@@ -1,5 +1,11 @@
 import backend from '@backend';
 
+export const ACTIVE_SESSION_ROW_KIND = Object.freeze({
+  AUTHORIZATION: 'authorization',
+  BUSINESS_BOT: 'business_bot',
+  WEB: 'web'
+});
+
 export function createAuthorizationRow(authorization) {
   const current = backend.model.auth.isCurrentAuthorization(authorization);
   const details = backend.model.auth.sessionDetails(authorization);
@@ -11,7 +17,7 @@ export function createAuthorizationRow(authorization) {
     hash: String(authorization.hash),
     id: String(authorization.hash),
     interactive: !current,
-    kind: 'authorization',
+    kind: ACTIVE_SESSION_ROW_KIND.AUTHORIZATION,
     subtitle: [authorization.ip, authorization.country].filter(Boolean).join(' - '),
     title: [details.appName, details.appVersion].join(' ')
   };
@@ -27,7 +33,7 @@ export function createConnectedBotRow(connectedBot) {
     details: [connectedBot.device, connectedBot.location].filter(Boolean).join(', '),
     id: `business-bot-${String(botId)}`,
     interactive: true,
-    kind: 'connected_bot',
+    kind: ACTIVE_SESSION_ROW_KIND.BUSINESS_BOT,
     peerId,
     subtitleLangKey: 'ChatAutomation.Session'
   };
@@ -56,7 +62,7 @@ export function createWebSessionRow(authorization) {
     hash: authorization.hash,
     id: String(authorization.hash),
     interactive: true,
-    kind: 'web',
+    kind: ACTIVE_SESSION_ROW_KIND.WEB,
     peerId: details.botPeerId,
     subtitle: [authorization.ip, authorization.region].join(' - ')
   };

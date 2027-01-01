@@ -5,6 +5,7 @@ import CheckCircle from '@/vue/common/display/CheckCircle.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import PeerSelector from '@components/vueTabs/PeerSelector.vue';
+import {PEER_SOURCE} from '@components/vueTabs/peerSelectorController';
 import {createIncludedChatsController, getIncludedChatsCategories} from '@components/vueTabs/includedChatsModel';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {REAL_FOLDERS} from '@backend/constants';
@@ -156,7 +157,7 @@ onBeforeUnmount(() => {
     checkbox-side="right"
     :controller-factory="selectorControllerFactory"
     :middleware="tab.middleware"
-    :options="{contactsDialogFallback: true, initialSelected: snapshot.peerIds, limit: selectionLimit, peerTypes: ['dialogs', 'contacts']}"
+    :options="{contactsDialogFallback: true, initialSelected: snapshot.peerIds, limit: selectionLimit, peerTypes: [PEER_SOURCE.DIALOGS, PEER_SOURCE.CONTACTS]}"
     :subtitle="subtitle"
     @change="onSelectionChange"
     @limit="showFolderLimit"

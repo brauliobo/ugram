@@ -293,7 +293,7 @@ describe('statisticsCharts helpers', () => {
         posters: {_: 'statsAbsValueAndPrev', current: 45, previous: 50}
       });
       expect(metrics.map((m) => m.key)).toEqual(['members', 'messages', 'viewers', 'posters']);
-      expect(formatPeriod({min_date: 1704067200, max_date: 1706745600})).toContain('–');
+      expect(formatPeriod({_: 'statsDateRangeDays', min_date: 1704067200, max_date: 1706745600})).toContain('–');
       expect(formatPeriod(null)).toBe('');
     });
   });

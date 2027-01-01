@@ -6,12 +6,12 @@ function createManager(initialState) {
         get: vi.fn(async() => initialState),
         set: vi.fn(async(key, value) => { initialState = value; })
     };
-    Object.assign(manager, {
+    Object.assign(manager.controller, {
         rootScope: {dispatchEvent: vi.fn()},
         vault
     });
-    manager.state = undefined;
-    manager.statePromise = undefined;
+    manager.controller.state = undefined;
+    manager.controller.statePromise = undefined;
     return {manager, vault};
 }
 

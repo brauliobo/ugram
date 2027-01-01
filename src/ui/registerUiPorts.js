@@ -3,7 +3,7 @@ import getCallAudioAsset from '@components/call/getAudioAsset';
 import getGroupCallAudioAsset from '@components/groupCall/getAudioAsset';
 import {createPttController} from '@components/groupCall/pttController';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
-import {rendererSpellcheckManager} from '@appManagers/appSpellcheckManager';
+import {rendererSpellcheckManager} from '@/ugram/spellcheck/rendererSpellcheck';
 import {
   registerCallAudioAssetPort,
   registerCallDevicePreferencesPort,

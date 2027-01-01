@@ -5,6 +5,14 @@ import {ParticipantsFilterKind} from '@backend/model';
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE = 200;
 
+export const PEER_SOURCE = Object.freeze({
+  MEMBERS: 'members',
+  CONTACT_MEMBERS: 'contact_members',
+  CONTACTS: 'contacts',
+  DIALOGS: 'dialogs',
+  CUSTOM: 'custom'
+});
+
 function normalizeCustomResult(result) {
   if(Array.isArray(result)) return {isEnd: true, result};
   return {isEnd: !!result.isEnd, result: result.result || []};
@@ -15,7 +23,7 @@ export function createPeerSelectorController(options) {
   const rows = [];
   const rowKeys = new Set();
   const selected = new Set(options.initialSelected || []);
-  const peerTypes = options.peerTypes?.length ? options.peerTypes : ['contacts'];
+  const peerTypes = options.peerTypes?.length ? options.peerTypes : [PEER_SOURCE.CONTACTS];
   const createPaginationState = () => ({
     contacts: [],
     contactsOffset: 0,
@@ -195,7 +203,7 @@ export function createPeerSelectorController(options) {
     const raw = result.participants || [];
     const participants = raw.filter((participant) => options.participantFilterResult?.(participant) ?? true);
     targetState.participantOffset += raw.length;
-    const hasContactsSection = peerTypes.includes('channel_participants_contacts');
+    const hasContactsSection = peerTypes.includes(PEER_SOURCE.CONTACT_MEMBERS);
     return {
       isEnd: targetState.participantOffset >= (result.count ?? targetState.participantOffset) || raw.length < PAGE_SIZE,
       rows: participants.map((participant) => ({
@@ -214,11 +222,11 @@ export function createPeerSelectorController(options) {
   }
 
   async function loadSource(type, requestRevision, targetState = state) {
-    if(type === 'contacts') return loadContacts(requestRevision, targetState);
-    if(type === 'dialogs') return loadDialogs(requestRevision, targetState);
-    if(type === 'channel_participants_contacts') return loadParticipantsContacts(requestRevision, targetState);
-    if(type === 'channelParticipants') return loadParticipants(requestRevision, targetState);
-    if(type === 'custom') return loadCustom(requestRevision);
+    if(type === PEER_SOURCE.CONTACTS) return loadContacts(requestRevision, targetState);
+    if(type === PEER_SOURCE.DIALOGS) return loadDialogs(requestRevision, targetState);
+    if(type === PEER_SOURCE.CONTACT_MEMBERS) return loadParticipantsContacts(requestRevision, targetState);
+    if(type === PEER_SOURCE.MEMBERS) return loadParticipants(requestRevision, targetState);
+    if(type === PEER_SOURCE.CUSTOM) return loadCustom(requestRevision);
     throw new Error(`Unsupported peer selector source: ${type}`);
   }
 
@@ -248,7 +256,7 @@ export function createPeerSelectorController(options) {
       if(query && addedCount < PAGE_SIZE) {
         continue;
       }
-      if(currentSource === 'channel_participants_contacts' && addedCount < PAGE_SIZE) {
+      if(currentSource === PEER_SOURCE.CONTACT_MEMBERS && addedCount < PAGE_SIZE) {
         continue;
       }
       if(page.rows.length) break;
