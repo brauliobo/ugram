@@ -2,7 +2,8 @@ import {createDiffieHellman, randomBytes} from 'node:crypto';
 import {strict as assert} from 'node:assert';
 import {DH_PRIME} from '../world/callConstants';
 import {Reader, Writer} from '../codec';
-import {open, seal, sha1} from '../mtproto/crypto';
+import {mediaOf} from '../world/media';
+import {ige, open, seal, sha1} from '../mtproto/crypto';
 
 export function secretDevice(server) {
   return server.secretDevice;
@@ -77,7 +78,7 @@ export class SecretDevice {
     assert.equal(reader.uint(), this.received);
     this.received += 2;
     assert.equal(reader.uint(), service ? 0x73164160 : 0x91cc4674);
-    if(!service) reader.uint();
+    const flags = service ? 0 : reader.uint();
     assert.equal(String(reader.long()), String(random_id));
     if(service) {
       assert.equal(reader.uint(), 0xf3048883);
@@ -85,6 +86,17 @@ export class SecretDevice {
     } else {
       const ttl = reader.uint();
       this.messages.push({ttl, text: new TextDecoder().decode(reader.buffer())});
+      if(flags & 512) {
+        assert.equal(reader.uint(), 0x6abd9782);
+        reader.buffer();
+        reader.uint();
+        reader.uint();
+        reader.buffer();
+        const length = reader.long();
+        const key = Buffer.from(reader.buffer());
+        const iv = Buffer.from(reader.buffer());
+        this.plainFile = ige(this.encryptedFile, key, iv, true).subarray(0, length);
+      }
     }
     return {_: 'messages.sentEncryptedMessage', date: this.server.world.now};
   }
@@ -112,6 +124,24 @@ export default {
   },
   'messages.sendEncryptedService'(params, context) {
     return device(params, context).receive(params, true);
+  },
+  'messages.uploadEncryptedFile'(params, context) {
+    const {world, me, error} = context;
+    const other = device(params, context);
+    const {id, parts, key_fingerprint} = params.file;
+    const big = params.file._ === 'inputEncryptedFileBigUploaded';
+    const input = {_: big ? 'inputFileBig' : 'inputFile', id, parts};
+    other.encryptedFile = Buffer.from(mediaOf(world).assembleUpload(me, input, error));
+    const file = {_: 'encryptedFile', id, access_hash: '7001', size: other.encryptedFile.length, dc_id: 2, key_fingerprint};
+    other.file = file;
+    return file;
+  },
+  'messages.sendEncryptedFile'(params, context) {
+    const other = device(params, context);
+    assert.equal(String(params.file.id), String(other.file.id));
+    assert.equal(String(params.file.access_hash), other.file.access_hash);
+    other.receive(params, false);
+    return {_: 'messages.sentEncryptedFile', date: context.world.now, file: other.file};
   },
   'messages.sendEncrypted'(params, context) {
     return device(params, context).receive(params, false);
