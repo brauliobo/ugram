@@ -10,10 +10,12 @@ test('Alice retries a call history that failed to load and pages through it', as
       pastCall(world, bob, alice, {duration});
     }
   });
+  const heldSearch = server.hold('messages.search');
   server.failNext('messages.search', 'SEARCH_QUERY_EMPTY');
 
   await openCallsTab(user);
   await user.see('[data-testid="calls-loading"]', 'Loading recent calls');
+  heldSearch.release();
   await user.click('[data-testid="calls-error"] button', 'Try again');
   await user.see(ROW, '(25 sec)');
   expect(all(ROW)).toHaveLength(20);
