@@ -6,13 +6,17 @@ import {until} from '../user';
 import {paymentsWorld} from '../../telegramApi/world/payments';
 import {
   addChannelWithMonoforum,
+  monoforumThreadReadState,
   reorderSavedDialogPins,
   saveMessage
 } from '../../telegramApi/world/saved';
 import {
+  chatRow,
+  chatTitles,
   chooseChatMenu,
+  expectUniqueTitles,
   giveViewportHeight,
-  seeChatOrder,
+  scrollList,
   seeChatPinned,
   seeChatUnread
 } from './helpers';
@@ -27,9 +31,15 @@ it('uses Saved Messages sub-chats, browses channel direct messages with per-thre
   paymentsWorld(world).ledger(alice.id).starsBalance = 200n;
   paymentsWorld(world).ledger(bob.id).starsBalance = 200n;
 
-  // Saved Messages sub-chats for Alice: My Notes, Bob, Design Group.
   const designGroup = world.addSupergroup({title: 'Design Group', creator: bob, members: [alice]});
   world.send(bob.id, designGroup.peer, {text: 'Design update'});
+  const oldSavedUsers = Array.from({length: 102}, (_, i) => world.addUser({
+    firstName: `Archive Note ${String(i + 1).padStart(3, '0')}`,
+    phone: `15550200${String(i).padStart(3, '0')}`
+  }));
+  const savedEntries = oldSavedUsers.map((user, i) =>
+    saveMessage(world, alice.id, {savedPeer: peerUser(user), text: `Saved entry ${i + 1}`})
+  );
   saveMessage(world, alice.id, {text: 'Personal note'});
   saveMessage(world, alice.id, {savedPeer: peerUser(bob), text: 'Saved from Bob'});
   saveMessage(world, alice.id, {savedPeer: designGroup.peer, text: 'Saved from group'});
@@ -46,11 +56,22 @@ it('uses Saved Messages sub-chats, browses channel direct messages with per-thre
     savedPeerId: peerUser(alice)
   });
 
-  // Broadcast channel Alice owns (with Direct Messages threads from Bob and Carol).
+  const oldThreadUsers = Array.from({length: 22}, (_, i) => world.addUser({
+    firstName: `Thread ${String(i + 1).padStart(2, '0')}`,
+    phone: `15550300${String(i).padStart(3, '0')}`
+  }));
   const {channel: aliceChannel, monoforum: aliceMono} = addChannelWithMonoforum(world, {
     title: 'Alice News',
     creator: alice,
-    members: [bob, carol]
+    members: [bob, carol, ...oldThreadUsers]
+  });
+  const threadEntries = oldThreadUsers.map((u, i) => {
+    const {message} = world.send(u.id, aliceMono.peer, {
+      text: `Old direct thread ${i + 1}`,
+      savedPeerId: peerUser(u)
+    });
+    monoforumThreadReadState(aliceMono, alice.id, peerUser(u)).readInbox = message.id;
+    return message;
   });
   world.send(alice.id, aliceChannel.peer, {text: 'Alice News live'});
   const futureSchedule = world.now + 3600;
@@ -94,7 +115,22 @@ it('uses Saved Messages sub-chats, browses channel direct messages with per-thre
   await seeChatPinned(server, 'Bob', true, savedContainer);
 
   reorderSavedDialogPins(world, alice.id, [designGroup.peer, peerUser(bob)]);
-  await seeChatOrder(server, ['Design Group', 'Bob', 'My Notes'], savedContainer);
+  await until(server, 'saved chat pin order', () =>
+    chatTitles(savedContainer).slice(0, 3).join(', ') === 'Design Group, Bob, My Notes');
+
+  expect(chatRow('Archive Note 001', savedContainer)).toBeUndefined();
+  const savedScroll = savedContainer.querySelector('.scrollable-y');
+  scrollList(savedScroll, 2000);
+  await user.see('.shared-media-container .chatlist-chat .user-title', 'Archive Note 070');
+  scrollList(savedScroll, 4000);
+  await user.see('.shared-media-container .chatlist-chat .user-title', 'Archive Note 035');
+  scrollList(savedScroll, 6000);
+  await user.see('.shared-media-container .chatlist-chat .user-title', 'Archive Note 001');
+  const savedPageReqs = server.requestsOf('messages.getSavedDialogs').filter((r) => !r.params.parent_peer);
+  expect(savedPageReqs[1].params.offset_date).toBe(savedEntries.at(3 - savedPageReqs[0].params.limit).date);
+  expectUniqueTitles(savedContainer);
+  scrollList(savedScroll, 0);
+  await user.see('.shared-media-container .chatlist-chat .user-title', 'Bob');
 
   // Syncing pinned saved dialogs when updatePinnedSavedDialogs omits order triggers messages.getPinnedSavedDialogs.
   world.publish(alice.id, {_: 'updatePinnedSavedDialogs', pFlags: {}});
@@ -177,7 +213,8 @@ it('uses Saved Messages sub-chats, browses channel direct messages with per-thre
   for(const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
     aliceMonoRow.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, button: 0}));
   }
-  await server.request('messages.getSavedDialogs', (p) => !!p.parent_peer);
+  const isChannelPage = (params) => params.parent_peer?.channel_id === aliceMono.id;
+  const firstPage = await server.request('messages.getSavedDialogs', isChannelPage);
   await user.see('.topics-container .chatlist-chat .user-title', 'Bob');
   const monoContainer = document.querySelector('.topics-container');
   await seeChatUnread(server, 'Bob', '2', monoContainer);
@@ -226,4 +263,16 @@ it('uses Saved Messages sub-chats, browses channel direct messages with per-thre
   world.send(carol.id, aliceMono.peer, {text: 'Second ping', savedPeerId: peerUser(carol)});
   await server.request('messages.getSavedDialogsByID');
   await seeChatUnread(server, 'Carol', '2', monoContainer);
+
+  expect(chatRow('Thread 01', monoContainer)).toBeUndefined();
+  scrollList(monoContainer.querySelector('.scrollable-y'), 1400);
+  await user.see('.topics-container .chatlist-chat .user-title', 'Thread 01');
+  const nextPage = await server.request('messages.getSavedDialogs', (params) => isChannelPage(params) && params.offset_id > 0);
+  const lastThread = threadEntries.at(2 - firstPage.params.limit);
+  expect(nextPage.params).toMatchObject({
+    offset_id:   lastThread.id,
+    offset_date: lastThread.date,
+    offset_peer: {user_id: lastThread.fromId}
+  });
+  expectUniqueTitles(monoContainer);
 });

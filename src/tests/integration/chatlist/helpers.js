@@ -2,6 +2,16 @@ import {until} from '../user';
 
 const textOf = (el) => el?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
+export function scrollList(list, top) {
+  list.scrollTop = top;
+  list.dispatchEvent(new Event('scroll'));
+}
+
+export function expectUniqueTitles(container) {
+  const titles = chatTitles(container);
+  expect(new Set(titles).size).toBe(titles.length);
+}
+
 export const chatRows = (container) => {
   const target = typeof container === 'function' ?
     container() :
