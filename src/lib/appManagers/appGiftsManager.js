@@ -3,7 +3,6 @@ import bigInt from 'big-integer';
 import { STARS_CURRENCY } from '@appManagers/constants';
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import {nanotonToJsNumber} from '@helpers/number/nanoton';
 import { inputStarGiftEquals } from '@appManagers/utils/gifts/inputStarGiftEquals';
 import { randomLong } from '@helpers/random';
 function mapPremiumOptions(premiumOptions) {
@@ -523,17 +522,6 @@ export default class AppGiftsManager extends AppManager {
             processResult: async(updates) => {
                 this.apiUpdatesManager.processUpdateMessage(updates);
                 const prices = price ? [price] : [];
-                if ((price === null || price === void 0 ? void 0 : price._) === 'starsTonAmount') {
-                    // need price in stars. we cant refetch the gift directly so estimate it based on rates
-                    const appConfig = await this.apiManager.getAppConfig();
-                    const usd = nanotonToJsNumber(price.amount) * appConfig.ton_usd_rate;
-                    const stars = usd / (appConfig.stars_usd_sell_rate_x1000 / 100) * 1000;
-                    prices.push({
-                        _: 'starsAmount',
-                        amount: Math.round(stars),
-                        nanos: 0
-                    });
-                }
                 this.rootScope.dispatchEvent('star_gift_update', { input: gift, resalePrice: prices });
             }
         });
@@ -544,9 +532,9 @@ export default class AppGiftsManager extends AppManager {
         });
         return res;
     }
-    async getFloorPrice(giftName) {
-        var _a, _b, _c;
-        return (_c = (_b = (_a = this.cachedStarGiftOptions) === null || _a === void 0 ? void 0 : _a.find(option => option.raw._ === 'starGift' && option.raw.title === giftName)) === null || _b === void 0 ? void 0 : _b.raw) === null || _c === void 0 ? void 0 : _c.resell_min_stars;
+    async getFloorPrice(giftId) {
+        const options = await this.getStarGiftOptions();
+        return options.find(({raw}) => raw.id === giftId)?.raw.resell_min_stars;
     }
     createCollection(options) {
         return this.apiManager.invokeApiSingle('payments.createStarGiftCollection', {

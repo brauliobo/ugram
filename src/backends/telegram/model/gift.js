@@ -51,6 +51,7 @@ export default Object.freeze({
     return next;
   },
   details: (gift) => gift && {
+    burned: !!gift.pFlags?.burned,
     giftId: gift.gift_id,
     ownerPeerId: refPeerId(gift.owner_id),
     availability: gift.availability_total === undefined ? undefined : {
@@ -74,6 +75,8 @@ export default Object.freeze({
     upgradeStars: saved.upgrade_stars,
     convertStars: saved.convert_stars,
     transferStars: saved.transfer_stars,
+    refunded: !!saved.pFlags.refunded,
+    canResellAt: saved.can_resell_at,
     canExportAt: saved.can_export_at,
     canTransferAt: saved.can_transfer_at,
     prepaidUpgradeHash: saved.prepaid_upgrade_hash

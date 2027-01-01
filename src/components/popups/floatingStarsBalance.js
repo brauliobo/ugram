@@ -27,6 +27,10 @@ export function FloatingStarsBalance(props = {}) {
   return host;
 }
 
+export function formatGiftTon(amount) {
+  return `${formatNanoton(amount, 9)} GRAM`;
+}
+
 export function sanitizeStarGiftPriceInput(value, ton) {
   let clean = String(value ?? '').replace(/,/g, '.');
   const parts = clean.split('.');
@@ -37,7 +41,7 @@ export function sanitizeStarGiftPriceInput(value, ton) {
   if(!ton) {
     clean = clean.replace(/\./g, '');
   }
-  return clean;
+  return ton ? clean.replace(/(\.\d{9})\d+$/, '$1') : clean;
 }
 
 export function formatStarGiftApproxUsd(valueStr, ton, limits) {

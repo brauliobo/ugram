@@ -17,6 +17,7 @@ import {copyTextToClipboard} from '@helpers/clipboard';
 import {toastNew} from '@components/toast';
 import transferStarGift from '@components/popups/transferStarGift';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {formatGiftTon} from '@components/popups/floatingStarsBalance';
 import tsNow from '@helpers/tsNow';
 import PopupStarGiftWear from '@components/popups/starGiftWear';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
@@ -113,7 +114,7 @@ function limitedBadge(item) {
     return;
   const availability = backend.model.gift.details(gift)?.availability;
   if(!backend.model.gift.isRegular(gift)) {
-    if(props.view === 'profile' && item.resellPriceStars)
+    if(props.view === 'profile' && (item.resellPriceStars || item.resellPriceTon))
       return {key: 'StarGiftResaleBadgeProfile', class: 'stargifts-badge--resale'};
     return {text: isPinned(item) || props.view === 'resale' ? `#${gift.num}` : t('StarGiftLimitedBadgeNum', [availability?.total]), class: 'stargifts-badge--unique', backdropAttr: item.collectibleAttributes?.backdrop};
   }
@@ -313,7 +314,8 @@ onBeforeUnmount(() => {
       .stargifts-item-price(v-if="props.view === 'list' && isRegularGift(item)")
         Icon(name="star" size="xs")
         span {{ item.isResale && backend.model.gift.details(item.raw)?.resellMinStars ? `${numberThousandSplitterForStars(backend.model.gift.details(item.raw).resellMinStars)}+` : numberThousandSplitterForStars(item.raw.stars) }}
-      .stargifts-item-price(v-if="item.resellPriceStars && props.view !== 'transfer'")
+      .stargifts-item-price(v-if="item.resellOnlyTon && props.view !== 'transfer'") {{ formatGiftTon(item.resellPriceTon) }}
+      .stargifts-item-price(v-else-if="item.resellPriceStars && props.view !== 'transfer'")
         Icon(name="star" size="xs")
         span {{ numberThousandSplitterForStars(item.resellPriceStars) }}
       .stargifts-item-price(v-if="props.view === 'transfer'") {{ t('StarGiftTransferFull') }}

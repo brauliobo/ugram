@@ -10,6 +10,7 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {formatSystemDateTimestamp} from '@helpers/date';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import {formatGiftTon} from '@components/popups/floatingStarsBalance';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -24,6 +25,24 @@ const isHidden = computed(() => backend.model.gift.isSavedUnsaved(saved.value));
 const hasSaved = computed(() => backend.model.gift.isSaved(saved.value));
 const modelName = computed(() => gift.value.collectibleAttributes?.model?.name || raw.value?.model?.name || (typeof raw.value?.model === 'string' ? raw.value.model : ''));
 const backdropName = computed(() => gift.value.collectibleAttributes?.backdrop?.name || raw.value?.backdrop?.name || (typeof raw.value?.backdrop === 'string' ? raw.value.backdrop : ''));
+const busy = ref(false);
+const failed = ref(false);
+const price = computed(() => gift.value.resellOnlyTon ?
+  formatGiftTon(gift.value.resellPriceTon) : formatCurrencyPlain(gift.value.resellPriceStars, backend.constants.virtualCurrency));
+
+async function trade(open) {
+  if(busy.value) return;
+  busy.value = true;
+  failed.value = false;
+  try {
+    await open();
+  } catch {
+    failed.value = true;
+  } finally {
+    busy.value = false;
+  }
+}
+
 const formattedValue = computed(() => {
   const val = props.popupProps.value;
   if(!val) return '';
@@ -54,7 +73,7 @@ onBeforeUnmount(() => i18n.dispose?.());
 
 <template lang="pug">
 PopupLayout.gift-info-popup(
-  :scrollable="false"
+  scrollable
   gap="none"
   data-testid="star-gift-info-popup-content"
 )
@@ -80,16 +99,20 @@ PopupLayout.gift-info-popup(
       Row.gift-info-row(v-if="modelName" compact bordered :title="t('StarGiftModel')" :value="modelName")
       Row.gift-info-row(v-if="backdropName" compact bordered :title="t('StarGiftBackdrop')" :value="backdropName")
       Row.gift-info-row(v-if="formattedValue" compact bordered :title="t('StarGiftValue')" :value="formattedValue")
+    Button(v-if="props.popupProps.onSell" @click="trade(props.popupProps.onSell)" :disabled="busy" test-id="gift-sell") {{ t(props.popupProps.listed ? 'StarGiftChangePrice' : 'StarGiftSellTitlePopup') }}
+    Button(v-if="props.popupProps.onBuy" @click="props.popupProps.onBuy()" test-id="gift-buy") {{ t('StarGiftResaleBuy', [price]) }}
+    Button(v-if="props.popupProps.onOffer" @click="trade(props.popupProps.onOffer)" :disabled="busy" test-id="gift-offer") {{ t('StarGiftOffer.CreateOffer') }}
+    p(v-if="failed" role="alert") {{ t('Error.AnError') }}
     p.gift-info-hint(v-if="isHidden") {{ t('StarGiftHiddenHint') }}
   template(#footer="")
     Stack.gift-info-footer(direction="row" justify="end" gap="sm" wrap full-width)
       Button(v-if="isUnique" variant="secondary" @click="props.popupProps.onShare()") {{ t('ShareFile') }}
       Button(v-if="isUnique" variant="secondary" @click="props.popupProps.onValue()") {{ t('StarGiftValue') }}
       Button(v-if="props.popupProps.canUpgrade" variant="secondary" @click="props.popupProps.onUpgrade()") {{ t('StarGiftStatusUpgrade') }}
-      Button(v-if="isUnique && gift.ownerId" variant="secondary" @click="props.popupProps.onWear()") {{ t('StarGiftWear') }}
+      Button(v-if="isUnique && props.popupProps.own" variant="secondary" @click="props.popupProps.onWear()") {{ t('StarGiftWear') }}
       Button(v-if="props.popupProps.canAuction" variant="secondary" @click="props.popupProps.onAuction()") {{ t('StarGiftAuction') }}
       Button(v-if="props.popupProps.canCraft" variant="secondary" @click="props.popupProps.onCraft()") {{ t('StarGiftCraft') }}
-      Button(v-if="hasSaved" variant="secondary" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
+      Button(v-if="hasSaved && (props.popupProps.own || props.popupProps.canManage)" variant="secondary" @click="props.popupProps.onHide()") {{ t(isHidden ? 'StarGiftVisibleShowLink' : 'StarGiftVisibleHideLink') }}
       Button(variant="primary" @click="props.controller.requestClose()") {{ t('OK') }}
 </template>
 

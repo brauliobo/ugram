@@ -16,6 +16,7 @@ import Select from '@/vue/common/inputs/Select.vue';
 import PopupElement from '@components/popups';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import {
+  formatGiftTon,
   buildStarsOrTonAmount,
   formatStarGiftApproxUsd,
   sanitizeStarGiftPriceInput,
@@ -46,6 +47,7 @@ const languageVersion = ref(0);
 const ton = ref(false);
 const offerAmount = ref('');
 const offerDuration = ref(86400);
+const failed = ref(false);
 const submitting = ref(false);
 const inputRef = ref(null);
 
@@ -80,7 +82,7 @@ const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
 const submitLabel = computed(() => {
   const wrapped = ton.value ?
-    formatCurrencyPlain(parseNanotonFromDecimal(offerAmount.value || '0').toString(), backend.constants.cryptoCurrency) :
+    formatGiftTon(parseNanotonFromDecimal(offerAmount.value || '0')) :
     formatCurrencyPlain(offerAmount.value || '0', backend.constants.virtualCurrency);
   return t('StarGiftOffer.CreateOfferSubmit', [wrapped]);
 });
@@ -112,6 +114,7 @@ function handleDurationChange(value) {
 
 async function handleSubmit() {
   if(!canSubmit.value) return;
+  failed.value = false;
   submitting.value = true;
   const starsAmount = buildStarsOrTonAmount(offerAmount.value, ton.value);
   try {
@@ -133,6 +136,8 @@ async function handleSubmit() {
         },
         purpose: 'stargift'
       });
+    } else {
+      failed.value = true;
     }
   } finally {
     submitting.value = false;
@@ -174,6 +179,7 @@ PopupLayout.offer-popup(
     gap="sm"
     data-testid="create-star-gift-offer-popup-content"
   )
+    p(v-if="failed" role="alert") {{ t('Error.AnError') }}
     Section(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [collectibleName])")
       Stack.offer-tabs-wrap(direction="row" justify="center" full-width)
         Stack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")

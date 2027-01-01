@@ -10,6 +10,8 @@ import {createVuePopup} from './vuePopupLifecycle';
 import StarGiftInfoPopup from './StarGiftInfoPopup.vue';
 import {createStarGiftAuctionPopup} from './starGiftAuction';
 import {createStarGiftCraftPopup} from './starGiftCraft';
+import {sellGift, buyGift, offerGift} from '@components/popups/giftTrade';
+import tsNow from '@helpers/tsNow';
 import backend from '@backend';
 
 export function AttributeValue({name}) {
@@ -26,7 +28,11 @@ export default class PopupStarGiftInfo {
     const raw = gift.raw;
     const details = backend.model.gift.details(raw);
     const savedDetails = backend.model.gift.savedDetails(gift.saved);
-    this.isResale = gift.resellPriceStars !== undefined && gift.ownerId !== backend.session.peekMyId();
+    const self = backend.session.peekMyId();
+    const owner = details?.ownerPeerId;
+    const listed = !!(gift.resellPriceStars || gift.resellPriceTon);
+    const trade = backend.supports('payments.gifts') && backend.model.gift.isUnique(raw) && !details.burned;
+    const finish = () => this.hide();
     this.canAuction = backend.model.gift.isRegular(raw) && (!!details?.auctionSlug || backend.model.gift.isAuction(raw));
     this.canCraft = backend.model.gift.isUnique(raw) && details?.craftChancePermille !== undefined && !backend.model.gift.isCrafted(raw);
     this.canUpgrade = backend.model.gift.isRegular(raw) && backend.model.gift.canUpgrade(gift.saved) && (gift.ownerId === backend.session.peekMyId() || savedDetails?.prepaidUpgradeHash !== undefined);
@@ -36,7 +42,13 @@ export default class PopupStarGiftInfo {
       canUpgrade: this.canUpgrade,
       canAuction: this.canAuction,
       canCraft: this.canCraft,
-      isResale: this.isResale,
+      listed,
+      own: gift.ownerId === self,
+      onSell: trade && owner === self && gift.input && !savedDetails?.refunded &&
+        !(savedDetails?.canResellAt > tsNow(true)) ? () => sellGift(gift, listed, finish) : undefined,
+      onBuy: trade && owner && owner !== self && listed ? () => buyGift(gift, self, finish) : undefined,
+      onOffer: trade && owner?.isUser() && owner !== self && details.offerMinStars >= 0 ?
+        () => offerGift(gift, finish) : undefined,
       onUpgrade: () => this.upgrade(),
       onValue: () => this.openValue(),
       onWear: () => this.wear(),
@@ -63,17 +75,7 @@ export default class PopupStarGiftInfo {
     if(backend.model.gift.isUnique(gift.raw)) {
       value = await backend.payments.getGiftValue(gift.raw.slug).catch(() => undefined);
     }
-    this.layoutProps = {
-      value,
-      ...this.layoutProps,
-      onUpgrade: () => this.upgrade(),
-      onValue: () => this.openValue(),
-      onWear: () => this.wear(),
-      onShare: () => this.share(),
-      onHide: () => this.toggleHidden(),
-      onAuction: () => this.openAuction(),
-      onCraft: () => this.openCraft()
-    };
+    this.layoutProps = {...this.layoutProps, value};
     this.popup.setLayoutProps(this.layoutProps);
     this.popup.show();
     return this;
