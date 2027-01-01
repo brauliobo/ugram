@@ -32,6 +32,10 @@
     "reason": "Bot-only user-status mutation; Ugram has no bot-account or bot-server session surface."
   },
   {
+    "method": "help.getRecentMeUrls",
+    "reason": "Android loads suggested links only with a Play Store INSTALL_REFERRER. The web client has no store install referral, and Desktop has no corresponding entry."
+  },
+  {
     "method": "initConnection",
     "reason": "MTProto connection bootstrap wrapper serialized by the networker, not a product API feature."
   },
