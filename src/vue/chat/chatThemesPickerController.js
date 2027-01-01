@@ -139,7 +139,7 @@ export function createChatThemesPickerController(options) {
                 }).then(({render}) => render).then((player) => {
                     item.player = player;
                 }, (error) => {
-                    if(!disposed && middleware()) {
+                    if(!disposed && middleware() && error?.message !== 'no sticker') {
                         throw error;
                     }
                 });
