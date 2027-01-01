@@ -6,11 +6,16 @@ import {
   canViewParticipants,
   channelParticipant,
   createChannelChat,
+  editChannelAdmin,
   editChannelBanned,
   group,
   isChannel,
   listChannelParticipants,
-  toggleParticipantsHidden
+  setBoostsToUnblock,
+  toggleAntiSpam,
+  toggleParticipantsHidden,
+  toggleSlowMode,
+  updatePaidMessagesPrice
 } from '../world/groups';
 import {invitedUsers, title, userIdOf} from './messagesGroups';
 
@@ -134,5 +139,64 @@ export default {
       channelOf(context, channel);
     }
     return {_: 'messages.chats', chats: []};
+  },
+
+  'channels.editAdmin'({channel, user_id, admin_rights, rank}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    const userId = userIdOf(context, user_id);
+    if(!canAdminister(chat, me, 'add_admins')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    if(userId === chat.creatorId) {
+      throw error('USER_CREATOR');
+    }
+    const targetAdmin = adminRights(chat, userId);
+    if(targetAdmin && me !== chat.creatorId && chat.roles.get(userId)?.promotedBy !== me) {
+      throw error('RIGHT_FORBIDDEN');
+    }
+    const myRights = adminRights(chat, me);
+    for(const flag of Object.keys(admin_rights?.pFlags || {})) {
+      if(admin_rights.pFlags[flag] && me !== chat.creatorId && !myRights?.pFlags?.[flag]) {
+        throw error('RIGHT_FORBIDDEN');
+      }
+    }
+    return server.updates(me, editChannelAdmin(world, chat, me, userId, admin_rights, rank));
+  },
+
+  'channels.toggleSlowMode'({channel, seconds}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'ban_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, toggleSlowMode(world, chat, seconds));
+  },
+
+  'channels.toggleAntiSpam'({channel, enabled}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'delete_messages')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, toggleAntiSpam(world, chat, enabled));
+  },
+
+  'channels.setBoostsToUnblockRestrictions'({channel, boosts}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'ban_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, setBoostsToUnblock(world, chat, boosts));
+  },
+
+  'channels.updatePaidMessagesPrice'({pFlags, channel, send_paid_messages_stars}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(me !== chat.creatorId && !canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, updatePaidMessagesPrice(world, chat, send_paid_messages_stars, pFlags?.broadcast_messages_allowed));
   }
 };

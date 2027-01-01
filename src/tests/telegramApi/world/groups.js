@@ -64,18 +64,43 @@ export function groupView(world, viewerId, chat, view) {
   const admin = adminRights(chat, viewerId);
   const callActive = !!(chat.call && !chat.call.discarded);
   const callNotEmpty = !!(callActive && chat.call.participants?.size);
+  if(chat.kind === 'group') {
+    return {
+      ...view,
+      pFlags: {
+        ...view.pFlags,
+        ...(chat.migratedTo && {deactivated: true}),
+        ...(callActive && {call_active: true}),
+        ...(callNotEmpty && {call_not_empty: true})
+      },
+      photo: chatPhotoView(chat.photo),
+      ...(chat.migratedTo && {
+        migrated_to: {
+          _: 'inputChannel',
+          channel_id: chat.migratedTo.id,
+          access_hash: world.accessHash(viewerId, chat.migratedTo.id)
+        }
+      }),
+      ...(admin && {admin_rights: admin}),
+      default_banned_rights: chat.defaultRights,
+      version: chat.version
+    };
+  }
+
   return {
     ...view,
     pFlags: {
       ...view.pFlags,
+      ...(chat.slowmodeSeconds > 0 && {slowmode_enabled: true}),
+      ...(chat.broadcastMessagesAllowed && {broadcast_messages_allowed: true}),
       ...(callActive && {call_active: true}),
       ...(callNotEmpty && {call_not_empty: true})
     },
     photo: chatPhotoView(chat.photo),
     ...(admin && {admin_rights: admin}),
     ...(chat.kind !== 'channel' && {default_banned_rights: chat.defaultRights}),
-    ...(chat.kind === 'group' && {version: chat.version}),
-    ...(isChannel(chat) && banned && {banned_rights: banned.rights})
+    ...(banned && {banned_rights: banned.rights}),
+    ...(chat.paidMessageStars > 0 && {send_paid_messages_stars: chat.paidMessageStars})
   };
 }
 
@@ -136,7 +161,9 @@ export function fullFields(chat, viewerId) {
       ...((admin || (chat.kind !== 'channel' && !chat.participantsHidden)) && {can_view_participants: true}),
       ...(viewerId === chat.creatorId && {can_set_username: true, can_delete_channel: true}),
       ...(admin && chat.statsDc && {can_view_stats: true}),
-      ...(chat.participantsHidden && {participants_hidden: true})
+      ...(chat.participantsHidden && {participants_hidden: true}),
+      ...(chat.antispam && {antispam: true}),
+      ...(chat.paidMessageStars > 0 && {paid_messages_available: true})
     },
     chat_photo: {_: 'photoEmpty', id: 0},
     bot_info: [],
@@ -144,6 +171,13 @@ export function fullFields(chat, viewerId) {
     ...(admin && chat.statsDc && {stats_dc: chat.statsDc}),
     participants_count: chat.members.size,
     pts: chat.pts,
+    ...(chat.migratedFrom && {
+      migrated_from_chat_id: chat.migratedFrom.id,
+      migrated_from_max_id: chat.migratedFrom.maxId
+    }),
+    ...(chat.slowmodeSeconds && {slowmode_seconds: chat.slowmodeSeconds}),
+    ...(chat.boostsUnrestrict !== undefined && {boosts_unrestrict: chat.boostsUnrestrict}),
+    ...(chat.paidMessageStars !== undefined && {send_paid_messages_stars: chat.paidMessageStars}),
     ...(admin && {
       admins_count: [...chat.members].filter((userId) => adminRights(chat, userId)).length,
       kicked_count: banned.filter((ban) => ban.rights.pFlags.view_messages).length,
@@ -372,6 +406,177 @@ export function editChannelBanned(world, chat, actorId, userId, bannedRights) {
 export function toggleParticipantsHidden(world, chat, enabled) {
   group(chat);
   chat.participantsHidden = !!enabled;
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function editChatAdmin(world, chat, actorId, userId, isAdmin) {
+  group(chat);
+  const current = role(chat, userId);
+  if(isAdmin) {
+    chat.roles.set(userId, {
+      ...current,
+      promotedBy: actorId,
+      date: ++world.now,
+      adminRights: rights('chatAdminRights', ['change_info', 'delete_messages', 'ban_users', 'invite_users', 'pin_messages', 'manage_call'])
+    });
+  } else {
+    chat.roles.set(userId, {inviterId: current.inviterId, date: current.date, ...(current.rank && {rank: current.rank})});
+  }
+  ++chat.version;
+  const update = {_: 'updateChatParticipantAdmin', chat_id: chat.id, user_id: userId, is_admin: !!isAdmin, version: chat.version};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return true;
+}
+
+export function editChannelAdmin(world, chat, actorId, userId, adminRightsObj, rank) {
+  group(chat);
+  const hadRecord = chat.members.has(userId) || chat.banned.has(userId);
+  const prevParticipant = hadRecord ? channelParticipant(chat, userId, actorId) : undefined;
+  if(!chat.members.has(userId)) {
+    chat.members.add(userId);
+    chat.banned.delete(userId);
+  }
+  const hasAnyRight = Object.keys(adminRightsObj?.pFlags || {}).some((flag) => adminRightsObj.pFlags[flag]);
+  const current = role(chat, userId);
+  const nextRank = rank !== undefined ? rank : current.rank;
+  if(hasAnyRight || userId === chat.creatorId) {
+    chat.roles.set(userId, {
+      inviterId: current.inviterId ?? actorId,
+      promotedBy: userId === chat.creatorId ? chat.creatorId : actorId,
+      date: ++world.now,
+      adminRights: adminRightsObj,
+      ...(nextRank ? {rank: nextRank} : {})
+    });
+  } else {
+    chat.roles.set(userId, {
+      inviterId: current.inviterId ?? actorId,
+      date: current.date,
+      ...(nextRank ? {rank: nextRank} : {})
+    });
+  }
+  const newParticipant = channelParticipant(chat, userId, actorId);
+  const update = {
+    _: 'updateChannelParticipant',
+    pFlags: {},
+    channel_id: chat.id,
+    date: ++world.now,
+    actor_id: actorId,
+    user_id: userId,
+    ...(prevParticipant && {prev_participant: prevParticipant}),
+    new_participant: newParticipant,
+    qts: 0
+  };
+  ++chat.pts;
+  chat.log.push(update);
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update, {_: 'updateChannel', channel_id: chat.id}];
+}
+
+export function editDefaultBannedRights(world, chat, bannedRights) {
+  group(chat);
+  chat.defaultRights = bannedRights;
+  if(chat.kind === 'group') {
+    ++chat.version;
+  }
+  const update = {
+    _: 'updateChatDefaultBannedRights',
+    peer: chat.peer,
+    default_banned_rights: bannedRights,
+    version: chat.kind === 'group' ? chat.version : 0
+  };
+  const chatUpdate = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update, chatUpdate];
+}
+
+export function editParticipantRank(world, chat, actorId, userId, rank) {
+  group(chat);
+  const trimmed = String(rank || '').trim();
+  const prevParticipant = isChannel(chat) ? channelParticipant(chat, userId, actorId) : undefined;
+  const current = role(chat, userId);
+  chat.roles.set(userId, {
+    ...current,
+    ...(trimmed ? {rank: trimmed} : {rank: undefined})
+  });
+  if(chat.kind === 'group') {
+    ++chat.version;
+    const update = {_: 'updateChatParticipantRank', chat_id: chat.id, user_id: userId, rank: trimmed, version: chat.version};
+    chat.members.forEach((memberId) => world.publish(memberId, update));
+    return [update, publishParticipants(world, chat)];
+  }
+  const newParticipant = channelParticipant(chat, userId, actorId);
+  const update = {
+    _: 'updateChannelParticipant',
+    pFlags: {},
+    channel_id: chat.id,
+    date: ++world.now,
+    actor_id: actorId,
+    user_id: userId,
+    prev_participant: prevParticipant,
+    new_participant: newParticipant,
+    qts: 0
+  };
+  ++chat.pts;
+  chat.log.push(update);
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function migrateGroup(world, chat, actorId) {
+  group(chat);
+  const creator = world.users.get(chat.creatorId);
+  const members = [...chat.members].filter((id) => id !== chat.creatorId).map((id) => world.users.get(id));
+  const supergroup = group(world.addChat('supergroup', {title: chat.title, creator, members}));
+  supergroup.about = chat.about;
+  supergroup.defaultRights = chat.defaultRights;
+  supergroup.photo = chat.photo;
+  chat.roles.forEach((entry, userId) => supergroup.roles.set(userId, {...entry}));
+  chat.banned.forEach((entry, userId) => supergroup.banned.set(userId, {...entry}));
+  const maxId = chat.messages.length ? chat.messages[chat.messages.length - 1].id : 1;
+  supergroup.migratedFrom = {id: chat.id, maxId};
+  chat.migratedTo = supergroup;
+  ++chat.version;
+  const migrateTo = announce(world, chat, actorId, {_: 'messageActionChatMigrateTo', channel_id: supergroup.id});
+  const migrateFrom = announce(world, supergroup, actorId, {_: 'messageActionChannelMigrateFrom', title: chat.title, chat_id: chat.id});
+  const chatUpdate = {_: 'updateChat', chat_id: chat.id};
+  const channelUpdate = {_: 'updateChannel', channel_id: supergroup.id};
+  supergroup.members.forEach((memberId) => {
+    world.publish(memberId, chatUpdate);
+    world.publish(memberId, channelUpdate);
+  });
+  return [chatUpdate, channelUpdate, migrateTo, migrateFrom];
+}
+
+export function toggleSlowMode(world, chat, seconds) {
+  group(chat);
+  chat.slowmodeSeconds = seconds;
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function toggleAntiSpam(world, chat, enabled) {
+  group(chat);
+  chat.antispam = !!enabled;
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function setBoostsToUnblock(world, chat, boosts) {
+  group(chat);
+  chat.boostsUnrestrict = boosts || undefined;
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function updatePaidMessagesPrice(world, chat, stars, broadcastAllowed) {
+  group(chat);
+  chat.paidMessageStars = Number(stars) || 0;
+  chat.broadcastMessagesAllowed = !!broadcastAllowed;
   const update = {_: 'updateChannel', channel_id: chat.id};
   chat.members.forEach((memberId) => world.publish(memberId, update));
   return [update];

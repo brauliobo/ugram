@@ -1,4 +1,18 @@
-import {addMembers, canAdminister, canInvite, createGroup, fullFields, group, removeChatUser, role} from '../world/groups';
+import {
+  addMembers,
+  canAdminister,
+  canInvite,
+  createGroup,
+  editChatAdmin,
+  editDefaultBannedRights,
+  editParticipantRank,
+  fullFields,
+  group,
+  isChannel,
+  migrateGroup,
+  removeChatUser,
+  role
+} from '../world/groups';
 import {exportInvite, inviteView} from '../world/invites';
 
 const MAX_TITLE = 128;
@@ -197,5 +211,55 @@ export default {
       invite: inviteView(target),
       users
     };
+  },
+
+  'messages.editChatAdmin'({chat_id, user_id, is_admin}, context) {
+    const {world, me, error} = context;
+    const chat = basicGroup(context, chat_id);
+    if(me !== chat.creatorId) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const userId = userIdOf(context, user_id);
+    if(!chat.members.has(userId)) {
+      throw error('USER_NOT_PARTICIPANT');
+    }
+    return editChatAdmin(world, chat, me, userId, is_admin);
+  },
+
+  'messages.editChatDefaultBannedRights'({peer, banned_rights}, context) {
+    const {world, me, server, error} = context;
+    const chat = chatOf(context, peer);
+    if(!chat || (isChannel(chat) && chat.banned.get(me)?.rights.pFlags.view_messages)) {
+      throw error('CHAT_ID_INVALID');
+    }
+    if(!canAdminister(chat, me, 'ban_users')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, editDefaultBannedRights(world, chat, banned_rights));
+  },
+
+  'messages.editChatParticipantRank'({peer, participant, rank}, context) {
+    const {world, me, server, error} = context;
+    const chat = chatOf(context, peer);
+    if(!chat || !chat.members.has(me)) {
+      throw error('CHAT_ID_INVALID');
+    }
+    const userId = userIdOf(context, participant);
+    if(!chat.members.has(userId)) {
+      throw error('USER_NOT_PARTICIPANT');
+    }
+    if(userId === me ? !canAdminister(chat, me, 'change_info') && chat.defaultRights.pFlags?.edit_rank : !canAdminister(chat, me, 'manage_ranks')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, editParticipantRank(world, chat, me, userId, rank));
+  },
+
+  'messages.migrateChat'({chat_id}, context) {
+    const {world, me, server, error} = context;
+    const chat = basicGroup(context, chat_id);
+    if(me !== chat.creatorId) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, migrateGroup(world, chat, me));
   }
 };
