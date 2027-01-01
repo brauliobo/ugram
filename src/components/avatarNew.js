@@ -589,20 +589,8 @@ export function AvatarNew(inputProps = {}) {
       const topic = await backend.dialogs.getForumTopic(peerId, props.threadId);
       if(disposed) return;
       const {wrapTopicIcon} = await import('@components/wrappers/messageActionTextNewUnsafe');
-      const rawTopicIcon = await wrapTopicIcon({...props.wrapOptions, middleware, topic, lazyLoadQueue: false});
+      topicIcon = await wrapTopicIcon({...props.wrapOptions, middleware, topic, lazyLoadQueue: false});
       if(disposed) return;
-      if(rawTopicIcon.nodeType === 11) {
-        const nodes = Array.from(rawTopicIcon.childNodes);
-        if(nodes.length === 1 && nodes[0].nodeType === 1) {
-          topicIcon = nodes[0];
-        } else {
-          topicIcon = document.createElement('span');
-          topicIcon.className = 'topic-icon-wrap';
-          topicIcon.append(...nodes);
-        }
-      } else {
-        topicIcon = rawTopicIcon;
-      }
       setManualState({});
       renderSnapshot();
       resolveReady();

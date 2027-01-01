@@ -77,27 +77,16 @@ export default class DialogsContextMenu {
                 backend.folders.movePeers([dialog.peerId], +!backend.model.dialog.folderId(dialog));
             }
         })();
-        this.onHideTopicClick = () => {
-            backend.forums.editTopic({
-                peerId: this.peerId,
-                topicId: this.threadId,
-                hidden: true
-            }).catch((error) => {
-                if(error?.type !== 'TOPIC_NOT_MODIFIED') {
-                    toastNew({langPackKey: 'Error.AnError'});
-                }
+        this.editTopic = (changes) => {
+            backend.forums.editTopic({peerId: this.peerId, topicId: this.threadId, ...changes}).catch((error) => {
+                if(error.type !== 'TOPIC_NOT_MODIFIED') toastNew({langPackKey: 'Error.AnError'});
             });
         };
+        this.onHideTopicClick = () => {
+            this.editTopic({hidden: true});
+        };
         this.onToggleTopicClick = () => {
-            backend.forums.editTopic({
-                peerId: this.peerId,
-                topicId: this.threadId,
-                closed: !backend.model.dialog.isClosed(this.dialog)
-            }).catch((error) => {
-                if(error?.type !== 'TOPIC_NOT_MODIFIED') {
-                    toastNew({langPackKey: 'Error.AnError'});
-                }
-            });
+            this.editTopic({closed: !backend.model.dialog.isClosed(this.dialog)});
         };
         this.onPinClick = () => {
             var _a;
