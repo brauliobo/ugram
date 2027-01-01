@@ -47,7 +47,11 @@ export default class TelegramWebView extends EventListenerBase {
         // ! the WindowProxy stays the same object across the srcdoc navigation, so registering
         // ! before assigning it keeps the bridge working and avoids missing an early event
         // ! from the frame
-        weakMap.set(this.iframe.contentWindow, this);
+        const contentWindow = this.iframe.contentWindow;
+        if(contentWindow) {
+            this.mountedWindow = contentWindow;
+            weakMap.set(contentWindow, this);
+        }
         if (this.html) {
             // ! never write into contentWindow.document — a no-src iframe inherits this origin,
             // ! which would run the embedded third-party scripts as web.telegram.org
@@ -56,7 +60,11 @@ export default class TelegramWebView extends EventListenerBase {
     }
     destroy() {
         this.cleanup();
-        weakMap.delete(this.iframe.contentWindow);
+        const contentWindow = this.mountedWindow || this.iframe.contentWindow;
+        if(contentWindow) {
+            weakMap.delete(contentWindow);
+        }
+        this.mountedWindow = undefined;
         this.iframe.removeEventListener('load', this.onLoad);
     }
     dispatchWebViewEvent(eventType, eventData) {
@@ -68,7 +76,7 @@ export default class TelegramWebView extends EventListenerBase {
         // ! targeting the origin makes the browser drop the event when the frame has navigated away —
         // ! otherwise an answer to a request the mini app made (its location, the clipboard, a custom
         // ! method result) would be handed to whatever document occupies the frame by the time it arrives
-        this.iframe.contentWindow.postMessage(JSON.stringify({
+        this.iframe.contentWindow?.postMessage(JSON.stringify({
             eventType,
             eventData
         }), this.origin || '*');
