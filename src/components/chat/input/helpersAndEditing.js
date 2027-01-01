@@ -50,7 +50,7 @@ export const helperAndEditingMethods = {
           }
         };
       }
-      const replyFragment = await wrapMessageForReply({message, usingMids: [message.mid]});
+      const replyFragment = await wrapMessageForReply({message, usingMids: [backend.model.message.id(message)]});
       this.setTopInfo({
         type: 'edit',
         callerFunc: f,
@@ -100,7 +100,7 @@ export const helperAndEditingMethods = {
       timestamp: suggestedPost?.scheduleDate && suggestedPost.scheduleDate * 1000 > Date.now() ?
         suggestedPost.scheduleDate :
         undefined,
-      changeMid: message.mid,
+      changeMid: backend.model.message.id(message),
       hasMedia: !!backend.model.media.makeMessageMediaInputForSuggestedPost(message.media),
       monoforumThreadId
     };
@@ -229,7 +229,7 @@ export const helperAndEditingMethods = {
 
   getChatInputReplyToFromMessage(message, quote) {
     const result = {
-      replyToMsgId: message?.mid
+      replyToMsgId: backend.model.message.id(message)
     };
     if(quote) {
       result.replyToQuote = quote;
@@ -577,7 +577,7 @@ export const helperAndEditingMethods = {
     const groupedId = backend.model.message.groupedId(this.editMessage);
     const groupedMessages = groupedId ? await backend.messages.getAlbum(groupedId) : undefined;
     const mainMessage = groupedId ? backend.model.message.mainGrouped(groupedMessages) : this.editMessage;
-    const mainMessageMid = mainMessage?.mid;
+    const mainMessageMid = backend.model.message.id(mainMessage);
     if(!mainMessage) {
       return;
     }
@@ -588,7 +588,7 @@ export const helperAndEditingMethods = {
     const mediaSelectors = ['.media-video', '.media-container-aspecter .media-photo', '.media-photo'];
     const getMedia = (element) => mediaSelectors.map((selector) => element.querySelector(selector)).filter(Boolean)[0];
     const mediaElement = groupedId ?
-      getMedia(bubble.querySelector(`.grouped-item[data-mid="${this.editMessage.mid}"]`)) :
+      getMedia(bubble.querySelector(`.grouped-item[data-mid="${backend.model.message.id(this.editMessage)}"]`)) :
       getMedia(bubble);
     if(!(mediaElement instanceof HTMLImageElement || mediaElement instanceof HTMLVideoElement)) {
       return;

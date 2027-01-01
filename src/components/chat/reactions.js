@@ -18,7 +18,7 @@ const PENDING_PAID_REACTIONS = new Map();
 const PENDING_PAID_REACTION_SENT_ABORT_REASON = Symbol('Reaction was sent');
 export { PENDING_PAID_REACTIONS, PENDING_PAID_REACTION_SENT_ABORT_REASON };
 export function getPendingPaidReactionKey(message) {
-    return message.peerId + '_' + message.mid;
+    return message.peerId + '_' + backend.model.message.id(message);
 }
 /** The message's reactions, or this tab's preview of a pending paid one while the message's have not changed. */
 export function getShownReactions(message) {

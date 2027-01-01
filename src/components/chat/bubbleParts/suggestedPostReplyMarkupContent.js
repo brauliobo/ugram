@@ -51,7 +51,7 @@ export default function SuggestedPostReplyMarkupContent() {
         titleLangKey: 'SuggestedPosts.AcceptOffer'
       });
       await backend.forums.reviewSuggestedPost({
-        messageId: props.message.mid,
+        messageId: backend.model.message.id(props.message),
         parentPeerId: props.message.peerId
       });
     }
@@ -59,11 +59,11 @@ export default function SuggestedPostReplyMarkupContent() {
   };
   const onRejectClick = () => {
     new SuggestedPostRejectPopup({
-      messageId: props.message.mid,
+      messageId: backend.model.message.id(props.message),
       peerId: props.message.peerId
     }).show();
   };
-  const onSuggestChangesClick = () => props.chat.input.initSuggestPostChange(props.message.mid);
+  const onSuggestChangesClick = () => props.chat.input.initSuggestPostChange(backend.model.message.id(props.message));
   element.feedProps = (nextProps) => {
     props = {...props, ...nextProps};
     const firstRow = ReplyMarkupLayout.Row({children: [

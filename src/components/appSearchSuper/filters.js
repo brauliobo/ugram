@@ -362,7 +362,7 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
     elemsToAppend.forEach((details) => {
       const {element, message} = details;
       element.classList.add('search-super-item');
-      element.dataset.mid = '' + message.mid;
+      element.dataset.mid = '' + backend.model.message.id(message);
       element.dataset.peerId = '' + message.peerId;
       element.dataset.timestamp = '' + backend.model.message.date(message);
       threadId && (element.dataset.threadId = '' + threadId);

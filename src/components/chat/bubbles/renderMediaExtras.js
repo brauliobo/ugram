@@ -270,7 +270,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         noAttachmentDivNeeded = true;
                     }
                     if(isNotPaid) {
-                        const {mid} = message;
+                        const mid = backend.model.message.id(message);
                         this.extendedMediaMessages.add(mid);
                         middleware.onClean(() => {
                             this.extendedMediaMessages.delete(mid);

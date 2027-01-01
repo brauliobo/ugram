@@ -373,10 +373,10 @@ export var MessageRender;
         let titlePeerId, setColorPeerId, forUpdate;
         if (!fromUpdate) {
             if (isStoryReply) {
-                needUpdate.push(forUpdate = { replyToPeerId, replyStoryId: replyInfo.storyId, mid: message.mid, peerId: message.peerId, logId });
+                needUpdate.push(forUpdate = { replyToPeerId, replyStoryId: replyInfo.storyId, mid: backend.model.message.id(message), peerId: message.peerId, logId });
             }
             else {
-                needUpdate.push(forUpdate = { replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid, peerId: message.peerId, logId });
+                needUpdate.push(forUpdate = { replyToPeerId, replyMid: message.reply_to_mid, mid: backend.model.message.id(message), peerId: message.peerId, logId });
             }
             middleware.onClean(() => {
                 indexOfAndSplice(needUpdate, forUpdate);

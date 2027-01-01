@@ -93,7 +93,7 @@ function createContent(peerId, scrollable) {
         if(!message)
           return;
         await backend.messages.saveMessages([message]);
-        showForwardPopup({[message.peerId]: [message.mid]});
+        showForwardPopup({[message.peerId]: [backend.model.message.id(message)]});
       }
     }, {
       icon: 'download',

@@ -164,7 +164,7 @@ export function createChatAudioModel(options) {
         const isMusic = doc.type !== 'voice' && doc.type !== 'round';
         const source = {
             peerId: message.peerId,
-            mid: message.mid,
+            mid: backend.model.message.id(message),
             savedMusicDocId: isSavedMusic ? '' + doc.id : undefined
         };
         const nextSourceKey = getSourceKey(source);

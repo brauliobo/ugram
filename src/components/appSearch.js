@@ -110,7 +110,7 @@ export default class AppSearch {
             }
             // * a mid can have no message behind it (deleted, or a synthetic bound), skip such holes
             messages = res.messages = messages.filter(Boolean);
-            if (messages.length && messages[0].mid === this.minMsgId) {
+            if (messages.length && backend.model.message.id(messages[0]) === this.minMsgId) {
                 messages.shift();
             }
             const searchGroup = this.searchGroups.messages;
@@ -137,7 +137,7 @@ export default class AppSearch {
                 }
             });
             searchGroup.toggle();
-            this.minMsgId = messages.length && messages[messages.length - 1].mid;
+            this.minMsgId = messages.length && backend.model.message.id(messages[messages.length - 1]);
             if (this.loadedCount === -1) {
                 this.loadedCount = 0;
             }

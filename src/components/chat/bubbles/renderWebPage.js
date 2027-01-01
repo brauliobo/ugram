@@ -213,7 +213,7 @@ export const BubblesRenderWebPageMixin = {
                                 group: this.chat.animationGroup,
                                 loadPromises,
                                 autoDownload: this.chat.autoDownload,
-                                noInfo: message.mid < 0 && !sponsoredMedia,
+                                noInfo: backend.model.message.id(message) < 0 && !sponsoredMedia,
                                 observer: this.observer,
                                 onLoad: this.onVideoLoad,
                                 setShowControlsOn: bubble
@@ -464,7 +464,7 @@ export const BubblesRenderWebPageMixin = {
       middleware.onDestroy(() => middlewareHelper.destroy());
       const bubble = document.createElement('div');
       bubble.middlewareHelper = middlewareHelper;
-      bubble.dataset.mid = '' + message.mid;
+      bubble.dataset.mid = '' + backend.model.message.id(message);
       bubble.dataset.peerId = '' + message.peerId;
       bubble.dataset.timestamp = '' + backend.model.message.date(message);
       const previewMessage = backend.model.message.buildWebPagePreview(message, media);

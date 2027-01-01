@@ -141,7 +141,7 @@ watch(sendAsPeerId, (nextPeerId) => {
   if(myReactor.value && message.value?.peerId) {
     backend.reactions.setPaidPrivacy({
       peerId: message.value.peerId,
-      messageId: message.value.mid,
+      messageId: backend.model.message.id(message.value),
       sendAsPeerId: nextPeerId
     });
   }

@@ -25,7 +25,7 @@ export function getTimelineDate(message) {
 export function getMid(message) {
     if (backend.model.participant.isAdminLogEvent(message))
         return +message.id;
-    return message.mid;
+    return backend.model.message.id(message);
 }
 export function isMessage(message) {
     return backend.model.message.isRegular(message) || backend.model.message.isService(message);

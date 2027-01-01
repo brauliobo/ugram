@@ -331,7 +331,7 @@ export default function initSharedMedia(tab) {
           const savedPeerId = backend.model.message.savedPeerId(message);
           return savedPeerId &&
             savedPeerId === tab.searchSuper.searchContext.peerId &&
-            !history.some((m) => m.mid === message.mid);
+            !history.some((m) => m.mid === backend.model.message.id(message));
         });
       } else {
         filtered = tab.searchSuper.filterMessagesByType([message], inputFilter);
@@ -340,8 +340,8 @@ export default function initSharedMedia(tab) {
         continue;
       }
       const toInsert = filtered
-        .filter((message) => !history.find((m) => m.mid === message.mid && m.peerId === message.peerId))
-        .map((message) => ({mid: message.mid, peerId: message.peerId}));
+        .filter((message) => !history.find((m) => m.mid === backend.model.message.id(message) && m.peerId === message.peerId))
+        .map((message) => ({mid: backend.model.message.id(message), peerId: message.peerId}));
       history.unshift(...toInsert);
       if((mediaTab.type === 'saved' ? tab.peerId === threadId : tab.peerId === peerId) &&
         tab.searchSuper.usedFromHistory[inputFilter] !== -1 &&

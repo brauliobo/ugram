@@ -543,7 +543,8 @@ export class AppMediaPlaybackController extends EventListenerBase {
 
   addMedia(args) {
     const {message, autoload, clean, doc: docOverride, slot, middleware} = args;
-    const {peerId, mid} = message;
+    const {peerId} = message;
+    const mid = backend.model.message.id(message);
     const storageKey = mid + (slot ?? 0);
     const isScheduled = backend.model.message.isScheduled(message);
     const s = isScheduled ? this.scheduled : this.media;
@@ -837,7 +838,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         loadWhenLeft: 5,
         processItem: (message) => {
           this.addMedia({message, autoload: false});
-          return {peerId: message.peerId, mid: message.mid};
+          return {peerId: message.peerId, mid: backend.model.message.id(message)};
         },
         onJump: (item) => {
           this.playItem(item);

@@ -44,7 +44,7 @@ function createDelimiter(langKey) {
 
 export async function onGiveawayClick(message) {
   const giveaway = message.media;
-  const giveawayInfo = await backend.payments.getGiveawayInfo(message.peerId, message.mid);
+  const giveawayInfo = await backend.payments.getGiveawayInfo(message.peerId, backend.model.message.id(message));
   const description = document.createDocumentFragment();
   const duration = formatMonthsDuration(giveaway.months, true);
   const giveawayPeerId = message.fwdFromId || message.peerId;

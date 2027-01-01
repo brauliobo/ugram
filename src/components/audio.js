@@ -437,7 +437,7 @@ export default class AudioElement extends HTMLElement {
             var _a, _b, _c, _d, _e, _f;
             this.classList.add('audio');
             
-            this.dataset.mid = '' + this.message.mid;
+            this.dataset.mid = '' + backend.model.message.id(this.message);
             this.dataset.peerId = '' + this.message.peerId;
             const doc = (_a = this.doc) !== null && _a !== void 0 ? _a : backend.model.message.media(this.message);
             const isRealVoice = doc.type === 'voice';
@@ -568,7 +568,7 @@ export default class AudioElement extends HTMLElement {
                     if (this.audio.src) {
                         return;
                     }
-                    appMediaPlaybackController.resolveWaitingForLoadMedia(this.message.peerId, this.message.mid, backend.model.message.isScheduled(this.message), this.mediaSlot);
+                    appMediaPlaybackController.resolveWaitingForLoadMedia(this.message.peerId, backend.model.message.id(this.message), backend.model.message.isScheduled(this.message), this.mediaSlot);
                     this.onDownloadInit(shouldPlay);
                     if (!preloader) {
                         if (doc.supportsStreaming) {
@@ -701,8 +701,8 @@ export default class AudioElement extends HTMLElement {
         const loaderFactoryChanged = this.listLoaderFactory && appMediaPlaybackController.getListLoaderFactory() !== this.listLoaderFactory;
         if (searchContextChanged || loaderFactoryChanged) {
             const thisTarget = this.dataset.toBeSkipped ? this.audio.parentElement : this;
-            const [prev, next] = !hadSearchContext ? [] : findMediaTargets(thisTarget, this.message.mid /* , this.searchContext.useSearch */);
-            appMediaPlaybackController.setTargets({ peerId: this.message.peerId, mid: this.message.mid }, prev, next, this.listLoaderFactory);
+            const [prev, next] = !hadSearchContext ? [] : findMediaTargets(thisTarget, backend.model.message.id(this.message) /* , this.searchContext.useSearch */);
+            appMediaPlaybackController.setTargets({ peerId: this.message.peerId, mid: backend.model.message.id(this.message) }, prev, next, this.listLoaderFactory);
         }
     }
     playWithTimestamp(timestamp) {

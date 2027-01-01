@@ -467,7 +467,7 @@ export default function createChatPinnedMessage(topbar, chat) {
             }
             pinnedMessageBorder.render(currentCount, currentCount - currentIndex - 1);
             wasPinnedIndex = currentIndex;
-            plate.container.dataset.mid = '' + message.mid;
+            plate.container.dataset.mid = '' + backend.model.message.id(message);
             updateActionButton(message);
         }
         else {
@@ -500,9 +500,9 @@ export default function createChatPinnedMessage(topbar, chat) {
         const button = onCallClick ? undefined : getSingleInlineButton(message);
         let nextButtonKey;
         if(onCallClick) {
-            nextButtonKey = `${message.mid}:call:${webPage.url || webPage.id || ''}:${I18n.format('PinnedJoinCall', true)}`;
+            nextButtonKey = `${backend.model.message.id(message)}:call:${webPage.url || webPage.id || ''}:${I18n.format('PinnedJoinCall', true)}`;
         } else if(button) {
-            nextButtonKey = `${message.mid}:inline:${backend.model.keyboard.buttonKind(button)}:${button.text}`;
+            nextButtonKey = `${backend.model.message.id(message)}:inline:${backend.model.keyboard.buttonKind(button)}:${button.text}`;
         }
         if(nextButtonKey && oldBtn && currentActionButtonKey === nextButtonKey) {
             return;

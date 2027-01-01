@@ -246,7 +246,7 @@ const GAME_ALLOW_ATTRIBUTES = 'accelerometer; gyroscope; magnetometer; gamepad; 
 
 export async function openGameInAppBrowser(options) {
   const {game, message, url} = options;
-  const cacheKey = `game-${game.id}-${message.peerId}-${message.mid}`;
+  const cacheKey = `game-${game.id}-${message.peerId}-${backend.model.message.id(message)}`;
   const existing = lastContext?.pages.find((page) => page.cacheKey === cacheKey);
   if(existing) {
     lastContext.select(existing);

@@ -101,7 +101,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
 
     const mids = this.messages.length ?
       this.messages.map(({mid}) => mid) :
-      [this.reaction.message.mid];
+      [backend.model.message.id(this.reaction.message)];
     const peerId = this.reaction?.message.peerId ?? this.messages[0].peerId;
     const deleteOriginReactions = !!this.reaction &&
       byPeers.get(this.reaction.participantPeerId)?.has('deleteReactions');
@@ -125,7 +125,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         if(this.reaction && this.reportReaction && fromId === this.reaction.participantPeerId) {
           promises.push(backend.reactions.reportParticipantReaction({
             peerId,
-            mid: this.reaction.message.mid,
+            mid: backend.model.message.id(this.reaction.message),
             participantPeerId: fromId
           }));
         } else {
@@ -145,7 +145,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
           peerId,
           participantPeerId: fromId,
           ...(this.reaction?.participantPeerId === fromId ? {
-            originMid: this.reaction.message.mid,
+            originMid: backend.model.message.id(this.reaction.message),
             knownReaction: this.reaction.knownReaction
           } : {})
         }));
@@ -155,7 +155,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
     if(this.reaction && !deleteOriginReactions) {
       backend.reactions.deleteParticipantReaction({
         peerId,
-        mid: this.reaction.message.mid,
+        mid: backend.model.message.id(this.reaction.message),
         participantPeerId: this.reaction.participantPeerId,
         knownReaction: this.reaction.knownReaction
       });

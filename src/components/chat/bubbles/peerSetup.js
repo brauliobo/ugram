@@ -614,7 +614,8 @@ export const BubblesPeerSetupMixin = {
               }
               if(!message)
                   continue;
-              const {peerId, mid} = message;
+              const {peerId} = message;
+              const mid = backend.model.message.id(message);
               let mids = map.get(peerId);
               if(!mids) {
                   map.set(peerId, mids = new Set());

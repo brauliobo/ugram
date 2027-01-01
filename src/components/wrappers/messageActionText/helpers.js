@@ -31,7 +31,7 @@ export async function wrapLinkToMessage(options) {
     return wrapped;
   }
   const a = document.createElement('i');
-  a.dataset.savedFrom = options.message.peerId + '_' + options.message.mid;
+  a.dataset.savedFrom = options.message.peerId + '_' + backend.model.message.id(options.message);
   a.append(wrapped);
   setDirection(a);
   return a;

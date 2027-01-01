@@ -137,7 +137,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
         if (doc.type === 'round') {
             const divRound = document.createElement('div');
             divRound.classList.add('media-round', 'z-depth-1');
-            divRound.dataset.mid = '' + message.mid;
+            divRound.dataset.mid = '' + backend.model.message.id(message);
             divRound.dataset.peerId = '' + message.peerId;
             divRound.message = message;
             const strokeWidth = 3.5;
@@ -279,8 +279,8 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                             inputFilter: backend.model.input.searchFilter(SearchFilterKind.EMPTY),
                             useSearch: false
                         })) {
-                            const [prev, next] = !hadSearchContext ? [] : findMediaTargets(divRound, message.mid /* , searchContext.useSearch */);
-                            appMediaPlaybackController.setTargets({ peerId: message.peerId, mid: message.mid }, prev, next);
+                            const [prev, next] = !hadSearchContext ? [] : findMediaTargets(divRound, backend.model.message.id(message) /* , searchContext.useSearch */);
+                            appMediaPlaybackController.setTargets({ peerId: message.peerId, mid: backend.model.message.id(message) }, prev, next);
                         }
                         safePlay(globalVideo);
                     }
@@ -508,7 +508,7 @@ export default async function wrapVideo({ doc, altDoc, container, message, boxWi
                     return;
                 }
                 if (doc.type === 'round') {
-                    appMediaPlaybackController.resolveWaitingForLoadMedia(message.peerId, message.mid, backend.model.message.isScheduled(message));
+                    appMediaPlaybackController.resolveWaitingForLoadMedia(message.peerId, backend.model.message.id(message), backend.model.message.isScheduled(message));
                 }
                 getCacheContext();
                 const onError = (err) => {

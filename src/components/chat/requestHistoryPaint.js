@@ -1,7 +1,8 @@
+import backend from '@backend';
 function getHistoryIds(result) {
   const list = result?.history || result?.messages;
   if(!Array.isArray(list)) return [];
-  return list.map((item) => typeof item === 'object' && item !== null ? (item.mid ?? item.id) : item);
+  return list.map((item) => typeof item === 'object' && item !== null ? backend.model.message.id(item) : item);
 }
 
 function diffNewHistoryIds(local, fresh) {

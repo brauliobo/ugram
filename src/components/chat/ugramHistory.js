@@ -238,7 +238,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         let details = [];
         if(backend.supports('localHistory') && currentContext?.message) {
             try {
-                const records = await backend.localHistory.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
+                const records = await backend.localHistory.getMessageHistory(currentContext.message.peerId, backend.model.message.id(currentContext.message));
                 details = formatHistoryDetailsSummary(records, isDeletedMode);
             } catch(_error) {
                 details = [];
@@ -263,7 +263,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         hideHistoryTooltip();
         showUgramMessageHistoryPopup({
             peerId: currentContext.message.peerId,
-            mid: currentContext.message.mid
+            mid: backend.model.message.id(currentContext.message)
         });
     });
 }
@@ -639,7 +639,7 @@ export function decorateUgramHistoryBadge(options) {
         applyIfRelevant({edits: 1, deletions: 0});
     }
     const result = getPeerHistorySummaryMapCached(message.peerId);
-    const midKey = String(message.mid);
+    const midKey = String(backend.model.message.id(message));
     if(result && typeof result.then === 'function') {
         result.then((summaryMap) => {
             applyIfRelevant(summaryMap?.[midKey]);

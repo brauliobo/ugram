@@ -280,6 +280,7 @@ export const MODEL_SIGNATURES = {
     isQuoteReply: ['message|replyHeader?'],
     isSavedOutForward: ['message?'],
     date: ['message?'],
+    id: ['message?'],
     text: ['message?'],
     contentDetails: ['message'],
     isSuggestedPostAccepted: ['message?'],

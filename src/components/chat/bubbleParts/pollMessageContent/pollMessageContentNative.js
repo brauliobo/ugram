@@ -874,7 +874,7 @@ export function createPollMessageContent(options) {
         fromId: state.message.fromId,
         timestamp: backend.model.message.date(state.message),
         peerId: state.message.peerId,
-        mid: state.message.mid
+        mid: backend.model.message.id(state.message)
       };
     };
     const target = getTarget(index);

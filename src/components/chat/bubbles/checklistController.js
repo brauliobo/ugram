@@ -44,7 +44,7 @@ export function createChecklistController(options) {
     }
     actions.updateTodo({
       action: snapshot.completionsById[taskId] ? 'uncomplete' : 'complete',
-      mid: message.mid,
+      mid: backend.model.message.id(message),
       peerId: options.peerId,
       taskId
     });

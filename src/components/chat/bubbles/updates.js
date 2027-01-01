@@ -124,7 +124,7 @@ export const BubblesUpdatesMixin = {
                 else if(this.peerId !== peerId) {
                     return;
                 }
-                this.chat.setMessageId({lastMsgId: history.messages[0].mid});
+                this.chat.setMessageId({lastMsgId: backend.model.message.id(history.messages[0])});
                 // console.log('got history date:', history);
             });
         };
@@ -132,7 +132,7 @@ export const BubblesUpdatesMixin = {
             if(this.chat.messagesStorageKey !== storageKey || this.chat.type === ChatType.Scheduled) {
                 return;
             }
-            const {mid} = message;
+            const mid = backend.model.message.id(message);
             const log = false ? this.log.bindPrefix('history_update-' + mid) : undefined;
             log && log('start');
             if(this.finalizeTypingMessage(message, tempId))
@@ -329,7 +329,7 @@ export const BubblesUpdatesMixin = {
                     return;
                 }
                 const tempId = tempIds[idx];
-                const mid = message.mid;
+                const mid = backend.model.message.id(message);
                 const bubble = _bubble.querySelector(`.document-container[data-mid="${mid}"]`) || _bubble;
                 if(!backend.model.message.isRegular(message)) {
                     return;
@@ -379,7 +379,7 @@ export const BubblesUpdatesMixin = {
                     const element = bubble.querySelector(`audio-element[data-mid="${tempId}"], .document[data-doc-id="${tempId}"], .media-round[data-mid="${tempId}"]`);
                     if(element) {
                         if(element instanceof AudioElement || element.classList.contains('media-round')) {
-                            element.dataset.mid = '' + message.mid;
+                            element.dataset.mid = '' + backend.model.message.id(message);
                             delete element.dataset.isOutgoing;
                             element.message = message;
                             element.onLoad(true);
@@ -601,7 +601,7 @@ export const BubblesUpdatesMixin = {
             const middleware = this.getMiddleware();
             const wasScrolledDown = this.isScrolledDownOrNear();
             const mainMid = getMainMidForGrouped(mids);
-            const message = messages.find((message) => message.mid === mainMid);
+            const message = messages.find((message) => backend.model.message.id(message) === mainMid);
             if(!message) {
                 return;
             }
@@ -668,7 +668,7 @@ export const BubblesUpdatesMixin = {
                     if(unreadReactions) {
                         changedResults = [];
                     }
-                    const key = message.peerId + '_' + message.mid;
+                    const key = message.peerId + '_' + backend.model.message.id(message);
                     const bubbleReactionsEl = bubble.querySelector('reactions-element');
                     const set = REACTIONS_ELEMENTS.get(key);
                     const hasReactions = Boolean(getShownReactions(message)?.results.length);
@@ -698,7 +698,7 @@ export const BubblesUpdatesMixin = {
                         return;
                     }
                     if(unreadReactions) {
-                        this.setUnreadObserver('content', bubble, message.mid);
+                        this.setUnreadObserver('content', bubble, backend.model.message.id(message));
                     }
                 });
                 scrollSaver === null || scrollSaver === void 0 ? void 0 : scrollSaver.restore();

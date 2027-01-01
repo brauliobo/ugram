@@ -376,6 +376,7 @@ export default Object.freeze({
   },
   unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
   date: (msg) => msg?.date,
+  id: (msg) => msg?.mid,
   text: (msg) => msg?.message || '',
   contentDetails: (msg) => ({
     mid: msg.mid,

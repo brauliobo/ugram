@@ -122,7 +122,7 @@ export const actionMethods = {
       const preview = await backend.reactions.previewPaid(options);
       if(!abortSignal.aborted) {
         pending.preview = preview;
-        pending.base = backend.messages.peek(options.message.peerId, options.message.mid).reactions;
+        pending.base = backend.messages.peek(options.message.peerId, backend.model.message.id(options.message)).reactions;
         this.showReactionsPreview(options.message, [preview.results[0]]);
       }
       return;

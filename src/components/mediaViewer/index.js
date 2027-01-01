@@ -470,7 +470,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         return `${target.peerId}_${target.mid}_${isItemIndex(target.index) ? target.index : ''}`;
     }
     setAlbumThumbs(message, index, previous, next, relayout) {
-        const current = {element: undefined, peerId: message.peerId, mid: message.mid, message, index};
+        const current = {element: undefined, peerId: message.peerId, mid: backend.model.message.id(message), message, index};
         const key = this.getAlbumKey(current);
         const run = [current];
         if(key) {
@@ -557,7 +557,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
     openMedia({ message, index, target, fromRight = 0, reverse = false, prevTargets = [], nextTargets = [], mediaTimestamp }) {
         if (this.setMoverPromise)
             return this.setMoverPromise;
-        const mid = message.mid;
+        const mid = backend.model.message.id(message);
         const fromId = backend.model.message.isForwarded(message) && !message.fromId ? backend.model.message.fwdFromName(message) : message.fromId;
         const media = backend.model.message.media(message, true, index);
         const isSponsored = backend.model.message.isSponsored(message) || !message.fromId;

@@ -134,7 +134,7 @@ export function createSearchController(props, inputSearch, results) {
     }
     props.onStateChange?.(state);
     appImManager.chat.setMessageId({
-      lastMsgId: message.mid,
+      lastMsgId: backend.model.message.id(message),
       lastMsgPeerId: message.peerId,
       highlight: state.query.trim() ? {type: 'search', query: state.query.trim()} : undefined
     });
@@ -271,7 +271,7 @@ export function createSearchController(props, inputSearch, results) {
       inputFilter: effectiveFilter,
       minDate: state.minDate || undefined,
       maxDate: state.maxDate || undefined,
-      offsetId: isFirstPage ? 0 : (lastMessage?.mid || 0),
+      offsetId: isFirstPage ? 0 : (backend.model.message.id(lastMessage) || 0),
       offsetPeerId: isFirstPage ? NULL_PEER_ID : (lastMessage?.peerId || NULL_PEER_ID),
       limit: 30,
       fromPeerId: state.filterPeerId,
@@ -331,10 +331,10 @@ export function createSearchController(props, inputSearch, results) {
 
     let localAdded = 0;
     if(!offline && isFirstPage && localResult?.messages?.length) {
-      const seen = new Set(messages.map((m) => `${m.peerId ?? props.peerId}_${m.mid ?? m.id}`));
+      const seen = new Set(messages.map((m) => `${m.peerId ?? props.peerId}_${backend.model.message.id(m)}`));
       const extra = [];
       for(const localMsg of localResult.messages) {
-        const k = `${localMsg.peerId ?? props.peerId}_${localMsg.mid ?? localMsg.id}`;
+        const k = `${localMsg.peerId ?? props.peerId}_${backend.model.message.id(localMsg)}`;
         if(!seen.has(k)) {
           seen.add(k);
           extra.push(localMsg);
@@ -342,7 +342,7 @@ export function createSearchController(props, inputSearch, results) {
       }
       if(extra.length) {
         localAdded = extra.length;
-        messages = [...messages, ...extra].sort((a, b) => ((backend.model.message.date(b) || 0) - (backend.model.message.date(a) || 0)) || (Number(b.mid ?? b.id ?? 0) - Number(a.mid ?? a.id ?? 0)));
+        messages = [...messages, ...extra].sort((a, b) => ((backend.model.message.date(b) || 0) - (backend.model.message.date(a) || 0)) || (Number(backend.model.message.id(b) ?? 0) - Number(backend.model.message.id(a) ?? 0)));
       }
     }
 

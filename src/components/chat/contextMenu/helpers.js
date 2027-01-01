@@ -144,8 +144,8 @@ export function canDownloadMessage(message, withTarget, noForwards, container) {
   }
   const restrictionReasons = backend.model.message.restrictionReasons(message);
   if(container && restrictionReasons.length && isSensitive(restrictionReasons)) {
-    const item = container.querySelector(`[data-peer-id="${message.peerId}"][data-mid="${message.mid}"]`) ||
-      container.querySelector(`[data-mid="${message.mid}"]:not([data-peer-id])`);
+    const item = container.querySelector(`[data-peer-id="${message.peerId}"][data-mid="${backend.model.message.id(message)}"]`) ||
+      container.querySelector(`[data-mid="${backend.model.message.id(message)}"]:not([data-peer-id])`);
     return isGoodType && hasTarget && !!item && !hasSensitiveSpoiler(item);
   }
   return isGoodType && hasTarget;
@@ -166,7 +166,7 @@ export function downloadMessageMedia(messages, noForwards, container) {
   return appDownloadManager.downloadToDisc({
     media: backend.model.message.media(messages, true),
     peerId: messages.peerId,
-    mid: messages.mid
+    mid: backend.model.message.id(messages)
   });
 }
 
@@ -207,7 +207,7 @@ export async function getUrlToMessage(ctx) {
   } else {
     url += 'c/' + peerId.toChatId();
     if(threadMessage) {
-      url += `/${msgId}?thread=${backend.model.message.serverId(threadMessage.mid)}`;
+      url += `/${msgId}?thread=${backend.model.message.serverId(backend.model.message.id(threadMessage))}`;
     } else if(threadId) {
       url += `/${backend.model.message.serverId(threadId)}/${msgId}`;
     } else {
@@ -235,7 +235,7 @@ export async function getSelectedMessagesText(ctx) {
   }
   const messages = rawMessages
     .filter((message) => message?.message)
-    .sort((a, b) => backend.model.message.date(a) - backend.model.message.date(b) || a.mid - b.mid);
+    .sort((a, b) => backend.model.message.date(a) - backend.model.message.date(b) || backend.model.message.id(a) - backend.model.message.id(b));
   const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
     const peerTitle = await getPeerTitle({
       peerId: message.fromId,

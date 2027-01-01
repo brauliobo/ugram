@@ -67,7 +67,7 @@ export function collectRawPlaylistItems(activeLoader, fallbackMessage) {
     next.forEach(push);
   }
   if(!raw.length && fallbackMessage) {
-    push({peerId: fallbackMessage.peerId, mid: fallbackMessage.mid});
+    push({peerId: fallbackMessage.peerId, mid: backend.model.message.id(fallbackMessage)});
   }
   return raw;
 }
@@ -177,7 +177,7 @@ export function resolvePlaylistTracks({
     const doc = details?.doc || (message ? getMediaFromMessage(message, true) : undefined);
     const audioAttr = backend.model.media.audioAttribute(doc);
     const isVoice = doc?.type === 'voice' || doc?.type === 'round';
-    const active = activeMessage !== undefined && item.peerId === activeMessage.peerId && item.mid === activeMessage.mid;
+    const active = activeMessage !== undefined && item.peerId === activeMessage.peerId && item.mid === backend.model.message.id(activeMessage);
     return {
       index,
       peerId: item.peerId,

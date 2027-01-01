@@ -42,7 +42,7 @@ export function createNoForwardsRequestReplyMarkup(options) {
       backend.profile.setNoForwards({
         peerId: options.message.peerId,
         enabled: !accept,
-        requestMessageId: options.message.mid
+        requestMessageId: backend.model.message.id(options.message)
       });
     };
     button.addEventListener('click', onClick);

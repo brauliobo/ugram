@@ -447,14 +447,14 @@ export default class ChatContextMenu {
         return;
       }
       if(this.chat.selection.isSelecting && this.selectedMessages) {
-        const hasDeletedSelectedMessage = this.selectedMessages.some((message) => msgs.has(message.mid));
+        const hasDeletedSelectedMessage = this.selectedMessages.some((message) => msgs.has(backend.model.message.id(message)));
         if(hasDeletedSelectedMessage) {
           contextMenuController.close();
           return;
         }
       }
       if(this.groupedMessages) {
-        const hasDeletedGroupedMessage = this.groupedMessages.some((message) => msgs.has(message.mid));
+        const hasDeletedGroupedMessage = this.groupedMessages.some((message) => msgs.has(backend.model.message.id(message)));
         if(hasDeletedGroupedMessage) {
           contextMenuController.close();
         }
@@ -468,7 +468,7 @@ export default class ChatContextMenu {
         contextMenuController.close();
         return;
       }
-      if(this.groupedMessages?.some((message) => msgs.has(message.mid))) {
+      if(this.groupedMessages?.some((message) => msgs.has(backend.model.message.id(message)))) {
         contextMenuController.close();
       }
     }));

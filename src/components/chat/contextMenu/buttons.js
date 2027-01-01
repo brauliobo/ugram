@@ -320,7 +320,7 @@ export function buildMessageButtons(ctx) {
       onClick: () => {
         ctx.chat.appImManager.openThread({
           peerId: ctx.message.peerId,
-          threadId: ctx.message.mid,
+          threadId: backend.model.message.id(ctx.message),
           lastMsgId: 0
         });
       },
@@ -339,7 +339,7 @@ export function buildMessageButtons(ctx) {
         ctx.chat.appImManager.openThread({
           peerId: ctx.message.peerId,
           threadId: backend.model.message.replyInfo(ctx.message).topId,
-          lastMsgId: ctx.message.mid
+          lastMsgId: backend.model.message.id(ctx.message)
         });
       },
       verify: () => {
@@ -386,7 +386,7 @@ export function buildMessageButtons(ctx) {
       icon: 'factcheck',
       text: ctx.mainMessage?.factcheck ? 'EditFactCheck' : 'AddFactCheck',
       onClick: ctx.onEditFactCheckClick,
-      verify: () => ctx.mainMessage && backend.messages.canEditFactCheck(ctx.mainMessage.peerId, ctx.mainMessage.mid)
+      verify: () => ctx.mainMessage && backend.messages.canEditFactCheck(ctx.mainMessage.peerId, backend.model.message.id(ctx.mainMessage))
     },
     {
       icon: 'pin',

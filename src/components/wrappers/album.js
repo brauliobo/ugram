@@ -37,7 +37,7 @@ export default function wrapAlbum({ messages, media, attachmentDiv, middleware, 
         const hasSpoiler = spoilered || sensitive || backend.model.media.isSpoiler(messageMedia);
         const div = attachmentDiv.children[idx];
         if (message) {
-            div.dataset.mid = '' + message.mid;
+            div.dataset.mid = '' + backend.model.message.id(message);
             div.dataset.peerId = '' + message.peerId;
         }
         else {

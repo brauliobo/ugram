@@ -168,7 +168,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             descriptionParts.push(b);
         }
         docDiv.innerHTML = `
-  ${(cacheContext.downloaded && !uploadingFileName) || !message.mid || !hasThumb ? '' : `<div class="document-download"></div>`}
+  ${(cacheContext.downloaded && !uploadingFileName) || !backend.model.message.id(message) || !hasThumb ? '' : `<div class="document-download"></div>`}
   <div class="document-name"></div>
   <div class="document-size"></div>
   `;
@@ -181,7 +181,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         middleEllipsisEl.textContent = fileName;
         // setInnerHTML(middleEllipsisEl, fileName);
         // * new media popup
-        if (!message.mid) {
+        if (!backend.model.message.id(message)) {
             docDiv.classList.add('downloaded');
         }
         nameDiv.append(middleEllipsisEl);
@@ -192,7 +192,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         bytesContainer.append(...joinElementsWith(descriptionParts, ' · '));
         sizeDiv.append(bytesContainer);
         docDiv.prepend(icoDiv);
-        if (!uploadingFileName && backend.model.message.isOutgoing(message) && !message.mid) {
+        if (!uploadingFileName && backend.model.message.isOutgoing(message) && !backend.model.message.id(message)) {
             return docDiv;
         }
         const nativeFileKey = doc?.id ? `doc_${doc.id}` : '';
@@ -311,7 +311,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
                     media: doc,
                     queueId,
                     peerId: message?.peerId,
-                    mid: message?.mid
+                    mid: backend.model.message.id(message)
                 });
                 if (isIpRevealingMimeType(mimeType) || isIpRevealingExtension(ext)) {
                     confirmationPopup({

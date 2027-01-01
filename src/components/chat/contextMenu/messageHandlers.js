@@ -49,7 +49,7 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
       onClick: () => {
         backend.messages.toggleChecklistItems({
           peerId: message.peerId,
-          mid: message.mid,
+          mid: backend.model.message.id(message),
           taskId: item.id,
           action: completion ? 'uncomplete' : 'complete'
         });
@@ -235,14 +235,14 @@ export function onEditClick(ctx) {
     return;
   }
   if(backend.model.message.isRegular(message) && backend.model.message.suggestedPost(message)) {
-    ctx.chat.input.initSuggestPostChange(message.mid);
+    ctx.chat.input.initSuggestPostChange(backend.model.message.id(message));
     return;
   }
-  ctx.chat.input.initMessageEditing(ctx.isTargetAGroupedItem ? ctx.mid : message.mid);
+  ctx.chat.input.initMessageEditing(ctx.isTargetAGroupedItem ? ctx.mid : backend.model.message.id(message));
 }
 
 export function onEditMediaClick(ctx) {
-  ctx.chat.input.initMessageMediaEditing(ctx.message.mid);
+  ctx.chat.input.initMessageMediaEditing(backend.model.message.id(ctx.message));
 }
 
 export async function onEditFactCheckClick(ctx) {
@@ -283,7 +283,7 @@ export async function onEditFactCheckClick(ctx) {
   if(factCheck && deepEqual(factCheck.text, newTextWithEntities)) {
     return;
   }
-  backend.messages.updateFactCheck({peerId: message.peerId, messageId: message.mid, text: newTextWithEntities}).then(() => {
+  backend.messages.updateFactCheck({peerId: message.peerId, messageId: backend.model.message.id(message), text: newTextWithEntities}).then(() => {
     toastNew({
       langPackKey: text ? 'FactCheckEdited' : 'FactCheckDeleted'
     });
@@ -324,7 +324,7 @@ export async function onMessageAuthorClick(ctx) {
     return;
   }
   try {
-    const author = await backend.messages.getAuthor(message.peerId, message.mid);
+    const author = await backend.messages.getAuthor(message.peerId, backend.model.message.id(message));
     if(author) {
       ctx.chat.appImManager.setInnerPeer({peerId: author.id.toPeerId(false)});
     }
@@ -387,7 +387,8 @@ export async function onDeleteClick(ctx) {
     return;
   }
   const {message} = ctx;
-  const {peerId, mid} = message;
+  const {peerId} = message;
+  const mid = backend.model.message.id(message);
   PopupElement.createPopup(
     PopupDeleteMessages,
     peerId,

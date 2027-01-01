@@ -5,7 +5,7 @@ import backend from '@backend';
 function getSource(options) {
   if(options.message) {
     return {
-      mid: options.message.mid,
+      mid: backend.model.message.id(options.message),
       peerId: options.message.peerId
     };
   }

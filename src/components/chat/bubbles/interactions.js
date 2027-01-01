@@ -354,7 +354,7 @@ export const BubblesInteractionsMixin = {
                 }
                 const media = message.media;
                 const paidMedia = backend.model.media.kind(media) === MediaKind.PAID_MEDIA ? media : undefined;
-                const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid});
+                const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: backend.model.message.id(message)});
                 const popup = await PopupPayment.create({
                     message: message,
                     inputInvoice,
@@ -481,7 +481,7 @@ export const BubblesInteractionsMixin = {
                             }
                             const message = await backend.messages.get({peerId: peerId.toPeerId(), messageId: +mid});
                             if(message) {
-                                const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid});
+                                const inputInvoice = backend.model.input.invoice({kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: backend.model.message.id(message)});
                                 PopupPayment.create({
                                     message: message,
                                     inputInvoice,
@@ -671,7 +671,7 @@ export const BubblesInteractionsMixin = {
                         const message = this.chat.getMessageByPeer(replyToPeerId, historyResult.history[0]);
                         const fwdInfo = msgModel.forwardInfo(message);
                         if(fwdInfo?.channelPostId === replyToMid) {
-                            replyToMid = message.mid;
+                            replyToMid = backend.model.message.id(message);
                             replyToPeerId = message.peerId;
                         }
                     }

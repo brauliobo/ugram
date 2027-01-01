@@ -43,7 +43,7 @@ export const BubblesMediaAndLookupMixin = {
       }
       if(fullMid && Array.isArray(bubble._ugramGroupedMessages)) {
           const {mid} = splitFullMid(fullMid);
-          const groupedMatch = bubble._ugramGroupedMessages.find((item) => item?.mid === mid);
+          const groupedMatch = bubble._ugramGroupedMessages.find((item) => backend.model.message.id(item) === mid);
           if(groupedMatch) {
               return groupedMatch;
           }
@@ -310,7 +310,7 @@ export const BubblesMediaAndLookupMixin = {
           return;
       }
       try {
-          const discussionMessage = await backend.threads.getDiscussion(this.peerId, message.mid);
+          const discussionMessage = await backend.threads.getDiscussion(this.peerId, backend.model.message.id(message));
           const targetPeerId = discussionMessage?.peerId || discussionPeerId;
           if(!discussionMessage || !targetPeerId || this.chat.appImManager.isPeerForbidden?.(targetPeerId)) {
               toastNew({langPackKey: 'Community.GroupNotAccessible'});
@@ -319,7 +319,7 @@ export const BubblesMediaAndLookupMixin = {
           return await this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {
               peerId: targetPeerId,
               type: ChatType.Discussion,
-              threadId: discussionMessage.mid
+              threadId: backend.model.message.id(discussionMessage)
           }));
       } catch(err) {
           if(!this.chat.appImManager.handleDiscussionAccessError?.(err, discussionPeerId, true, true)) {
@@ -414,7 +414,7 @@ export const BubblesMediaAndLookupMixin = {
       else {
           message = fullMid;
           peerId = message.peerId;
-          mid = message.mid;
+          mid = backend.model.message.id(message);
           fullMid = makeFullMid(peerId, mid);
       }
       if(!message) {
@@ -583,7 +583,7 @@ export const BubblesMediaAndLookupMixin = {
           return false;
       currentlyTyping === null || currentlyTyping === void 0 ? void 0 : currentlyTyping.clean();
       delete this.currentlyTypingMessages[tempId];
-      this.currentlyTypingMessages[message.mid] = currentlyTyping;
+      this.currentlyTypingMessages[backend.model.message.id(message)] = currentlyTyping;
       currentlyTyping.nextIsEnd = true;
       this.safeRenderMessage({
           message,
@@ -664,7 +664,7 @@ export const BubblesMediaAndLookupMixin = {
               setPeerPromise.then(() => {
                   if(!middleware())
                       return;
-                  const currentMid = this.changedMids.get(message.mid) ?? message.mid;
+                  const currentMid = this.changedMids.get(backend.model.message.id(message)) ?? backend.model.message.id(message);
                   const newMessage = this.chat.getMessageByPeer(message.peerId, currentMid);
                   this.renderNewMessage(newMessage);
               });
@@ -781,7 +781,7 @@ export const BubblesMediaAndLookupMixin = {
           this.renderingMessages.add(fullMid);
           newBubble = document.createElement('div');
           newBubble.middlewareHelper = middlewareHelper;
-          newBubble.dataset.mid = '' + (isMessage(message) ? message.mid : message.id);
+          newBubble.dataset.mid = '' + (isMessage(message) ? backend.model.message.id(message) : message.id);
           newBubble.dataset.peerId = '' + (isMessage(message) ? message.peerId : this.chat.peerId);
           newBubble.dataset.timestamp = '' + getTimelineDate(message);
           if(prevBubble) {

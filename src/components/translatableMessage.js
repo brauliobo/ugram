@@ -20,7 +20,7 @@ export function TranslatableMessageTsx(props) {
     const dontShowOriginalFirst = props.enabled;
     container.classList.add('translatable-message');
     if(currentMessage) {
-        processMessageForTranslation(props.peerId, currentMessage.mid);
+        processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
         originalText = backend.model.input.textWithEntities(currentMessage.message, currentMessage.totalEntities);
     }
     if((_b = props.richTextOptions) === null || _b === void 0 ? void 0 : _b.loadPromises) {
@@ -61,7 +61,7 @@ export function TranslatableMessageTsx(props) {
     const translate = (lang, onlyCache) => {
         const args = Object.assign(Object.assign({}, currentMessage ? {
             peerId: currentMessage.peerId,
-            mid: currentMessage.mid
+            mid: backend.model.message.id(currentMessage)
         } : {
             text: props.textWithEntities
         }), {lang, onlyCache});
@@ -73,7 +73,7 @@ export function TranslatableMessageTsx(props) {
     };
     const summarize = (lang) => Promise.resolve(readSwrThenFetch(summarizedTextStore, {
         peerId: props.peerId,
-        mid: currentMessage.mid,
+        mid: backend.model.message.id(currentMessage),
         lang
     }));
     const refresh = async() => {
@@ -118,7 +118,7 @@ export function TranslatableMessageTsx(props) {
             return;
         }
         currentMessage = nextMessage;
-        processMessageForTranslation(props.peerId, currentMessage.mid);
+        processMessageForTranslation(props.peerId, backend.model.message.id(currentMessage));
         originalText = backend.model.input.textWithEntities(currentMessage.message, currentMessage.totalEntities);
         void refresh();
     };

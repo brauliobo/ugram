@@ -270,7 +270,7 @@ export const BubblesHistoryLoaderMixin = {
           for(const msg of messages) {
               if(!msg || partModel.isAdminLogEvent(msg))
                   continue;
-              const mid = msg.mid;
+              const mid = backend.model.message.id(msg);
               if(mid <= readMaxId)
                   continue;
               const msgKind = msgModel.kind(msg);
@@ -423,7 +423,7 @@ export const BubblesHistoryLoaderMixin = {
           return Promise.resolve({
               cached: true,
               result: Promise.resolve({
-                  history: ((_a = this.chat.staticMessages) === null || _a === void 0 ? void 0 : _a.map(message => message.mid)) || [],
+                  history: ((_a = this.chat.staticMessages) === null || _a === void 0 ? void 0 : _a.map(message => backend.model.message.id(message))) || [],
                   count: ((_b = this.chat.staticMessages) === null || _b === void 0 ? void 0 : _b.length) || 0,
                   messages: this.chat.staticMessages || [],
                   isEnd: {
@@ -860,7 +860,7 @@ export const BubblesHistoryLoaderMixin = {
           if(!missing.length) {
               return;
           }
-          missing.sort((a, b) => (b.mid || 0) - (a.mid || 0));
+          missing.sort((a, b) => (backend.model.message.id(b) || 0) - (backend.model.message.id(a) || 0));
           return this.performHistoryResult({history: missing}, true).then(() => {
               if(middleware()) {
                   this.updateHasMessages();

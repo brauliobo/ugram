@@ -144,7 +144,7 @@ function purgeDeletedBubblesFromOpenChats(peerId, chat) {
         }
         fullMids.add(fullMid);
         domNodes.add(bubbleEl);
-        const mid = parseNumericId(bubbleEl.dataset?.mid ?? bubbleEl._ugramContext?.message?.mid ?? fullMid.split('_').pop());
+        const mid = parseNumericId(bubbleEl.dataset?.mid ?? backend.model.message.id(bubbleEl._ugramContext?.message) ?? fullMid.split('_').pop());
         if(mid !== undefined) {
           allMids.add(mid);
         }
@@ -155,7 +155,7 @@ function purgeDeletedBubblesFromOpenChats(peerId, chat) {
     if(deletedEls) {
       for(const bubbleEl of deletedEls) {
         domNodes.add(bubbleEl);
-        const mid = parseNumericId(bubbleEl.dataset?.mid ?? bubbleEl._ugramContext?.message?.mid);
+        const mid = parseNumericId(bubbleEl.dataset?.mid ?? backend.model.message.id(bubbleEl._ugramContext?.message));
         if(mid !== undefined) {
           allMids.add(mid);
           fullMids.add(`${peerId}_${mid}`);

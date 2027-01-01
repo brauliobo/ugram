@@ -600,12 +600,12 @@ export const BubblesRenderServiceMixin = {
               message: backend.messages.saveLogsMessage(this.peerId, entry.message),
               originalMessage: backend.messages.saveLogsMessage(this.peerId, entry.originalMessage)
           });
-          const existing = this.logsBubbleByMid.get(message.mid);
+          const existing = this.logsBubbleByMid.get(backend.model.message.id(message));
           if(existing && existing.priorityDate < log.date || !existing) {
-              this.logsBubbleByMid.set(message.mid, {element: bubble, priorityDate: Date.now()});
+              this.logsBubbleByMid.set(backend.model.message.id(message), {element: bubble, priorityDate: Date.now()});
               middleware.onDestroy(() => {
-                  if(this.logsBubbleByMid.get(message.mid).element === bubble) {
-                      this.logsBubbleByMid.delete(message.mid);
+                  if(this.logsBubbleByMid.get(backend.model.message.id(message)).element === bubble) {
+                      this.logsBubbleByMid.delete(backend.model.message.id(message));
                   }
               });
           }

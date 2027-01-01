@@ -11,7 +11,7 @@ const TAG_NAME = 'replies-element';
 
 export function initRepliesSync() {
     backend.events.on(BACKEND_EVENTS.REPLIES_UPDATED, (message) => {
-        Array.from(document.querySelectorAll(TAG_NAME + `[data-post-key="${message.peerId}_${message.mid}"]`)).forEach((element) => {
+        Array.from(document.querySelectorAll(TAG_NAME + `[data-post-key="${message.peerId}_${backend.model.message.id(message)}"]`)).forEach((element) => {
             element.message = message;
             element.render();
         });
@@ -26,7 +26,7 @@ export default class RepliesElement extends HTMLElement {
     }
     init() {
         this.render();
-        this.dataset.postKey = this.message.peerId + '_' + this.message.mid;
+        this.dataset.postKey = this.message.peerId + '_' + backend.model.message.id(this.message);
         this.classList.add('replies', 'replies-' + this.type);
     }
     render() {
@@ -117,10 +117,10 @@ export default class RepliesElement extends HTMLElement {
             }
         }
         if (replies && !this.updated && !backend.model.message.isOutgoing(this.message)) {
-            backend.threads.subscribeReplies(this.message.peerId, this.message.mid).catch((error) => {
+            backend.threads.subscribeReplies(this.message.peerId, backend.model.message.id(this.message)).catch((error) => {
                 if(!isInaccessibleChatError(error, true)) throw error;
             });
-            backend.messages.updateMessage(this.message.peerId, this.message.mid, 'replies_updated');
+            backend.messages.updateMessage(this.message.peerId, backend.model.message.id(this.message), 'replies_updated');
             this.updated = true;
         }
         if (this.loadPromises) {

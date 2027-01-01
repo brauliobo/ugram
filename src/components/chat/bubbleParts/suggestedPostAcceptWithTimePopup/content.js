@@ -47,7 +47,7 @@ export default function SuggestedPostAcceptWithTimePopupContent() {
         return;
       isFinishing = true;
       backend.forums.reviewSuggestedPost({
-        messageId: props.message.mid,
+        messageId: backend.model.message.id(props.message),
         parentPeerId: props.peerId,
         scheduleDate: publishTimestamp
       });

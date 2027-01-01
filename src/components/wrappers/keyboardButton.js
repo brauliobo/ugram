@@ -31,7 +31,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
     const classNamesArr = [className].filter(Boolean);
     const { peerId } = chat;
     const messageMedia = message === null || message === void 0 ? void 0 : message.media;
-    const messageMid = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.mid) || (message === null || message === void 0 ? void 0 : message.mid);
+    const messageMid = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.mid) || (message === null || message === void 0 ? void 0 : backend.model.message.id(message));
     const botId = (replyMarkup === null || replyMarkup === void 0 ? void 0 : replyMarkup.fromId) || (message === null || message === void 0 ? void 0 : message.viaBotId) || (message === null || message === void 0 ? void 0 : message.fromId);
     const buttonKind = backend.model.keyboard.buttonKind(button);
     switch (buttonKind) {
@@ -179,7 +179,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 // server mid instead of the captured temp one.
                 const bubble = findUpClassName(buttonEl, 'bubble');
                 const currentMid = bubble && +bubble.dataset.mid;
-                const target = (currentMid && currentMid !== message.mid ?
+                const target = (currentMid && currentMid !== backend.model.message.id(message) ?
                     chat.getMessageByPeer(message.peerId, currentMid) :
                     undefined) || message;
                 chat.appImManager.playGame(target);

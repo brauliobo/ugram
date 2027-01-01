@@ -284,7 +284,7 @@ export const BubblesRenderMediaCoreMixin = {
                                     useSearch: !isScheduled,
                                     isScheduled: isScheduled || undefined
                                 } : undefined,
-                                noInfo: message.mid <= 0,
+                                noInfo: backend.model.message.id(message) <= 0,
                                 noAutoplayAttribute: isSpoiler,
                                 observer: this.observer,
                                 onLoad: this.onVideoLoad,
@@ -580,7 +580,7 @@ export const BubblesRenderMediaCoreMixin = {
           if(!storyItem) {
               loadPromise === null || loadPromise === void 0 ? void 0 : loadPromise.resolve();
               await getHeavyAnimationPromise(); // wait for scroll to end
-              message = this.chat.getMessageByPeer(message.peerId, message.mid);
+              message = this.chat.getMessageByPeer(message.peerId, backend.model.message.id(message));
               this.safeRenderMessage({
                   message,
                   reverse: true,

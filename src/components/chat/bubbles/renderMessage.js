@@ -63,13 +63,13 @@ export const BubblesRenderMessageMixin = {
       const groupedMessages = groupedId ? backend.messages.peekAlbum(groupedId) : undefined;
       const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
       if(groupedId && groupedMustBeRenderedFull) { // will render only first album's message
-          groupedMids = groupedMessages.map((message) => message.mid);
+          groupedMids = groupedMessages.map((message) => backend.model.message.id(message));
           const mainMessage = msgModel.mainGrouped(groupedMessages);
-          if(message.mid !== mainMessage.mid) {
+          if(backend.model.message.id(message) !== backend.model.message.id(mainMessage)) {
               return;
           }
       }
-      const maxBubbleMid = groupedMids ? Math.max(...groupedMids) : message.mid;
+      const maxBubbleMid = groupedMids ? Math.max(...groupedMids) : backend.model.message.id(message);
       bubble.maxBubbleMid = maxBubbleMid;
       bubble._ugramMessage = message;
       if(groupedMessages?.length) {
@@ -202,7 +202,7 @@ export const BubblesRenderMessageMixin = {
               this.appendReactionsElementToBubble(bubble, message, reactionsMessage, undefined, loadPromises);
           }
           if(!previewOnly && this.observer && (unreadMention || unreadReactions)) {
-              this.setUnreadObserver('content', bubble, reactionsMessage.mid);
+              this.setUnreadObserver('content', bubble, backend.model.message.id(reactionsMessage));
           }
           return ret;
       }
@@ -210,7 +210,7 @@ export const BubblesRenderMessageMixin = {
           setUnreadObserver === null || setUnreadObserver === void 0 ? void 0 : setUnreadObserver();
       }
       if(!previewOnly && this.observer && (unreadMention || unreadReactions)) {
-          this.setUnreadObserver('content', bubble, reactionsMessage.mid);
+          this.setUnreadObserver('content', bubble, backend.model.message.id(reactionsMessage));
       }
       const isSponsored = msgModel.isSponsored(message);
       const sponsoredMessage = message.sponsoredMessage;
@@ -282,7 +282,7 @@ export const BubblesRenderMessageMixin = {
       customEmojiSize !== null && customEmojiSize !== void 0 ? customEmojiSize : (customEmojiSize = this.chat.appImManager.customEmojiSize);
       let maxMediaTimestamp = msgModel.mediaDuration(groupedTextMessage || message);
       if(groupedTextMessage && needToSetHTML) {
-          bubble.dataset.textMid = '' + groupedTextMessage.mid;
+          bubble.dataset.textMid = '' + backend.model.message.id(groupedTextMessage);
       }
       const replyTo = msgModel.replyInfo(message);
       if(msgModel.replyHeaderKind(message) === ReplyHeaderKind.MESSAGE) {
@@ -472,7 +472,7 @@ export const BubblesRenderMessageMixin = {
           isMessageEmpty = false;
           context.mediaRequiresMessageDiv = true;
       }
-      const usedId = message.mid;
+      const usedId = backend.model.message.id(message);
       if(isMessage && msgModel.isCurrentlyTyping(message) || this.currentlyTypingMessages[usedId]) {
           const {wrapContinuouslyTypingMessage} = await import('@components/chat/bubbleParts/continuouslyTypingMessage');
           const previous = this.currentlyTypingMessages[usedId];
@@ -541,7 +541,7 @@ export const BubblesRenderMessageMixin = {
           const result = await wrapTopicNameButton({
               peerId: message.peerId,
               threadId: msgModel.threadId(message, {isForum: this.chat.isForum}),
-              lastMsgId: message.mid,
+              lastMsgId: backend.model.message.id(message),
               wrapOptions: {
                   middleware
               },
@@ -640,7 +640,7 @@ export const BubblesRenderMessageMixin = {
           !!message.replies ||
           !!groupedId);
       const messageWithReplies = canHaveCommentReplies && (await backend.threads.getMessageWithReplies({message, comments: true}));
-      const withReplies = !!messageWithReplies && message.mid > 0;
+      const withReplies = !!messageWithReplies && backend.model.message.id(message) > 0;
       if(withReplies) {
           bubble.classList.add('with-replies');
       }
@@ -666,7 +666,7 @@ export const BubblesRenderMessageMixin = {
           const countryName = backend.model.auth.countryLabel(country);
           const textController = createValueController(factCheck.text);
           if(!factCheck.text) {
-              backend.messages.getFactCheck(message.peerId, message.mid)
+              backend.messages.getFactCheck(message.peerId, backend.model.message.id(message))
                   .then(result => {
                       this.modifyBubble(() => textController.set(result.text));
                   });

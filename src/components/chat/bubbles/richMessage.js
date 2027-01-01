@@ -542,7 +542,7 @@ export function createRichMessageBubble(options) {
   instantView.append(content);
   wrapper.append(instantView);
 
-  const openPage = () => openInstantViewInAppBrowser({webPageId: options.message.mid, cachedPage: options.page});
+  const openPage = () => openInstantViewInAppBrowser({webPageId: backend.model.message.id(options.message), cachedPage: options.page});
   const context = {
     animationGroup: options.animationGroup,
     details: new WeakMap(),
@@ -551,9 +551,9 @@ export function createRichMessageBubble(options) {
     middleware: options.middleware,
     openPage,
     page: options.page,
-    randomId: 'rich-message-' + options.message.peerId + '-' + options.message.mid + '-',
+    randomId: 'rich-message-' + options.message.peerId + '-' + backend.model.message.id(options.message) + '-',
     scrollToElement: options.scrollToElement,
-    webPageId: options.message.mid
+    webPageId: backend.model.message.id(options.message)
   };
   renderChildren(content, options.page.blocks, context, 0);
   instantView.addEventListener('click', (event) => handleContentClick(context, event));
@@ -567,16 +567,16 @@ export function createRichMessageBubble(options) {
     more.addEventListener('click', async(event) => {
       cancelEvent(event);
       if(fullPage) {
-        openInstantViewInAppBrowser({webPageId: options.message.mid, cachedPage: fullPage});
+        openInstantViewInAppBrowser({webPageId: backend.model.message.id(options.message), cachedPage: fullPage});
         return;
       }
       more.disabled = true;
       more.replaceChildren(i18n('Loading'));
       try {
-        fullPagePromise ||= backend.messages.getRichPage(options.message.peerId, options.message.mid)
+        fullPagePromise ||= backend.messages.getRichPage(options.message.peerId, backend.model.message.id(options.message))
           .then((richMessage) => richMessage && richMessageToPage(richMessage));
         fullPage = await fullPagePromise;
-        if(fullPage) openInstantViewInAppBrowser({webPageId: options.message.mid, cachedPage: fullPage});
+        if(fullPage) openInstantViewInAppBrowser({webPageId: backend.model.message.id(options.message), cachedPage: fullPage});
       } catch {
         fullPagePromise = undefined;
       } finally {

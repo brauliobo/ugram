@@ -80,7 +80,7 @@ export const dialogRenderingMethods = {
       }
       lastMessage = dialog.topMessage;
       const topMessageId = backend.model.dialog.topMessageId(dialog);
-      if(lastMessage?.mid !== topMessageId) {
+      if(backend.model.message.id(lastMessage) !== topMessageId) {
         const trueLastMessage = backend.messages.peek(dialog?.parentPeerId || peerId, topMessageId);
         if(trueLastMessage && backend.model.message.actionKind(trueLastMessage) !== MessageActionKind.CHANNEL_JOINED) {
           lastMessage = trueLastMessage;
@@ -114,7 +114,7 @@ export const dialogRenderingMethods = {
       draftMessage?.message,
       lastMessage && backend.model.message.kind(lastMessage),
       lastMessage?.peerId,
-      lastMessage?.mid,
+      backend.model.message.id(lastMessage),
       backend.model.message.date(lastMessage),
       backend.model.message.editDate(message),
       message?.fromId,
@@ -288,7 +288,7 @@ export const dialogRenderingMethods = {
       }
       // set it before content so won't have bug in appSearch
       if(isSearch && setMessageId && lastMessage) {
-        dom.listEl.dataset.mid = '' + lastMessage.mid;
+        dom.listEl.dataset.mid = '' + backend.model.message.id(lastMessage);
         if(backend.model.message.isForumTopicReply(lastMessage)) {
           dom.listEl.dataset.threadId = '' + backend.model.message.threadId(lastMessage);
         }

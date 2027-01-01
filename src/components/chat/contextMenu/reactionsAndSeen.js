@@ -115,7 +115,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
     viewsButton.textElement.append(loader);
     viewsButton.element.after(document.createElement('hr'));
     const delimiter = viewsButton.element.nextElementSibling;
-    backend.messages.getOutboxReadDate(ctx.message.peerId, ctx.message.mid).then((outboxReadDate) => {
+    backend.messages.getOutboxReadDate(ctx.message.peerId, backend.model.message.id(ctx.message)).then((outboxReadDate) => {
       if(!middleware()) {
         return;
       }
@@ -248,7 +248,7 @@ export async function initReactionsMenu(ctx) {
         return;
       }
       if(backend.model.reaction.isPaid(reaction)) {
-        PopupElement.createPopup(PopupStarReaction, reactionsMessage.peerId, reactionsMessage.mid, ctx.chat);
+        PopupElement.createPopup(PopupStarReaction, reactionsMessage.peerId, backend.model.message.id(reactionsMessage), ctx.chat);
         return;
       }
       if(!backend.session.peekPremium() && tags) {

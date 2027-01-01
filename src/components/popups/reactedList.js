@@ -132,7 +132,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
       if(!this.isCurrent(initializeId)) return;
       let readCount = 0;
       if(canViewReadParticipants) {
-        const participants = await backend.messages.getReadParticipants(message.peerId, message.mid)
+        const participants = await backend.messages.getReadParticipants(message.peerId, backend.model.message.id(message))
           .catch(() => []);
         if(!this.isCurrent(initializeId)) return;
         readCount = participants.length;

@@ -59,7 +59,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     const canViewList = backend.model.reaction.canSeeList(message.reactions) || message.peerId.isUser();
     const reactionPackPromise = getReactionPack(reaction).catch(() => undefined);
     const [reactionsList, canDelete] = await Promise.all([
-        canViewList ? backend.reactions.getMessageReactionsList(message.peerId, message.mid, 50, reaction).catch(() => undefined) : undefined,
+        canViewList ? backend.reactions.getMessageReactionsList(message.peerId, backend.model.message.id(message), 50, reaction).catch(() => undefined) : undefined,
         canViewList ? backend.reactions.canDeleteParticipantReactions(message.peerId) : false
     ]);
     if (!middleware() || !reactionElement.isConnected) {

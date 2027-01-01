@@ -15,7 +15,7 @@ export default function wrapJoinVoiceChatAnchor(message) {
     if (message.peerId.isUser()) {
         const inviteInput = backend.model.input.groupCallRef({
             kind: GroupCallRefKind.INVITE_MESSAGE,
-            msgId: backend.model.message.serverId(message.mid)
+            msgId: backend.model.message.serverId(backend.model.message.id(message))
         });
         const a = document.createElement('a');
         a.classList.add('anchor-join-conference');

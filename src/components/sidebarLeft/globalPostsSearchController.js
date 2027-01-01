@@ -113,10 +113,10 @@ export function createGlobalPostsSearchController(options = {}) {
 
     const version = requestVersion;
     const query = state.query;
-    const offsetId = refetch ? 0 : (lastMessage?.mid || 0);
+    const offsetId = refetch ? 0 : (backend.model.message.id(lastMessage) || 0);
     const offsetPeerId = refetch ? NULL_PEER_ID : (lastMessage?.peerId || NULL_PEER_ID);
     const requestNextRate = refetch ? 0 : nextRate;
-    const previousOffset = !refetch && lastMessage ? `${lastMessage.peerId}:${lastMessage.mid}:${nextRate}` : '';
+    const previousOffset = !refetch && lastMessage ? `${lastMessage.peerId}:${backend.model.message.id(lastMessage)}:${nextRate}` : '';
     update({error: false, hasMore: refetch ? true : state.hasMore, loading: true});
     try {
       const response = await backend.messages.getHistory({
@@ -146,7 +146,7 @@ export function createGlobalPostsSearchController(options = {}) {
       const messages = response.messages || [];
       const nextMessage = messages.at(-1);
       const responseRate = response.nextRate || 0;
-      const nextOffset = nextMessage ? `${nextMessage.peerId}:${nextMessage.mid}:${responseRate}` : '';
+      const nextOffset = nextMessage ? `${nextMessage.peerId}:${backend.model.message.id(nextMessage)}:${responseRate}` : '';
       const hasProgress = !!messages.length && nextOffset !== previousOffset;
       const nextMiddlewareHelper = refetch ? getMiddleware() : undefined;
       const doms = hasProgress ? await renderResults({

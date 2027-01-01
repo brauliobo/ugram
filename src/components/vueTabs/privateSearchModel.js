@@ -55,11 +55,11 @@ function createResultRow(message, options) {
   const sender = backend.model.message.senderPeerIdOrName(message);
   const savedThreadId = backend.model.message.savedPeerId(message);
   return {
-    id: `${message.peerId || options.peerId}:${message.mid}`,
+    id: `${message.peerId || options.peerId}:${backend.model.message.id(message)}`,
     date: backend.model.message.date(message) || 0,
     fromName: sender.fromName,
     message,
-    mid: message.mid,
+    mid: backend.model.message.id(message),
     openPeerId: message.peerId || options.peerId,
     preview: getPrivateSearchMessagePreview(message),
     senderPeerId: sender.peerId || message.peerId || options.peerId,

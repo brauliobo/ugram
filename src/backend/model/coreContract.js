@@ -10,7 +10,7 @@ export const CORE_MODEL = {
   ],
   message: [
     'kind', 'isEmpty', 'isService', 'isRegular', 'actionKind', 'typingActionKind', 'isOut', 'isOutgoing', 'isPending',
-    'isClientOnly', 'canDelete', 'isUnread', 'date', 'isOwn', 'text', 'contentDetails', 'media', 'mediaDuration', 'peerId', 'senderPeerId', 'senderPeerIdOrName', 'buildLocal',
+    'isClientOnly', 'canDelete', 'isUnread', 'date', 'id', 'isOwn', 'text', 'contentDetails', 'media', 'mediaDuration', 'peerId', 'senderPeerId', 'senderPeerIdOrName', 'buildLocal',
     'linkTargetId', 'createHistoryStorage', 'historyStorageKey', 'historyStorageType', 'canSeeMedia', 'canSaveMedia',
     'isOutAlwaysRead', 'isUnreadByReadCursor', 'isMentionUnread', 'searchFilterKind', 'searchFilterType',
     'isEmptySearchFilter', 'filterMessages', 'serviceActionLabel', 'replyHeaderKind', 'serverId', 'clearId', 'isTempId', 'pendingId',

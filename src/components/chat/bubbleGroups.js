@@ -432,7 +432,7 @@ export default class BubbleGroups {
                 bubbles: this.chat.bubbles,
                 peerId: savedPeerId || this.chat.peerId,
                 threadId: savedPeerId ? undefined : threadId,
-                lastMsgId: message === null || message === void 0 ? void 0 : message.mid,
+                lastMsgId: message === null || message === void 0 ? void 0 : backend.model.message.id(message),
                 index: -i
             });
             item.bubble.classList.add('has-chat-thread-separator');

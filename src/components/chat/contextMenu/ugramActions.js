@@ -25,14 +25,14 @@ export async function hasUgramMessageHistory(ctx) {
   if(!ctx.message || !backend.supports('localHistory')) {
     return false;
   }
-  const mid = ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid;
+  const mid = ctx.isTargetAGroupedItem ? ctx.mid : backend.model.message.id(ctx.message);
   return Boolean(await backend.localHistory.hasMessageHistory(ctx.messagePeerId, mid));
 }
 
 export function onUgramHistoryClick(ctx) {
   showUgramMessageHistoryPopup({
     peerId: ctx.messagePeerId,
-    mid: ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid
+    mid: ctx.isTargetAGroupedItem ? ctx.mid : backend.model.message.id(ctx.message)
   });
 }
 
@@ -50,7 +50,7 @@ export async function onCopyMessageShotClick(ctx) {
 export async function onSaveMessageShotClick(ctx) {
   const bubble = ctx.bubble;
   const peerId = ctx.messagePeerId;
-  const mid = ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid;
+  const mid = ctx.isTargetAGroupedItem ? ctx.mid : backend.model.message.id(ctx.message);
   try {
     await downloadMessageShot(bubble, buildMessageShotFilename(peerId, mid));
   } catch(error) {

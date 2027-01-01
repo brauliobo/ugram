@@ -6,7 +6,7 @@ import backend from '@backend';
 export default async function wrapGroupedDocuments({ albumMustBeRenderedFull, middleware, message, bubble, messageDiv, chat, loadPromises, autoDownloadSize, lazyLoadQueue, searchContext, useSearch, sizeType, fontWeight, fontSize, richTextFragment, richTextOptions, canTranscribeVoice, translatableParams, factCheckBox, isOut }) {
         let nameContainer;
         const { peerId } = message;
-        const mids = albumMustBeRenderedFull ? await chat.getMidsByMid(message.peerId, message.mid) : [message.mid];
+        const mids = albumMustBeRenderedFull ? await chat.getMidsByMid(message.peerId, backend.model.message.id(message)) : [backend.model.message.id(message)];
         /* if(isPending) {
           mids.reverse();
         } */

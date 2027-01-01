@@ -446,9 +446,9 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubble.classList.add('hide-name');
         }
         if(this.chat.type === ChatType.Pinned) {
-            savedFrom = makeFullMid(this.chat.peerId, message.mid);
+            savedFrom = makeFullMid(this.chat.peerId, backend.model.message.id(message));
         }
-        const isThreadStarter = messageWithReplies && messageWithReplies.mid === this.chat.threadId;
+        const isThreadStarter = messageWithReplies && backend.model.message.id(messageWithReplies) === this.chat.threadId;
         if(isThreadStarter) {
             bubble.classList.add('is-thread-starter', 'is-group-last');
         }
@@ -515,7 +515,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             const alwaysRead = msgModel.isOutAlwaysRead(backend.peers.peek(this.peerId), message, backend.session.peekMyId());
             const isUnread = msgModel.isUnread(message);
             if(!isEphemeral && !alwaysRead && (isUnread || context.isOutgoing))
-                this.unreadOut.add(message.mid);
+                this.unreadOut.add(backend.model.message.id(message));
             let status;
             if(message.error)
                 status = 'error';
@@ -562,7 +562,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             });
         }
         if(!previewOnly && this.sponsoredAfterMids.size > 0) {
-            const sponsoredMessageAfterMid = groupedMids ? groupedMids.find(it => this.sponsoredAfterMids.has(it)) : message.mid;
+            const sponsoredMessageAfterMid = groupedMids ? groupedMids.find(it => this.sponsoredAfterMids.has(it)) : backend.model.message.id(message);
             const sponsoredMessage = this.sponsoredAfterMids.get(sponsoredMessageAfterMid);
             if(sponsoredMessage) {
                 const sponsoredBubblePromise = this.safeRenderMessage({
@@ -581,7 +581,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
         }
         this.addMessageSpoilerOverlay({
-            mid: message.mid,
+            mid: backend.model.message.id(message),
             messageDiv,
             middleware,
             loadPromises,

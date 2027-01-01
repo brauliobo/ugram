@@ -391,7 +391,7 @@ export const BubblesLifecycleMixin = {
           messages.forEach((message, idx) => {
               const fullMid = fullMids[idx];
               if(message) {
-                  const bubble = this.getBubble(peerId, message.mid);
+                  const bubble = this.getBubble(peerId, backend.model.message.id(message));
                   if(!bubble)
                       return;
                   const prevMessage = bubble._ugramMessage || bubble.message;

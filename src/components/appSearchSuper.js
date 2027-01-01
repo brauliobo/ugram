@@ -689,7 +689,7 @@ export default class AppSearchSuper {
         messages = value.history.map((mid) => backend.messages.peek(reqOptions.peerId, mid));
       }
       messages = messages.filter(Boolean);
-      history.push(...messages.map((m) => ({mid: m.mid, peerId: m.peerId})));
+      history.push(...messages.map((m) => ({mid: backend.model.message.id(m), peerId: m.peerId})));
       if(!this.counters[type]) {
         this.setCounter(type, value.count);
       }

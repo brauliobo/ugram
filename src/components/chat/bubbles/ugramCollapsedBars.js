@@ -190,7 +190,7 @@ function resolveClearTargetMetadata(bubble, targetBubbles) {
     if(peerId === undefined) {
       peerId = parseNumericId(item.dataset?.peerId ?? item._ugramContext?.message?.peerId);
     }
-    const mid = parseNumericId(item.dataset?.mid ?? item._ugramContext?.message?.mid);
+    const mid = parseNumericId(item.dataset?.mid ?? backend.model.message.id(item._ugramContext?.message));
     if(mid !== undefined) {
       mids.push(mid);
     }
@@ -306,8 +306,8 @@ export function setBubbleUgramSenderId(bubble, message) {
   if(message.peerId !== undefined && message.peerId !== null && !bubble.dataset.peerId) {
     bubble.dataset.peerId = String(message.peerId);
   }
-  if(message.mid !== undefined && message.mid !== null && !bubble.dataset.mid) {
-    bubble.dataset.mid = String(message.mid);
+  if(backend.model.message.id(message) !== undefined && backend.model.message.id(message) !== null && !bubble.dataset.mid) {
+    bubble.dataset.mid = String(backend.model.message.id(message));
   }
 }
 

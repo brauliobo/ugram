@@ -237,7 +237,7 @@ export function createForwardedHeader({
 }
 export function makeFullMid(peerId, mid) {
     if(typeof (peerId) === 'object') {
-        mid = peerId.mid;
+        mid = backend.model.message.id(peerId);
         peerId = peerId.peerId;
     }
     return `${peerId}_${mid}`;
