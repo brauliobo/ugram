@@ -558,6 +558,7 @@ const lang = {
     'Story.Restore': 'Unarchive stories from %s',
     'Story.HideAll': 'Archive all stories',
     'Story.RestoreAll': 'Unarchive all stories',
+    'Story.PublicForwards': 'Public Forwards',
     'Story.Shared': 'Story sent',
     'Story.Like': 'Like story',
     'Story.Unlike': 'Remove reaction',

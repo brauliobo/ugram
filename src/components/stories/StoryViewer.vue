@@ -8,6 +8,7 @@ import {toastNew} from '@components/toast';
 import showStoriesStealthModePopup from '@components/popups/storiesStealthMode';
 import {extractHashtagsFromText} from '@components/chat/hashtagsStore';
 import {searchStories} from '@components/stories/search';
+import {getAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
 import {handleShareStory} from '@components/stories/share';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import backend from '@backend';
@@ -31,7 +32,19 @@ function close() {
   props.controller.close();
 }
 
+const canViewStats = ref(false);
+async function checkStatistics() {
+  if(!backend.supports('statistics') || !backend.model.peer.isChannel(peer.value)) return;
+  const peerId = snapshot.value.peerId;
+  const full = await backend.profile.getFull({peerId});
+  canViewStats.value = backend.model.peer.canViewStats(full);
+}
+
 const menuOpen = ref(false);
+function toggleMenu() {
+  menuOpen.value = !menuOpen.value;
+  if(menuOpen.value) void checkStatistics().catch(() => toastNew({langPackKey: 'Error.AnError'}));
+}
 const busy = ref(false);
 const story = computed(() => snapshot.value.story);
 const peer = computed(() => backend.peers.peek(snapshot.value.peerId));
@@ -48,6 +61,13 @@ async function act(action) {
   busy.value = true;
   const {peerId, story} = snapshot.value;
   try {
+    if(action === 'statistics') {
+      const {default: AppStatisticsTab} = await import('@components/sidebarRight/tabs/statistics');
+      const sidebar = await getAppSidebarRight();
+      close();
+      sidebar.createTab(AppStatisticsTab).open(peerId.toChatId(), undefined, story.id);
+      sidebar.toggleSidebar(true);
+    }
     if(action === 'share') handleShareStory({peerId, story});
     if(action === 'copy') {
       await copyTextToClipboard(await backend.stories.exportStoryLink(peerId, story.id));
@@ -136,13 +156,14 @@ onBeforeUnmount(() => {
           type="button" :aria-label="t(liked ? 'Story.Unlike' : 'Story.Like')" :aria-pressed="liked"
           :disabled="busy" data-testid="story-like" @click="act('like')"
         ) {{ liked ? '❤️' : '♡' }}
-        .story-menu(v-if="incoming || canShare || canCopy" @focusout="!$event.currentTarget.contains($event.relatedTarget) && (menuOpen = false)")
+        .story-menu(v-if="incoming || canShare || canCopy || backend.model.peer.isChannel(peer)" @focusout="!$event.currentTarget.contains($event.relatedTarget) && (menuOpen = false)")
           button.story-viewer-close(
             type="button" :aria-label="t('More')" :aria-expanded="menuOpen"
-            :disabled="busy" data-testid="story-more" @click="menuOpen = !menuOpen"
+            :disabled="busy" data-testid="story-more" @click="toggleMenu"
           )
             Icon(name="more" size="lg")
           .btn-menu.bottom-left.active(v-if="menuOpen" role="menu")
+            button.btn-menu-item(v-if="canViewStats" type="button" @click="act('statistics')") {{ t('StoryStatistics') }}
             button.btn-menu-item(v-if="canShare" type="button" @click="act('share')") {{ t('Share') }}
             button.btn-menu-item(v-if="canCopy" type="button" @click="act('copy')") {{ t('CopyLink') }}
             button.btn-menu-item(v-if="incoming" type="button" @click="act('stealth')") {{ t('Stories.StealthMode.Title') }}

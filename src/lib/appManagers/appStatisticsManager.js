@@ -9,7 +9,7 @@ export default class AppStatisticsManager extends AppManager {
         this.processPublicForwards = (statsPublicForwards) => {
             this.appPeersManager.saveApiPeers(statsPublicForwards);
             statsPublicForwards.forwards.forEach((publicForward) => {
-                publicForward.message = this.appMessagesManager.saveMessage(publicForward.message);
+                if(publicForward.message) publicForward.message = this.appMessagesManager.saveMessage(publicForward.message);
                 publicForward.story = publicForward.story && this.appStoriesManager.saveStoryItem(publicForward.story, this.appStoriesManager.getPeerStoriesCache(this.appPeersManager.getPeerId(publicForward.peer)));
             });
             return statsPublicForwards;

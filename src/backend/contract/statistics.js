@@ -7,6 +7,7 @@ export const statisticsContract = defineDomainContract({
     getMegagroupStats: query({feature: 'statistics'}),
     getMessageStats: query({feature: 'statistics'}),
     getPollStats: query({feature: 'statistics'}),
+    getStoryForwards: query({feature: 'statistics'}),
     getStoryStats: query({feature: 'statistics'}),
     loadAsyncGraph: query({feature: 'statistics'})
   }

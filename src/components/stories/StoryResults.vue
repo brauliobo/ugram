@@ -36,7 +36,7 @@ onMounted(load);
 .story-results
   button.btn-menu-item.story-result(v-for="row in rows" :key="row.peerId + ':' + (row.story ? 's' + row.story.id : 'm' + row.messageId)" type="button" @click="props.open(row)")
     strong {{ getPeerDisplayName(backend.peers.peek(row.peerId)) }}
-    span {{ row.story ? row.story.caption || i18n('Story').textContent : row.text }}
+    span {{ row.story ? row.story.caption || i18n('Story').textContent : row.text || i18n('Story').textContent }}
   StateBlock(v-if="loading" kind="loading" compact :message="i18n('Loading').textContent")
   StateBlock(v-else-if="failed" kind="error" compact :message="i18n('Error.AnError').textContent" :action-label="i18n('Retry').textContent" @action="load")
   StateBlock(v-else-if="!rows.length" kind="empty" compact :message="i18n('NoResult').textContent")

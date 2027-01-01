@@ -22,6 +22,33 @@ function messageGraph(world, chat) {
 }
 
 export default {
+  'stats.getStoryStats'({peer, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const {record} = world.stories.store(target);
+    if(!record.stories.some(item => item.id === id)) throw error('STORY_ID_INVALID');
+    return {_: 'stats.storyStats', views_graph: emptyGraph(), reactions_by_emotion_graph: emptyGraph()};
+  },
+
+  'stats.getStoryPublicForwards'({peer, id, offset, limit}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const forwards = [];
+    for(const chat of world.chats.values()) {
+      if(!chat.username) continue;
+      for(const message of world.history(me, chat.peer)) {
+        const media = message.media;
+        if(media?._ !== 'messageMediaStory' || media.id !== id || media.peer.channel_id !== target.channel_id) continue;
+        forwards.push({_: 'publicForwardMessage', message: world.messageView(me, message)});
+      }
+    }
+    const start = Number(offset);
+    const page = forwards.slice(start, start + limit);
+    return {
+      _: 'stats.publicForwards', pFlags: {}, count: forwards.length, forwards: page,
+      next_offset: start + limit < forwards.length ? String(start + limit) : undefined,
+      ...world.peersIn(me, page)
+    };
+  },
+
   'stats.loadAsyncGraph'({token}, {world, error}) {
     const data = world.asyncGraphs.get(token);
     if(!data) throw error('GRAPH_INVALID_RELOAD');
