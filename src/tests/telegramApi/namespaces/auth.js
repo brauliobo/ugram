@@ -52,6 +52,15 @@ export default {
     if(user?.dcId && user.dcId !== request.dcId) {
       throw error(`PHONE_MIGRATE_${user.dcId}`);
     }
+    if(user?.loginFee) {
+      const hash = randomBytes(9).toString('hex');
+      context.session.loginPayment = {phone, hash, userId: user.id, ...user.loginFee};
+      return {
+        _: 'auth.sentCodePaymentRequired', store_product: 'weekly', phone_code_hash: hash,
+        support_email_address: 'help@example.com', support_email_subject: 'SMS fee',
+        premium_days: 7, currency: 'USD', amount: user.loginFee.amount
+      };
+    }
     if(user?.immediateSignIn) {
       return {_: 'auth.sentCodeSuccess', authorization: signIn(user, context)};
     }
@@ -64,6 +73,14 @@ export default {
     return user ? sendCode(server, phone, app, 'auth.codeTypeSms') : sendCode(server, phone, sms);
   },
 
+  'auth.checkPaidAuth'({phone_number, phone_code_hash, form_id}, {session, server, error}) {
+    const payment = session.loginPayment;
+    if(!payment?.paid || payment.hash !== phone_code_hash || payment.phone !== digits(phone_number) ||
+      String(payment.formId) !== String(form_id)) throw error('PHONE_CODE_EXPIRED');
+    delete session.loginPayment;
+    return sendCode(server, payment.phone, sms);
+  },
+
   'auth.resendCode'({phone_number, phone_code_hash}, {server, error}) {
     if(!sentCode(server, phone_number, phone_code_hash, error).nextType) {
       throw error('SEND_CODE_UNAVAILABLE');
@@ -71,7 +88,11 @@ export default {
     return sendCode(server, digits(phone_number), sms);
   },
 
-  'auth.cancelCode'({phone_number, phone_code_hash}, {server, error}) {
+  'auth.cancelCode'({phone_number, phone_code_hash}, {server, error, session}) {
+    if(session.loginPayment?.hash === phone_code_hash) {
+      delete session.loginPayment;
+      return true;
+    }
     sentCode(server, phone_number, phone_code_hash, error);
     server.codes.delete(digits(phone_number));
     return true;

@@ -14,6 +14,7 @@ import sessionStorage from '@lib/sessionStorage';
 import {bootstrapIm} from '@/pages/bootstrapIm';
 import backend from '@backend';
 import {AuthStepKind} from '@backend/contract/auth';
+import LoginPaymentCard from '@/vue/auth/LoginPaymentCard.vue';
 import AuthCodeCard from '@/vue/auth/AuthCodeCard.vue';
 import EmailRecoverCard from '@/vue/auth/EmailRecoverCard.vue';
 import PasswordCard from '@/vue/auth/PasswordCard.vue';
@@ -124,6 +125,7 @@ onUnmounted(() => unsubscribeAuth?.());
     .auth-flow__placeholder.auth-flow__placeholder--top
     .auth-flow__cards-container(v-if="step && step.kind !== AuthStepKind.AUTHENTICATED")
       SignInCard(v-if="step.kind === AuthStepKind.IDENTIFIER" :step="step")
+      LoginPaymentCard(v-else-if="step.kind === AuthStepKind.PAYMENT" :step="step")
       AuthCodeCard(v-else-if="step.kind === AuthStepKind.CODE && !step.isPasswordRecovery" :step="step")
       EmailRecoverCard(v-else-if="step.kind === AuthStepKind.CODE && step.isPasswordRecovery" :step="step")
       PasswordCard(v-else-if="step.kind === AuthStepKind.PASSWORD" :step="step")

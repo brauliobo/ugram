@@ -256,6 +256,9 @@ export default class AppAccountManager extends AppManager {
             phone_number: phoneNumber,
             phone_code_hash: phoneCodeHash,
             form_id: formId
+        }).then(async(result) => {
+            if(result._ === 'auth.sentCodeSuccess') await this.apiManager.setUser(result.authorization.user);
+            return result;
         });
     }
     // Firebase delivery is native-only; callers must provide one attestation secret.

@@ -27,6 +27,24 @@ export function mapDelivery(type) {
 }
 
 export function createCodeStepFromSentCode(machine, context, sentCode, {missingCodeReported = false, error} = {}) {
+  if(sentCode._ === 'auth.sentCodePaymentRequired') {
+    const {phone_number, phone_code_hash, premium_days, currency, amount} = sentCode;
+    machine.internal.sentCode = sentCode;
+    machine.internal.isPasswordRecovery = false;
+    return machine.setStep({
+      kind: AuthStepKind.PAYMENT,
+      amount,
+      currency,
+      days: premium_days,
+      supportEmail: sentCode.support_email_address,
+      supportSubject: sentCode.support_email_subject,
+      invoice: {
+        _: 'inputInvoicePremiumAuthCode',
+        purpose: {_: 'inputStorePaymentAuthCode', pFlags: {}, phone_number, phone_code_hash, premium_days, currency, amount}
+      },
+      actions: [AuthAction.CANCEL]
+    });
+  }
   const type = sentCode?.type || {};
   const delivery = mapDelivery(type);
   const length = 'length' in type && type.length ? type.length : 6;
@@ -80,6 +98,20 @@ export function createEmailRecoveryCodeStep(machine, emailPattern, error) {
     actions: [AuthAction.BACK_TO_PASSWORD],
     ...(error ? {error} : {})
   });
+}
+
+export async function checkLoginPayment(machine, context, {formId}) {
+  const {phone_number, phone_code_hash} = machine.internal.sentCode;
+  const step = machine.currentStep;
+  try {
+    const next = await invokeTelegramManager('appAccountManager', 'checkPaidAuth', [phone_number, phone_code_hash, formId], context);
+    if(machine.currentStep !== step) return machine.currentStep;
+    if(next._ === 'auth.sentCodeSuccess') return machine.setAuthenticated(next.authorization.user.id);
+    return createCodeStepFromSentCode(machine, context, {...next, phone_number});
+  } catch(error) {
+    if(machine.currentStep !== step) return machine.currentStep;
+    return machine.setStep({...step, error: mapTelegramAuthError(error)});
+  }
 }
 
 export async function submitCodeStep(machine, context, payload = {}, transitions) {
@@ -149,7 +181,7 @@ export async function handleCodeAction(machine, context, action, transitions) {
       if(nextCode?._ === 'auth.sentCodeSuccess' && nextCode.authorization?._ === 'auth.authorization') {
         return machine.setAuthenticated(nextCode.authorization.user?.id);
       }
-      if(nextCode?._ !== 'auth.sentCode') {
+      if(nextCode?._ !== 'auth.sentCode' && nextCode?._ !== 'auth.sentCodePaymentRequired') {
         return machine.setStep({...machine.currentStep, error: mapTelegramAuthError(nextCode?._)});
       }
       const withPhone = nextCode.phone_number ? nextCode : Object.assign({}, nextCode, {phone_number: current.phone_number});

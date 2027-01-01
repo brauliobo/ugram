@@ -163,7 +163,9 @@ export class TelegramServer {
       if(!handler) {
         throw new Error(`Unanswered Telegram method ${method} ${JSON.stringify(params)}`);
       }
-      if(!session.userId && !PUBLIC_METHODS.test(method)) {
+      const loginPayment = (method === 'payments.getPaymentForm' || method === 'payments.sendPaymentForm') &&
+        params.invoice._ === 'inputInvoicePremiumAuthCode';
+      if(!session.userId && !loginPayment && !PUBLIC_METHODS.test(method)) {
         throw new TelegramRpcError(401, 'AUTH_KEY_UNREGISTERED');
       }
 

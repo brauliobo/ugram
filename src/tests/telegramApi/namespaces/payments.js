@@ -423,7 +423,22 @@ export default {
     return {_: 'payments.checkCanSendGiftResultOk'};
   },
 
-  'payments.getPaymentForm'({invoice}, {world, me, error}) {
+  'payments.getPaymentForm'({invoice}, {world, me, error, session}) {
+    if(invoice._ === 'inputInvoicePremiumAuthCode') {
+      const payment = session.loginPayment;
+      const {purpose} = invoice;
+      if(!payment || payment.hash !== purpose.phone_code_hash || String(payment.amount) !== String(purpose.amount)) {
+        throw error('INVOICE_INVALID');
+      }
+      payment.formId = paymentsWorld(world).nextId++;
+      return {
+        _: 'payments.paymentForm', pFlags: {}, form_id: payment.formId,
+        bot_id: payment.botId, provider_id: payment.botId, url: 'about:blank',
+        title: 'SMS fee', description: 'Weekly subscription', users: [world.userView(payment.userId, payment.botId)],
+        invoice: {_: 'invoice', pFlags: {}, currency: purpose.currency,
+          prices: [{_: 'labeledPrice', label: 'Subscription', amount: payment.amount}]}
+      };
+    }
     const pw = paymentsWorld(world);
     const formId = pw.nextId++;
     const ledger = pw.ledger(me);
@@ -590,6 +605,14 @@ export default {
   },
 
   'payments.sendPaymentForm'({invoice, form_id, shipping_option_id, credentials, tip_amount}, {world, me, server, session, error}) {
+    if(invoice._ === 'inputInvoicePremiumAuthCode') {
+      const payment = session.loginPayment;
+      if(!payment || String(form_id) !== String(payment.formId) || payment.hash !== invoice.purpose.phone_code_hash) {
+        throw error('FORM_EXPIRED');
+      }
+      payment.paid = true;
+      return {_: 'payments.paymentResult', updates: server.updates(me, [])};
+    }
     const pw = paymentsWorld(world);
     const form = pw.forms.get(String(form_id));
     if(!form) throw error('FORM_EXPIRED');
