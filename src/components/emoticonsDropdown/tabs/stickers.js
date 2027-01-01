@@ -21,7 +21,7 @@ import { createGroupSetHeaderButton, getGroupSetTitle, isGroupSetHidden, openGro
 import Icon from '@components/icon';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {EmojiGroupKind, StickerSetRefKind} from '@backend/model';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 class StickersTab extends EmoticonsTabC {
     constructor() {
         super({
@@ -78,7 +78,7 @@ class StickersTab extends EmoticonsTabC {
             if (!cancel && (!this.emoticonsDropdown.isActive() || this.emoticonsDropdown.tab !== this)) {
                 return;
             }
-            hostEvents.emit(HOST_EVENTS.CHOOSING_STICKER, !cancel);
+            host.events.emit(HOST_EVENTS.CHOOSING_STICKER, !cancel);
         };
         this.container.classList.add('stickers-padding');
         this.content.id = 'content-stickers';

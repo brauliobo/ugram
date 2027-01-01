@@ -4,7 +4,7 @@ import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import usePeers from '@/vue/composables/usePeers';
 import Icon from '@/vue/common/display/Icon.vue';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 
 const props = defineProps({
   peerId: {type: Number, required: true},
@@ -20,7 +20,7 @@ function openCommunity(event) {
   event.preventDefault();
   event.stopPropagation();
   if(!communityId.value) return;
-  hostEvents.emit(HOST_EVENTS.OPEN_COMMUNITY_FORUM, {
+  host.events.emit(HOST_EVENTS.OPEN_COMMUNITY_FORUM, {
     childPeerId: props.peerId,
     communityId: communityId.value
   });

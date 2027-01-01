@@ -3,7 +3,7 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import customProperties from '@helpers/dom/customProperties';
 import idleController from '@helpers/idleController';
 import compositorMessagePort from '@lib/customEmoji/compositorMessagePort';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import {CUSTOM_EMOJI_FRAME_INTERVAL} from '@lib/customEmoji/constants';
 
 export const globalLazyLoadQueue = new LazyLoadQueue();
@@ -52,7 +52,7 @@ compositorMessagePort.addEventListener('groupPainted', ({rendererId, groupId}) =
 });
 
 // CSS-var resolution is not reactive to theme swaps - re-resolve and re-ship the color.
-hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
+host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
   for(const renderer of offscreenRenderers.values()) {
     const property = renderer.textColor();
     if(!property) {

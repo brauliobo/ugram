@@ -62,7 +62,7 @@ import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/sh
 import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
 import {INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 // Default and resize range for the left & right columns.
 export const DEFAULT_COLUMN_WIDTH = SHELL_GEOMETRY.listDefaultWidth;
 export const MIN_SIDEBAR_WIDTH = SHELL_GEOMETRY.listMinWidth;
@@ -454,7 +454,7 @@ export function installColumnWidthsUpdater() {
         return;
     installed = true;
     mediaSizes.addEventListener('resize', updateColumnWidths);
-    hostEvents.on(HOST_EVENTS.RESIZING_LEFT_SIDEBAR, updateColumnWidths);
+    host.events.on(HOST_EVENTS.RESIZING_LEFT_SIDEBAR, updateColumnWidths);
     uiEvents.addEventListener(UI_EVENTS.RIGHT_SIDEBAR_TOGGLE, updateColumnWidths);
     if(typeof window !== 'undefined') {
         window.addEventListener(INTERFACE_SCALE_CHANGE_EVENT, updateColumnWidths);

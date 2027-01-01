@@ -1,5 +1,5 @@
 import { applyColorOnContext } from '@lib/lottie/lottiePlayer';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import getStickerThumbKey from '@lib/storages/utils/thumbs/getStickerThumbKey';
 import customProperties from '@helpers/dom/customProperties';
 import backend from '@backend';
@@ -11,7 +11,7 @@ export function isSavingLottiePreview(doc, toneIndex, width, height) {
 }
 let sharedCanvas, sharedContext;
 const createCanvas = () => {
-    hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
+    host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
         backend.files.clearColoredStickerThumbs();
         for (const key in savingLottiePreview) {
             const [, toneIndex] = key.split('-');

@@ -4,7 +4,7 @@ import ListenerSetter from '@helpers/listenerSetter';
 import debounce from '@helpers/schedulers/debounce';
 import {logger} from '@lib/logger';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import BluffSpoilerController from '@components/bluffSpoilerController';
 import DotRenderer from '@components/dotRenderer';
 import {observeResize} from '@components/resizeObserver';
@@ -262,7 +262,7 @@ export function createNativeMessageSpoilerOverlay(props) {
   listenerSetter.add(props.messageElement)('mousemove', onMessageHover);
   listenerSetter.add(props.messageElement)('mouseout', onMessageOut);
   listenerSetter.own(uiEvents.on(UI_EVENTS.CHAT_BACKGROUND_SET, onChatBackgroundSet));
-  listenerSetter.own(hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => window.setTimeout(update, 200)));
+  listenerSetter.own(host.events.on(HOST_EVENTS.THEME_CHANGED, () => window.setTimeout(update, 200)));
   update();
   void attachRenderer();
 

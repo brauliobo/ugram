@@ -1,7 +1,7 @@
 import { IS_BETA, MOUNT_CLASS_TO } from '@config/debug';
 import App from '@config/app';
 import rootScope from '@lib/rootScope';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import { IS_MOBILE } from '@environment/userAgent';
 import deepEqual from '@helpers/object/deepEqual';
 import safeAssign from '@helpers/object/safeAssign';
@@ -56,7 +56,7 @@ var I18n;
             appliedLanguageCode: lastAppliedLangCode,
             isRTL
         }),
-        subscribeEvent: hostEvents.on
+        subscribeEvent: host.events.on
     });
     I18n.getSnapshot = languageRuntime.getSnapshot;
     I18n.subscribe = languageRuntime.subscribe;
@@ -266,7 +266,7 @@ var I18n;
             }
             lastAppliedLangCode = currentLangCode;
             clearDateTimeFormatCache();
-            hostEvents.emit(HOST_EVENTS.LANGUAGE_CHANGE, currentLangCode);
+            host.events.emit(HOST_EVENTS.LANGUAGE_CHANGE, currentLangCode);
         }
         const elements = Array.from(document.querySelectorAll(`.i18n`));
         elements.forEach((element) => {
@@ -275,7 +275,7 @@ var I18n;
                 instance.update();
             }
         });
-        hostEvents.emitLocal(HOST_EVENTS.LANGUAGE_APPLY);
+        host.events.emitLocal(HOST_EVENTS.LANGUAGE_APPLY);
     }
     I18n.applyLangPack = applyLangPack;
     function pushNextArgument(out, args, indexHolder, i) {

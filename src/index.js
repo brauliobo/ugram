@@ -17,7 +17,7 @@ import '@/scss/style.scss';
 import pause from '@helpers/schedulers/pause';
 import setWorkerProxy from '@helpers/setWorkerProxy';
 import toggleAttributePolyfill from '@helpers/dom/toggleAttributePolyfill';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n, { checkLangPackForUpdates, i18n } from '@lib/langPack';
 import '@helpers/peerIdPolyfill';
@@ -543,7 +543,7 @@ window['showIconLibrary'] = async () => {
     const appSettings = appSettingsSource.get();
     I18n.setTimeFormat(appSettings.timeFormat);
     onLanguageApply();
-    hostEvents.on(HOST_EVENTS.LANGUAGE_APPLY, onLanguageApply);
+    host.events.on(HOST_EVENTS.LANGUAGE_APPLY, onLanguageApply);
     backend.settings.notifyLanguageChange(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
@@ -561,7 +561,7 @@ window['showIconLibrary'] = async () => {
         checkLangPackForUpdates();
     }
     // * handle multi-tab language change (will occur extra time in the original tab though)
-    hostEvents.on(HOST_EVENTS.LANGUAGE_CHANGE, (langCode) => {
+    host.events.on(HOST_EVENTS.LANGUAGE_CHANGE, (langCode) => {
         I18n.getLangPackAndApply(langCode);
     });
     console.log('got state, time:', performance.now() - perf);

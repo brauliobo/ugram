@@ -4,7 +4,7 @@ import {paintQrCode} from '@helpers/qrCode/paintQrCode';
 import {putPreloader} from '@components/putPreloader';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
@@ -80,7 +80,6 @@ watch(() => props.step?.uri, (uri) => {
     void paintQR(uri);
   }
 });
-
 onMounted(async() => {
   if(stickerHost.value) {
     preloader = putPreloader(stickerHost.value, true);
@@ -98,7 +97,7 @@ onMounted(async() => {
   }
 });
 
-lifecycle.onDispose(hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
+lifecycle.onDispose(host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
   if(!disposed && lastDrawnUri) {
     void paintQR(lastDrawnUri);
   }

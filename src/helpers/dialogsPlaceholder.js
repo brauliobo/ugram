@@ -1,5 +1,5 @@
 import {DIALOG_LIST_AVATAR_SIZE} from '@components/autonomousDialogList/constants';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import noop from '@helpers/noop';
 import { animate } from '@helpers/animation';
 import { drawCircleFromStart } from '@helpers/canvas/drawCircle';
@@ -178,7 +178,7 @@ export default class DialogsPlaceholder {
             // ! tempId can be changed during renderFrame
             return middleware();
         });
-        this.unsubscribeThemeChanged = hostEvents.on(HOST_EVENTS.THEME_CHANGED, this.onThemeChange);
+        this.unsubscribeThemeChanged = host.events.on(HOST_EVENTS.THEME_CHANGED, this.onThemeChange);
         mediaSizes.addEventListener('resize', this.onResize);
     }
     stopAnimation() {

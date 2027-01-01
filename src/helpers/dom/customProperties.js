@@ -1,5 +1,5 @@
 import { MOUNT_CLASS_TO } from '@config/debug';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import mediaSizes from '@helpers/mediaSizes';
 export class CustomProperties {
     constructor() {
@@ -16,7 +16,7 @@ export class CustomProperties {
         this.nightElement.className = 'night';
         this.nightElement.style.display = 'none';
         document.body.append(this.nightElement);
-        hostEvents.on(HOST_EVENTS.THEME_CHANGED, this.resetCache);
+        host.events.on(HOST_EVENTS.THEME_CHANGED, this.resetCache);
         mediaSizes.addEventListener('resize', this.resetCache);
     }
     getProperty(name, night) {

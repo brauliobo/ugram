@@ -1,7 +1,7 @@
 import appDialogsManager from '@lib/appDialogsManager';
 import appImManager from '@lib/appImManager';
 import {i18n} from '@lib/langPack';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import { AutonomousForumTopicList } from '@components/autonomousDialogList/forumTopics';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import { ChatType } from '@components/chat/chatType';
@@ -188,7 +188,7 @@ export class GroupForumTab extends ForumTab {
             this.queueTopicRowSync();
             void this.refreshTopicOrder();
         }));
-        this.listenerSetter.own(hostEvents.on(HOST_EVENTS.LANGUAGE_CHANGE, () => {
+        this.listenerSetter.own(host.events.on(HOST_EVENTS.LANGUAGE_CHANGE, () => {
             this.queueTopicRowSync();
         }));
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_UPDATE, (chatId) => {

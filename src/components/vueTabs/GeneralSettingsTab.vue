@@ -13,7 +13,7 @@ import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
 import {SETTINGS_INIT} from '@config/state';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {
   GENERAL_AUTO_NIGHT_OPTIONS,
@@ -110,7 +110,7 @@ settingsAdapter.subscribe(({settings: nextSettings}) => {
 i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
-lifecycle.onDispose(hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
+lifecycle.onDispose(host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
   themeVersion.value += 1;
   queueMicrotask(centerAccentSelection);
 }));
@@ -172,7 +172,7 @@ async function setThemeVariant(value) {
   const persistence = settingsAdapter.setPath(['theme'], value);
   settings.value = settingsAdapter.getSnapshot();
   await persistence;
-  hostEvents.emit(HOST_EVENTS.THEME_CHANGE);
+  host.events.emit(HOST_EVENTS.THEME_CHANGE);
 }
 
 function setAutoNightMode(mode) {

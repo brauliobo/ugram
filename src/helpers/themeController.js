@@ -1,7 +1,7 @@
 import { blendWallpaperForTinted, presetThemeId, presetToThemeSettings } from '@config/themePresets';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { IS_APPLE_MOBILE } from '@environment/userAgent';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import { changeColorAccent, ensureContrast, ensureContrastAgainstAll, getAccentColor, getAverageColor, getRgbColorFromTelegramColor, hexToRgb, hslaStringToHex, hslaStringToRgba, hslaToRgba, hsvToRgb, mixColors, pickContrastingTextColor, rgbaToHexa, rgbaToHsla, rgbToHsv, WCAG_AA_NORMAL } from '@helpers/color';
 import { SETTINGS_INIT } from '@config/state';
 import { MOUNT_CLASS_TO } from '@config/debug';
@@ -178,10 +178,10 @@ const NIGHT_THEME_NAMES = new Set(['night', 'tinted']);
 const log = logger('THEME');
 export class ThemeController {
     constructor() {
-        hostEvents.on(HOST_EVENTS.THEME_CHANGE, (coordinates) => {
+        host.events.on(HOST_EVENTS.THEME_CHANGE, (coordinates) => {
             this.setTheme(typeof (coordinates) === 'object' ? coordinates : undefined);
         });
-        hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
+        host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
             this.setWorkerThemeParams();
         });
         // Track the last variant the user explicitly picked on each "side" (dark vs light) so the
@@ -231,7 +231,7 @@ export class ThemeController {
                 this.systemTheme = darkModeMediaQuery.matches ? 'night' : 'day';
                 // const newTheme = this.getTheme();
                 if (backend.session.peekMyId()) {
-                    hostEvents.emit(HOST_EVENTS.THEME_CHANGE);
+                    host.events.emit(HOST_EVENTS.THEME_CHANGE);
                 }
                 else {
                     this.setTheme();
@@ -287,7 +287,7 @@ export class ThemeController {
         this.applyTheme(isNight ? theme : this.getTheme('night'), e, true);
         style.textContent = `.night {${e.style.cssText}}`;
         this.applyHighlightingColor();
-        !silent && hostEvents.emitLocal(HOST_EVENTS.THEME_CHANGED);
+        !silent && host.events.emitLocal(HOST_EVENTS.THEME_CHANGED);
         _log('end');
     }
     setTheme(coordinates) {
@@ -390,7 +390,7 @@ export class ThemeController {
                 ((_b = last === null || last === void 0 ? void 0 : last.dark) !== null && _b !== void 0 ? _b : 'night');
         }
         await setAppSettings('theme', name);
-        hostEvents.emit(HOST_EVENTS.THEME_CHANGE, coordinates);
+        host.events.emit(HOST_EVENTS.THEME_CHANGE, coordinates);
     }
     isNight() {
         var _a;

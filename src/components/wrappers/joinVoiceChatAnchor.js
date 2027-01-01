@@ -3,7 +3,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import backend from '@backend';
 import {GroupCallRefKind} from '@backend/model';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 export default function wrapJoinVoiceChatAnchor(message) {
     const action = message.action;
     // 1-on-1 chats with a User peer mean this is a TdE2E conference invite —
@@ -23,7 +23,7 @@ export default function wrapJoinVoiceChatAnchor(message) {
         // Keep this render-path module independent from appImManager's import graph.
         // The manager owns the intent through rootScope and handles all join errors.
         attachClickEvent(a, () => {
-            hostEvents.emitLocal(HOST_EVENTS.JOIN_CONFERENCE, inviteInput);
+            host.events.emitLocal(HOST_EVENTS.JOIN_CONFERENCE, inviteInput);
         });
         return a;
     }

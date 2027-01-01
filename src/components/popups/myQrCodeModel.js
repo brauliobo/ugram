@@ -4,7 +4,7 @@ import {buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
 import themeController from '@helpers/themeController';
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import backend from '@backend';
 import {BaseThemeKind, PrivacyRuleKind} from '@backend/model';
 
@@ -204,7 +204,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
       publish();
     }
   };
-  lifecycle.onDispose(hostEvents.on(HOST_EVENTS.THEME_CHANGED, onThemeChanged));
+  lifecycle.onDispose(host.events.on(HOST_EVENTS.THEME_CHANGED, onThemeChanged));
 
   return {
     dispose() {

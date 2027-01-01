@@ -83,7 +83,7 @@ import {listenersAndDndMethods} from '@lib/appImManager/listenersAndDnd';
 import {openAndBackgroundMethods} from '@lib/appImManager/openAndBackground';
 import {chatSwitchingMethods} from '@lib/appImManager/chatSwitching';
 import {typingAndStatusMethods} from '@lib/appImManager/typingAndStatus';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 
 export {
   MAX_CACHED_CHATS,
@@ -183,7 +183,7 @@ export class AppImManager extends EventListenerBase {
     appNavigationController.onHashChange = this.onHashChange;
     this.setSettings();
     backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, this.setSettings);
-    hostEvents.on(HOST_EVENTS.JOIN_CONFERENCE, (input) => void this.joinConference(input).catch(noop));
+    host.events.on(HOST_EVENTS.JOIN_CONFERENCE, (input) => void this.joinConference(input).catch(noop));
     const onPremiumToggle = (isPremium) => {
       if(document.body.classList.contains('is-premium') === isPremium) {
         return;
@@ -264,7 +264,7 @@ export class AppImManager extends EventListenerBase {
     this.addEventListener('peer_changed', () => {
       backend.reactions.getPaidPrivacy();
     }, {once: true});
-    hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
+    host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
       // When the active chat pins its own per-chat theme/wallpaper it re-publishes its own
       // day/night variant via Chat._handleBackgrounds.
       if(this.chat?.currentTheme || this.chat?.currentWallPaper) {
@@ -276,7 +276,7 @@ export class AppImManager extends EventListenerBase {
         skipAnimation: true
       });
     });
-    hostEvents.on(HOST_EVENTS.CHOOSING_STICKER, (choosing) => {
+    host.events.on(HOST_EVENTS.CHOOSING_STICKER, (choosing) => {
       this.setChoosingStickerTyping(!choosing);
     });
     backend.events.on(BACKEND_EVENTS.PEER_TITLE_EDIT, ({peerId, threadId}) => {

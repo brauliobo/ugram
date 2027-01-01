@@ -1,6 +1,6 @@
 import {ScreenSize} from '@helpers/mediaSizes';
 import {bindActiveWindowListener} from '@helpers/appWindow';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 import I18n from '@lib/langPack';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import PopupElement from '@components/popups';
@@ -454,7 +454,7 @@ export const webAppsAndAuthMethods = {
       setPeerColors(helpPeerColors.colors, user);
       lastHelpPeerColors = helpPeerColors;
     };
-    hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => onHelpPeerColors());
+    host.events.on(HOST_EVENTS.THEME_CHANGED, () => onHelpPeerColors());
     backend.account.getPeerColors().then(onHelpPeerColors);
   },
 

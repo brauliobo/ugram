@@ -38,7 +38,7 @@ import {
   syncShuffleCycle
 } from '@components/chat/audioPlaylist';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 
 const SEEK_OFFSET = 10;
 const PLAYBACK_ORDER_NAMESPACE = 'audioPlaybackOrder';
@@ -348,7 +348,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         }
       }
     });
-    hostEvents.on(HOST_EVENTS.MEDIA_PLAY, () => {
+    host.events.on(HOST_EVENTS.MEDIA_PLAY, () => {
       if(this.skipMediaPlayEvent) {
         this.skipMediaPlayEvent = false;
         return;
@@ -756,7 +756,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
 
   pauseMediaInOtherTabs() {
     this.skipMediaPlayEvent = true;
-    hostEvents.emit(HOST_EVENTS.MEDIA_PLAY);
+    host.events.emit(HOST_EVENTS.MEDIA_PLAY);
   }
 
   toggle(play, media = this.playingMedia) {

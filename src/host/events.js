@@ -13,7 +13,7 @@ function assertHostEvent(name) {
  * App-wide events. `emit` reaches this tab, the other tabs and the tabs of other accounts
  * (through the shared worker); `emitLocal` stays in this tab.
  */
-export const hostEvents = Object.freeze({
+export const events = Object.freeze({
   on(name, listener) {
     assertHostEvent(name);
     rootScope.addEventListener(name, listener);

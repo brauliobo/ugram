@@ -48,7 +48,7 @@ import {getCachedStory, requestStory} from '@stores/uiQueries';
 import {addRerenderLogBubblesCallback, IGNORE_ACTIONS, PHOTO_BUBBLE_ACTIONS, removeRerenderLogBubblesCallback, serviceMessageActionsWithReply} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {MessageActionKind, StickerSetRefKind} from '@backend/model';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 
 export const BubblesRenderServiceMixin = {
   async renderServiceMessageBranch(state) {
@@ -242,7 +242,7 @@ export const BubblesRenderServiceMixin = {
                         initialText: text,
                         message: message,
                         onViewClick: () => {
-                            hostEvents.emit(HOST_EVENTS.OPEN_COMMUNITY_FORUM, {communityId});
+                            host.events.emit(HOST_EVENTS.OPEN_COMMUNITY_FORUM, {communityId});
                         },
                         serviceContainer: s,
                         wrapOptions,

@@ -7,7 +7,7 @@ import Scrollable from '@components/scrollable';
 import attachStickerViewerListeners from '@components/stickerViewer';
 import AutocompleteHelper from '@components/chat/autocompleteHelper';
 import backend from '@backend';
-import {hostEvents, HOST_EVENTS} from '@/host';
+import host, {HOST_EVENTS} from '@/host';
 export default class StickersHelper extends AutocompleteHelper {
     constructor(appendTo, controller, chat) {
         super({
@@ -25,7 +25,7 @@ export default class StickersHelper extends AutocompleteHelper {
             setTimeout(() => {
                 this.scrollable.scrollPosition = 0;
             }, 0);
-            hostEvents.emit(HOST_EVENTS.CHOOSING_STICKER, true);
+            host.events.emit(HOST_EVENTS.CHOOSING_STICKER, true);
         });
         this.addEventListener('hidden', () => {
             if (this.onChangeScreen) {
@@ -34,7 +34,7 @@ export default class StickersHelper extends AutocompleteHelper {
                 this.listenerSetter.removeAll();
                 this.listenerSetter = undefined;
             }
-            hostEvents.emit(HOST_EVENTS.CHOOSING_STICKER, false);
+            host.events.emit(HOST_EVENTS.CHOOSING_STICKER, false);
         });
     }
     checkEmoticon(emoticon) {
