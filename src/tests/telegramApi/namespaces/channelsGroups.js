@@ -437,16 +437,6 @@ export default {
     return {_: 'messages.affectedHistory', pts, pts_count: ptsCount, offset: ids.length - page.length};
   },
 
-  'channels.reportSpam'({channel, participant, id}, context) {
-    const {world, me, error} = context;
-    const chat = channelOf(context, channel);
-    const target = world.peerFromInput(me, participant, error);
-    if(!canAdminister(chat, me, 'delete_messages')) throw error('CHAT_ADMIN_REQUIRED');
-    chat.reportedSpam ??= [];
-    chat.reportedSpam.push({by: me, participant: target, id});
-    return true;
-  },
-
   'channels.getAdminLog'({channel, q, events_filter, admins, max_id, min_id, limit}, context) {
     const {world, me, error} = context;
     const chat = channelOf(context, channel);

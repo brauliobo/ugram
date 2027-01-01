@@ -432,12 +432,6 @@ export const GROUP_ERRORS = {
     PARTICIPANT_ID_INVALID: 400,
     MSG_ID_INVALID: 400
   },
-  'channels.reportSpam': {
-    CHANNEL_INVALID: 400,
-    CHAT_ADMIN_REQUIRED: 400,
-    MSG_ID_INVALID: 400,
-    USER_ID_INVALID: 400
-  },
   'channels.getAdminLog': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 406,

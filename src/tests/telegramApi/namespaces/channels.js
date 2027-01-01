@@ -97,6 +97,7 @@ export default {
     const {world, me, error} = context;
     const chat = channelOf(context, channel);
     const target = world.peerFromInput(me, participant, error);
+    if(!canAdminister(chat, me, 'delete_messages')) throw error('CHAT_ADMIN_REQUIRED');
     world.account(me).reports.push({peer: chat.peer, participant: target, id, reason: 'spam'});
     return true;
   }
