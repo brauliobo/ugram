@@ -718,7 +718,7 @@ export function initSidebarSearch(sidebar) {
     if(!selectedPeerId && !selectedCommunityId && !selectedArchive) {
       const promise = Promise.all([
         backend.dialogs.getDialogs({query: value}).then(({dialogs}) => dialogs.map((d) => d.peerId)),
-        backend.contacts.list({query: value, includeSaved: true}).then((peers) => peers.map((p) => backend.model.peer.id(p).toPeerId(false)))
+        backend.contacts.listIds({query: value, includeSaved: true})
       ]).then((results) => {
         if(!queryMiddleware()) {
           return [];

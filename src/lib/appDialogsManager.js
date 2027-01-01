@@ -198,8 +198,7 @@ export class AppDialogsManager {
         fakeGradientDelimiter: true
       });
       section.container.classList.add('sidebar-left-contacts-section', 'hide');
-      backend.contacts.list({sortBy: 'online'}).then((peers) => {
-        const contacts = peers.map((p) => backend.model.peer.id(p).toPeerId(false));
+      backend.contacts.listIds({sortBy: 'online'}).then((contacts) => {
         let ready = false;
         const onListLengthChange = () => {
           if(ready) {

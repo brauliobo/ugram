@@ -599,13 +599,13 @@ export const foldersAndFiltersMethods = {
   },
 
   updateContactsLength(updatePartClassName) {
-    return this.updateContactsLengthPromise ?? (this.updateContactsLengthPromise = backend.contacts.list().then((users) => {
+    return this.updateContactsLengthPromise ?? (this.updateContactsLengthPromise = backend.contacts.listIds().then((peerIds) => {
       const subtitle = this.emptyDialogsPlaceholderSubtitle;
       if(subtitle) {
         let key, args;
-        if(users.length) {
+        if(peerIds.length) {
           key = 'ChatList.Main.EmptyPlaceholder.Subtitle';
-          args = [i18n('Contacts.Count', [users.length])];
+          args = [i18n('Contacts.Count', [peerIds.length])];
         } else {
           key = 'ChatList.Main.EmptyPlaceholder.SubtitleNoContacts';
           args = [];
@@ -618,10 +618,10 @@ export const foldersAndFiltersMethods = {
       if(updatePartClassName) {
         const chatList = this.chatList;
         const part = chatList.parentElement;
-        part.classList.toggle('has-contacts', !!users.length);
+        part.classList.toggle('has-contacts', !!peerIds.length);
       }
       this.updateContactsLengthPromise = undefined;
-      return users.length;
+      return peerIds.length;
     }));
   },
 

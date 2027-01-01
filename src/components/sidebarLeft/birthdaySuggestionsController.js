@@ -42,13 +42,12 @@ async function getTestContactBirthdays(state) {
   const peerIds = [...new Set(TEST_BIRTHDAY_CONTACT_PEER_IDS)];
 
   if(peerIds.length < requiredCount) {
-    const contactPeers = await backend.contacts.list({
+    const contactPeerIds = await backend.contacts.listIds({
       query: '',
       includeSaved: false,
       sortBy: 'none',
       limit: Math.max(requiredCount * 4, 20)
     });
-    const contactPeerIds = contactPeers.map((p) => backend.model.peer.id(p).toPeerId(false));
     const candidates = [...new Set([
       ...state.contacts.map(({peerId}) => peerId),
       ...contactPeerIds

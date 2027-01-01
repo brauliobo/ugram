@@ -147,7 +147,7 @@ export function createSettingsOverviewController(options = {}) {
     const version = beginRequest();
     try {
       const [contactPeerIds, discovered] = await Promise.all([
-        backend.contacts.list({query, includeSaved: false, sortBy: 'name', limit: 50}).then((peers) => peers.map((p) => backend.model.peer.id(p).toPeerId(false))),
+        backend.contacts.listIds({query, includeSaved: false, sortBy: 'name', limit: 50}),
         query ? backend.contacts.search(query, 50).then((result) => [...result.my_results, ...result.results]) :
           backend.messages.getTopMessages({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
       ]);
