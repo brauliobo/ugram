@@ -20,15 +20,6 @@ export default {
     };
   },
 
-  'account.getPrivacy'() {
-    return {
-      _: 'account.privacyRules',
-      rules: [{_: 'privacyValueAllowAll'}],
-      chats: [],
-      users: []
-    };
-  },
-
   'account.getReactionsNotifySettings'() {
     return {
       _: 'reactionsNotifySettings',
@@ -62,15 +53,6 @@ export default {
   'account.unregisterDevice'({token_type, token}, {world, session}) {
     sessionDevices(world, session).delete(`${token_type}:${token}`);
     return true;
-  },
-
-  'contacts.getBlocked'() {
-    return {
-      _: 'contacts.blocked',
-      blocked: [],
-      chats: [],
-      users: []
-    };
   },
 
   'messages.getDefaultHistoryTTL'() {
