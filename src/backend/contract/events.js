@@ -220,7 +220,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.CHAT_PARTICIPANT]: 'chat participant update entity',
   [BACKEND_EVENTS.CHAT_REQUESTS]: '{peerId: PeerId, recentRequesters: number[], requestsPending: number}',
   [BACKEND_EVENTS.CHAT_UPDATE]: 'chatId: ChatId',
-  [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: '{dcId: number, name: string, status: number, retryAt?: number}',
+  [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: '{status: ConnectionState}',
   [BACKEND_EVENTS.CONTACTS_UPDATE]: 'userId: UserId',
   [BACKEND_EVENTS.DIALOG_DRAFT]: '{peerId: PeerId, dialog: Dialog, drop?: boolean, draft?: DraftMessage, threadId?: number}',
   [BACKEND_EVENTS.DIALOG_DROP]: 'dialog entity',
