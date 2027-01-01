@@ -10,7 +10,7 @@ defineProps({
   mediaControllerFactory: Function,
   t: Function
 });
-defineEmits(['open']);
+const emit = defineEmits(['open']);
 
 function renderEmojiText(text) {
   return (el) => el?.replaceChildren(wrapEmojiText(text));
@@ -25,7 +25,7 @@ Row.stickers-set-row(
   clickable
   single-line
   :test-id="'stickers-' + group + '-set-' + String(stickerSet.id)"
-  @click="$emit('open', stickerSet)"
+  @click="emit('open', stickerSet)"
 )
   template(#leading="")
     StickerMedia(:set="stickerSet" :controller-factory="mediaControllerFactory" :size="36")

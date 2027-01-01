@@ -1,5 +1,4 @@
-import showStickersPopup from '@components/popups/stickers';
-import {toastNew} from '@components/toast';
+import {attachedPacksButton} from '@components/mediaViewer/base/zoomAndRotate';
 import {canDeleteMessage, canForwardMessage} from '@/ui/messages/permissions';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import cancelEvent from '@helpers/dom/cancelEvent';
@@ -301,24 +300,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 icon: 'download',
                 text: 'MediaViewer.Context.Download',
                 onClick: this.onDownloadClick
-            }, {
-                icon: 'stickers_face',
-                text: 'Context.ViewStickerSet',
-                verify: () => backend.model.media.hasAttachedPacks(
-                    backend.model.message.media(this.target?.message, true, this.target?.index)
-                ),
-                onClick: async() => {
-                    const {message, index} = this.target;
-                    try {
-                        const packs = await backend.stickers.getAttachedPacks(backend.model.message.media(message, true, index));
-                        if(message !== this.target?.message || index !== this.target.index) return;
-                        if(!packs.length) return toastNew({langPackKey: 'NoStickersFound'});
-                        showStickersPopup(packs.map(({set}) => backend.model.input.stickerSetBySet(set)));
-                    } catch {
-                        toastNew({langPackKey: 'Error.AnError'});
-                    }
-                }
-            }, this.btnMenuAndroidOpen = {
+            }, attachedPacksButton(this), this.btnMenuAndroidOpen = {
                 icon: 'newtab',
                 regularText: 'Open with...',
                 onClick: () => {
