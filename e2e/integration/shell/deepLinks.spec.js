@@ -1,6 +1,5 @@
 import {expect, test} from '../telegram';
 import {exportInvite} from '../../../src/tests/telegramApi/world/invites';
-import {addStickerSet} from '../../../src/tests/telegramApi/world/shell';
 
 function buildLinksMessage(entries) {
   let text = '';
@@ -34,7 +33,7 @@ test('opens deep links and in-app t.me / tg:// links and keeps unsafe links iner
   const activeInvite = exportInvite(world, secretGroup, bob.id);
   const expiredInvite = exportInvite(world, secretGroup, bob.id);
   expiredInvite.revoked = true;
-  addStickerSet(world, {shortName: 'coolpack', title: 'Cool Pack', emojis: ['🔥']});
+  world.stickers.addSet({shortName: 'coolpack', title: 'Cool Pack', installed: false, stickers: [{alt: '🔥'}]});
 
   const linkMsg = buildLinksMessage([
     ['Resolve profile', 'tg://resolve?domain=newsdesk'],

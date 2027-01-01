@@ -7,7 +7,6 @@ function stateOf(world) {
   if(!state) {
     state = {
       topPeers: new Map(),
-      stickerSets: new Map(),
       deepLinks: new Map(),
       searchPostsFlood: {remains: 9, totalDaily: 10, waitTill: 0, starsAmount: 10}
     };
@@ -28,34 +27,6 @@ export function addTopPeer(world, owner, target) {
 
 export function topPeersOf(world, ownerId) {
   return stateOf(world).topPeers.get(ownerId) ?? [];
-}
-
-export function addStickerSet(world, {shortName, title, emojis = ['👍']}) {
-  const {stickerSets} = stateOf(world);
-  const id = stickerSets.size + 100;
-  const documents = emojis.map((emoji) => world.files.sticker(emoji));
-  const packs = emojis.map((emoticon, i) => ({
-    _: 'stickerPack',
-    emoticon,
-    documents: [documents[i].id]
-  }));
-  const set = {
-    _: 'stickerSet',
-    pFlags: {},
-    id,
-    access_hash: id * 7919,
-    title: title ?? shortName,
-    short_name: shortName,
-    count: documents.length,
-    hash: id
-  };
-  const entry = {_: 'messages.stickerSet', set, packs, keywords: [], documents};
-  stickerSets.set(shortName.toLowerCase(), entry);
-  return entry;
-}
-
-export function stickerSetOf(world, shortName) {
-  return stateOf(world).stickerSets.get(String(shortName || '').toLowerCase());
 }
 
 export function setDeepLinkInfo(world, path, {message, updateApp = false, entities} = {}) {

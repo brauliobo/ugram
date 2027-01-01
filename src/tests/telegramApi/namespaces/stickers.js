@@ -106,7 +106,7 @@ export default {
 
   'messages.getCustomEmojiDocuments'({document_id}, {world}) {
     const stickers = stickersOf(world);
-    return document_id.map((id) => world.files.files.get(Number(id))?.document ?? stickers.findDocument(id) ?? world.files.customEmoji(id));
+    return document_id.map((id) => world.files.files.get(String(id))?.document ?? stickers.findDocument(id) ?? {_: 'documentEmpty', id});
   },
 
   'messages.getEmojiStickers'(params, {world}) {
