@@ -721,7 +721,9 @@ function finalizeDismissColdStartDom({restoreAuthState = false} = {}) {
       metrics.liveHandoffMs = Math.round(performance.now());
     }
   }
-  if(!restoreAuthState && shell?.hasAttribute('data-open-tools')) {
+  const openTools = window.__ugramPendingColdTools;
+  delete window.__ugramPendingColdTools;
+  if(openTools && !restoreAuthState) {
     simulateClickEvent(document.querySelector('#column-left .sidebar-tools-button'));
   }
   if(restoreAuthState && hadSnapshot) {
