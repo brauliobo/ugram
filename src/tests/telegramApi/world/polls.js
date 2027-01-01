@@ -1,3 +1,4 @@
+import {mediaOf} from './media';
 import {peerKey, peerUser} from './entities';
 
 export function pollsOf(world) {
@@ -119,8 +120,7 @@ export function pollMediaView(world, viewerId, message) {
   const record = pollsOf(world).byMessage.get(message.uid);
   if(!record) return message.media;
   return {
-    _: 'messageMediaPoll',
-    pFlags: {},
+    ...message.media,
     poll: pollView(world, viewerId, record),
     results: pollResultsView(world, viewerId, record)
   };
@@ -245,10 +245,12 @@ export function sendPollOrTodoMedia(params, {world, me, server, error}) {
     ]);
   };
   if(input._ === 'inputMediaPoll') {
+    const attachedMedia = input.attached_media && mediaOf(world).materializeInputMedia(me, input.attached_media, error);
     const record = createPollRecord(world, me, target, input);
     const media = {
       _: 'messageMediaPoll',
       pFlags: {},
+      attached_media: attachedMedia,
       poll: pollView(world, me, record),
       results: pollResultsView(world, me, record)
     };
