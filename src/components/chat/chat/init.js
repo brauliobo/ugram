@@ -119,8 +119,14 @@ export const initMethods = {
         fromTemporaryThread: !!newId
       });
     }));
+    let freezeTimer;
     const freezeObservers = (freeze) => {
+      clearTimeout(freezeTimer);
+      freezeTimer = undefined;
       const cb = () => {
+        if(!this.bubbles) {
+          return;
+        }
         this.bubbles.observer?.toggleObservingNew(freeze);
         animationIntersector.toggleIntersectionGroup(this.animationGroup, freeze);
         if(freeze) {
@@ -131,7 +137,8 @@ export const initMethods = {
         if(this.appImManager.chats.length <= 1) {
           cb();
         } else {
-          setTimeout(() => {
+          freezeTimer = setTimeout(() => {
+            freezeTimer = undefined;
             cb();
           }, 400);
         }
