@@ -35,7 +35,7 @@ export function normalizeChatTypeUsername(value, head = 't.me/') {
 }
 
 export function needsLegacyGroupMigration(chat, isBroadcast, changes) {
-  if(isBroadcast || !backend.model.peer.isChat(chat) || backend.model.peer.isForbidden(chat)) {
+  if(isBroadcast || !backend.model.peer.isChat(chat) || backend.model.peer.isForbidden(chat) || backend.model.peer.migratedToPeerId(chat)) {
     return false;
   }
   return !!(changes.privacy || changes.joinToSend || changes.joinRequest);
@@ -467,7 +467,8 @@ export function createChatTypeController(options) {
     const currentChanges = getChatTypeChanges(draft, original);
     update({isSaving: true});
     try {
-      let targetChatId = payload.chatId;
+      const migratedPeerId = backend.model.peer.migratedToPeerId(state.chat);
+      let targetChatId = migratedPeerId ? migratedPeerId.toChatId() : payload.chatId;
       if(needsLegacyGroupMigration(state.chat, state.isBroadcast, currentChanges)) {
         try {
           await options.confirm({
