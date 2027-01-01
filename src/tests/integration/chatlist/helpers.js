@@ -28,6 +28,21 @@ export const seeChatOrder = (server, titles, container) => until(
 );
 export const seeChatStatus = (server, name, status, container) => until(server, `status ${status} on ${name}`, () => chatStatus(name, container) === status);
 export const seeChatUnread = (server, name, count, container) => until(server, `unread ${count} on ${name}`, () => chatUnread(name, container) === count);
+export const isChatUnread = (name, container) => !!chatRow(name, container)?.querySelector('.dialog-subtitle-badge-unread.is-visible');
+export const seeChatHasUnread = (server, name, unread = true, container) => until(server, `unread=${unread} on ${name}`, () => isChatUnread(name, container) === unread);
+export const isChatPinned = (name, container) => !!chatRow(name, container)?.querySelector('.dialog-subtitle-badge-pinned.is-visible');
+export const isChatMuted = (name, container) => {
+  const row = chatRow(name, container);
+  return !!row && row.classList.contains('is-muted') && !row.classList.contains('backwards');
+};
+export const seeChatPinned = (server, name, pinned = true, container) => until(server, `pinned=${pinned} on ${name}`, () => isChatPinned(name, container) === pinned);
+export const seeChatMuted = (server, name, muted = true, container) => until(server, `muted=${muted} on ${name}`, () => isChatMuted(name, container) === muted);
+
+export async function chooseChatMenu(server, user, name, item, container) {
+  const row = await until(server, `row ${name}`, () => chatRow(name, container));
+  row.dispatchEvent(new MouseEvent('contextmenu', {bubbles: true, cancelable: true, button: 2}));
+  await user.click('.btn-menu.active .btn-menu-item', item);
+}
 
 export async function openChatByTitle(user, name) {
   await user.see('.chatlist-chat .user-title', name);
