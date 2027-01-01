@@ -43,10 +43,140 @@ for(const name of ['localStorage', 'sessionStorage']) {
 }
 
 // Browsers number their timers; Node returns objects, which cannot cross the manager ports.
-for(const name of ['setTimeout', 'setInterval']) {
-  const schedule = globalThis[name];
-  globalThis[name] = (...args) => Number(schedule(...args));
+// Closing a test page must also stop every pending timer, interval, animation frame, and
+// observer so app background work never outlives jsdom teardown.
+let pageClosed = false;
+const activeTimeouts = new Set();
+const activeIntervals = new Set();
+const activeAnimationFrames = new Set();
+const activeIdleCallbacks = new Set();
+const pageCleanups = new Set();
+
+export function onClosePage(cleanup) {
+  pageCleanups.add(cleanup);
+  return () => pageCleanups.delete(cleanup);
 }
+
+export function openPage() {
+  pageClosed = false;
+  IntersectionObserver.closed = false;
+}
+
+export function closePage() {
+  if(pageClosed) return;
+  pageClosed = true;
+  if(vi.isFakeTimers?.()) {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  }
+  IntersectionObserver.closePage();
+  for(const cleanup of [...pageCleanups]) {
+    cleanup();
+  }
+  pageCleanups.clear();
+  for(const id of [...activeTimeouts]) {
+    origClearTimeout(id);
+  }
+  activeTimeouts.clear();
+  for(const id of [...activeIntervals]) {
+    origClearInterval(id);
+  }
+  activeIntervals.clear();
+  for(const id of [...activeAnimationFrames]) {
+    origCancelAnimationFrame(id);
+  }
+  activeAnimationFrames.clear();
+  if(origCancelIdleCallback) {
+    for(const id of [...activeIdleCallbacks]) {
+      origCancelIdleCallback(id);
+    }
+  }
+  activeIdleCallbacks.clear();
+}
+
+const origSetTimeout = globalThis.setTimeout.bind(globalThis);
+const origClearTimeout = globalThis.clearTimeout.bind(globalThis);
+const origSetInterval = globalThis.setInterval.bind(globalThis);
+const origClearInterval = globalThis.clearInterval.bind(globalThis);
+const origRequestAnimationFrame = globalThis.requestAnimationFrame.bind(globalThis);
+const origCancelAnimationFrame = globalThis.cancelAnimationFrame.bind(globalThis);
+const origRequestIdleCallback = globalThis.requestIdleCallback?.bind(globalThis);
+const origCancelIdleCallback = globalThis.cancelIdleCallback?.bind(globalThis);
+
+globalThis.setTimeout = (fn, delay, ...args) => {
+  if(pageClosed) return 0;
+  let id;
+  id = Number(origSetTimeout(() => {
+    activeTimeouts.delete(id);
+    if(!pageClosed && typeof fn === 'function') {
+      fn(...args);
+    }
+  }, delay));
+  activeTimeouts.add(id);
+  return id;
+};
+
+globalThis.clearTimeout = (id) => {
+  activeTimeouts.delete(Number(id));
+  return origClearTimeout(id);
+};
+
+globalThis.setInterval = (fn, delay, ...args) => {
+  if(pageClosed) return 0;
+  const id = Number(origSetInterval(() => {
+    if(!pageClosed && typeof fn === 'function') {
+      fn(...args);
+    }
+  }, delay));
+  activeIntervals.add(id);
+  return id;
+};
+
+globalThis.clearInterval = (id) => {
+  activeIntervals.delete(Number(id));
+  return origClearInterval(id);
+};
+
+globalThis.requestAnimationFrame = (fn) => {
+  if(pageClosed) return 0;
+  let id;
+  id = Number(origRequestAnimationFrame((ts) => {
+    activeAnimationFrames.delete(id);
+    if(!pageClosed && typeof fn === 'function') {
+      fn(ts);
+    }
+  }));
+  activeAnimationFrames.add(id);
+  return id;
+};
+
+globalThis.cancelAnimationFrame = (id) => {
+  activeAnimationFrames.delete(Number(id));
+  return origCancelAnimationFrame(id);
+};
+
+if(origRequestIdleCallback && origCancelIdleCallback) {
+  globalThis.requestIdleCallback = (fn, options) => {
+    if(pageClosed) return 0;
+    let id;
+    id = Number(origRequestIdleCallback((deadline) => {
+      activeIdleCallbacks.delete(id);
+      if(!pageClosed && typeof fn === 'function') {
+        fn(deadline);
+      }
+    }, options));
+    activeIdleCallbacks.add(id);
+    return id;
+  };
+
+  globalThis.cancelIdleCallback = (id) => {
+    activeIdleCallbacks.delete(Number(id));
+    return origCancelIdleCallback(id);
+  };
+}
+
+beforeEach(() => openPage());
+afterEach(() => closePage());
 
 // The page is the focused tab of the user; jsdom reports no focus.
 document.hasFocus = () => true;

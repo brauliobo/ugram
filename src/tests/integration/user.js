@@ -1,3 +1,5 @@
+import {onClosePage} from './browser';
+
 /**
  * What a user does and sees. Waiting is event driven: a `MutationObserver` re-reads the
  * page, and a mock server failure rejects the wait at once.
@@ -18,7 +20,13 @@ export function until(server, what, read) {
       }
     };
     const observer = new MutationObserver(() => check());
+    const unreg = onClosePage(() => {
+      observer.disconnect();
+      server.watchers.delete(check);
+      waiting.delete(what);
+    });
     done = () => {
+      unreg();
       observer.disconnect();
       server.watchers.delete(check);
       waiting.delete(what);

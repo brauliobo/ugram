@@ -5,20 +5,8 @@ import {loggedInSession} from '../telegramApi/sessions';
 import {blockNetwork} from '../fakes/network';
 import {staticFile} from '../fakes/publicFiles';
 import {installWorkers} from '../fakes/workers';
+import {closePage} from './browser';
 import {user, waiting} from './user';
-
-/**
- * Loads the worker's code into its own module graph, so the UI and the managers share no
- * state and talk only through message ports, as they do across a `SharedWorker`.
- */
-async function startUnbundledWorker() {
-  const {connectInProcessTab} = await import('@lib/mainWorker/index.worker');
-  const {default: cryptoPort} = await import('@lib/crypto/cryptoMessagePort');
-  await import('@lib/crypto/crypto.worker');
-  const {handleLocalCacheWorkerMessage} = await import('@/ugram/storage/localCache.worker');
-  vi.resetModules();
-  return {connectInProcessTab, cryptoPort, handleLocalCacheWorkerMessage};
-}
 
 function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMessage}) {
   installWorkers({
@@ -41,24 +29,16 @@ function wireWorkers({connectInProcessTab, cryptoPort, handleLocalCacheWorkerMes
  * already logged in on this device; without them the app starts logged out.
  */
 export async function boot({server = new TelegramServer(), accounts = []} = {}) {
-  blockNetwork((error) => server.fail(error), staticFile);
   const bundleDir = process.env.UGRAM_INT_BUNDLE_DIR;
-  if(bundleDir) {
-    const workerPath = join(bundleDir, 'worker/worker.mjs');
-    const appPath = join(bundleDir, 'app/app.mjs');
-    const workerMod = await import(/* @vite-ignore */ workerPath);
-    workerMod.installTransport(localLink(server));
-    await Promise.all(accounts.map((account, i) => workerMod.seedAccount(loggedInSession(server, account, i + 1))));
-    wireWorkers(workerMod);
-    await import(/* @vite-ignore */ appPath);
-  } else {
-    const {installTransport} = await import('../telegramApi/transport');
-    const {seedAccount} = await import('../telegramApi/seed');
-    installTransport(localLink(server));
-    await Promise.all(accounts.map((account, i) => seedAccount(loggedInSession(server, account, i + 1))));
-    wireWorkers(await startUnbundledWorker());
-    await import('@/index.js');
+  if(!bundleDir) {
+    throw new Error('UGRAM_INT_BUNDLE_DIR is not set; run integration tests via vitest.integration.config.mjs');
   }
+  blockNetwork((error) => server.fail(error), staticFile);
+  const workerMod = await import(/* @vite-ignore */ join(bundleDir, 'worker/worker.mjs'));
+  workerMod.installTransport(localLink(server));
+  await Promise.all(accounts.map((account, i) => workerMod.seedAccount(loggedInSession(server, account, i + 1))));
+  wireWorkers(workerMod);
+  await import(/* @vite-ignore */ join(bundleDir, 'app/app.mjs'));
   document.dispatchEvent(new Event('DOMContentLoaded'));
 
   onTestFailed(() => {
@@ -68,7 +48,7 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
   onTestFinished(async() => {
     // The app imports parts of itself while it runs; the environment must outlive those loads.
     await vi.dynamicImportSettled();
-    IntersectionObserver.closePage();
+    closePage();
     server.assertClean();
   });
   return {server, user: user(server)};

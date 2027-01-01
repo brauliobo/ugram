@@ -1,90 +1,91 @@
 import {createHash} from 'node:crypto';
-import {existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync} from 'node:fs';
+import {existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync} from 'node:fs';
 import {dirname, join, relative, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build, loadEnv} from 'vite';
 
 const integrationDir = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(integrationDir, '../../..');
-const bundleDir = resolve(rootDir, 'tmp/vitest-int-bundle');
-const stampFile = join(bundleDir, '.stamp');
-const lockDir = resolve(rootDir, 'tmp/vitest-int-bundle.lock');
+const bundlesRoot = resolve(rootDir, 'tmp/vitest-int-bundles');
+const latestFile = join(bundlesRoot, 'latest.json');
 
-function collectEntries(dir, ignoreDirs, entries) {
-  for(const entry of readdirSync(dir, {withFileTypes: true})) {
-    const full = join(dir, entry.name);
-    if(entry.isDirectory()) {
-      if(!ignoreDirs.has(entry.name)) {
-        collectEntries(full, ignoreDirs, entries);
-      }
-      continue;
-    }
-    if(/\.(test|spec)\.[cm]?[jt]sx?$/.test(entry.name)) {
-      continue;
-    }
-    const st = statSync(full);
-    entries.push(`${relative(rootDir, full)}:${st.size}:${st.mtimeMs}`);
-  }
+const CONFIG_INPUTS = [
+  'vite.config.mjs',
+  'vitest.integration.config.mjs',
+  'package.json',
+  'pnpm-lock.yaml',
+  '.env',
+  '.env.integration',
+  'src/tests/integration/globalSetup.js',
+  'src/tests/integration/workerEntry.js'
+];
+
+function hashBytes(bytes) {
+  return createHash('sha1').update(bytes).digest('hex');
 }
 
-function computeSourceFingerprint() {
+function hashFile(fullPath) {
+  const st = statSync(fullPath);
+  return {size: st.size, mtimeMs: st.mtimeMs, sha1: hashBytes(readFileSync(fullPath))};
+}
+
+function computeFingerprintFromEntries(entries) {
+  const sorted = [...entries].sort((a, b) => a[0].localeCompare(b[0]));
+  const body = sorted.map(([path, info]) => `${path}:${info.sha1}`).join('\n');
+  return hashBytes(Buffer.from(body));
+}
+
+function checkCachedBundle() {
+  if(!existsSync(latestFile)) return null;
+  let manifest;
+  try {
+    manifest = JSON.parse(readFileSync(latestFile, 'utf8'));
+  } catch {
+    return null;
+  }
+  if(!manifest?.fingerprint || !Array.isArray(manifest.inputs)) return null;
+  const targetDir = join(bundlesRoot, manifest.fingerprint);
+  if(!existsSync(join(targetDir, 'worker/worker.mjs')) || !existsSync(join(targetDir, 'app/app.mjs'))) {
+    return null;
+  }
+
   const entries = [];
-  for(const file of ['vite.config.mjs', 'vitest.integration.config.mjs', 'package.json', 'pnpm-lock.yaml', '.env', '.env.integration']) {
-    const full = join(rootDir, file);
-    if(existsSync(full)) {
-      const st = statSync(full);
-      entries.push(`${file}:${st.size}:${st.mtimeMs}`);
+  for(const item of manifest.inputs) {
+    const full = item.absPath || resolve(rootDir, item.path);
+    if(!existsSync(full)) return null;
+    const st = statSync(full);
+    if(st.size === item.size && st.mtimeMs === item.mtimeMs) {
+      entries.push([item.path, item]);
+    } else {
+      const fresh = hashFile(full);
+      entries.push([item.path, fresh]);
     }
   }
-  collectEntries(join(rootDir, 'src'), new Set(['tests', 'scss', 'solid', 'opus-recorder']), entries);
-  for(const file of [
-    'src/tests/telegramApi/transport.js',
-    'src/tests/telegramApi/seed.js',
-    'src/tests/telegramApi/schema.js',
-    'src/tests/telegramApi/codec.js',
-    'src/tests/integration/workerEntry.js',
-    'src/tests/integration/globalSetup.js'
-  ]) {
-    const full = join(rootDir, file);
-    if(existsSync(full)) {
-      const st = statSync(full);
-      entries.push(`${file}:${st.size}:${st.mtimeMs}`);
-    }
-  }
-  entries.sort();
-  return createHash('sha1').update(entries.join('\n')).digest('hex');
+  const currentFingerprint = computeFingerprintFromEntries(entries);
+  return currentFingerprint === manifest.fingerprint ? targetDir : null;
 }
 
-async function acquireLock() {
-  mkdirSync(resolve(rootDir, 'tmp'), {recursive: true});
-  const pidFile = join(lockDir, 'pid');
-  while(true) {
-    try {
-      mkdirSync(lockDir);
-      writeFileSync(pidFile, String(process.pid));
-      return;
-    } catch(err) {
-      if(err.code !== 'EEXIST') throw err;
-      try {
-        const owner = Number(readFileSync(pidFile, 'utf8'));
-        if(owner > 0) {
-          process.kill(owner, 0);
-        } else {
-          rmSync(lockDir, {recursive: true, force: true});
-          continue;
-        }
-      } catch(checkErr) {
-        if(checkErr.code === 'ESRCH' || checkErr.code === 'ENOENT') {
-          rmSync(lockDir, {recursive: true, force: true});
-          continue;
-        }
-      }
-      await new Promise((r) => setTimeout(r, 50));
+function resolveFileKey(fullPath) {
+  return fullPath.startsWith(rootDir + '/') ? relative(rootDir, fullPath) : fullPath;
+}
+
+function collectConfigFiles(recorded) {
+  for(const rel of CONFIG_INPUTS) {
+    const full = resolve(rootDir, rel);
+    if(existsSync(full) && !recorded.has(full)) {
+      recorded.set(full, hashFile(full));
+    }
+  }
+  const modulesYaml = resolve(rootDir, 'node_modules/.modules.yaml');
+  if(existsSync(modulesYaml)) {
+    const real = realpathSync(modulesYaml);
+    if(!recorded.has(real)) {
+      recorded.set(real, hashFile(real));
     }
   }
 }
 
-async function buildBundle() {
+async function buildOnce(stageDir) {
   const {default: viteConfig} = await import(resolve(rootDir, 'vite.config.mjs'));
   const env = loadEnv('integration', rootDir, 'VITE_');
   const define = {
@@ -97,8 +98,24 @@ async function buildBundle() {
     .flat()
     .filter((p) => p && p.name !== 'tweb-dev-checks' && p.name !== 'font-assets' && p.name !== 'handlebars');
 
+  const recordedInputs = new Map();
+  const recordFile = (id) => {
+    const clean = id.split('?')[0];
+    if(!clean.startsWith('/') || clean.startsWith('\0') || clean.includes('/node_modules/')) return;
+    if(!recordedInputs.has(clean) && existsSync(clean) && statSync(clean).isFile()) {
+      recordedInputs.set(clean, hashFile(clean));
+    }
+  };
+
   const integrationPlugins = [
     ...basePlugins,
+    {
+      name: 'track-build-inputs',
+      enforce: 'pre',
+      load(id) {
+        recordFile(id);
+      }
+    },
     {
       name: 'stub-css',
       enforce: 'pre',
@@ -138,15 +155,6 @@ async function buildBundle() {
       }
     },
     {
-      name: 'eager-shared-media',
-      enforce: 'pre',
-      transform(code, id) {
-        if(!id.split('?')[0].endsWith('/src/components/sidebarRight/tabs/sharedMediaTab.js')) return null;
-        return `import initSharedMedia from './sharedMedia';\n` +
-          code.replace("import('./sharedMedia')", 'Promise.resolve({default: initSharedMedia})');
-      }
-    },
-    {
       name: 'no-hmr',
       enforce: 'pre',
       transform: (code) => code.includes('import.meta.hot') ? code.replaceAll('import.meta.hot', '(void 0)') : null
@@ -163,15 +171,17 @@ async function buildBundle() {
     plugins: integrationPlugins
   };
 
+  collectConfigFiles(recordedInputs);
+
   await Promise.all([
     build({
       ...common,
       build: {
-        outDir: join(bundleDir, 'worker'),
+        outDir: join(stageDir, 'worker'),
         emptyOutDir: true,
         copyPublicDir: false,
         minify: false,
-        sourcemap: true,
+        sourcemap: false,
         target: 'node22',
         lib: {entry: resolve(integrationDir, 'workerEntry.js'), formats: ['es'], fileName: () => 'worker.mjs'},
         rolldownOptions: {
@@ -183,11 +193,11 @@ async function buildBundle() {
     build({
       ...common,
       build: {
-        outDir: join(bundleDir, 'app'),
+        outDir: join(stageDir, 'app'),
         emptyOutDir: true,
         copyPublicDir: false,
         minify: false,
-        sourcemap: true,
+        sourcemap: false,
         target: 'node22',
         lib: {entry: resolve(rootDir, 'src/index.js'), formats: ['es'], fileName: () => 'app.mjs'},
         rolldownOptions: {
@@ -200,24 +210,122 @@ async function buildBundle() {
       }
     })
   ]);
+
+  // Verify no reported input was edited while the build was reading it.
+  const entries = [];
+  const manifestInputs = [];
+  for(const [absPath, builtInfo] of recordedInputs) {
+    if(!existsSync(absPath)) {
+      return {stale: true};
+    }
+    const afterInfo = hashFile(absPath);
+    if(afterInfo.sha1 !== builtInfo.sha1) {
+      return {stale: true};
+    }
+    const rel = resolveFileKey(absPath);
+    entries.push([rel, builtInfo]);
+    manifestInputs.push({
+      path: rel,
+      ...(rel === absPath ? {absPath} : {}),
+      size: builtInfo.size,
+      mtimeMs: builtInfo.mtimeMs,
+      sha1: builtInfo.sha1
+    });
+  }
+
+  manifestInputs.sort((a, b) => a.path.localeCompare(b.path));
+  const fingerprint = computeFingerprintFromEntries(entries);
+  return {stale: false, fingerprint, manifestInputs};
 }
 
-export async function setup() {
-  await acquireLock();
-  try {
-    const fingerprint = computeSourceFingerprint();
-    const ready = existsSync(stampFile) &&
-      readFileSync(stampFile, 'utf8') === fingerprint &&
-      existsSync(join(bundleDir, 'worker/worker.mjs')) &&
-      existsSync(join(bundleDir, 'app/app.mjs'));
-    if(!ready) {
-      rmSync(bundleDir, {recursive: true, force: true});
-      mkdirSync(bundleDir, {recursive: true});
-      await buildBundle();
-      writeFileSync(stampFile, fingerprint);
+function pruneOldBundles(keepFingerprint) {
+  const cutoffMs = Date.now() - 60 * 60 * 1000;
+  for(const entry of readdirSync(bundlesRoot, {withFileTypes: true})) {
+    if(!entry.isDirectory()) continue;
+    if(entry.name === keepFingerprint) continue;
+    const full = join(bundlesRoot, entry.name);
+    if(entry.name.startsWith('.tmp-')) {
+      const pid = Number(entry.name.split('-')[1]);
+      if(pid > 0) {
+        try {
+          process.kill(pid, 0);
+          continue;
+        } catch {}
+      }
+      rmSync(full, {recursive: true, force: true});
+      continue;
     }
-    process.env.UGRAM_INT_BUNDLE_DIR = bundleDir;
-  } finally {
-    rmSync(lockDir, {recursive: true, force: true});
+    try {
+      if(statSync(full).mtimeMs < cutoffMs) {
+        rmSync(full, {recursive: true, force: true});
+      }
+    } catch {}
+  }
+}
+
+async function warmTransformCache(project, bundleDir) {
+  const fetcher = project?._fetcher;
+  const environment = project?.vite?.environments?.client;
+  if(!fetcher || !environment) return;
+
+  const files = [
+    join(bundleDir, 'worker/worker.mjs'),
+    join(bundleDir, 'app/app.mjs')
+  ];
+  const chunksDir = join(bundleDir, 'app/chunks');
+  if(existsSync(chunksDir)) {
+    for(const name of readdirSync(chunksDir)) {
+      if(name.endsWith('.mjs')) {
+        files.push(join(chunksDir, name));
+      }
+    }
+  }
+  await Promise.all(files.map((file) => {
+    const url = '/' + relative(rootDir, file);
+    return fetcher(url, undefined, environment, true, {cached: false}).catch(() => {});
+  }));
+}
+
+export async function setup(project) {
+  mkdirSync(bundlesRoot, {recursive: true});
+  const cachedDir = checkCachedBundle();
+  if(cachedDir) {
+    process.env.UGRAM_INT_BUNDLE_DIR = cachedDir;
+    return;
+  }
+
+  // Clean up old bundle directory name from earlier harness iterations if present.
+  rmSync(resolve(rootDir, 'tmp/vitest-int-bundle'), {recursive: true, force: true});
+
+  while(true) {
+    const stageDir = join(bundlesRoot, `.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`);
+    mkdirSync(stageDir, {recursive: true});
+    const result = await buildOnce(stageDir);
+    if(result.stale) {
+      rmSync(stageDir, {recursive: true, force: true});
+      continue;
+    }
+
+    const {fingerprint, manifestInputs} = result;
+    const targetDir = join(bundlesRoot, fingerprint);
+    if(!existsSync(targetDir)) {
+      try {
+        renameSync(stageDir, targetDir);
+      } catch(err) {
+        rmSync(stageDir, {recursive: true, force: true});
+        if(!existsSync(targetDir)) throw err;
+      }
+    } else {
+      rmSync(stageDir, {recursive: true, force: true});
+    }
+
+    await warmTransformCache(project, targetDir);
+
+    const tmpLatest = join(bundlesRoot, `.latest-${process.pid}-${Date.now()}.json`);
+    writeFileSync(tmpLatest, JSON.stringify({fingerprint, inputs: manifestInputs}));
+    renameSync(tmpLatest, latestFile);
+    pruneOldBundles(fingerprint);
+    process.env.UGRAM_INT_BUNDLE_DIR = targetDir;
+    return;
   }
 }
