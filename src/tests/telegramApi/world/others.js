@@ -119,7 +119,7 @@ export function addStickerSet(world, {
   const doc = world.files.sticker(emoji);
   const set = {
     _: 'stickerSet',
-    pFlags: installed ? {installed_date: world.now} : {},
+    pFlags: {},
     ...(installed ? {installed_date: world.now} : {}),
     id,
     access_hash: id * 31,

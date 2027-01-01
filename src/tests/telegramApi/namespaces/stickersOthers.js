@@ -21,6 +21,10 @@ export default {
     return {_: 'messages.allStickers', hash: sets.length, sets};
   },
 
+  'messages.getMyStickers'() {
+    return {_: 'messages.myStickers', count: 0, sets: []};
+  },
+
   'messages.getFeaturedStickers'(_params, {world}) {
     const sets = [...extrasFor(world).stickerSets.values()].map((s) => ({
       _: 'stickerSetCovered',
