@@ -2,7 +2,7 @@ import { getEnvironment } from '@environment/utils';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import { nextRandomUint } from '@helpers/random';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
-import { createCallHistoryRequest, projectCallHistoryResult } from '@lib/calls/callHistory';
+import {createCallHistoryRequest, projectCallHistoryResult} from '@/backends/telegram/calls/callHistory';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import appTabsManager from '@appManagers/appTabsManager';
 import { AppManager } from '@appManagers/manager';
