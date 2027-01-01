@@ -16,10 +16,14 @@ const AVAILABLE_EFFECTS_REFERENCE_CONTEXT = {
   type: 'availableEffects'
 };
 
+function genericAnimationDocuments(stickers) {
+  return callbackify(stickers.getStickerSet('inputStickerSetEmojiGenericAnimations'), (set) => set ? set.documents : []);
+}
+
 export class ReactionsSavedTagsAndEffectsMixin {
   preloadGenericAnimations(count = 2) {
-    return Promise.resolve(this.appStickersManager.getStickerSet('inputStickerSetEmojiGenericAnimations')).then((messagesStickerSet) => {
-      const documents = messagesStickerSet.documents.slice();
+    return Promise.resolve(genericAnimationDocuments(this.appStickersManager)).then((available) => {
+      const documents = available.slice();
       const promises = [];
       for(let i = 0; i < count && documents.length; ++i) {
         const [document] = documents.splice(Math.floor(Math.random() * documents.length), 1);
@@ -30,8 +34,7 @@ export class ReactionsSavedTagsAndEffectsMixin {
   }
 
   getRandomGenericAnimation() {
-    return callbackify(this.appStickersManager.getStickerSet('inputStickerSetEmojiGenericAnimations'), (messagesStickerSet) => {
-      const documents = messagesStickerSet.documents;
+    return callbackify(genericAnimationDocuments(this.appStickersManager), (documents) => {
       if(!documents.length) {
         return;
       }

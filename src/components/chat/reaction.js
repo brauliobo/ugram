@@ -153,7 +153,7 @@ export default class ReactionElement extends HTMLElement {
           this.classList.add('is-inactive');
         }
         const doc = assets.centerIcon ?? assets.staticIcon;
-        this.renderDoc(doc);
+        this.renderDoc(doc, reaction.emoticon);
       });
     } else if(backend.model.reaction.isCustomEmoji(reaction)) {
       this.stickerContainer.classList.add('is-custom');
@@ -204,7 +204,7 @@ export default class ReactionElement extends HTMLElement {
     }
   }
 
-  renderDoc(doc) {
+  renderDoc(doc, emoticon) {
     const size = REACTIONS_SIZE[this.type];
     const wrapPromise = this.wrapStickerPromise = wrapSticker({
       div: this.stickerContainer,
@@ -214,7 +214,10 @@ export default class ReactionElement extends HTMLElement {
       static: true,
       middleware: this.middleware,
       needFadeIn: false
-    }).then(({render}) => render).catch(ignoreMiddlewareError).finally(() => {
+    }).then(({render}) => render).catch((error) => {
+      if(error.type !== 'OFFLINE') return ignoreMiddlewareError(error);
+      if(this.middleware()) this.stickerContainer.textContent = emoticon;
+    }).finally(() => {
       if(this.wrapStickerPromise === wrapPromise) {
         this.wrapStickerPromise = undefined;
       }
