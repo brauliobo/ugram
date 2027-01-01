@@ -4,8 +4,31 @@ import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPass
 import {invokeTelegramManager} from '../../transport';
 import {mapTelegramAuthError} from './errors';
 
+export async function preparePasskeyOptions(machine, context, params = {}) {
+  if(params.refresh || params.overwrite) {
+    machine.internal.passkeyOptionsPromise = undefined;
+  }
+  try {
+    machine.internal.passkeyOptionsPromise ||= invokeTelegramManager('appAccountManager', 'getPasskeyLoginOptions', [], context);
+    const [dcId, options] = await machine.internal.passkeyOptionsPromise;
+    machine.internal.passkeyInitDcId = dcId || undefined;
+    const passkeyOptionsJson = options?.options?.data || '';
+    if(machine.isCurrentKind(AuthStepKind.IDENTIFIER) || machine.isCurrentKind(AuthStepKind.QR)) {
+      return machine.setStep({
+        ...machine.currentStep,
+        passkeyOptionsJson,
+        passkeyError: undefined
+      });
+    }
+    return machine.currentStep;
+  } catch {
+    machine.internal.passkeyOptionsPromise = undefined;
+    return machine.currentStep;
+  }
+}
+
 export async function startPasskeyStep(machine, context, params = {}) {
-  if(params.overwrite) {
+  if(params.overwrite || params.refresh) {
     machine.internal.passkeyOptionsPromise = undefined;
   }
   try {
@@ -28,12 +51,14 @@ export async function startPasskeyStep(machine, context, params = {}) {
 }
 
 export async function submitPasskeyStep(machine, context, payload = {}, transitions) {
-  const credential = payload.credential;
+  const credential = payload.passkeyCredential ?? payload.credential;
+  const isInlineMethod = machine.isCurrentKind(AuthStepKind.IDENTIFIER) || machine.isCurrentKind(AuthStepKind.QR);
+  const setFailure = (error) => machine.setStep({
+    ...machine.currentStep,
+    ...(isInlineMethod ? {passkeyError: error} : {error})
+  });
   if(!credential) {
-    return machine.setStep({
-      ...machine.currentStep,
-      error: Object.freeze({kind: AuthErrorKind.PASSKEY_ERROR})
-    });
+    return setFailure(Object.freeze({kind: AuthErrorKind.PASSKEY_ERROR}));
   }
   try {
     const userIds = await AccountController.getUserIds();
@@ -43,13 +68,10 @@ export async function submitPasskeyStep(machine, context, payload = {}, transiti
       .map((value) => parseInt(value, 10));
     const existingIndex = userIds.indexOf(userId);
     if(existingIndex !== -1) {
-      return machine.setStep({
-        ...machine.currentStep,
-        error: Object.freeze({
-          kind: AuthErrorKind.ACCOUNT_ALREADY_LOGGED_IN,
-          accountNumber: existingIndex + 1
-        })
-      });
+      return setFailure(Object.freeze({
+        kind: AuthErrorKind.ACCOUNT_ALREADY_LOGGED_IN,
+        accountNumber: existingIndex + 1
+      }));
     }
     await invokeTelegramManager('appAccountManager', 'setPasskeyLoginBaseDcId', [dcId], context);
     const passkeyInitDcId = machine.internal.passkeyInitDcId;
@@ -65,9 +87,6 @@ export async function submitPasskeyStep(machine, context, payload = {}, transiti
       return transitions.startPassword();
     }
     machine.internal.passkeyOptionsPromise = undefined;
-    return machine.setStep({
-      ...machine.currentStep,
-      error: mapTelegramAuthError(error)
-    });
+    return setFailure(mapTelegramAuthError(error));
   }
 }

@@ -1,5 +1,6 @@
 import {AuthAction, AuthCodeDelivery, AuthErrorKind, AuthStepKind} from '@backend/contract/auth';
 import tsNow from '@helpers/tsNow';
+import {emailVerificationCode} from '../../model/input/misc';
 import {invokeTelegramManager} from '../../transport';
 import {mapTelegramAuthError} from './errors';
 
@@ -53,6 +54,7 @@ export function createCodeStepFromSentCode(machine, context, sentCode, {missingC
     targetDisplay: sentCode?.phone_number || '',
     length,
     delivery,
+    deliveryName: type?._ || 'unknown',
     deliveryUrl: delivery === AuthCodeDelivery.EXTERNAL_LINK ? type.url : undefined,
     emailPattern: delivery === AuthCodeDelivery.EMAIL ? type.email_pattern : undefined,
     resendAt,
@@ -96,10 +98,13 @@ export async function submitCodeStep(machine, context, payload = {}, transitions
     return machine.setStep({...machine.currentStep, error: Object.freeze({kind: AuthErrorKind.GENERIC})});
   }
   try {
+    const proof = current.type?._ === 'auth.sentCodeTypeEmailCode' ?
+      {email_verification: emailVerificationCode(code)} :
+      {phone_code: code};
     const response = await invokeTelegramManager('appAccountManager', 'signIn', [{
       phone_number: current.phone_number,
       phone_code_hash: current.phone_code_hash,
-      phone_code: code
+      ...proof
     }], context);
     if(response?._ === 'auth.authorization') {
       return machine.setAuthenticated(response.user?.id);

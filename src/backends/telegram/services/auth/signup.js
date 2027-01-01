@@ -33,7 +33,12 @@ export async function submitSignUpStep(machine, context, payload = {}) {
     if(response?._ === 'auth.authorization') {
       if(payload.avatarUpload) {
         try {
-          await invokeTelegramManager('appProfileManager', 'uploadProfilePhoto', [payload.avatarUpload], context);
+          const avatarInput = typeof payload.avatarUpload === 'function' ?
+            await payload.avatarUpload() :
+            payload.avatarUpload;
+          if(avatarInput) {
+            await invokeTelegramManager('appProfileManager', 'uploadProfilePhoto', [avatarInput], context);
+          }
         } catch {
           // Avatar upload is best-effort after sign-up succeeds
         }

@@ -44,10 +44,10 @@ export const FEATURE_MODEL = {
   },
   'auth.phone': {
     auth: {
-      false: ['isCountryHidden'],
+      false: ['isCountryHidden', 'needsCountriesRefresh'],
       undefined: [
         'resultKind', 'loginTokenKind', 'sentCodeKind', 'sentCodeDeliveryKind', 'sentCodeTypeName', 'resultTypeName',
-        'sentCodeDetails'
+        'sentCodeDetails', 'countryDialCode', 'countryLabel'
       ],
       build: ['createSentCode', 'attachAuthCodePhone', 'mapAuthCodeError']
     }

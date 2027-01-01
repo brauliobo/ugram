@@ -1,4 +1,4 @@
-import {AuthMethod, AuthStepKind} from '@backend/contract/auth';
+import {AuthAction, AuthMethod, AuthStepKind} from '@backend/contract/auth';
 import {startIdentifierStep, submitIdentifierStep} from './identifier';
 import {
   createCodeStepFromSentCode,
@@ -8,7 +8,7 @@ import {
 } from './code';
 import {handlePasswordAction, startPasswordStep, submitPasswordStep} from './password';
 import {startQrStep} from './qr';
-import {startPasskeyStep, submitPasskeyStep} from './passkey';
+import {preparePasskeyOptions, startPasskeyStep, submitPasskeyStep} from './passkey';
 import {startSignUpStep, submitSignUpStep} from './signup';
 import {startTokenImportStep} from './token';
 
@@ -160,7 +160,15 @@ function createAuthMachine(context) {
     async submit({payload} = {}) {
       switch(currentStep.kind) {
         case AuthStepKind.IDENTIFIER:
+          if(payload?.passkeyCredential || payload?.credential) {
+            return submitPasskeyStep(machine, context, payload, transitions);
+          }
           return submitIdentifierStep(machine, context, payload);
+        case AuthStepKind.QR:
+          if(payload?.passkeyCredential || payload?.credential) {
+            return submitPasskeyStep(machine, context, payload, transitions);
+          }
+          return currentStep;
         case AuthStepKind.CODE:
           return submitCodeStep(machine, context, payload, transitions);
         case AuthStepKind.PASSWORD:
@@ -173,8 +181,21 @@ function createAuthMachine(context) {
           return currentStep;
       }
     },
-    async requestAction({action} = {}) {
+    async requestAction({action, payload} = {}) {
       switch(currentStep.kind) {
+        case AuthStepKind.IDENTIFIER:
+          if(action === AuthAction.PREPARE_PASSKEY) {
+            return preparePasskeyOptions(machine, context, payload);
+          }
+          return currentStep;
+        case AuthStepKind.QR:
+          if(action === AuthAction.PREPARE_PASSKEY) {
+            return preparePasskeyOptions(machine, context, payload);
+          }
+          if(action === AuthAction.CANCEL) {
+            return transitions.startIdentifier();
+          }
+          return currentStep;
         case AuthStepKind.CODE:
           return handleCodeAction(machine, context, action, transitions);
         case AuthStepKind.PASSWORD:

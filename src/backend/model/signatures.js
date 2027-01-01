@@ -792,7 +792,10 @@ export const MODEL_SIGNATURES = {
     sessionDetails: ['authorization?'],
     sentCodeDetails: ['sentCode?'],
     passwordDetails: ['passwordState?'],
-    withPendingPasswordReset: ['passwordState']
+    withPendingPasswordReset: ['passwordState'],
+    countryDialCode: [],
+    countryLabel: ['country?'],
+    needsCountriesRefresh: []
   },
 
   poll: {

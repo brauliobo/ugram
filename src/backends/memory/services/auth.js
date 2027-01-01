@@ -75,6 +75,9 @@ export function createMemoryAuthService(store, options = {}) {
       if(action === AuthAction.CANCEL) {
         return emit(makeIdentifierStep());
       }
+      if(action === AuthAction.PREPARE_PASSKEY) {
+        return currentStep;
+      }
       return currentStep;
     },
     subscribe(listener) {

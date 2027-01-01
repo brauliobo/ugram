@@ -138,5 +138,8 @@ export default Object.freeze({
     emailPattern: sentCode.type?.email_pattern,
     resetAvailablePeriod: sentCode.type?.reset_available_period,
     resetPendingDate: sentCode.type?.reset_pending_date
-  }
+  },
+  countryDialCode: (code) => code?.country_code,
+  countryLabel: (country) => country?.name || country?.default_name || '',
+  needsCountriesRefresh: (langPack) => Boolean(langPack && !langPack.countries?.hash)
 });

@@ -9,27 +9,42 @@ export async function startPasswordStep(machine, context) {
   void invokeTelegramManager('appStateManager', 'pushToState', ['authState', {_: 'authStatePassword'}], context)
     .catch(() => {});
 
-  const fetchState = async() => {
-    try {
-      const nextState = await invokeTelegramManager('passwordManager', 'getState', [], context);
-      if(!machine.isCurrentKind(AuthStepKind.PASSWORD)) return;
-      machine.internal.passwordState = nextState;
-      const nextHint = nextState?.hint || '';
-      if(machine.currentStep.hint !== nextHint || machine.currentStep.loading) {
-        machine.setStep({
-          ...machine.currentStep,
-          hint: nextHint,
-          loading: false
-        });
-      }
-    } catch {
-      if(machine.isCurrentKind(AuthStepKind.PASSWORD) && machine.currentStep.loading) {
-        machine.setStep({...machine.currentStep, loading: false});
-      }
+  const refreshPasswordState = () => {
+    if(machine.internal.passwordStatePromise) {
+      return machine.internal.passwordStatePromise;
     }
+    const promise = invokeTelegramManager('passwordManager', 'getState', [], context)
+      .then((nextState) => {
+        if(!machine.isCurrentKind(AuthStepKind.PASSWORD)) return undefined;
+        machine.internal.passwordState = nextState;
+        const nextHint = nextState?.hint || '';
+        if(machine.currentStep.hint !== nextHint || machine.currentStep.loading) {
+          machine.setStep({
+            ...machine.currentStep,
+            hint: nextHint,
+            loading: false
+          });
+        }
+        return nextState;
+      })
+      .catch((error) => {
+        if(machine.isCurrentKind(AuthStepKind.PASSWORD) && machine.currentStep.loading) {
+          machine.setStep({...machine.currentStep, loading: false});
+        }
+        throw error;
+      })
+      .finally(() => {
+        if(machine.internal.passwordStatePromise === promise) {
+          machine.internal.passwordStatePromise = undefined;
+        }
+      });
+    machine.internal.passwordStatePromise = promise;
+    return promise;
   };
 
   machine.internal.passwordState = undefined;
+  machine.internal.passwordStatePromise = undefined;
+  machine.internal.refreshPasswordState = refreshPasswordState;
   const step = machine.setStep({
     kind: AuthStepKind.PASSWORD,
     hint: '',
@@ -41,13 +56,13 @@ export async function startPasswordStep(machine, context) {
 
   machine.setPoller(() => {
     const id = setInterval(() => {
-      void fetchState();
+      void refreshPasswordState().catch(() => {});
     }, SRP_REFRESH_INTERVAL_MS);
     return () => clearInterval(id);
   });
 
-  await fetchState();
-  return machine.isCurrentKind(AuthStepKind.PASSWORD) ? machine.currentStep : step;
+  void refreshPasswordState().catch(() => {});
+  return step;
 }
 
 export async function submitPasswordStep(machine, context, payload = {}) {
@@ -58,32 +73,28 @@ export async function submitPasswordStep(machine, context, payload = {}) {
       error: Object.freeze({kind: AuthErrorKind.INVALID_PASSWORD})
     });
   }
-  if(!machine.internal.passwordState) {
+  let state = machine.internal.passwordState;
+  if(!state) {
     try {
-      machine.internal.passwordState = await invokeTelegramManager('passwordManager', 'getState', [], context);
+      state = await machine.internal.refreshPasswordState();
     } catch(error) {
       return machine.setStep({...machine.currentStep, error: mapTelegramAuthError(error)});
     }
   }
+  if(!state) {
+    return machine.setStep({...machine.currentStep, error: Object.freeze({kind: AuthErrorKind.GENERIC})});
+  }
   try {
-    const response = await invokeTelegramManager('passwordManager', 'check', [password, machine.internal.passwordState], context);
+    const response = await invokeTelegramManager('passwordManager', 'check', [password, state], context);
     if(response?._ === 'auth.authorization') {
       machine.internal.passwordState = undefined;
       return machine.setAuthenticated(response.user?.id);
     }
     return machine.setStep({...machine.currentStep, error: mapTelegramAuthError(response?._)});
   } catch(error) {
-    // Refresh SRP state after an invalid password so the next attempt uses a fresh salt/srp_id
-    void invokeTelegramManager('passwordManager', 'getState', [], context)
-      .then((nextState) => {
-        if(!machine.isCurrentKind(AuthStepKind.PASSWORD)) return;
-        machine.internal.passwordState = nextState;
-        const nextHint = nextState?.hint || '';
-        if(machine.currentStep.hint !== nextHint) {
-          machine.setStep({...machine.currentStep, hint: nextHint});
-        }
-      })
-      .catch(() => {});
+    // Discard the consumed SRP challenge and fetch fresh numbers immediately so a quick retry waits for them.
+    machine.internal.passwordState = undefined;
+    void machine.internal.refreshPasswordState().catch(() => {});
     return machine.setStep({
       ...machine.currentStep,
       error: Object.freeze({kind: AuthErrorKind.INVALID_PASSWORD})

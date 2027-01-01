@@ -4,23 +4,28 @@ import {mapTelegramAuthError} from './errors';
 import {createCodeStepFromSentCode} from './code';
 
 export async function startIdentifierStep(machine, context) {
-  let defaultCountryIso2;
-  try {
-    const nearest = await invokeTelegramManager('appAccountManager', 'prepareSignIn', [], context);
-    defaultCountryIso2 = nearest?.country;
-  } catch {
-    // Non-fatal: country input works without GeoIP hint
-  }
-
   void invokeTelegramManager('appStateManager', 'pushToState', ['authState', {_: 'authStateSignIn'}], context)
     .catch(() => {});
 
-  return machine.setStep({
+  const step = machine.setStep({
     kind: AuthStepKind.IDENTIFIER,
     inputKind: 'phone',
-    defaultCountryIso2,
+    defaultCountryIso2: undefined,
     availableMethods: [AuthMethod.QR, AuthMethod.PASSKEY]
   });
+
+  void invokeTelegramManager('appAccountManager', 'prepareSignIn', [], context)
+    .then((nearest) => {
+      if(!machine.isCurrentKind(AuthStepKind.IDENTIFIER)) return;
+      if(nearest?.country && machine.currentStep.defaultCountryIso2 !== nearest.country) {
+        machine.setStep({...machine.currentStep, defaultCountryIso2: nearest.country});
+      }
+    })
+    .catch(() => {
+      // Non-fatal: country input works without GeoIP hint
+    });
+
+  return step;
 }
 
 export async function submitIdentifierStep(machine, context, payload = {}) {

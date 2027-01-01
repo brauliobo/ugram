@@ -32,7 +32,8 @@ export const AuthAction = Object.freeze({
   RECOVER: 'recover',
   DELETE_ACCOUNT: 'deleteAccount',
   BACK_TO_PASSWORD: 'backToPassword',
-  REFRESH: 'refresh'
+  REFRESH: 'refresh',
+  PREPARE_PASSKEY: 'preparePasskey'
 });
 
 export const AuthCodeDelivery = Object.freeze({
