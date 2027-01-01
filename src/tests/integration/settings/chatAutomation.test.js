@@ -65,24 +65,27 @@ it('connects a chatbot, configures chats and rights, survives unrelated syncs, c
   await user.gone('[data-testid="add-members-tab"]');
   await user.see('[data-testid="chat-automation-excluded-chats"]', '1 user');
 
-  // Toggle message group + username/gifts permissions (verifying confirmation warning cancel & accept).
-  await user.click('[data-testid="chat-automation-permission-group-messages"] button[role="switch"]:not([disabled])');
+  // Toggle message group off and back on + username/gifts permissions (verifying confirmation warning cancel & accept).
+  await user.click('[data-testid="chat-automation-permission-group-messages"] button[role="switch"][aria-checked="true"]:not([disabled])');
+  await user.see('[data-testid="chat-automation-permission-group-messages"] button[role="switch"][aria-checked="false"]');
+  await user.click('[data-testid="chat-automation-permission-group-messages"] button[role="switch"][aria-checked="false"]:not([disabled])');
+  await user.see('[data-testid="chat-automation-permission-group-messages"] button[role="switch"][aria-checked="true"]');
 
-  await user.click('[data-testid="chat-automation-permission-edit_username"] button[role="switch"]:not([disabled])');
+  await user.click('[data-testid="chat-automation-permission-editUsername"] button[role="switch"]:not([disabled])');
   await user.click('.popup-buttons .popup-button', 'Proceed');
   await user.gone('.popup-confirmation');
-  await user.see('[data-testid="chat-automation-permission-edit_username"] button[role="switch"][aria-checked="true"]:not([disabled])');
+  await user.see('[data-testid="chat-automation-permission-editUsername"] button[role="switch"][aria-checked="true"]:not([disabled])');
 
   await user.click('[data-testid="chat-automation-permission-group-gifts"] button[role="switch"]:not([disabled])');
   await user.click('.popup-buttons .popup-button', 'Cancel');
   await user.gone('.popup-confirmation');
   await user.see('[data-testid="chat-automation-permission-group-gifts"] button[role="switch"][aria-checked="false"]:not([disabled])');
-  await user.see('[data-testid="chat-automation-permission-view_gifts"] button[role="switch"][aria-checked="false"]:not([disabled])');
+  await user.see('[data-testid="chat-automation-permission-viewGifts"] button[role="switch"][aria-checked="false"]:not([disabled])');
 
   await user.click('[data-testid="chat-automation-permission-group-gifts"] button[role="switch"]:not([disabled])');
   await user.click('.popup-buttons .popup-button', 'Proceed');
   await user.gone('.popup-confirmation');
-  await user.see('[data-testid="chat-automation-permission-view_gifts"] button[role="switch"][aria-checked="true"]:not([disabled])');
+  await user.see('[data-testid="chat-automation-permission-viewGifts"] button[role="switch"][aria-checked="true"]:not([disabled])');
 
   // Server error surfaces a toast without losing edits, then retry saves cleanly.
   server.failNext('account.updateConnectedBot', 'BOT_BUSINESS_MISSING');
@@ -116,8 +119,8 @@ it('connects a chatbot, configures chats and rights, survives unrelated syncs, c
   await user.click('[data-testid="business-row-chatbots"]');
   await user.see('[data-testid="chat-automation-tab"]');
   await user.see('[data-testid="chat-automation-bot-dialog"]', 'Biz Bot');
-  await user.see('[data-testid="chat-automation-permission-edit_username"] button[role="switch"][aria-checked="true"]');
-  await user.see('[data-testid="chat-automation-permission-view_gifts"] button[role="switch"][aria-checked="true"]');
+  await user.see('[data-testid="chat-automation-permission-editUsername"] button[role="switch"][aria-checked="true"]');
+  await user.see('[data-testid="chat-automation-permission-viewGifts"] button[role="switch"][aria-checked="true"]');
   await user.see('[data-testid="chat-automation-included-chats"]', 'Contacts');
   await user.see('[data-testid="chat-automation-excluded-chats"]', '1 user');
   await closeActiveLeftTab(user);

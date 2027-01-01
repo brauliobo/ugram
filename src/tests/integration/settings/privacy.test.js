@@ -1,3 +1,4 @@
+import {makePng} from '../../telegramApi/world/mediaBytes';
 import {boot} from '../app';
 import {TelegramServer} from '../../telegramApi/server';
 import {settingsState} from '../../telegramApi/world/settings';
@@ -13,7 +14,7 @@ it('enforces premium locks, preserves paid-message and gift settings when hiding
 
   const state = settingsState(world, alice.id);
   state.contentSettings = {_: 'account.contentSettings', pFlags: {sensitive_can_change: true}};
-  state.globalPrivacy = {
+  world.account(alice.id).globalPrivacy = {
     _: 'globalPrivacySettings',
     pFlags: {display_gifts_button: true},
     noncontact_peers_paid_stars: 250,
@@ -30,11 +31,12 @@ it('enforces premium locks, preserves paid-message and gift settings when hiding
   await user.see('[data-testid="privacy-and-security-settings"][aria-busy="false"]');
   await user.see('[data-testid="privacy-row-last-seen"]', 'Everybody');
 
-  // Non-Premium: Voice Messages shows lock icons and blocks changes.
+  // Non-Premium: Voice Messages shows lock icons, Premium caption link and blocks changes.
   await user.click('[data-testid="privacy-row-voice-messages"]');
   await user.see('[data-testid="privacy-tab-voices"][data-ready="true"]');
   await user.see('[data-testid="privacy-option-voice-messages-1"] .is-locked');
   await user.see('[data-testid="privacy-option-voice-messages-1"] .radio-field-lock');
+  await user.see('[data-testid="privacy-tab-voices"]', 'What is Telegram Premium?');
   await user.click('[data-testid="privacy-option-voice-messages-1"]');
   await expectErrorToast(user);
   expect(server.requestsOf('account.setPrivacy')).toHaveLength(0);
@@ -46,6 +48,7 @@ it('enforces premium locks, preserves paid-message and gift settings when hiding
   await user.see('[data-testid="privacy-tab-messages"][data-ready="true"]');
   await user.see('[data-testid="privacy-messages-option-contacts-premium"] .ds-icon');
   await user.see('[data-testid="privacy-messages-option-paid"] .ds-icon');
+  await user.see('[data-testid="privacy-tab-messages"]', 'What is Telegram Premium?');
   await user.click('[data-testid="privacy-messages-option-contacts-premium"]');
   await expectErrorToast(user);
   await closeActiveLeftTab(user);
@@ -109,7 +112,7 @@ it('enforces premium locks, preserves paid-message and gift settings when hiding
   await user.click('[data-testid="privacy-row-profile-photo"]');
   await user.see('[data-testid="privacy-tab-profilePhoto"][data-ready="true"]');
   await user.click('[data-testid="privacy-option-profile-photo-1"]');
-  const cleanupFile = provideNextFile(new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], 'fallback.png', {type: 'image/png'}));
+  const cleanupFile = provideNextFile(new File([makePng()], 'fallback.png', {type: 'image/png'}));
   try {
     await user.click('[data-testid="privacy-public-photo-set"]');
     await user.click('.media-editor__finish-button:not([disabled])');
