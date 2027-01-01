@@ -1,6 +1,6 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import {createI18nAdapter} from '@/vue/adapters';
+import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import {toastNew} from '@components/toast';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -19,7 +19,8 @@ const translationContent = ref();
 const languageOpen = ref(false);
 const languageVersion = ref(0);
 const unsubscribe = model.subscribe(value => snapshot.value = value);
-const unsubscribeI18n = i18n.subscribe(() => languageVersion.value++);
+const lifecycle = createAdapterLifecycle();
+i18n.subscribe(() => languageVersion.value++, lifecycle);
 
 const languages = computed(() => {
   languageVersion.value;
@@ -81,7 +82,7 @@ onMounted(async() => {
 
 onBeforeUnmount(() => {
   unsubscribe();
-  unsubscribeI18n();
+  lifecycle.dispose();
   model.dispose();
 });
 </script>

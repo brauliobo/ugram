@@ -27,7 +27,6 @@ export function createTranslatePopupModel(options) {
     if(!options.language) language = peerTranslation.language();
     emit();
   });
-  const unsubscribeI18n = i18n.subscribe(emit);
 
   function emit() {
     if(disposed) return;
@@ -97,7 +96,6 @@ export function createTranslatePopupModel(options) {
       disposed = true;
       ++translateVersion;
       unsubscribePeer?.();
-      unsubscribeI18n?.();
       listeners.clear();
     }
   };
