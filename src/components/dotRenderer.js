@@ -378,9 +378,10 @@ export default class DotRenderer {
   }
 
   static getShaderURLs() {
+    const base = typeof document !== 'undefined' ? document.baseURI : window.location.href;
     return {
-      vertexURL: new URL(SHADER_URLS.vertex, window.location.href).href,
-      fragmentURL: new URL(SHADER_URLS.fragment, window.location.href).href
+      vertexURL: new URL(SHADER_URLS.vertex, base).href,
+      fragmentURL: new URL(SHADER_URLS.fragment, base).href
     };
   }
 
