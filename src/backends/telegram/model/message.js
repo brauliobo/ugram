@@ -444,6 +444,7 @@ export default Object.freeze({
   isEphemeralId: isEphemeralMessageId,
   isEphemeralReplyTarget: (replyTo) => replyTo?._ === 'inputReplyToEphemeralMessage',
   isForwardOfForward: (msg) => !!(msg && isForwardOfForward(msg)),
+  isForwarded: (msg) => !!msg?.fwd_from,
   isUnreadByReadCursor: (readMaxId, mid) => !!isUnreadByReadCursor(readMaxId, mid),
   canSeeMedia: (msg) => !!(msg && canSeeMessageMedia(msg)),
   buildCallMedia: (action) => ({_: 'messageMediaCall', action}),
@@ -528,6 +529,7 @@ export default Object.freeze({
   summaryLanguage: (msg) => msg?.summary_from_language,
   viaBusinessBotPeerId: (msg) => userPeerId(msg?.via_business_bot_id),
   isViaGuestChat: (msg) => !!msg?.guestchat_via_from,
+  guestChatViaPeerId: (msg) => refPeerId(msg?.guestchat_via_from),
   senderBoosts: (msg) => msg?.from_boosts_applied,
   repliesInfo: (source) => {
     const replies = source?._ === 'messageReplies' ? source : source?.replies;

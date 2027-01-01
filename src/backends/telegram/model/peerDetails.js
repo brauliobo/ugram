@@ -90,10 +90,15 @@ export default {
     greetingMessage: greetingMessage(full),
     awayMessage: awayMessage(full)
   },
-  connectedBot: (settings) => (settings?.business_bot_id ? {
-    peerId: userPeerId(settings.business_bot_id),
-    manageUrl: settings.business_bot_manage_url
-  } : undefined),
+  connectedBot: (settingsOrBot) => {
+    if(settingsOrBot?._ === 'connectedBot') {
+      return settingsOrBot.bot_id ? {peerId: userPeerId(settingsOrBot.bot_id)} : undefined;
+    }
+    return settingsOrBot?.business_bot_id ? {
+      peerId: userPeerId(settingsOrBot.business_bot_id),
+      manageUrl: settingsOrBot.business_bot_manage_url
+    } : undefined;
+  },
   unknownSenderInfo: (settings) => settings && {
     phoneCountry: settings.phone_country,
     registrationMonth: settings.registration_month,

@@ -72,7 +72,7 @@ export const FEATURE_MODEL = {
         'isCurrentlyTyping', 'isUrlAuthRequestWriteAccess', 'isActionAttachMenu', 'isActionFromRequest',
         'isViaGuestChat'
       ],
-      undefined: ['urlAuthResultKind', 'replyMarkup']
+      undefined: ['urlAuthResultKind', 'replyMarkup', 'guestChatViaPeerId']
     },
     media: {false: ['isGame'], undefined: ['attachMenuBotIcon']},
     keyboard: {
@@ -307,7 +307,8 @@ export const FEATURE_MODEL = {
       undefined: ['privateForwardName']
     },
     message: {
-      false: ['isNoForwards', 'isSavedOutForward', 'isForwardOfForward'], undefined: ['fwdFromName', 'forwardInfo']
+      false: ['isNoForwards', 'isSavedOutForward', 'isForwardOfForward', 'isForwarded'],
+      undefined: ['fwdFromName', 'forwardInfo']
     }
   },
   'messages.links': {

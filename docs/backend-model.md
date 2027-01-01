@@ -100,6 +100,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.message.summaryLanguage` | summary_from_language | language code |
 | `backend.model.message.viaBusinessBotPeerId` | via_business_bot_id | peer id |
 | `backend.model.message.isViaGuestChat` | guestchat_via_from | boolean |
+| `backend.model.message.guestChatViaPeerId` | guestchat_via_from | peer id |
 | `backend.model.message.senderBoosts` | from_boosts_applied | number |
 | `backend.model.message.repliesInfo` | replies | {recentPeerIds, readMaxId, maxId, discussionPeerId} |
 | `backend.model.message.sponsoredDetails` | random_id, sponsor_info, additional_info, button_text | {id, sponsorInfo, additionalInfo, buttonText} |
@@ -414,6 +415,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `isMessageOutAlwaysRead(peer, message, myId)` | `backend.model.message.isOutAlwaysRead` | `boolean` |
 | synthetic local `message` / `messageService` (sponsored, bot description, placeholder) | `backend.model.message.buildLocal` | TL `Message` / `MessageService` |
 | `isForwardOfForward(message)` | `backend.model.message.isForwardOfForward` | `boolean` |
+| `message.fwd_from` | `backend.model.message.isForwarded` | `boolean` |
 | `isUnreadByReadCursor(readMaxId, mid)` | `backend.model.message.isUnreadByReadCursor` | `boolean` |
 | `canSeeMessageMedia(message)` | `backend.model.message.canSeeMedia` | `boolean` |
 | `{_: 'messageMediaCall', action}` | `backend.model.message.buildCallMedia` | TL `MessageMedia.messageMediaCall` |
