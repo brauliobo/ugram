@@ -1,7 +1,7 @@
 import {chatWithBob, openChat} from '../chat';
 
 it('runs worker intervals and service-worker checks through host.workers', async() => {
-  const {user, host} = await chatWithBob();
+  const {user, host, app: {serializeLogs}} = await chatWithBob();
 
   await openChat(user, 'Bob');
 
@@ -26,4 +26,8 @@ it('runs worker intervals and service-worker checks through host.workers', async
   expect(ticks).toEqual([1]);
   host.workers.setUninterruptibleActivity({activity: 'PlayingMedia', active: true});
   host.workers.setUninterruptibleActivity({activity: 'PlayingMedia', active: false});
+
+  const ndjson = await serializeLogs();
+  const meta = JSON.parse(ndjson.split('\n')[0]);
+  expect(meta).toMatchObject({__meta: true});
 });
