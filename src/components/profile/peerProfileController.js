@@ -628,17 +628,28 @@ export function createPeerProfileController(options, dependencies = {}) {
       recommendedBotsCount: update.count || 0
     });
   });
+  let unsubscribeFullPeer;
+  const syncFullPeerSubscription = () => {
+    if(isDeletedOrEmptyPeer(peer)) {
+      unsubscribeFullPeer?.();
+      unsubscribeFullPeer = undefined;
+      return;
+    }
+    if(unsubscribeFullPeer || !fullPeerSource?.subscribe) return;
+    unsubscribeFullPeer = fullPeerSource.subscribe((nextFullPeer) => {
+      if(nextFullPeer) fullPeer = nextFullPeer;
+      updateSnapshot(false);
+      if(inFlightRefreshVersion !== requestVersion) {
+        void loadExtras(++extrasRequestVersion);
+      }
+    });
+  };
   const unsubscribePeer = peerSource?.subscribe?.((nextPeer) => {
     if(nextPeer) peer = nextPeer;
+    syncFullPeerSubscription();
     updateSnapshot(false);
   });
-  const unsubscribeFullPeer = fullPeerSource?.subscribe?.((nextFullPeer) => {
-    if(nextFullPeer) fullPeer = nextFullPeer;
-    updateSnapshot(false);
-    if(inFlightRefreshVersion !== requestVersion) {
-      void loadExtras(++extrasRequestVersion);
-    }
-  });
+  syncFullPeerSubscription();
   const unsubscribeSettings = appSettingsSource.subscribe((update) => {
     if(isRelevantProfileSettingsUpdate(update)) {
       updateSnapshot(snapshot.loading);
@@ -653,6 +664,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     extrasRequestVersion++;
     unsubscribePeer?.();
     unsubscribeFullPeer?.();
+    unsubscribeFullPeer = undefined;
     unsubscribeSettings?.();
     rootListeners.forEach((unsubscribe) => unsubscribe());
     rootListeners.length = 0;

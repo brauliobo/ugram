@@ -7,6 +7,7 @@ export default function createInstanceRegistry() {
 
   return {
     get: () => instance === undefined ? ready : Promise.resolve(instance),
+    peek: () => instance,
     set(value) {
       instance = value;
       resolveReady(value);

@@ -239,7 +239,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
   const userId = mediaTab.type === 'groups' ? searchSuper.searchContext.peerId.toUserId() : undefined;
   const middleware = searchSuper.middleware.get();
 
-  const renderParticipants = async(participants) => {
+  const renderRows = async(rows) => {
     if(searchSuper.loadMutex) {
       await searchSuper.loadMutex;
       if(!middleware()) {
@@ -350,17 +350,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
         }
       }
     }
-    const peerIds = participants.map((participant) => {
-      const peerId = userId ? participant.id.toPeerId(true) : backend.model.participant.peerId(participant);
-      if(chatId ? peerId.isAnyChat() : peerId.isUser()) {
-        return;
-      }
-      return {
-        peerId,
-        rank: backend.model.participant.rank(participant),
-        participant
-      };
-    }).filter(Boolean);
+    const peerIds = rows.filter(({peerId}) => chatId ? peerId.isUser() : peerId.isAnyChat());
     const filtered = await filterAsync(peerIds, async({peerId}) => {
       const peer = await backend.peers.get(peerId);
       return !(!middleware() || !peer || backend.model.peer.isDeleted(peer));
@@ -371,7 +361,9 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       } else {
         membersList.ranks.delete(peerId);
       }
-      membersParticipantMap.set(peerId, participant);
+      if(participant) {
+        membersParticipantMap.set(peerId, participant);
+      }
       if(membersList.has(peerId)) {
         membersList.update(peerId);
       } else {
@@ -379,6 +371,12 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       }
     }
   };
+
+  const renderParticipants = (participants) => renderRows(participants.map((participant) => ({
+    peerId: backend.model.participant.peerId(participant),
+    rank: backend.model.participant.rank(participant),
+    participant
+  })));
 
   if(userId) {
     const LOAD_COUNT = !searchSuper.membersList ? 50 : 200;
@@ -395,7 +393,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       if(messagesChats.chats.length < LOAD_COUNT) {
         searchSuper.loaded[mediaTab.type] = true;
       }
-      return renderParticipants(messagesChats.chats);
+      return renderRows(messagesChats.chats.map((chat) => ({peerId: chat.id.toPeerId(true)})));
     });
   }
   if(await backend.chats.isChannel(chatId)) {

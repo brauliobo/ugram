@@ -1,6 +1,6 @@
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
-import {getAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
+import {getAppSidebarRight, peekAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
 import {applyProfileElements} from '@components/sidebarRight/tabs/sharedMediaTab';
 import {toastNew} from '@components/toast';
 import PeerProfileModal from './PeerProfileModal.vue';
@@ -9,8 +9,7 @@ import {createPeerProfileController} from './peerProfileController';
 import backend from '@backend';
 
 export async function openSharedMediaInSidebar({sidebar, peerId, threadId, mediaTab, mediaFilter} = {}) {
-  const targetSidebar = sidebar || getAppSidebarRight();
-  if(!targetSidebar) return;
+  const targetSidebar = sidebar || await getAppSidebarRight();
 
   const existingTab = targetSidebar.sharedMediaTab;
   let tab;
@@ -41,7 +40,7 @@ export async function openSharedMediaInSidebar({sidebar, peerId, threadId, media
     await tab.open?.();
   }
 
-  targetSidebar.toggleSidebar?.(true);
+  targetSidebar.toggleSidebar(true);
 
   if(mediaTab) {
     const searchSuper = tab.searchSuper;
@@ -122,10 +121,10 @@ export function createPeerProfileModalActions({
     return openEditContact({peerId});
   };
 
-  const openMediaSection = (mediaTab, mediaFilter) => {
+  const openMediaSection = async(mediaTab, mediaFilter) => {
     closeImmediate();
     return openSharedMedia({
-      sidebar: getSidebar(),
+      sidebar: await getSidebar(),
       peerId,
       threadId,
       mediaTab,
@@ -137,10 +136,9 @@ export function createPeerProfileModalActions({
     addContact: openEditUser,
     addMembers: async() => {
       closeImmediate();
-      const targetSidebar = getSidebar();
-      if(!targetSidebar) return;
+      const targetSidebar = await getSidebar();
       await runAddChatUsers({peerId, slider: targetSidebar});
-      targetSidebar.toggleSidebar?.(true);
+      targetSidebar.toggleSidebar(true);
     },
     birthday: () => {
       closeImmediate();
@@ -169,11 +167,11 @@ export function createPeerProfileModalActions({
     },
     manage: async() => {
       closeImmediate();
-      const targetSidebar = getSidebar();
+      const targetSidebar = await getSidebar();
       if(threadId && backend.model.peer.isForum(await backend.peers.get(peerId))) {
         const {AppEditTopicTab} = await getSolidTabs();
-        await targetSidebar?.createTab?.(AppEditTopicTab)?.open?.({peerId, threadId});
-        targetSidebar?.toggleSidebar?.(true);
+        await targetSidebar.createTab(AppEditTopicTab).open({peerId, threadId});
+        targetSidebar.toggleSidebar(true);
         return;
       }
       if(peerId?.isAnyChat?.()) {
@@ -181,8 +179,8 @@ export function createPeerProfileModalActions({
       }
       if(backend.model.peer.isBot(await backend.peers.get(peerId))) {
         const {AppEditBotTab} = await getSolidTabs();
-        await targetSidebar?.createTab?.(AppEditBotTab)?.open?.(peerId);
-        targetSidebar?.toggleSidebar?.(true);
+        await targetSidebar.createTab(AppEditBotTab).open(peerId);
+        targetSidebar.toggleSidebar(true);
         return;
       }
       return openEditContact({peerId});
@@ -195,11 +193,10 @@ export function createPeerProfileModalActions({
     openAdmins: async() => {
       if(!peerId?.isAnyChat?.()) return;
       closeImmediate();
-      const targetSidebar = getSidebar();
-      if(!targetSidebar) return;
+      const targetSidebar = await getSidebar();
       const {AppChatAdministratorsTab} = await getChatManagementTabs();
       await targetSidebar.createTab(AppChatAdministratorsTab).open({chatId: peerId.toChatId()});
-      targetSidebar.toggleSidebar?.(true);
+      targetSidebar.toggleSidebar(true);
     },
     openAvatar: () => openAvatarViewer({peerId}),
     openBotApp: async() => {
@@ -231,11 +228,10 @@ export function createPeerProfileModalActions({
     openMembers: async() => {
       if(!peerId?.isAnyChat?.()) return;
       closeImmediate();
-      const targetSidebar = getSidebar();
-      if(!targetSidebar) return;
+      const targetSidebar = await getSidebar();
       const {AppChatMembersTab} = await getChatManagementTabs();
       await targetSidebar.createTab(AppChatMembersTab).open(peerId.toChatId());
-      targetSidebar.toggleSidebar?.(true);
+      targetSidebar.toggleSidebar(true);
     },
     openPersonalChannel: async(channel) => {
       if(!channel?.peerId) return;
@@ -293,7 +289,7 @@ export function openPeerProfileModal({
   dependencies,
   deps
 } = {}) {
-  const targetSidebar = sidebar || getAppSidebarRight();
+  const targetSidebar = sidebar || peekAppSidebarRight();
   return mountOverlayEditModal({
     component: PeerProfileModal,
     owner: 'peer-profile-modal',
@@ -305,7 +301,7 @@ export function openPeerProfileModal({
         peerId,
         threadId,
         close,
-        sidebar: targetSidebar,
+        sidebar,
         deps
       });
       const controller = createPeerProfileController({
