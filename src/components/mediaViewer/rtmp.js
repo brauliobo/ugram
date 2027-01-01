@@ -109,7 +109,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 const chatFull = await backend.profile.getChatFull(chatId);
                 this.shareUrl = backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
                     undefined :
-                    (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
+                    backend.model.peer.primaryInviteLink(chatFull);
             }
             else {
                 this.shareUrl = getRtmpShareUrl(this.peerId);
@@ -123,7 +123,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 setupPlayer: (player, readyPromise) => {
                     const video = player.video;
                     const getCall = () => rtmpCallsController.currentCall;
-                    player.updateLiveViewersCount(getCall().call.participants_count);
+                    player.updateLiveViewersCount(backend.model.call.participantsCount(getCall().call));
                     if (!IS_SAFARI || params.isAdmin) {
                         player.setupLiveMenu([{
                                 icon: 'volume_up',
@@ -243,7 +243,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                     this.close(undefined, true);
                     return;
                 }
-                (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.updateLiveViewersCount(call.call.participants_count);
+                (_a = this.videoPlayer) === null || _a === void 0 ? void 0 : _a.updateLiveViewersCount(backend.model.call.participantsCount(call.call));
             });
             this.rejoinInterval = window.setTimeout(this.rejoin, REJOIN_INTERVAL);
         }
@@ -385,7 +385,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
                 const chatFull = await backend.profile.getChatFull(chatId);
                 return backend.model.peer.fullKind(chatFull) === PeerFullKind.COMMUNITY ?
                     undefined :
-                    (_a = chatFull.exported_invite) === null || _a === void 0 ? void 0 : _a.link;
+                    backend.model.peer.primaryInviteLink(chatFull);
             }
             else {
                 return getRtmpShareUrl(chatId.toPeerId(true));

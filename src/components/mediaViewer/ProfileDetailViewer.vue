@@ -92,7 +92,7 @@ function giftBackdropStyle() {
 }
 
 function isRenderableStickerDocument(doc) {
-  return Boolean(doc && Array.isArray(doc.attributes) && (backend.model.media.isDocument(doc) || doc.sticker || doc.mime_type));
+  return Boolean(doc && Array.isArray(doc.attributes) && (backend.model.media.isDocument(doc) || doc.sticker || backend.model.media.mimeType(doc)));
 }
 
 function disposePendingSticker() {

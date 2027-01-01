@@ -441,8 +441,9 @@ function resolveTargetMedia(viewer) {
 }
 
 function resolveExplicitMediaFileName(media) {
-  if(typeof media?.file_name === 'string' && media.file_name.trim()) {
-    return media.file_name.trim();
+  const directName = backend.model.media.documentName(media);
+  if(typeof directName === 'string' && directName.trim()) {
+    return directName.trim();
   }
   const attrName = backend.model.media.fileName(media);
   if(typeof attrName === 'string' && attrName.trim()) {
@@ -516,8 +517,9 @@ function resolveMediaMimeType(viewer, media, blob) {
   if(typeof blob?.type === 'string' && blob.type.trim()) {
     return blob.type.trim();
   }
-  if(typeof media?.mime_type === 'string' && media.mime_type.trim()) {
-    return media.mime_type.trim();
+  const mediaMimeType = backend.model.media.mimeType(media);
+  if(typeof mediaMimeType === 'string' && mediaMimeType.trim()) {
+    return mediaMimeType.trim();
   }
   if(backend.model.media.isPhoto(media)) {
     return 'image/jpeg';

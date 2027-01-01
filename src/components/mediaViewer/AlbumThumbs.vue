@@ -66,7 +66,7 @@ const visibleEntries = computed(() => {
     // * an image sent as a file is drawn as a photo
     const isVideo = backend.model.media.isDocument(item.media) && (
       ['video', 'gif'].includes(item.media.type) ||
-      !!item.media.mime_type?.startsWith('video/')
+      !!backend.model.media.mimeType(item.media)?.startsWith('video/')
     );
     const isCurrent = index === current;
     entries.push({

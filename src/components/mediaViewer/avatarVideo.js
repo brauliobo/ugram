@@ -16,7 +16,7 @@ export default function overlayAvatarVideoOnMover(mover, photo) {
             if (cancelled || !url || !mover.isConnected)
                 return;
             const container = mover.querySelector('.media-viewer-aspecter') || mover;
-            video = createLoopingMutedVideo(url, 'media-viewer-avatar-video', videoSize.video_start_ts, mover.middlewareHelper.get());
+            video = createLoopingMutedVideo(url, 'media-viewer-avatar-video', backend.model.media.videoStartSeconds(videoSize), mover.middlewareHelper.get());
             container.append(video);
         });
     }

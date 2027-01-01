@@ -389,7 +389,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             b.append(wrapEmojiText(sponsoredMessage.title));
             html.append(b, '\n', wrapWebPageDescription(webPage, Object.assign(Object.assign({}, richTextOptions), { entities: webPage.entities }), true));
             const button = Button('btn-primary media-viewer-caption-button', { noRipple: true });
-            button.append(wrapEmojiText(sponsoredMessage.button_text));
+            button.append(wrapEmojiText(backend.model.message.sponsoredDetails(sponsoredMessage)?.buttonText));
             this.content.caption.append(button);
             this.content.caption.classList.add('has-button');
             attachClickEvent(button, () => {
@@ -453,7 +453,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             backend.messages.peek(target.peerId, target.mid);
     }
     getAlbumKey(target) {
-        const groupedId = this.getTargetMessage(target)?.grouped_id;
+        const groupedId = backend.model.message.groupedId(this.getTargetMessage(target));
         if(groupedId) {
             return `${target.peerId}_${groupedId}`;
         }
@@ -553,7 +553,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         if (this.setMoverPromise)
             return this.setMoverPromise;
         const mid = message.mid;
-        const fromId = message.fwd_from && !message.fromId ? backend.model.message.fwdFromName(message.fwd_from) : message.fromId;
+        const fromId = backend.model.message.isForwarded(message) && !message.fromId ? backend.model.message.fwdFromName(message) : message.fromId;
         const media = backend.model.message.media(message, true, index);
         const isSponsored = backend.model.message.isSponsored(message) || !message.fromId;
         const noAuthor = isSponsored;
@@ -636,6 +636,6 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         return promise;
     }
     static isMediaCompatibleForDocumentViewer(media) {
-        return (backend.model.media.isPhoto(media) || MEDIA_MIME_TYPES_SUPPORTED.has(media.mime_type) && media.size <= MAX_FILE_SAVE_SIZE);
+        return (backend.model.media.isPhoto(media) || MEDIA_MIME_TYPES_SUPPORTED.has(backend.model.media.mimeType(media)) && media.size <= MAX_FILE_SAVE_SIZE);
     }
 }

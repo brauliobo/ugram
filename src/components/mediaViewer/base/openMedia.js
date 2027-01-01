@@ -99,7 +99,8 @@ export async function openMediaBase(viewer, {
   }
   const isLiveStream = backend.model.call.isInputGroupCall(media);
   const isDocument = backend.model.media.isDocument(media);
-  const isVideo = isDocument && media.mime_type && (['video', 'gif'].includes(media.type) || media.mime_type.indexOf('video/') === 0);
+  const mimeType = backend.model.media.mimeType(media);
+  const isVideo = isDocument && mimeType && (['video', 'gif'].includes(media.type) || mimeType.indexOf('video/') === 0);
   let isHlsStream;
   viewer.log('openMedia', media, fromId, prevTargets, nextTargets, isLiveStream, isDocument, isVideo);
   viewer.live = isLiveStream;
@@ -508,7 +509,7 @@ export async function openMediaBase(viewer, {
             attachVideoCodecFallback({
               video,
               sourceUrl: url,
-              mimeType: media.mime_type,
+              mimeType,
               fileSize: media.size,
               duration: media.duration,
               middleware: moverMiddleware,

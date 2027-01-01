@@ -508,7 +508,7 @@ class AppMediaViewerBase extends EventListenerBase {
 
   attachVideoAvatarOverlay(photo, openPromise, isStillCurrent) {
     this.clearVideoAvatarOverlay();
-    if(backend.model.media.isPhoto(photo) && photo.video_sizes?.length) {
+    if(backend.model.media.isPhoto(photo) && backend.model.media.videoSizes(photo).length) {
       Promise.resolve(openPromise).then(() => {
         if(!isStillCurrent() || !this.content.mover) {
           return;

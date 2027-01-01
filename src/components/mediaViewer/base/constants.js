@@ -1,3 +1,4 @@
+import backend from '@backend';
 import appDownloadManager from '@lib/appDownloadManager';
 import {loadMediaViewerStoryboard} from '@components/mediaViewer/storyboard';
 
@@ -39,12 +40,12 @@ export async function prepareStoryboard({message, middleware}) {
   if(!message?.media) {
     return;
   }
-  const altDocuments = message.media.alt_documents || [];
-  const mapDoc = altDocuments.find((d) => d.mime_type === 'application/x-tgstoryboardmap');
+  const altDocuments = backend.model.media.alternativeDocuments(message.media);
+  const mapDoc = altDocuments.find((d) => backend.model.media.mimeType(d) === 'application/x-tgstoryboardmap');
   if(!mapDoc) {
     return;
   }
-  const docId = mapDoc.file_name.split(':')[1];
+  const docId = (backend.model.media.documentName(mapDoc) || backend.model.media.fileName(mapDoc))?.split(':')[1];
   const doc = altDocuments.find((d) => d.id === docId);
   if(!doc) {
     return;

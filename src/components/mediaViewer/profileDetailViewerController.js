@@ -19,7 +19,7 @@ function asText(value) {
 }
 
 function peerName(peer) {
-  return peer?.title || [peer?.first_name, peer?.last_name].filter(Boolean).join(' ').trim() || 'Profile';
+  return backend.model.peer.title(peer) || 'Profile';
 }
 
 function isUserPeerId(peerId) {
@@ -123,8 +123,8 @@ function pickAvatarVideoSize(photo) {
   if(!backend.model.media.isPhoto(photo)) return undefined;
   const preferred = backend.model.media.chooseProfileVideoSize(photo, 'full');
   if(preferred?.type === 'u') return preferred;
-  const sizes = photo.video_sizes?.filter((size) => backend.model.media.photoSizeKind(size) === PhotoSizeKind.VIDEO);
-  if(!sizes?.length) return undefined;
+  const sizes = backend.model.media.videoSizes(photo).filter((size) => backend.model.media.photoSizeKind(size) === PhotoSizeKind.VIDEO);
+  if(!sizes.length) return undefined;
   return sizes.find((size) => size.type === 'p') || preferred || sizes[0];
 }
 
@@ -154,10 +154,11 @@ function isGiftPinnedFlag(gift) {
 function giftDetails(gift) {
   const attributes = gift?.collectibleAttributes;
   const backdrop = attributes?.backdrop;
+  const backdropColors = backend.model.gift.backdropColors(backdrop);
   return {
-    backdropStyle: backdrop ? {
-      '--profile-gift-edge': rgbIntToHex(backdrop.edge_color),
-      '--profile-gift-center': rgbIntToHex(backdrop.center_color)
+    backdropStyle: backdropColors ? {
+      '--profile-gift-edge': rgbIntToHex(backdropColors.edge),
+      '--profile-gift-center': rgbIntToHex(backdropColors.center)
     } : undefined,
     message: asText(gift?.saved?.message),
     model: asText(attributes?.model?.name),
