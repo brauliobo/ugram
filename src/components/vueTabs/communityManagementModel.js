@@ -346,7 +346,7 @@ export function createCommunityCandidatesController(options) {
     };
 }
 export function getVisibleCommunityRequests(state, stagedPeerIds) {
-    return ((state === null || state === void 0 ? void 0 : state.requests) || []).filter((request) => !stagedPeerIds.has(backend.model.peer.peerId(request.peer)));
+    return ((state === null || state === void 0 ? void 0 : state.items) || []).filter((request) => !stagedPeerIds.has(backend.model.peer.peerId(request.peer)));
 }
 export function createCommunityPendingRequestsController(options) {
     let disposed = false;
@@ -410,8 +410,8 @@ export function createCommunityPendingRequestsController(options) {
             community = nextCommunity;
             state = {
                 loaded: true,
-                totalCount: result.total,
-                requests: result.items,
+                total: result.total,
+                items: result.items,
                 nextCursor: result.nextCursor
             };
             snapshot = Object.assign(Object.assign({}, snapshot), { loading: false, retrying: false, loadFailed: false });
@@ -428,7 +428,7 @@ export function createCommunityPendingRequestsController(options) {
     };
     return {
         start: async() => {
-            if (state) {
+            if (state === null || state === void 0 ? void 0 : state.loaded) {
                 emit();
                 return;
             }
@@ -447,14 +447,14 @@ export function createCommunityPendingRequestsController(options) {
                     });
                     if (disposed)
                         return;
-                    const known = new Set(state.requests.map((request) => backend.model.peer.peerId(request.peer)));
-                    state = Object.assign(Object.assign({}, state), { requests: state.requests.concat(result.items.filter((request) => {
+                    const known = new Set(state.items.map((request) => backend.model.peer.peerId(request.peer)));
+                    state = Object.assign(Object.assign({}, state), { items: state.items.concat(result.items.filter((request) => {
                             const peerId = backend.model.peer.peerId(request.peer);
                             if (known.has(peerId))
                                 return false;
                             known.add(peerId);
                             return true;
-                        })), totalCount: result.total, nextCursor: result.nextCursor });
+                        })), total: result.total, nextCursor: result.nextCursor });
                 }
                 catch (error) {
                     if (!disposed) {
@@ -500,7 +500,7 @@ export function createCommunityPendingRequestsController(options) {
         async applyAll(reject) {
                 if (disposed || snapshot.bulkWorking)
                     return;
-                const count = (state === null || state === void 0 ? void 0 : state.totalCount) || snapshot.visibleRequests.length;
+                const count = (state === null || state === void 0 ? void 0 : state.total) || snapshot.visibleRequests.length;
                 if (!(await options.confirmAll(reject, count)))
                     return;
                 snapshot = Object.assign(Object.assign({}, snapshot), { bulkWorking: true });

@@ -142,7 +142,7 @@ export function createCommunitiesStore(options) {
     useCommunityPeerLinkRequests: (id) => accessor((snapshot) => snapshot.requests[read(id)]),
     useCommunityPendingRequestsCount: (id) => accessor((snapshot) => {
       const communityId = read(id);
-      return snapshot.requests[communityId]?.totalCount ??
+      return snapshot.requests[communityId]?.total ??
         backend.model.peer.pendingLinkRequestsCount(snapshot.fulls[communityId]) ??
         0;
     }),

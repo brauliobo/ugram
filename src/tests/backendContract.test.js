@@ -652,4 +652,54 @@ describe('backend contract & Telegram provider', () => {
       setTelegramRootScope(prevRootScope);
     }
   });
+
+  it('caches communityPeerLinkRequests normalized mirror entries and preserves identity across unrelated mirror updates', () => {
+    registerProvider(createTelegramProvider(), {activate: true});
+    const listeners = new Map();
+    const proxy = {
+      mirrors: {
+        communityPeerLinkRequests: {
+          10: {loaded: true, totalCount: 1, requests: [{_: 'communityPeerRequest'}], nextOffset: 'c1'},
+          20: {loaded: true, totalCount: 2, requests: [{_: 'communityPeerRequest'}], nextOffset: 'c2'}
+        },
+        communityDialogs: {}
+      },
+      getCommunityPeerLinkRequests(id) {
+        return this.mirrors.communityPeerLinkRequests[id];
+      },
+      subscribeMirror(name, fn) {
+        if(!listeners.has(name)) listeners.set(name, new Set());
+        listeners.get(name).add(fn);
+        return () => listeners.get(name).delete(fn);
+      },
+      addSharedObjectURLUpdateListener: () => () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {}
+    };
+    const prevProxy = getTelegramProxy();
+    try {
+      setTelegramProxy(proxy);
+      const firstAll = backend.communities.peekAllCommunityPeerLinkRequests();
+      const first10 = backend.communities.peekCommunityPeerLinkRequests(10);
+      const first20 = backend.communities.peekCommunityPeerLinkRequests(20);
+      expect(first10).toEqual({loaded: true, items: proxy.mirrors.communityPeerLinkRequests[10].requests, total: 1, nextCursor: 'c1'});
+
+      // Unrelated dialog update leaves both map and entry identity untouched
+      proxy.mirrors.communityDialogs[10] = {unreadCount: 3};
+      expect(backend.communities.peekAllCommunityPeerLinkRequests()).toBe(firstAll);
+      expect(backend.communities.peekCommunityPeerLinkRequests(10)).toBe(first10);
+      expect(backend.communities.peekCommunityPeerLinkRequests(20)).toBe(first20);
+
+      // Update only community 10's requests mirror
+      proxy.mirrors.communityPeerLinkRequests[10] = {loaded: true, totalCount: 0, requests: [], nextOffset: ''};
+      for(const fn of listeners.get('communityPeerLinkRequests') || []) {
+        fn({key: 10});
+      }
+      expect(backend.communities.peekCommunityPeerLinkRequests(10)).not.toBe(first10);
+      expect(backend.communities.peekCommunityPeerLinkRequests(10)).toEqual({loaded: true, items: [], total: 0, nextCursor: undefined});
+      expect(backend.communities.peekCommunityPeerLinkRequests(20)).toBe(first20);
+    } finally {
+      setTelegramProxy(prevProxy);
+    }
+  });
 });

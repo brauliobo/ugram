@@ -49,7 +49,7 @@ const loadMoreSentinel = ref();
 const controller = ref();
 let observer;
 
-const totalCount = computed(() => snapshot.value.state?.totalCount ?? snapshot.value.visibleRequests.length);
+const totalCount = computed(() => snapshot.value.state?.total ?? snapshot.value.visibleRequests.length);
 const hasBulkActions = computed(() => !!snapshot.value.state?.loaded && totalCount.value > 0);
 
 function t(key, args) {
@@ -135,15 +135,10 @@ watch([() => snapshot.value.state?.nextCursor, () => snapshot.value.state?.loade
 watch(hasBulkActions, updateScrollableClass, {flush: 'post'});
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 onMounted(async() => {
-  const mirroredRequests = communitySource.requests.value;
-  const initialState = props.initialState || (mirroredRequests && {
-    ...mirroredRequests,
-    nextCursor: mirroredRequests.nextOffset
-  });
   const nextController = createCommunityPendingRequestsController({
     communityId: props.payload.communityId,
     initialCommunity: props.initialCommunity || communitySource.community.value,
-    initialState,
+    initialState: props.initialState || communitySource.requests.value,
     confirmAll,
     showUndo: props.showUndo || showCommunityPendingRequestUndo,
     showError,

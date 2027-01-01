@@ -47,11 +47,11 @@ function makeCommunityDialog(id, unreadCount, peerIds = []) {
         unreadMarked: false
     };
 }
-function makePeerLinkRequests(totalCount, peerIds = []) {
+function makePeerLinkRequests(total, peerIds = []) {
     return {
         loaded: true,
-        totalCount,
-        requests: peerIds.map((userId) => ({
+        total,
+        items: peerIds.map((userId) => ({
             _: 'communityPeerRequest',
             pFlags: {},
             peer: { _: 'peerUser', user_id: userId },
@@ -211,10 +211,10 @@ describe('communities Solid stores', () => {
             [COMMUNITY_ID]: makePeerLinkRequests(2)
         });
         const firstValue = requests();
-        expect(firstValue.totalCount).toBe(2);
+        expect(firstValue.total).toBe(2);
         reconcileCommunityPeerLinkRequestsState(COMMUNITY_ID, makePeerLinkRequests(1));
         expect(requests()).toBe(firstValue);
-        expect(requests().totalCount).toBe(1);
+        expect(requests().total).toBe(1);
         reconcileCommunityPeerLinkRequests({});
         expect(requests()).toBeUndefined();
     });
@@ -248,8 +248,8 @@ describe('communities Solid stores', () => {
         const oldSecondDialog = dialog().dialogs[1];
         const oldFirstLinkedPeer = full().linked_peers[0];
         const oldSecondLinkedPeer = full().linked_peers[1];
-        const oldFirstRequest = requests().requests[0];
-        const oldSecondRequest = requests().requests[1];
+        const oldFirstRequest = requests().items[0];
+        const oldSecondRequest = requests().items[1];
         reconcileCommunityDialog(COMMUNITY_ID, makeCommunityDialog(COMMUNITY_ID, 0, [secondPeerId, firstPeerId]));
         reconcileCommunityFull(COMMUNITY_ID, makeCommunityFull(COMMUNITY_ID, 'About', [secondUserId, firstUserId]));
         reconcileCommunityPeerLinkRequestsState(COMMUNITY_ID, makePeerLinkRequests(2, [secondUserId, firstUserId]));
@@ -261,7 +261,7 @@ describe('communities Solid stores', () => {
         expect(dialog().dialogs[1]).not.toBe(oldSecondDialog);
         expect(full().linked_peers[0]).not.toBe(oldFirstLinkedPeer);
         expect(full().linked_peers[1]).not.toBe(oldSecondLinkedPeer);
-        expect(requests().requests[0]).not.toBe(oldFirstRequest);
-        expect(requests().requests[1]).not.toBe(oldSecondRequest);
+        expect(requests().items[0]).not.toBe(oldFirstRequest);
+        expect(requests().items[1]).not.toBe(oldSecondRequest);
     });
 });

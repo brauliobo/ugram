@@ -73,10 +73,13 @@ describe('framework-neutral communities store', () => {
     setJoined([10]);
     expect(store.useJoinedCommunities()()).toEqual([peers[10..toPeerId(true)]]);
 
-    store.reconcileCommunityPeerLinkRequestsState(10, {loaded: true, totalCount: 2, requests: []});
-    store.reconcileCommunityPeerLinkRequestsState(10, {loaded: true, totalCount: 1, requests: []});
+    store.reconcileCommunityPeerLinkRequestsState(10, {loaded: true, total: 2, items: []});
+    store.reconcileCommunityPeerLinkRequestsState(10, {loaded: true, total: 1, items: []});
+    const requestsSnapshot = store.useCommunityPeerLinkRequests(10)();
+    store.reconcileCommunityFull(20, full(20, 'Unrelated'));
+    expect(store.useCommunityPeerLinkRequests(10)()).toBe(requestsSnapshot);
     expect(store.useCommunityPendingRequestsCount(10)()).toBe(1);
-    expect(listener).toHaveBeenCalledTimes(3);
+    expect(listener).toHaveBeenCalledTimes(4);
   });
 
   it('ignores unrelated peer_cache_update events and preserves joinedCommunities array identity when unchanged', () => {

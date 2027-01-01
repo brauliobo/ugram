@@ -303,8 +303,8 @@ export function mountCommunityManagementE2E(kind) {
             });
             props.initialState = {
                 loaded: true,
-                totalCount: 2,
-                requests: [request(), request(207, false)],
+                total: 2,
+                items: [request(), request(207, false)],
                 nextCursor: undefined
             };
             break;

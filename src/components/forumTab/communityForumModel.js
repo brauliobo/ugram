@@ -46,7 +46,7 @@ export function createCommunityForumModel(options) {
       community,
       full,
       sections,
-      pendingCount: requests?.totalCount || 0,
+      pendingCount: requests?.total || 0,
       collapsed: backend.model.peer.isCollapsedInDialogs(community),
       loaded,
       closing: loaded && joinedCommunities.length > 0 && shouldCloseCommunityForum({
