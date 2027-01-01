@@ -8,6 +8,7 @@ import {
 } from '@backend/model/kinds.js';
 import {attachAuthCodePhone, mapAuthCodeError} from '@appManagers/utils/authCode';
 import {getInputPasskeyCredential} from '@appManagers/utils/account/getInputPasskeyResponse';
+import {userPeerId} from './values';
 
 const AUTH_STATE_KIND_MAP = Object.freeze({
   authStateSignIn: AuthStateKind.SIGN_IN,
@@ -124,7 +125,8 @@ export default Object.freeze({
     systemVersion: authorization.system_version,
     appName: authorization.app_name,
     appVersion: authorization.app_version,
-    callRequestsDisabled: !!authorization.pFlags?.call_requests_disabled
+    callRequestsDisabled: !!authorization.pFlags?.call_requests_disabled,
+    botPeerId: userPeerId(authorization.bot_id)
   },
   passkeyDetails: (passkey) => passkey && {emojiId: passkey.software_emoji_id, lastUsedAt: passkey.last_usage_date},
   passwordDetails: (state) => state && {
@@ -141,5 +143,9 @@ export default Object.freeze({
   },
   countryDialCode: (code) => code?.country_code,
   countryLabel: (country) => country?.name || country?.default_name || '',
-  needsCountriesRefresh: (langPack) => Boolean(langPack && !langPack.countries?.hash)
+  needsCountriesRefresh: (langPack) => Boolean(langPack && !langPack.countries?.hash),
+  resetPasswordDetails: (result) => result && {
+    untilDate: result.until_date,
+    retryDate: result.retry_date
+  }
 });

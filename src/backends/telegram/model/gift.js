@@ -85,5 +85,10 @@ export default Object.freeze({
     disallowedCountry: info.disallowed_country,
     giftCodeSlug: info.gift_code_slug,
     activatedCount: info.activated_count
+  },
+  checkedCodeDetails: (code) => code && {
+    fromPeerId: refPeerId(code.from_id),
+    toPeerId: refPeerId(code.to_id),
+    usedAt: code.used_date
   }
 });

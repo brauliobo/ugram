@@ -152,5 +152,14 @@ export default {
   chatThemeEmoji: (full) => full?.theme_emoticon,
   primaryInviteLink: (full) => full?.exported_invite?.link,
   lastSeenAt: (peer) => peer?.status?.was_online,
-  requestedByPeerId: (request) => userPeerId(request?.requested_by)
+  requestedByPeerId: (request) => userPeerId(request?.requested_by),
+  photoId: (photo) => photo?.photo_id,
+  businessScheduleDetails: (schedule) => schedule && {
+    startDate: schedule.start_date,
+    endDate: schedule.end_date
+  },
+  channelLocationDetails: (location) => location && {
+    address: location.address,
+    point: point(location.geo_point)
+  }
 };

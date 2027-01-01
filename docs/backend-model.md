@@ -180,7 +180,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.wallpaper.backgroundColors` | background_color, second_, third_, fourth_ | list of four |
 | `backend.model.keyboard.buttonDetails` | button_id, copy_text, max_quantity, peer_type, peer_types | {buttonId, copyText, maxQuantity, peerType, peerTypes} |
 | `backend.model.keyboard.requestPeerRules` | has_username, user_admin_rights, suggested_\* | {hasUsername, userAdminRights, suggestedName, suggestedUsername} |
-| `backend.model.auth.sessionDetails` | date_\*, device_model, system_version, app_\* | {createdAt, activeAt, deviceModel, systemVersion, appName, appVersion, callRequestsDisabled} |
+| `backend.model.auth.sessionDetails` | date_\*, device_model, system_version, app_\*, bot_id | {createdAt, activeAt, deviceModel, systemVersion, appName, appVersion, callRequestsDisabled, botPeerId} |
 | `backend.model.auth.passkeyDetails` | software_emoji_id, last_usage_date | {emojiId, lastUsedAt} |
 | `backend.model.auth.passwordDetails` | pending_reset_date, \*_email_pattern | {pendingResetAt, unconfirmedEmailPattern, loginEmailPattern} |
 | `backend.model.auth.withPendingPasswordReset` | pending_reset_date | a copy of the password state |
@@ -188,6 +188,14 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.auth.countryDialCode` | country_code | string \| undefined |
 | `backend.model.auth.countryLabel` | name, default_name | string |
 | `backend.model.auth.needsCountriesRefresh` | countries.hash | boolean |
+| `backend.model.auth.resetPasswordDetails` | until_date, retry_date | {untilDate, retryDate} |
+| `backend.model.peer.photoId` | photo_id | photo id |
+| `backend.model.peer.businessScheduleDetails` | start_date, end_date | {startDate, endDate} |
+| `backend.model.peer.channelLocationDetails` | geo_point, address | {address, point} |
+| `backend.model.entity.mentionPeerId` | user_id | peer id |
+| `backend.model.participant.updateDetails` | channel_id, chat_id, user_id, prev_participant, new_participant | {chatPeerId, userPeerId, previous, next} |
+| `backend.model.gift.checkedCodeDetails` | from_id, to_id, used_date | {fromPeerId, toPeerId, usedAt} |
+| `backend.model.call.messageSenderPeerId` | from_id | peer id |
 | `backend.model.notification.mutedUntil` | mute_until | timestamp |
 | `backend.model.notification.details` | show_previews, stories_muted, stories_hide_sender, other_sound | {showPreviews, storiesMuted, storiesHideSender, otherSound} |
 | `backend.model.notification.reactionDetails` | \*_notify_from, show_previews | {messagesFrom, storiesFrom, pollVotesFrom, showPreviews} |

@@ -40,6 +40,8 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   dialog,
   messageEntity,
   messageEntityList: (value) => Array.isArray(value) && value.every(messageEntity),
+  richText: isNever,
+  peerPhoto: (value) => photo(value) || isAnyObject(value),
   authState: makeEntityCheck([MEMORY_ENTITY_TYPES.AUTH_STATE]),
   notifySettings: (value) => dialog(value) || isAnyObject(value),
   notifyPeer: makeEntityCheck([MEMORY_ENTITY_TYPES.NOTIFY_TARGET]),

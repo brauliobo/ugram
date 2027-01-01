@@ -98,7 +98,9 @@ function createText(kind, fields) {
   if(!tl) {
     throw new Error(`Unknown RichTextKind: ${kind}`);
   }
-  return fields ? Object.assign({_: tl}, fields) : {_: tl};
+  if(!fields) return {_: tl};
+  const {webPageId, ...rest} = fields;
+  return webPageId === undefined ? {_: tl, ...rest} : {_: tl, ...rest, webpage_id: webPageId};
 }
 
 function createBlock(kind, fields) {

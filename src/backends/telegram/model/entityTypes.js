@@ -153,7 +153,9 @@ const ENTITY_TYPES = {
   storyAlbum: ['StoryAlbum'],
   peerStories: ['PeerStories'],
   themeSettings: ['ThemeSettings'],
-  peerColorOption: ['help.PeerColorOption']
+  peerColorOption: ['help.PeerColorOption'],
+  checkedGiftCode: ['payments.CheckedGiftCode'],
+  participantUpdate: ['Update']
 };
 
 const LIST_TYPES = {messageList: 'message', messageEntityList: 'messageEntity', privacyRuleList: 'privacyRule'};

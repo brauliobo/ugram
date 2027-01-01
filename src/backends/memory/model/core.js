@@ -127,6 +127,7 @@ export const memoryPeerModel = Object.freeze({
   activeUsernames: (peer) => (peer?.handle ? [peer.handle] : []),
   hasPhoto: (peer) => Boolean(peer?.avatar),
   photo: (peer) => peer?.avatar || undefined,
+  photoId: (photo) => photo?.id,
   avatarColor: (peer) => peer && AVATAR_COLOR_NAMES[Math.abs(peer.colorIndex) % AVATAR_COLOR_NAMES.length],
   colorIndex: (peer) => (peer ? peer.colorIndex : -1),
   defaultColorIndex: (peer) => Math.abs(peer.id) % AVATAR_COLOR_NAMES.length,
@@ -296,7 +297,8 @@ export const memoryEntityModel = Object.freeze({
     makeMemoryFormatRun({runKind: kind, start: offset, len: length, extra: Object.keys(extra).length ? extra : null}),
   createTextWithEntities,
   isInPassMap: (passEntities, _entity, kind) => Boolean(passEntities?.[kind]),
-  expandBlockquotes: (entities = []) => entities
+  expandBlockquotes: (entities = []) => entities,
+  mentionPeerId: (entity) => entity?.extra?.mentionPeerId
 });
 
 export const memoryParticipantModel = Object.freeze({

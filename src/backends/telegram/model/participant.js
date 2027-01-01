@@ -6,7 +6,7 @@ import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import {isBannedParticipant} from '@appManagers/utils/chats/isBannedParticipant';
 import {isParticipantAdmin, isParticipantCreator} from '@appManagers/utils/chats/isParticipantAdmin';
 import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
-import {userPeerId} from './values';
+import {chatPeerId, userPeerId} from './values';
 
 const ADMIN_LOG_ACTION_MAP = Object.freeze({
   channelAdminLogEventActionChangeAbout: AdminLogActionKind.CHANGE_ABOUT,
@@ -173,5 +173,11 @@ export default Object.freeze({
       approvedByPeerId: userPeerId(action.approved_by),
       joinMuted: action.join_muted
     };
+  },
+  updateDetails: (update) => update && {
+    chatPeerId: chatPeerId(update.channel_id ?? update.chat_id),
+    userPeerId: userPeerId(update.user_id),
+    previous: update.prev_participant,
+    next: update.new_participant
   }
 });

@@ -352,5 +352,61 @@ describe('telegram model: entity & richDocument builders and readers', () => {
       pFlags: {},
       settings: []
     });
+
+    const mentionEntity = model.entity.create(EntityKind.MENTION_NAME, {offset: 0, length: 3, mentionPeerId: 42});
+    expect(mentionEntity).toEqual({_: 'messageEntityMentionName', offset: 0, length: 3, user_id: 42});
+    expect(model.entity.mentionPeerId(mentionEntity)).toBe(42);
+    expect(model.entity.mentionPeerId(undefined)).toBeUndefined();
+
+    expect(model.richDocument.createText(RichTextKind.URL, {
+      text: model.richDocument.createText(RichTextKind.PLAIN, {text: 'x'}),
+      url: 'https://example.com',
+      webPageId: 0
+    })).toEqual({
+      _: 'textUrl',
+      text: {_: 'textPlain', text: 'x'},
+      url: 'https://example.com',
+      webpage_id: 0
+    });
+
+    expect(model.peer.photoId({_: 'userProfilePhoto', photo_id: '77'})).toBe('77');
+    expect(model.peer.photoId(undefined)).toBeUndefined();
+    expect(model.peer.businessScheduleDetails({_: 'businessAwayMessageScheduleCustom', start_date: 1, end_date: 2})).toEqual({
+      startDate: 1,
+      endDate: 2
+    });
+    expect(model.peer.channelLocationDetails({
+      _: 'channelLocation',
+      address: 'Main',
+      geo_point: {_: 'geoPoint', lat: 1.5, long: 2.5}
+    })).toEqual({address: 'Main', point: {latitude: 1.5, longitude: 2.5}});
+
+    expect(model.participant.updateDetails({
+      _: 'updateChannelParticipant',
+      channel_id: 10,
+      user_id: 20,
+      prev_participant: {_: 'channelParticipant'},
+      new_participant: {_: 'channelParticipantBanned'}
+    })).toEqual({
+      chatPeerId: -10,
+      userPeerId: 20,
+      previous: {_: 'channelParticipant'},
+      next: {_: 'channelParticipantBanned'}
+    });
+
+    expect(model.gift.checkedCodeDetails({
+      _: 'payments.checkedGiftCode',
+      from_id: {_: 'peerChannel', channel_id: 5},
+      to_id: {_: 'peerUser', user_id: 6},
+      used_date: 100
+    })).toEqual({fromPeerId: -5, toPeerId: 6, usedAt: 100});
+
+    expect(model.call.messageSenderPeerId({_: 'groupCallMessage', from_id: {_: 'peerUser', user_id: 8}})).toBe(8);
+    expect(model.call.messageSenderPeerId(undefined)).toBeUndefined();
+    expect(model.auth.sessionDetails({bot_id: 11, pFlags: {}})?.botPeerId).toBe(11);
+    expect(model.auth.resetPasswordDetails({_: 'account.resetPasswordRequestedWait', until_date: 500})).toEqual({
+      untilDate: 500,
+      retryDate: undefined
+    });
   });
 });

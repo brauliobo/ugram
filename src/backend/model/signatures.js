@@ -211,7 +211,10 @@ export const MODEL_SIGNATURES = {
     colorDetails: ['peerColor|peerColorOption?'],
     chatThemeEmoji: ['fullPeer?'],
     emojiStatus: ['peer?'],
-    lastSeenAt: ['peer?']
+    lastSeenAt: ['peer?'],
+    photoId: ['peerPhoto?'],
+    businessScheduleDetails: ['businessSchedule?'],
+    channelLocationDetails: ['channelLocation?']
   },
 
   message: {
@@ -503,7 +506,8 @@ export const MODEL_SIGNATURES = {
     create: [],
     createTextWithEntities: [],
     expandBlockquotes: ['messageEntityList?'],
-    replacedText: ['messageEntity|richText?']
+    replacedText: ['messageEntity|richText?'],
+    mentionPeerId: ['messageEntity|richText?']
   },
 
   richDocument: {
@@ -597,7 +601,8 @@ export const MODEL_SIGNATURES = {
     bannedRights: ['participant|peer?'],
     removedByPeerId: ['participant?'],
     adminLogChange: ['adminLogAction|adminLogEvent?'],
-    subscriptionUntil: ['participant?']
+    subscriptionUntil: ['participant?'],
+    updateDetails: ['participantUpdate?']
   },
 
   privacy: {
@@ -674,7 +679,8 @@ export const MODEL_SIGNATURES = {
     savedDetails: ['savedGift?'],
     collectionId: ['giftCollection?'],
     backdropColors: ['giftAttribute|emojiStatus?'],
-    giveawayStatus: ['giveawayInfo?']
+    giveawayStatus: ['giveawayInfo?'],
+    checkedCodeDetails: ['checkedGiftCode?']
   },
 
   payment: {
@@ -733,7 +739,8 @@ export const MODEL_SIGNATURES = {
     isHandRaised: ['groupCallParticipant?'],
     participantsCount: ['groupCall?'],
     recordingStartedAt: ['groupCall?'],
-    scheduledAt: ['groupCall?']
+    scheduledAt: ['groupCall?'],
+    messageSenderPeerId: ['any?']
   },
 
   keyboard: {
@@ -795,7 +802,8 @@ export const MODEL_SIGNATURES = {
     withPendingPasswordReset: ['passwordState'],
     countryDialCode: [],
     countryLabel: ['country?'],
-    needsCountriesRefresh: []
+    needsCountriesRefresh: [],
+    resetPasswordDetails: ['resetPasswordResult?']
   },
 
   poll: {

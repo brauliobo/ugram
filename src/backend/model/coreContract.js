@@ -5,7 +5,7 @@ export const CORE_MODEL = {
     'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'canSend', 'title', 'firstName', 'lastName',
     'activeUsernames', 'hasPhoto', 'photo', 'avatarColor', 'participantsCount', 'hasRights', 'canViewParticipants',
     'canClearHistory', 'isLikeGroup', 'isLeft', 'isKicked', 'hasSettingFlag', 'colorIndex', 'defaultColorIndex',
-    'reportedParticipantsCount', 'notifySettings'
+    'reportedParticipantsCount', 'notifySettings', 'photoId'
   ],
   message: [
     'kind', 'isEmpty', 'isService', 'isRegular', 'actionKind', 'typingActionKind', 'isOut', 'isOutgoing', 'isPending',
@@ -26,7 +26,7 @@ export const CORE_MODEL = {
     'kind', 'isDialog', 'getIndex', 'getIndexKey', 'key', 'draftsAreEqual', 'topMessageId', 'unreadCount',
     'readInboxMaxId', 'readOutboxMaxId', 'folderId', 'notifySettings'
   ],
-  entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes'],
+  entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes', 'mentionPeerId'],
   auth: ['stateKind', 'createState'],
   notification: [
     'isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyPeerInputKey', 'mutedUntil'

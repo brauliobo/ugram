@@ -96,7 +96,7 @@ export const FEATURE_MODEL = {
         'isBusinessRecipientsNonContacts', 'isBusinessRecipientsExistingChats', 'isBusinessRecipientsNewChats',
         'isBusinessRecipientsExcludeSelected', 'isBoolFalse'
       ],
-      undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot'],
+      undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot', 'businessScheduleDetails'],
       build: ['createBusinessBotRights']
     },
     input: {build: ['businessBotRecipients']},
@@ -125,7 +125,8 @@ export const FEATURE_MODEL = {
         'isParticipantLeft', 'isCallActive', 'isHandRaised'
       ],
       undefined: [
-        'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt'
+        'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt',
+        'messageSenderPeerId'
       ],
       build: ['cloneGroupCall']
     },
@@ -141,7 +142,10 @@ export const FEATURE_MODEL = {
         'canSetStickers', 'hasHiddenPrehistory', 'hasSignatures', 'hasSignatureProfiles', 'isSlowmodeEnabled',
         'areParticipantsHidden', 'canDeleteChannel', 'isAntispam', 'isChannelLocation'
       ],
-      undefined: ['botExistingAdminRights', 'adminsCount', 'removedCount', 'slowModeSeconds', 'defaultBannedRights'],
+      undefined: [
+        'botExistingAdminRights', 'adminsCount', 'removedCount', 'slowModeSeconds', 'defaultBannedRights',
+        'channelLocationDetails'
+      ],
       emptyList: ['adminRightsKeys'],
       build: ['combineBannedRights', 'limitBotAdminRights', 'buildAdminRights', 'createChannelLocation']
     },
@@ -152,7 +156,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'rank', 'adminLogActionKind', 'promotedByUserId', 'rightsFlags', 'adminLogActionType', 'adminRights',
-        'bannedRights', 'removedByPeerId', 'adminLogChange'
+        'bannedRights', 'removedByPeerId', 'adminLogChange', 'updateDetails'
       ],
       build: [
         'createMissing', 'createAdmin', 'createMember', 'removeChatBannedRights', 'combineBannedRights',
@@ -428,7 +432,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'kind', 'collectibleName', 'sendPolicy', 'messageTextDetails', 'details', 'savedDetails', 'collectionId',
-        'backdropColors', 'giveawayStatus'
+        'backdropColors', 'giveawayStatus', 'checkedCodeDetails'
       ],
       build: ['applyUpdate', 'withSavedPinned']
     },
@@ -497,7 +501,7 @@ export const FEATURE_MODEL = {
   'privacy.twoFactor': {
     auth: {
       false: ['hasPassword', 'hasRecovery', 'samePasswordAlgo'],
-      undefined: ['resetPasswordResultKind', 'passwordDetails'],
+      undefined: ['resetPasswordResultKind', 'passwordDetails', 'resetPasswordDetails'],
       build: ['createSentEmailCode', 'withPendingPasswordReset']
     },
     input: {build: ['emailVerificationCode', 'emailVerifyPurpose']}
