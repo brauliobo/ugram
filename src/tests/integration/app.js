@@ -4,7 +4,7 @@ import {loggedInSession} from '../telegramApi/sessions';
 import {blockNetwork} from '../fakes/network';
 import {staticFile} from '../fakes/publicFiles';
 import {installWorkers} from '../fakes/workers';
-import {closePage, settleDynamicImports} from './browser';
+import {closePage, onClosePage, settleDynamicImports} from './browser';
 import {user, waiting} from './user';
 
 function wireWorkers({connectInProcessTab, cryptoPort, lottiePort, handleLocalCacheWorkerMessage, attachEncryptWorkerPort}) {
@@ -46,9 +46,14 @@ export async function boot({server = new TelegramServer(), accounts = []} = {}) 
   await import('@ugram-int-bundle/app');
   document.dispatchEvent(new Event('DOMContentLoaded'));
 
+  let waitingAtClose = [];
+  onClosePage(() => {
+    waitingAtClose = [...waiting];
+  });
   onTestFailed(() => {
+    const pending = waiting.size ? [...waiting] : waitingAtClose;
     const asked = server.requests.map((request) => request.method + (request.error ? `!${request.error.type}` : ''));
-    console.error(`Still waiting for: ${[...waiting].join(' | ') || 'a request'}\nRequests: ${asked.join(' ')}`);
+    console.error(`Still waiting for: ${pending.join(' | ') || 'a request'}\nRequests: ${asked.join(' ')}`);
   });
   onTestFinished(async() => {
     // The app imports parts of itself while it runs; the environment must outlive those loads.
