@@ -73,7 +73,7 @@ function parse(bytes) {
   const reader = new SecretReader(bytes);
   check(reader.readInt() === wrapper && reader.fetchBytes().length >= 15);
   const packet = {layer: reader.readInt(), ack: reader.readInt(), seq: reader.readInt()};
-  check(packet.layer >= 73);
+  check(packet.layer >= 46);
   const type = reader.readInt() >>> 0;
   if(type === service) {
     packet.id = String(reader.fetchLong());

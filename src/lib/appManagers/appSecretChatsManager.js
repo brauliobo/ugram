@@ -14,7 +14,7 @@ function createChat({id, access_hash}, userId, creator) {
     peer: {_: 'inputEncryptedChat', chat_id: id, access_hash},
     incoming: creator ? 0 : 1,
     outgoing: creator ? 1 : 0,
-    messages: [], sent: [], gaps: []
+    messages: [], sent: [], gaps: [], pending: []
   };
 }
 
@@ -179,6 +179,9 @@ export class AppSecretChatsManager extends AppManager {
     chat.status = 'active';
     await this.save(chat);
     await this.service(chat, 'notify', layer);
+    for(const message of chat.pending) await this.openMessage(chat, message);
+    chat.pending = [];
+    await this.save(chat);
   }
 
   async update(result) {
@@ -187,6 +190,7 @@ export class AppSecretChatsManager extends AppManager {
       const request = {...createChat(result, result.admin_id, false), publicValue: result.g_a, status: 'requested'};
       this.chats.unshift(request);
       await this.save(request);
+      this.rootScope.dispatchEvent('encrypted_chat_invitation', request.userId);
     } else if(result._ === 'encryptedChat' && chat?.status === 'waiting') {
       await this.activate(chat, result, await derive(result.g_a_or_b, chat));
     } else if(result._ === 'encryptedChatDiscarded' && chat) {
@@ -305,11 +309,11 @@ export class AppSecretChatsManager extends AppManager {
       }
       for(const message of messages) {
         const chat = this.find(message.chat_id);
-        if(chat?.status !== 'active') continue;
-        const packet = await decrypt(chat, message.bytes);
-        check(packet.id === String(message.random_id));
-        await this.process(chat, {...packet, date: message.date, remote: message.file});
-        await this.save(chat);
+        if(chat?.status === 'waiting') chat.pending.push(message);
+        if(chat?.status === 'active') {
+          await this.openMessage(chat, message);
+          await this.save(chat);
+        }
       }
       this.qts = qts;
       await this.save();
@@ -317,8 +321,15 @@ export class AppSecretChatsManager extends AppManager {
     });
   }
 
+  async openMessage(chat, message) {
+    const packet = await decrypt(chat, message.bytes);
+    check(packet.id === String(message.random_id));
+    await this.process(chat, {...packet, date: message.date, remote: message.file});
+  }
+
   async process(chat, packet) {
     if(packet.seq < chat.incoming) return;
+    check(packet.ack >= (chat.ack ?? 0));
     check((packet.seq - chat.incoming) % 2 === 0);
     check(packet.ack >= 0 && packet.ack <= chat.outgoing && (chat.outgoing - packet.ack) % 2 === 0);
     if(packet.seq > chat.incoming) {
@@ -329,6 +340,7 @@ export class AppSecretChatsManager extends AppManager {
       await this.service(chat, 'resend', chat.incoming, packet.seq - 2);
       return;
     }
+    chat.ack = packet.ack;
     chat.incoming += 2;
     chat.uses++;
     chat.sent = chat.sent.filter(({seq}) => seq >= packet.ack);
