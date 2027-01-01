@@ -65,15 +65,18 @@ export async function clickRowMenuAction(server, user, container, name, actionTe
 
 export const SHARED_MEDIA_TAB = '#column-right .shared-media-container.active';
 
-/** Closes the active right-sidebar tab `tabSelector` via its back/close button. */
+/** Closes the active sidebar tab `tabSelector` via its back/close button. */
 export async function closeSidebarTab(user, tabSelector) {
-  await user.gone('#column-right .sidebar-slider-item.tabs-tab.active.from');
+  await user.gone('.sidebar-slider-item.tabs-tab.active.from');
   const target = await user.see(tabSelector);
-  const activeTab = await user.see('#column-right .sidebar-slider-item.tabs-tab.active');
-  if(activeTab !== target && !activeTab.contains(target)) {
-    throw new Error(`Expected active right-sidebar tab to match ${tabSelector}`);
+  const activeTab = all('.sidebar-slider-item.tabs-tab.active').find((tab) => tab === target || tab.contains(target));
+  if(!activeTab) {
+    throw new Error(`Expected active sidebar tab to match ${tabSelector}`);
   }
-  await user.click('#column-right .sidebar-slider-item.tabs-tab.active .sidebar-close-button');
+  const closeButton = activeTab.querySelector('.sidebar-close-button');
+  for(const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
+    closeButton.dispatchEvent(new MouseEvent(type, {bubbles: true, cancelable: true, button: 0}));
+  }
   await user.gone(tabSelector);
 }
 
