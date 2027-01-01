@@ -89,7 +89,7 @@ export class AppDownloadManager {
         promise.then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
         deferred.finally(() => {
             this.clearDownload(fileName);
-        });
+        }).catch(noop);
         return deferred;
     }
     clearDownload(fileName, type) {

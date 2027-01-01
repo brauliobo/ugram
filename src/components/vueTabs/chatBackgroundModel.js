@@ -32,7 +32,7 @@ export const getWallPaperKey = (wallPaper) => '' + wallPaper.id;
 // The thumbnail renderer is intentionally kept behind this static surface. It is shared by both
 // Vue settings surfaces and uses only DOM/media-manager ownership.
 export class AppBackgroundTab {
-    static addWallPaper(wallPaper, container = document.createElement('div'), forBaseTheme, size = { width: 72, height: 96 }, lazyLoadQueue) {
+    static addWallPaper(wallPaper, container = document.createElement('div'), forBaseTheme, size = { width: 72, height: 96 }, lazyLoadQueue, getWallPaper) {
         const colors = getColorsFromWallPaper(wallPaper);
         const hasFile = backend.model.wallpaper.kind(wallPaper) === WallpaperKind.FILE;
         const isPattern = hasFile && backend.model.wallpaper.isPattern(wallPaper);
@@ -53,11 +53,12 @@ export class AppBackgroundTab {
         const mount = async () => {
             if (disposed)
                 return deferred;
-            if (hasFile && wallPaper.document) {
+            const doc = getWallPaper?.()?.document || wallPaper.document;
+            if (hasFile && doc) {
                 try {
-                    const cacheContext = await host.caches.getThumbContext(wallPaper.document);
+                    const cacheContext = await host.caches.getThumbContext(doc);
                     const url = cacheContext.url || await (download = appDownloadManager.downloadMediaURL({
-                        media: wallPaper.document,
+                        media: doc,
                         queueId: 0
                     }));
                     if (!disposed && url) {
@@ -247,7 +248,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
     };
     const addWallPaper = (wallPaper, append = true) => {
         var _b, _c, _d;
-        const result = AppBackgroundTab.addWallPaper(wallPaper, undefined, undefined, undefined, lazyLoadQueue);
+        const result = AppBackgroundTab.addWallPaper(wallPaper, undefined, undefined, undefined, lazyLoadQueue, () => wallPapersByElement.get(result?.container) || wallPaper);
         if (!result)
             return result;
         const { container, media, dispose } = result;

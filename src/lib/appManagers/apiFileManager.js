@@ -426,7 +426,7 @@ export class ApiFileManager extends AppManager {
             if (!set.size) {
                 this.requestFilePartReferences.delete(reference);
             }
-        });
+        }).catch(noop);
         return deferred;
     }
     // do not remove async, because checkCancel will throw an error
@@ -941,7 +941,7 @@ export class ApiFileManager extends AppManager {
             if (this.uploadPromises[fileName] === deferred) {
                 delete this.uploadPromises[fileName];
             }
-        });
+        }).catch(noop);
         this.uploadPromises[fileName] = deferred;
         const it = generator();
         const process = () => {

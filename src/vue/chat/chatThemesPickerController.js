@@ -138,7 +138,7 @@ export function createChatThemesPickerController(options) {
                     group: 'none'
                 }).then(({render}) => render).then((player) => {
                     item.player = player;
-                });
+                }).catch(() => {});
             }
             const bubble = document.createElement('div');
             bubble.classList.add('theme-bubble');
