@@ -14,7 +14,7 @@ async function openPrivacy(page) {
   await choosePrivacy(page);
 }
 
-async function restartFromChats(page) {
+async function restartFromChats(page, interact) {
   const entry = Promise.withResolvers();
   await page.route('**/main-*.js', async(route) => {
     await entry.promise;
@@ -25,12 +25,11 @@ async function restartFromChats(page) {
   });
   await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Chats'}).click();
   const snapshot = page.getByTestId('ugram-cold-shell');
-  await expect(snapshot.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
-  await snapshot.locator('.sidebar-tools-button').click();
+  const chat = snapshot.locator('.chatlist-chat', {hasText: 'Bob'});
+  await expect(chat).toContainText('Hello Alice');
+  await interact(snapshot.locator('.sidebar-tools-button'), chat);
   entry.resolve();
   await expect(snapshot).toBeHidden();
-  await choosePrivacy(page);
-  await expect(page.locator(hideOnline)).toBeChecked();
 }
 
 test('changes a setting, syncs to a second tab live, and keeps it after restarting both tabs', async({page, telegram, boot}) => {
@@ -50,7 +49,21 @@ test('changes a setting, syncs to a second tab live, and keeps it after restarti
   await expect(page.locator(hideOnline)).toBeChecked();
   await expect(page2.locator(hideOnline)).toBeChecked();
 
-  await restartFromChats(page2);
+  await restartFromChats(page2, async(menu, chat) => {
+    await menu.click();
+    await chat.click();
+  });
+  await expect(page2.locator('.chat.active .bubble', {hasText: 'Hello Alice'})).toBeVisible();
+  await expect(page2.locator('.btn-menu.active')).toHaveCount(0);
+  await openPrivacy(page2);
+  await expect(page2.locator(hideOnline)).toBeChecked();
   await page2.close();
-  await restartFromChats(page);
+
+  await restartFromChats(page, async(menu, chat) => {
+    await chat.click();
+    await menu.click();
+  });
+  await choosePrivacy(page);
+  await expect(page.locator('.chat.active .bubble', {hasText: 'Hello Alice'})).toHaveCount(0);
+  await expect(page.locator(hideOnline)).toBeChecked();
 });
