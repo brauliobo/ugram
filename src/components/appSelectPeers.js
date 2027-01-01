@@ -2,7 +2,6 @@ import appDialogsManager from '@lib/appDialogsManager';
 import Scrollable from '@components/scrollable';
 import {FocusDirection} from '@helpers/fastSmoothScroll';
 import CheckboxField from '@components/checkboxField';
-import findUpAttribute from '@helpers/dom/findUpAttribute';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent, simulateClickEvent} from '@helpers/dom/clickEvent';
 import safeAssign from '@helpers/object/safeAssign';
@@ -273,11 +272,10 @@ class AppSelectPeers {
       this.scrollable.attachBorderListeners();
     }
 
-    const findPeerTarget = (node) => (node instanceof Element ? node : node?.parentElement)
-      ?.closest('.row[data-peer-id], .btn-primary[data-peer-id]');
+    const findPeerTarget = ({target}) => target.closest('.row[data-peer-id], .btn-primary[data-peer-id]');
 
     attachClickEvent(this.container, async(e) => {
-      const target = findPeerTarget(e.target);
+      const target = findPeerTarget(e);
       if(!target) {
         return;
       }
@@ -338,7 +336,7 @@ class AppSelectPeers {
       createContextMenu({
         listenTo: this.container,
         buttons: contextMenuButtons,
-        findElement: (e) => findPeerTarget(e.target),
+        findElement: findPeerTarget,
         onOpen: (_e, _target) => {
           target = _target;
           key = target.dataset.peerId;
