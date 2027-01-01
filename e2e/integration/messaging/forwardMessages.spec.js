@@ -40,9 +40,8 @@ test('forwards and shares to multiple chats and forum topics with search, folder
 
   await boot([alice]);
 
-  // 1. Protected chat hides forward affordances and rejects forwarding on server.
+  // Protected posts cannot be forwarded from the menu or bubble.
   await page.locator('.chatlist-chat', {hasText: 'Locked Channel'}).click();
-  page.setDefaultTimeout(12_000);
   const protectedBubble = page.locator('.chat.active .bubble', {hasText: 'Protected secret post'});
   await expect(protectedBubble).toBeVisible();
   await expect(protectedBubble.locator('.bubble-beside-button.forward')).toHaveCount(0);
@@ -61,7 +60,7 @@ test('forwards and shares to multiple chats and forum topics with search, folder
 
   await postBubble.locator('.translatable-message').click({button: 'right'});
   await page.locator('#bubble-contextmenu .btn-menu-item', {hasText: 'Copy Message Link'}).click();
-  await expect.poll(() => telegram.requestsOf('channels.exportMessageLink').length, {timeout: 10_000}).toBeGreaterThanOrEqual(1);
+  await telegram.request('channels.exportMessageLink');
   await expect(page.locator('.toast')).toContainText(/copied/i);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('https://t.me/pub_updates/');
   await expect(page.locator('.toast')).toHaveCount(0);
@@ -74,7 +73,7 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   await expect(modal).toHaveCount(0);
   await expect(page.locator('.toast')).toHaveCount(0);
 
-  // 4. Forward both posts via multi-select, forum topics search, contacts.search, Escape, Hide sender + comment, explicit Send.
+  // 4. Forward both posts via multi-select, forum topics search, contacts.search, Hide sender + comment, explicit Send.
   await postBubble.locator('.translatable-message').click({button: 'right'});
   await page.locator('#bubble-contextmenu.btn-menu.active .btn-menu-item', {hasText: 'Select'}).click();
   await photoBubble.locator('label.checkbox-field').click();
@@ -89,20 +88,20 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   await modal.getByTestId(`forward-recipient-${-forum.id}`).click();
   const topicList = modal.getByTestId('forward-topic-list');
   await expect(topicList).toBeVisible();
-  await expect(topicList.getByRole('option', {name: 'General'})).toBeVisible({timeout: 12_000});
-  await expect(topicList.getByRole('option', {name: 'Releases'})).toBeVisible({timeout: 12_000});
+  await expect(topicList.getByRole('option', {name: 'General'})).toBeVisible();
+  await expect(topicList.getByRole('option', {name: 'Releases'})).toBeVisible();
   await modal.getByTestId('forward-topic-search').fill('rele');
-  await expect(topicList.getByTestId('forward-topic-search-recent-separator')).toBeVisible({timeout: 12_000});
-  await expect(topicList.getByRole('option', {name: 'Releases'})).toBeVisible({timeout: 12_000});
+  await expect(topicList.getByTestId('forward-topic-search-recent-separator')).toBeVisible();
+  await expect(topicList.getByRole('option', {name: 'Releases'})).toBeVisible();
   await topicList.getByRole('option', {name: 'Releases'}).click();
 
-  await expect(topicList).toHaveCount(0, {timeout: 12_000});
+  await expect(topicList).toHaveCount(0);
   const forumCard = modal.getByTestId(`forward-recipient-${-forum.id}`);
-  await expect(forumCard).toHaveAttribute('aria-selected', 'true', {timeout: 12_000});
-  await expect(forumCard.getByTestId('forward-recipient-selected-topic')).toHaveText('Releases', {timeout: 12_000});
+  await expect(forumCard).toHaveAttribute('aria-selected', 'true');
+  await expect(forumCard.getByTestId('forward-recipient-selected-topic')).toHaveText('Releases');
   expect(telegram.requestsOf('messages.forwardMessages')).toHaveLength(0);
 
-  // Keyboard selection for Carol, plus contacts.search for non-dialog user Elena, then Escape clears search without closing modal.
+  // Keyboard selection for Carol, plus contacts.search for non-dialog user Elena, then Clear resets search without closing modal.
   const carolCard = modal.getByTestId(`forward-recipient-${carol.id}`);
   await carolCard.focus();
   await page.keyboard.press('Enter');
@@ -111,18 +110,18 @@ test('forwards and shares to multiple chats and forum topics with search, folder
 
   const searchInput = modal.getByTestId('forward-share-search');
   await searchInput.fill('dan');
-  await expect.poll(() => telegram.requestsOf('contacts.search').some((r) => r.params.q === 'dan'), {timeout: 10_000}).toBe(true);
+  await telegram.request('contacts.search', (params) => params.q === 'dan');
   await expect(modal.getByTestId(`forward-recipient-${dan.id}`)).toHaveCount(0);
 
   await searchInput.fill('elena');
   const elenaCard = modal.getByTestId(`forward-recipient-${elena.id}`);
-  await expect(elenaCard).toBeVisible({timeout: 12_000});
+  await expect(elenaCard).toBeVisible();
   await elenaCard.click();
   await expect(elenaCard).toHaveAttribute('aria-selected', 'true');
   await modal.getByRole('button', {name: 'Clear'}).click();
-  await expect(searchInput).toHaveValue('', {timeout: 10_000});
-  await expect(modal).toBeVisible({timeout: 10_000});
-  await expect(modal.getByTestId('forward-send-count')).toHaveText('3', {timeout: 10_000});
+  await expect(searchInput).toHaveValue('');
+  await expect(modal).toBeVisible();
+  await expect(modal.getByTestId('forward-send-count')).toHaveText('3');
 
   // Toggle Hide sender ON and write an accompanying comment.
   const hideSenderPill = modal.getByTestId('forward-option-hide-sender');
@@ -135,8 +134,8 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   await modal.getByRole('button', {name: 'Send', exact: true}).click();
   await expect(modal).toHaveCount(0);
 
-  await expect.poll(() => telegram.requestsOf('messages.forwardMessages').length, {timeout: 10_000}).toBe(3);
-  await expect.poll(() => telegram.requestsOf('messages.sendMessage').length, {timeout: 10_000}).toBe(3);
+  await expect.poll(() => telegram.requestsOf('messages.forwardMessages').length).toBe(3);
+  await expect.poll(() => telegram.requestsOf('messages.sendMessage').length).toBe(3);
   for(const req of telegram.requestsOf('messages.forwardMessages')) {
     expect(req.params.pFlags?.drop_author).toBe(true);
     expect(req.params.id).toHaveLength(2);
@@ -145,10 +144,10 @@ test('forwards and shares to multiple chats and forum topics with search, folder
 
   // Verify Carol received both forwarded messages (author hidden) + comment.
   await page.locator('.chatlist-chat', {hasText: 'Carol'}).click();
-  await expect(page.locator('.chat.active .bubble', {hasText: 'Release announcement'})).toBeVisible({timeout: 12_000});
-  await expect(page.locator('.chat.active .bubble', {hasText: 'Release photo caption'})).toBeVisible({timeout: 12_000});
-  await expect(page.locator('.chat.active .bubble', {hasText: 'Check these updates'})).toBeVisible({timeout: 12_000});
-  await expect(page.locator('.chat.active .bubble .forwarded-header-source')).toHaveCount(0, {timeout: 12_000});
+  await expect(page.locator('.chat.active .bubble', {hasText: 'Release announcement'})).toBeVisible();
+  await expect(page.locator('.chat.active .bubble', {hasText: 'Release photo caption'})).toBeVisible();
+  await expect(page.locator('.chat.active .bubble', {hasText: 'Check these updates'})).toBeVisible();
+  await expect(page.locator('.chat.active .bubble .forwarded-header-source')).toHaveCount(0);
 
   // Verify Design Forum Releases topic received them via top_msg_id.
   expect(telegram.world.history(alice.id, forum.peer).some((m) => m.topicId === releasesTopic.id && m.message === 'Release announcement')).toBe(true);
@@ -175,9 +174,9 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   // Deselect recent chip targets and select unseen target Bob (Hide sender resets to false).
   await modal.getByTestId(`forward-recipient-${carol.id}`).click();
   await modal.getByTestId(`forward-recipient-${-forum.id}`).click();
-  await expect(modal.getByTestId('forward-topic-list')).toBeVisible({timeout: 10_000});
+  await expect(modal.getByTestId('forward-topic-list')).toBeVisible();
   await modal.getByTestId('forward-topic-list').getByRole('option', {name: 'Releases'}).click();
-  await expect(modal.getByTestId('forward-topic-list')).toHaveCount(0, {timeout: 10_000});
+  await expect(modal.getByTestId('forward-topic-list')).toHaveCount(0);
   await modal.getByTestId(`forward-recipient-${elena.id}`).click();
   await modal.getByTestId(`forward-recipient-${bob.id}`).click();
   await expect(modal.getByTestId('forward-option-hide-sender')).toHaveAttribute('aria-pressed', 'false');
@@ -185,8 +184,8 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   // Server refuses forward (CHAT_WRITE_FORBIDDEN), then succeeds cleanly on retry with author visible.
   telegram.failNext('messages.forwardMessages', 'CHAT_WRITE_FORBIDDEN');
   await modal.getByRole('button', {name: 'Send', exact: true}).click();
-  await expect(modal).toHaveCount(0, {timeout: 10_000});
-  await expect.poll(() => telegram.requestsOf('messages.forwardMessages').some((r) => r.error?.type === 'CHAT_WRITE_FORBIDDEN'), {timeout: 10_000}).toBe(true);
+  await expect(modal).toHaveCount(0);
+  await expect.poll(() => telegram.requestsOf('messages.forwardMessages').some((r) => r.error?.type === 'CHAT_WRITE_FORBIDDEN')).toBe(true);
 
   await expect(page.locator('.toast')).toHaveCount(0);
   await page.locator('.chatlist-chat', {hasText: 'Public Updates'}).click();
@@ -203,7 +202,7 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   await expect(fwdInBob).toBeVisible();
   await expect(fwdInBob).toContainText('Public Updates');
 
-  // Verify CHAT_FORWARDS_RESTRICTED error is also rejected properly by mock server if requested directly.
+  // Forwarding becomes restricted after the post has loaded.
   telegram.failNext('messages.forwardMessages', 'CHAT_FORWARDS_RESTRICTED');
   await page.locator('.chatlist-chat', {hasText: 'Public Updates'}).click();
   await postBubble.locator('.translatable-message').click({button: 'right'});
@@ -211,7 +210,7 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   await expect(modal).toBeVisible();
   await modal.getByTestId(`forward-recipient-${bob.id}`).click();
   await modal.getByRole('button', {name: 'Send', exact: true}).click();
-  await expect.poll(() => telegram.requestsOf('messages.forwardMessages').some((r) => r.error?.type === 'CHAT_FORWARDS_RESTRICTED'), {timeout: 10_000}).toBe(true);
+  await expect.poll(() => telegram.requestsOf('messages.forwardMessages').some((r) => r.error?.type === 'CHAT_FORWARDS_RESTRICTED')).toBe(true);
 
   // 6. Folder tabs inside PickUserPopup ("Reply in Another Chat") filter recipients by dialog folder.
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
@@ -231,11 +230,11 @@ test('forwards and shares to multiple chats and forum topics with search, folder
   await expect(workTab).toBeVisible();
   await workTab.click();
   await expect(workTab).toHaveAttribute('aria-selected', 'true');
-  await expect(replyPicker.locator('.row', {hasText: 'Bob'})).toHaveCount(0, {timeout: 10_000});
-  await expect(replyPicker.locator('.row', {hasText: 'Carol'})).toBeVisible({timeout: 10_000});
+  await expect(replyPicker.locator('.row', {hasText: 'Bob'})).toHaveCount(0);
+  await expect(replyPicker.locator('.row', {hasText: 'Carol'})).toBeVisible();
   await replyPicker.locator('.row', {hasText: 'Carol'}).click();
-  await expect(replyPicker).toHaveCount(0, {timeout: 10_000});
+  await expect(replyPicker).toHaveCount(0);
 
-  await expect(page.locator('.chat.active .topbar .peer-title')).toHaveText('Carol', {timeout: 12_000});
-  await expect(page.locator('.chat.active .reply-wrapper')).toContainText('Bob chat anchor', {timeout: 12_000});
+  await expect(page.locator('.chat.active .topbar .peer-title')).toHaveText('Carol');
+  await expect(page.locator('.chat.active .reply-wrapper')).toContainText('Bob chat anchor');
 });

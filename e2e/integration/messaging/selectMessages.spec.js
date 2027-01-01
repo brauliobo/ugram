@@ -101,7 +101,7 @@ test('drags to select messages and albums, copies, and bulk-deletes with server 
   // 5. Drag from a text bubble straight into the nearest album item (expands whole album), then drag back across it to deselect.
   await dragBetween(page, afterBubble.locator('.translatable-message'), albumItems.nth(2), 1);
   await expect(selectionBar).toBeVisible();
-  await expect(selectionCount).toContainText('4 messages', {timeout: 5000});
+  await expect(selectionCount).toContainText('4 messages');
 
   // Dragging across the same range again deselects the whole unit back to 0.
   await dragBetween(page, afterBubble.locator('.translatable-message'), albumItems.nth(2), 1);
@@ -115,28 +115,30 @@ test('drags to select messages and albums, copies, and bulk-deletes with server 
   telegram.failNext('messages.deleteMessages', 'MESSAGE_DELETE_FORBIDDEN');
   await selectionBar.locator('.selection-container-delete').click();
   const deletePopup = page.locator('.popup-delete-chat');
-  await expect(deletePopup).toBeVisible({timeout: 8000});
+  await expect(deletePopup).toBeVisible();
   await deletePopup.locator('button', {hasText: 'Delete'}).click();
 
-  await expect.poll(() => telegram.requestsOf('messages.deleteMessages').some((r) => r.error?.type === 'MESSAGE_DELETE_FORBIDDEN'), {timeout: 8000}).toBe(true);
-  await expect(deletePopup).toHaveCount(0, {timeout: 8000});
-  await expect(selectionBar).toHaveCount(0, {timeout: 8000});
-  await expect(albumBubble).toBeVisible({timeout: 8000});
-  await expect(afterBubble).toBeVisible({timeout: 8000});
+  await expect(page.locator('.toast')).toContainText('An error occurred');
+  expect(telegram.requestsOf('messages.deleteMessages')[0].error.type).toBe('MESSAGE_DELETE_FORBIDDEN');
+  await expect(page.locator('.toast')).toHaveCount(0);
+  await expect(deletePopup).toHaveCount(0);
+  await expect(selectionBar).toHaveCount(0);
+  await expect(albumBubble).toBeVisible();
+  await expect(afterBubble).toBeVisible();
 
   // 7. Confirming bulk delete removes the album and following message on UI and server.
   await dragBetween(page, afterBubble.locator('.translatable-message'), albumItems.nth(0));
-  await expect(selectionCount).toContainText('4 messages', {timeout: 8000});
+  await expect(selectionCount).toContainText('4 messages');
   await selectionBar.locator('.selection-container-delete').click();
-  await expect(deletePopup).toBeVisible({timeout: 8000});
+  await expect(deletePopup).toBeVisible();
   const revokeBox = deletePopup.locator('input[type="checkbox"]');
   if(!(await revokeBox.isChecked())) {
     await deletePopup.locator('label.checkbox-field').click();
   }
   await deletePopup.locator('button', {hasText: 'Delete'}).click();
 
-  await expect(page.locator('.chat.active .bubble.is-ugram-deleted')).toHaveCount(2, {timeout: 8000});
-  await expect(page.locator('.chat.active').getByRole('group', {name: 'Show message'})).toContainText('2 deleted messages', {timeout: 8000});
+  await expect(page.locator('.chat.active .bubble.is-ugram-deleted')).toHaveCount(2);
+  await expect(page.locator('.chat.active').getByRole('group', {name: 'Show message'})).toContainText('2 deleted messages');
   const okDeletes = telegram.requestsOf('messages.deleteMessages').filter((r) => !r.error);
   expect(okDeletes).toHaveLength(1);
   expect(okDeletes[0].params.id).toHaveLength(4);
@@ -148,23 +150,23 @@ test('drags to select messages and albums, copies, and bulk-deletes with server 
 
   // 8. Another device deleting a message pushes updateDeleteMessages to the open chat.
   telegram.device(bob).delete([bobFirst.id], true);
-  await expect(page.locator('.chat.active .bubble.is-ugram-deleted')).toHaveCount(3, {timeout: 8000});
-  await expect(page.locator('.chat.active').getByRole('group', {name: 'Show message'})).toContainText('3 deleted messages', {timeout: 8000});
+  await expect(page.locator('.chat.active .bubble.is-ugram-deleted')).toHaveCount(3);
+  await expect(page.locator('.chat.active').getByRole('group', {name: 'Show message'})).toContainText('3 deleted messages');
 
   // 9. Bulk-deleting channel posts calls channels.deleteMessages and marks them deleted cleanly.
   await page.locator('.chatlist-chat', {hasText: 'News Channel'}).click();
   const postAlpha = page.locator('.chat.active .bubble', {hasText: 'Channel post alpha'});
   const postBeta = page.locator('.chat.active .bubble', {hasText: 'Channel post beta'});
-  await expect(postAlpha).toBeVisible({timeout: 8000});
-  await expect(postBeta).toBeVisible({timeout: 8000});
+  await expect(postAlpha).toBeVisible();
+  await expect(postBeta).toBeVisible();
 
   await dragBetween(page, postAlpha.locator('.translatable-message'), postBeta.locator('.translatable-message'));
-  await expect(selectionCount).toContainText('2 messages', {timeout: 8000});
+  await expect(selectionCount).toContainText('2 messages');
   await selectionBar.locator('.selection-container-delete').click();
-  await expect(page.locator('.popup-delete-chat')).toBeVisible({timeout: 8000});
+  await expect(page.locator('.popup-delete-chat')).toBeVisible();
   await page.locator('.popup-delete-chat button', {hasText: 'Delete'}).click();
 
-  await expect(page.locator('.chat.active .bubble.is-ugram-deleted')).toHaveCount(2, {timeout: 8000});
+  await expect(page.locator('.chat.active .bubble.is-ugram-deleted')).toHaveCount(2);
   expect(telegram.requestsOf('channels.deleteMessages')).toHaveLength(1);
   expect(telegram.requestsOf('channels.deleteMessages')[0].params.id).toHaveLength(2);
 });
