@@ -1,47 +1,110 @@
+import {createServer} from 'node:http';
+import {existsSync, readFileSync, statSync} from 'node:fs';
+import {extname, join, resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {test as base} from '@playwright/test';
-import {createServer} from 'vite';
 import {serveWebSocket} from '../../src/tests/telegramApi/webSocketBridge.js';
+import {installBrowserNotification} from '../../src/tests/fakes/notification.js';
 
 export {expect} from '@playwright/test';
 
+const PUBLIC_DIR = resolve('public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+  '.tgs': 'application/octet-stream'
+};
+
+function resolveStaticFile(webDir, pathname) {
+  if(pathname === '/__seed.mjs') {
+    return join(webDir, '../seed/seed.mjs');
+  }
+  const rel = decodeURIComponent(pathname).replace(/^\/+/, '');
+  if(rel) {
+    const builtPath = join(webDir, rel);
+    if(builtPath.startsWith(webDir + '/') && existsSync(builtPath) && statSync(builtPath).isFile()) {
+      return builtPath;
+    }
+    const publicPath = join(PUBLIC_DIR, rel);
+    if(publicPath.startsWith(PUBLIC_DIR + '/') && existsSync(publicPath) && statSync(publicPath).isFile()) {
+      return publicPath;
+    }
+  }
+  return join(webDir, 'index.html');
+}
+
+async function serveBuiltApp(bundleDir) {
+  const webDir = join(bundleDir, 'web');
+  const httpServer = createServer((req, res) => {
+    const {pathname} = new URL(req.url, 'http://127.0.0.1');
+    const filePath = resolveStaticFile(webDir, pathname);
+    const mime = MIME_TYPES[extname(filePath)] || 'application/octet-stream';
+    res.writeHead(200, {'Content-Type': mime});
+    res.end(readFileSync(filePath));
+  });
+  await new Promise((resolveListen) => httpServer.listen(0, '127.0.0.1', resolveListen));
+  const {port} = httpServer.address();
+  return {
+    origin: `http://localhost:${port}/`,
+    close: () => new Promise((resolveClose) => httpServer.close(resolveClose))
+  };
+}
+
 /** `telegram` is the mock server of the test; `boot` opens the real app against it. */
 export const test = base.extend({
-  vite: [async({}, use) => {
-    // Outside `development` the config starts no language watcher, which rewrites sources.
-    Object.assign(process.env, {NODE_ENV: 'integration', TWEB_PREVIEW: '1'});
-    const vite = await createServer({configFile: 'vite.integration.config.mjs', server: {port: 0, hmr: false}});
-    await vite.listen();
-    await use(vite);
-    await vite.close();
-  }, {scope: 'worker', timeout: 120_000}],
+  bundle: [async({}, use) => {
+    const bundleDir = process.env.UGRAM_PLAYWRIGHT_BUNDLE_DIR ||
+      await (await import('./globalSetup.mjs')).ensurePlaywrightBundle();
+    const serverMod = await import(pathToFileURL(join(bundleDir, 'node/server.mjs')).href);
+    const sessionsMod = await import(pathToFileURL(join(bundleDir, 'node/sessions.mjs')).href);
+    const httpApp = await serveBuiltApp(bundleDir);
+    await use({
+      origin: httpApp.origin,
+      TelegramServer: serverMod.TelegramServer,
+      loggedInSession: sessionsMod.loggedInSession
+    });
+    await httpApp.close();
+  }, {scope: 'worker'}],
 
-  telegram: async({vite}, use) => {
-    const {TelegramServer} = await vite.ssrLoadModule('/src/tests/telegramApi/server.js');
-    const server = new TelegramServer();
+  telegram: async({bundle}, use) => {
+    const server = new bundle.TelegramServer();
     await use(server);
     server.assertClean();
   },
 
-  boot: async({page, vite, telegram}, use) => {
+  boot: async({page, bundle, telegram}, use) => {
     const bridge = await serveWebSocket(telegram);
-    const origin = vite.resolvedUrls.local[0];
+    const {origin} = bundle;
     await page.context().route((url) => url.protocol.startsWith('http') && !origin.startsWith(url.origin), (route) => {
       telegram.fail(new Error(`Network access in a test: ${route.request().url()}`));
       return route.abort();
     });
     page.on('pageerror', (error) => telegram.fail(error));
+    await page.addInitScript(installBrowserNotification, 'granted');
 
     /** `accounts` are the users who already logged in on this device; without them the app starts logged out. */
     await use(async(accounts = []) => {
       if(accounts.length) {
-        const {loggedInSession} = await vite.ssrLoadModule('/src/tests/telegramApi/sessions.js');
         // A page of the app's origin which runs none of it.
         await page.goto(`${origin}site.webmanifest`);
         for(const [i, account] of accounts.entries()) {
           await page.evaluate(async(session) => {
-            const {seedAccount} = await import('/src/tests/telegramApi/seed.js');
+            const {seedAccount} = await import('/__seed.mjs');
             await seedAccount(session);
-          }, loggedInSession(telegram, account, i + 1));
+          }, bundle.loggedInSession(telegram, account, i + 1));
         }
       }
 
