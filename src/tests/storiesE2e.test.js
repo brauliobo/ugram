@@ -127,18 +127,18 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     const story2 = makePhotoStory(20, {caption: 'Notified story'});
     const story3Full = makePhotoStory(30, {caption: 'Hydrated third story'});
     const readStories = vi.fn(async() => true);
-    const getStoryById = vi.fn(async(_peerId, id) => {
+    const getByIds = vi.fn(async({storyIds}) => storyIds.map((id) => {
       if(id === 20) return story2;
       if(id === 30) return story3Full;
       return story1;
-    });
+    }));
     mockBackend({
       stories: {
         getPeerStories: vi.fn(async() => ({
           max_read_id: 10,
           stories: [story1, makeSkippedStory(20), makeSkippedStory(30)]
         })),
-        getStoryById,
+        getByIds,
         readStories
       },
       peers: {
@@ -167,7 +167,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     viewer.querySelector('[data-testid="story-viewer-next"]').click();
     await flushUi();
 
-    expect(getStoryById).toHaveBeenCalledWith(501, 30);
+    expect(getByIds).toHaveBeenCalledWith({peerId: 501, storyIds: [30]});
     expect(viewer.querySelector('[data-testid="story-viewer-counter"]')?.textContent?.trim()).toBe('3 / 3');
     expect(viewer.querySelector('[data-testid="story-viewer-caption"]')?.textContent?.trim()).toBe('Hydrated third story');
     const img3 = viewer.querySelector('[data-testid="story-viewer-media-slot"] img.media-photo');
@@ -185,7 +185,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     mockBackend({
       stories: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [vidStory]})),
-        getStoryById: vi.fn(async() => vidStory),
+        getByIds: vi.fn(async() => [vidStory]),
         readStories: vi.fn(async() => true)
       },
       peers: {
@@ -220,7 +220,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     mockBackend({
       stories: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: []})),
-        getStoryById: vi.fn(async() => undefined)
+        getByIds: vi.fn(async() => [undefined])
       },
       peers: {
         getPeer: vi.fn(async() => undefined)
@@ -255,7 +255,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     mockBackend({
       stories: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [photoStory]})),
-        getStoryById: vi.fn(async() => photoStory),
+        getByIds: vi.fn(async() => [photoStory]),
         readStories: vi.fn(async() => true)
       },
       peers: {
@@ -283,7 +283,7 @@ describe('Stories viewer mocked-API E2E flows (notification click, skipped hydra
     mockBackend({
       stories: {
         getPeerStories: vi.fn(async() => ({max_read_id: 0, stories: [ownStory]})),
-        getStoryById: vi.fn(async() => ownStory),
+        getByIds: vi.fn(async() => [ownStory]),
         getStoryViewsList: vi.fn(async() => ({
           count: 1,
           views: [{_: 'storyView', user_id: 301, date: 1798740500}]

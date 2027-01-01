@@ -291,8 +291,6 @@ function mountMyStoriesScenario(scenario) {
             return { count: 3, stories: [story(1)] };
         },
         getStoriesArchive: async () => initial,
-        hasRights: async () => true,
-        cantPinDeleteStories: async () => ({ cantPin: false, cantDelete: false }),
         togglePinned: async (_peerId, ids, pinned) => {
             state.moved = { ids, pinned };
             ids.forEach((id) => events.emit(BACKEND_EVENTS.STORY_UPDATE, { peerId: 99, story: story(id, pinned), modifiedPinned: true }));

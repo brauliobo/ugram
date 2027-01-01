@@ -11,11 +11,7 @@ function listen(events, handler) {
 }
 
 export const storyStore = defineSwrQuery({
-  get: ({id, peerId}) => {
-    const story = backend.stories.getStoryById(peerId, id);
-    if(story && typeof story.then === 'function') return story.then((value) => value ?? null);
-    return story ?? null;
-  },
+  get: ({id, peerId}) => backend.stories.getByIds({peerId, storyIds: [id]}).then(([story]) => story ?? null),
   key: storyKey,
   name: 'story',
   subscribe: (invalidate) => listen([

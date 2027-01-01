@@ -270,7 +270,7 @@ export function createStoryViewerController(options) {
     try {
       // Hydrate storyItemSkipped (or ID-only entries) via MTProto before rendering media.
       if(needsStoryHydration(story) && options.peerId) {
-        const fetched = await backend.stories.getStoryById(options.peerId, storyId);
+        const [fetched] = await backend.stories.getByIds({peerId: options.peerId, storyIds: [storyId]});
         if(disposed || generation !== mediaGeneration || stories[index]?.id !== storyId || !mediaHost) {
           return;
         }

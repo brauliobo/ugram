@@ -74,9 +74,13 @@ export class StoriesSelection {
     const ids = this.getSelectedStoryIds(peerId);
     if(!peerId || (!ids.length && !forceSelection))
       return;
-    const result = await backend.stories.cantPinDeleteStories(peerId, ids);
-    this.cantPin = result.cantPin;
-    this.cantDelete = result.cantDelete;
+    const [peer, stories] = await Promise.all([
+      backend.peers.peekPeer(peerId) || backend.peers.getPeer(peerId),
+      ids.length ? backend.stories.getByIds({peerId, storyIds: ids}) : []
+    ]);
+    const result = backend.model.story.canModify(stories, peer, backend.session.peekMyId());
+    this.cantPin = result?.cantPin ?? true;
+    this.cantDelete = result?.cantDelete ?? true;
   }
 
   async onDeleteStoriesClick(ids, peerId) {

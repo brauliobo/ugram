@@ -225,7 +225,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             id: itemDetails.storyId
           });
         };
-        void backend.stories.getStoryById(peerId, itemDetails.storyId).then((storyItem) => {
+        void backend.stories.getByIds({peerId, storyIds: [item.story_id]}).then(([storyItem]) => {
           if(!middleware() || !storyItem?.date) return;
           row.subtitle.replaceChildren(formatFullSentTime(storyItem.date));
         }).catch(() => undefined);

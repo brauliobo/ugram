@@ -200,57 +200,6 @@ export class StoriesViewsAndInteractionsMixin {
     });
   }
 
-  hasRights(peerId, storyId, right) {
-    if(peerId.isUser()) {
-      return this.appPeersManager.peerId === peerId;
-    }
-    const chatId = peerId.toChatId();
-    const story = this.getStoryByIdCached(peerId, storyId);
-    const isMyStory = !!story.pFlags.out;
-    const canEdit = this.appChatsManager.hasRights(chatId, 'edit_stories');
-    const canPost = this.appChatsManager.hasRights(chatId, 'post_stories');
-    const canDelete = this.appChatsManager.hasRights(chatId, 'delete_stories');
-    switch(right) {
-      case 'send': {
-        return canPost;
-      }
-      case 'edit': {
-        return !isMyStory ? canEdit : canPost;
-      }
-      case 'delete': {
-        return !isMyStory ? canDelete : canPost;
-      }
-      case 'archive': {
-        return canEdit;
-      }
-      case 'pin': {
-        return canEdit;
-      }
-      default: {
-        return false;
-      }
-    }
-  }
-
-  hasRightsMany(peerId, storyIds, right) {
-    return storyIds.every((storyId) => this.hasRights(peerId, storyId, right));
-  }
-
-  cantPinDeleteStories(peerId, storyIds) {
-    let cantPin = !storyIds.length, cantDelete = !storyIds.length;
-    for(const storyId of storyIds) {
-      if(!cantPin) {
-        cantPin = !this.hasRights(peerId, storyId, 'pin');
-      }
-      if(!cantDelete) {
-        cantDelete = !this.hasRights(peerId, storyId, 'delete');
-      }
-      if(cantPin && cantDelete)
-        break;
-    }
-    return {cantPin, cantDelete};
-  }
-
   toggleStoriesHidden(peerId, hidden) {
     return this.apiManager.invokeApiSingleProcess({
       method: 'stories.togglePeerStoriesHidden',

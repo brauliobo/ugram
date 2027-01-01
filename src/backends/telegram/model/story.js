@@ -1,10 +1,35 @@
 import {StoryKind} from '@backend/model/kinds.js';
+import hasChatRights from '@appManagers/utils/chats/hasRights';
 
 const STORY_KIND_MAP = Object.freeze({
   storyItem: StoryKind.ITEM,
   storyItemDeleted: StoryKind.DELETED,
   storyItemSkipped: StoryKind.SKIPPED
 });
+
+function hasStoryRights(peer, story, right, myId) {
+  if(!peer) return false;
+  if(peer._ === 'user') {
+    return myId !== undefined ? Number(peer.id) === Number(myId) : !!peer.pFlags?.self;
+  }
+  const canEdit = hasChatRights(peer, 'edit_stories');
+  const canPost = hasChatRights(peer, 'post_stories');
+  const canDelete = hasChatRights(peer, 'delete_stories');
+  const isMyStory = !!story?.pFlags?.out;
+  switch(right) {
+    case 'send':
+      return canPost;
+    case 'edit':
+      return !isMyStory ? canEdit : canPost;
+    case 'delete':
+      return !isMyStory ? canDelete : canPost;
+    case 'archive':
+    case 'pin':
+      return canEdit;
+    default:
+      return false;
+  }
+}
 
 export default Object.freeze({
   kind: (story) => (story && STORY_KIND_MAP[story._]) || StoryKind.EMPTY,
@@ -22,5 +47,16 @@ export default Object.freeze({
   hasMore: (result) => !!result?.pFlags?.has_more,
   stealthMode: (mode) => mode && {activeUntil: mode.active_until_date, cooldownUntil: mode.cooldown_until_date},
   albumId: (album) => album?.album_id,
-  maxReadId: (peerStories) => peerStories?.max_read_id
+  maxReadId: (peerStories) => peerStories?.max_read_id,
+  hasRights: hasStoryRights,
+  canModify: (stories, peer, myId) => {
+    let cantPin = !stories?.length;
+    let cantDelete = !stories?.length;
+    for(const story of stories || []) {
+      if(!cantPin) cantPin = !hasStoryRights(peer, story, 'pin', myId);
+      if(!cantDelete) cantDelete = !hasStoryRights(peer, story, 'delete', myId);
+      if(cantPin && cantDelete) break;
+    }
+    return {cantPin, cantDelete};
+  }
 });

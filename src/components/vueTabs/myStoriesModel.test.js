@@ -30,8 +30,6 @@ function createStoriesService(overrides = {}) {
   return {
     getPinnedStories: vi.fn(async() => ({count: 2, stories: [story(2), story(1)]})),
     getStoriesArchive: vi.fn(async() => ({count: 1, stories: [story(3, false)]})),
-    hasRights: vi.fn(async() => true),
-    cantPinDeleteStories: vi.fn(async() => ({cantPin: false, cantDelete: false})),
     togglePinnedStory: vi.fn(async() => {}),
     toggleStoryPinnedToTop: vi.fn(async() => {}),
     deleteStories: vi.fn(async() => {}),
@@ -43,7 +41,11 @@ function createStoriesService(overrides = {}) {
 }
 
 function setup({payload = {}, stories = createStoriesService(), events = createEvents(), ...options} = {}) {
-  mockBackend({stories});
+  mockBackend({
+    stories,
+    peers: {peekPeer: () => ({_: 'user', id: 99}), getPeer: vi.fn(async() => ({_: 'user', id: 99}))},
+    session: {peekMyId: () => 99}
+  });
   const controller = createMyStoriesController({
     payload,
     peerId: 99,

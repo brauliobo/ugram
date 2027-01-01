@@ -694,6 +694,9 @@ export default class AppStoriesManager extends AppManager {
             return promise;
         }
     }
+    getByIds({peerId, storyIds, force} = {}) {
+        return Promise.all((storyIds || []).map((id) => this.getStoryById(peerId, id, force)));
+    }
     getStoriesById(peerId, ids, overwrite) {
         const arr = ids.map((id) => {
             return this.getStoryById(peerId, id, overwrite);

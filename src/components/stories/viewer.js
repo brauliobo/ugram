@@ -71,7 +71,7 @@ export async function createStoriesViewerWithPeer(props) {
   const ringStories = (peerStories?.stories || []).filter(isUsableStoryEntry);
 
   if(props.id) {
-    const storyItem = await Promise.resolve(backend.stories.getStoryById(props.peerId, props.id)).catch(() => undefined);
+    const [storyItem] = await backend.stories.getByIds({peerId: props.peerId, storyIds: [props.id]}).catch(() => []);
     if(!storyItem || backend.model.story.isDeleted(storyItem)) {
       toastNew({langPackKey: 'Story.ExpiredToast'});
       return;

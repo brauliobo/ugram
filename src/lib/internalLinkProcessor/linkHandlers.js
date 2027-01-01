@@ -325,7 +325,7 @@ export function createLinkHandlers(processor) {
         return;
       }
       const peerId = peer.id.toPeerId(!backend.model.peer.isUser(peer));
-      const storyItem = await backend.stories.getStoryById(peerId, +link.story);
+      const [storyItem] = await backend.stories.getByIds({peerId, storyIds: [+link.story]});
       if(!storyItem) {
         toastNew({langPackKey: 'NoStoryFound'});
         return;

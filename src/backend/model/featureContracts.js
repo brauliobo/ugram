@@ -587,9 +587,9 @@ export const FEATURE_MODEL = {
     story: {
       false: [
         'isItem', 'isDeleted', 'isSkipped', 'isPinned', 'isNoForwards', 'isOut', 'isPublic', 'isCloseFriends',
-        'isContacts', 'isSelectedContacts', 'isEdited', 'hasMore'
+        'isContacts', 'isSelectedContacts', 'isEdited', 'hasMore', 'hasRights'
       ],
-      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId']
+      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId', 'canModify']
     }
   },
   'telegram.dataCenters': {

@@ -104,7 +104,9 @@ export function createMyStoriesController(options) {
     error = undefined;
   };
 
-  const updateSelectionCapabilities = async () => {
+  const resolvePeer = () => backend.peers.peekPeer(peerId) || backend.peers.getPeer(peerId);
+
+  const updateSelectionCapabilities = async() => {
     const generation = ++selectionGeneration;
     const ids = [...selected];
     if(!ids.length) {
@@ -113,11 +115,12 @@ export function createMyStoriesController(options) {
       emit();
       return;
     }
-    const capabilities = await backend.stories.cantPinDeleteStories(peerId, ids);
+    const peer = await resolvePeer();
     if(disposed || generation !== selectionGeneration)
       return;
-    canPin = !capabilities.cantPin;
-    canDelete = !capabilities.cantDelete;
+    const capabilities = backend.model.story.canModify(selectedStories(), peer, backend.session.peekMyId());
+    canPin = !(capabilities?.cantPin ?? true);
+    canDelete = !(capabilities?.cantDelete ?? true);
     emit();
   };
 
@@ -287,11 +290,12 @@ export function createMyStoriesController(options) {
   };
 
   const selectedStories = () => items.filter((story) => selected.has(story.id));
-  const can = async (right, stories = selectedStories()) => {
+  const can = async(right, stories = selectedStories()) => {
     if(!stories.length)
       return false;
-    const rights = await Promise.all(stories.map((story) => backend.stories.hasRights(peerId, story.id, right)));
-    return rights.every(Boolean);
+    const peer = await resolvePeer();
+    const myId = backend.session.peekMyId();
+    return stories.every((story) => backend.model.story.hasRights(peer, story, right, myId));
   };
   const runMutation = async (right, mutation) => {
     const stories = selectedStories();
