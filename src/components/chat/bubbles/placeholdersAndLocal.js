@@ -491,9 +491,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
       assumeType(message);
       fill === null || fill === void 0 ? void 0 : fill(message);
       const savedMessages = await backend.messages.saveMessages([message], {storage: new Map()});
-      message = savedMessages[0];
-      message.mid = mid;
-      return message;
+      return {...savedMessages[0], mid};
   },
   async generateSponsoredMessage(sponsoredMessage, idx) {
       const offset = SPONSORED_MESSAGE_ID_OFFSET + idx;

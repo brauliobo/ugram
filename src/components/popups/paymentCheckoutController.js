@@ -177,7 +177,8 @@ export class PaymentCheckoutController {
     const {default: PopupPaymentShipping} = await import('./paymentShipping');
     new PopupPaymentShipping(this.paymentForm, this.inputInvoice, focus).addEventListener('finish', ({shippingAddress, requestedInfo}) => {
       this.lastRequestedInfo = requestedInfo;
-      this.savedInfo = this.paymentForm.saved_info = shippingAddress;
+      this.savedInfo = shippingAddress;
+      this.paymentForm = {...this.paymentForm, saved_info: shippingAddress};
       this.shippingTitle = shippingAddress.shipping_address ? [shippingAddress.shipping_address.city, shippingAddress.shipping_address.street_line1, shippingAddress.shipping_address.street_line2].filter(Boolean).join(', ') : '';
       this.rebuild();
     });

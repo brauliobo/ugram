@@ -265,6 +265,7 @@ export const BubblesRenderMediaExtrasMixin = {
                     }
                     else {
                         context.attachmentDiv = undefined;
+                        noAttachmentDivNeeded = true;
                     }
                     if(isNotPaid) {
                         const {mid} = message;
@@ -296,7 +297,11 @@ export const BubblesRenderMediaExtrasMixin = {
                         richText = isAlreadyPaid ? undefined : wrapEmojiText(context.messageMedia.description);
                     }
                     messageDiv.prepend(...[titleDiv, richText].filter(Boolean));
-                    context.attachmentDiv.append(...[(!innerMedia || !isInvoice) && priceEl].filter(Boolean));
+                    if(priceEl && !innerMedia) {
+                        messageDiv.append(priceEl);
+                    } else if(context.attachmentDiv) {
+                        context.attachmentDiv.append(...[!isInvoice && priceEl].filter(Boolean));
+                    }
                     if(!isInvoice) { }
                     else if(!richText)
                         context.canHaveTail = false;
