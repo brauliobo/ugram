@@ -1,5 +1,5 @@
 <script setup>
-import {computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, toRaw, watch} from 'vue';
+import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
@@ -23,20 +23,18 @@ import AuthIllustration from '@/vue/auth/AuthIllustration.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
-import {AuthResultKind, AuthStateKind, SentCodeDeliveryKind, SentCodeKind} from '@backend/model';
+import {AuthAction, AuthCodeDelivery, AuthErrorKind, AuthStepKind} from '@backend/contract/auth';
 
-const props = defineProps({spec: {type: Object, required: true}});
-const emit = defineEmits(['navigate', 'to-im']);
+const props = defineProps({step: {type: Object, required: true}});
 
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
-const sentCode = shallowRef(toRaw(props.spec.payload));
 const codeInput = ref();
 const sentTypeHost = ref();
 const resetEmailHost = ref();
 const resendHost = ref();
-const codeLength = ref(getCodeLength(sentCode.value.type));
+const codeLength = ref(props.step.length || 6);
 const codeValueLength = ref(0);
 const codeFocused = ref(false);
 const codeError = ref('');
@@ -44,11 +42,10 @@ const submitting = ref(false);
 const hasResetEmailContent = ref(false);
 const hasResendContent = ref(false);
 const resending = ref(false);
-const missingCodeReported = ref(false);
 const disposed = ref(false);
 const editIcon = getIconContent('edit');
 const stickerSize = mediaSizes.isMobile ? 100 : 130;
-const isFragmentSms = computed(() => backend.model.auth.sentCodeDeliveryKind(sentCode.value?.type) === SentCodeDeliveryKind.FRAGMENT_SMS);
+const isFragmentSms = computed(() => props.step?.delivery === AuthCodeDelivery.EXTERNAL_LINK);
 let resetEmailTimer;
 let resendTimer;
 let resendAvailableAt = 0;
@@ -59,10 +56,6 @@ i18nAdapter.subscribe(() => ++languageVersion.value, i18nLifecycle);
 function t(key) {
   languageVersion.value;
   return i18nAdapter.t(key);
-}
-
-function getCodeLength(type) {
-  return 'length' in type ? type.length : 6;
 }
 
 function clearError() {
@@ -97,11 +90,10 @@ function resendWaitTime() {
   return Math.max(0, resendAvailableAt - tsNow(true));
 }
 
-function renderResendAction() {
+function renderResendAction(step = props.step) {
   clearResendTimer();
-  const current = sentCode.value;
-  if(!current?.next_type) {
-    if(missingCodeReported.value) {
+  if(!step?.canResend) {
+    if(step?.missingCodeReported) {
       setResendContent(i18n('Login.Code.Reported'));
     } else {
       setResendContent(i18n('Login.Code.NoCode', [anchorCallback(() => void reportMissingCode())]));
@@ -111,30 +103,29 @@ function renderResendAction() {
   const waitTime = resendWaitTime();
   if(waitTime) {
     setResendContent(i18n('Login.Code.ResendIn', [wrapFormattedDuration(formatDuration(waitTime, 2))]));
-    resendTimer = ctx.setTimeout(renderResendAction, 1000);
+    resendTimer = ctx.setTimeout(() => renderResendAction(props.step), 1000);
   } else {
     setResendContent(i18n('Login.Code.Resend', [anchorCallback(() => void resendCode())]));
   }
 }
 
-function setCodeErrorFromAuthError(error) {
-  const mapped = backend.model.auth.mapAuthCodeError(error);
-  switch(mapped.kind) {
-    case 'flood':
+function setCodeErrorFromAuthError(error, nextResendAt) {
+  switch(error?.kind) {
+    case AuthErrorKind.FLOOD_WAIT:
       codeError.value = t('Login.Code.FloodWait');
-      resendAvailableAt = tsNow(true) + mapped.waitTime;
-      renderResendAction();
+      resendAvailableAt = nextResendAt ?? (tsNow(true) + (error.waitTime || 0));
+      renderResendAction(props.step);
       break;
-    case 'phoneFlood':
+    case AuthErrorKind.PHONE_FLOOD:
       codeError.value = t('Login.Code.PhoneFlood');
       break;
-    case 'phoneBanned':
+    case AuthErrorKind.PHONE_BANNED:
       codeError.value = t('Login.Code.PhoneBanned');
       break;
-    case 'invalidPhone':
+    case AuthErrorKind.INVALID_IDENTIFIER:
       codeError.value = t('Login.Code.PhoneInvalid');
       break;
-    case 'unavailable':
+    case AuthErrorKind.RESEND_UNAVAILABLE:
       codeError.value = t('Login.Code.ResendUnavailable');
       break;
     default:
@@ -144,88 +135,58 @@ function setCodeErrorFromAuthError(error) {
 }
 
 async function resendCode() {
-  if(disposed.value || resending.value || !sentCode.value.next_type || resendWaitTime()) return;
+  const current = props.step;
+  if(disposed.value || resending.value || !current.canResend || resendWaitTime()) return;
   resending.value = true;
   clearError();
-  const current = sentCode.value;
   try {
-    const code = await backend.account.resendSignInCode(current.phone_number, current.phone_code_hash);
+    const next = await backend.auth.requestAction({stepId: current.stepId, action: AuthAction.RESEND});
     if(disposed.value) return;
-    const codeKind = backend.model.auth.sentCodeKind(code);
-    if(codeKind === SentCodeKind.SUCCESS && backend.model.auth.resultKind(code.authorization) === AuthResultKind.AUTHORIZED) {
-      emit('to-im');
-      return;
+    if(next?.kind === AuthStepKind.CODE && next.error) {
+      setCodeErrorFromAuthError(next.error, next.resendAt);
     }
-    if(codeKind !== SentCodeKind.SENT) {
-      setCodeErrorFromAuthError(backend.model.auth.resultTypeName(code));
-      return;
-    }
-    sentCode.value = code;
-    missingCodeReported.value = false;
-    applySentCode();
-  } catch(error) {
-    if(!disposed.value) setCodeErrorFromAuthError(error);
   } finally {
     if(!disposed.value) resending.value = false;
   }
 }
 
 async function reportMissingCode() {
-  if(disposed.value || missingCodeReported.value || resending.value) return;
-  const current = sentCode.value;
-  try {
-    await backend.account.reportMissingSignInCode(current.phone_number, current.phone_code_hash);
-    if(disposed.value) return;
-    missingCodeReported.value = true;
-    renderResendAction();
-  } catch(error) {
-    if(!disposed.value) setCodeErrorFromAuthError(error);
+  const current = props.step;
+  if(disposed.value || current.missingCodeReported || resending.value) return;
+  const next = await backend.auth.requestAction({stepId: current.stepId, action: AuthAction.REPORT_MISSING});
+  if(disposed.value) return;
+  if(next?.kind === AuthStepKind.CODE && next.error) {
+    setCodeErrorFromAuthError(next.error, next.resendAt);
   }
 }
 
 async function editPhone() {
   if(disposed.value) return;
-  const current = sentCode.value;
-  try {
-    await backend.account.cancelSignInCode(current.phone_number, current.phone_code_hash);
-  } catch(_) {
-    // Leaving the code card must not strand the auth flow on a transient error.
-  }
-  if(!disposed.value) emit('navigate', {name: 'signIn'});
+  await backend.auth.requestAction({stepId: props.step.stepId, action: AuthAction.CANCEL});
 }
 
 async function handleResetEmail() {
-  const current = sentCode.value;
-  try {
-    const code = await backend.account.resetLoginEmail(current.phone_number, current.phone_code_hash);
-    if(disposed.value) return;
-    if(backend.model.auth.sentCodeKind(code) !== SentCodeKind.SENT) {
-      console.error(code);
-      toastNew({langPackKey: 'Error.AnError'});
-      return;
-    }
-    sentCode.value = backend.model.auth.attachAuthCodePhone(code, current.phone_number);
-    applySentCode();
-  } catch(error) {
-    if(disposed.value) return;
-    if(String(error.type).includes('TASK_ALREADY_EXISTS')) {
+  const next = await backend.auth.requestAction({stepId: props.step.stepId, action: AuthAction.RESET_EMAIL});
+  if(disposed.value) return;
+  if(next?.error) {
+    if(next.error.kind === AuthErrorKind.RESET_EMAIL_NEED_PREMIUM) {
       void SimpleConfirmationPopup.show({
         titleLangKey: 'Login.ResetEmail.NeedPremium',
         descriptionLangKey: 'Login.ResetEmail.NeedPremiumText',
         button: {langKey: 'OK'}
       });
     } else {
-      console.error(error);
+      console.error(next.error);
       toastNew({langPackKey: 'Error.AnError'});
     }
   }
 }
 
-function updatePendingEmail(type) {
+function updatePendingEmail(step) {
   clearResetEmailTimer();
-  if(type.reset_pending_date != null) {
-    const diff = type.reset_pending_date - tsNow(true);
-    if(diff <= 0 || type.reset_pending_date <= 0) {
+  if(step.resetPendingAt != null) {
+    const diff = step.resetPendingAt - tsNow(true);
+    if(diff <= 0 || step.resetPendingAt <= 0) {
       setResetEmailContent(i18n('Login.ResetEmail.PleaseWait'));
       void handleResetEmail();
       return;
@@ -234,114 +195,81 @@ function updatePendingEmail(type) {
       wrapFormattedDuration(formatDuration(diff, 2)),
       anchorCallback(() => void handleResetEmail())
     ]));
-    resetEmailTimer = ctx.setTimeout(() => updatePendingEmail(type), 30000);
+    resetEmailTimer = ctx.setTimeout(() => updatePendingEmail(props.step), 30000);
     return;
   }
-  if(type.reset_available_period != null) {
+  if(step.resetAvailablePeriod != null) {
     setResetEmailContent(i18n('TroubleEmail', [anchorCallback(() => {
       void SimpleConfirmationPopup.show({
         titleLangKey: 'Login.ResetEmail.Title',
         descriptionLangKey: 'Login.ResetEmail.Text',
-        descriptionArgs: [wrapFormattedDuration(formatDuration(type.reset_available_period, 2))],
+        descriptionArgs: [wrapFormattedDuration(formatDuration(step.resetAvailablePeriod, 2))],
         button: {langKey: 'Login.ResetEmail.Title'}
       }).then(handleResetEmail);
     })]));
   }
 }
 
-function renderSentType(type) {
+function renderSentType(step = props.step) {
   let key;
   let args;
-  switch(backend.model.auth.sentCodeDeliveryKind(type)) {
-    case SentCodeDeliveryKind.SMS:
+  switch(step.delivery) {
+    case AuthCodeDelivery.SMS:
       key = 'Login.Code.SentSms';
       break;
-    case SentCodeDeliveryKind.APP:
+    case AuthCodeDelivery.APP:
       key = 'Login.Code.SentInApp';
       break;
-    case SentCodeDeliveryKind.CALL:
-    case SentCodeDeliveryKind.FLASH_CALL:
-    case SentCodeDeliveryKind.MISSED_CALL:
+    case AuthCodeDelivery.CALL:
       key = 'Login.Code.SentCall';
       break;
-    case SentCodeDeliveryKind.FIREBASE_SMS:
-    case SentCodeDeliveryKind.SMS_WORD:
-    case SentCodeDeliveryKind.SMS_PHRASE:
-      key = 'Login.Code.SentSms';
-      break;
-    case SentCodeDeliveryKind.FRAGMENT_SMS: {
+    case AuthCodeDelivery.EXTERNAL_LINK: {
       key = 'PhoneNumber.Code.Fragment.Info';
       const anchor = document.createElement('a');
       setBlankToAnchor(anchor);
-      anchor.href = type.url;
+      anchor.href = step.deliveryUrl;
       args = [anchor];
       break;
     }
-    case SentCodeDeliveryKind.EMAIL_CODE:
+    case AuthCodeDelivery.EMAIL:
       key = 'Login.Code.SentEmail';
-      args = [wrapEmailPattern(type.email_pattern)];
-      updatePendingEmail(type);
+      args = [wrapEmailPattern(step.emailPattern)];
+      updatePendingEmail(step);
       break;
     default:
       key = 'Login.Code.SentUnknown';
-      args = [backend.model.auth.sentCodeTypeName(type)];
+      args = [step.deliveryName || 'unknown'];
   }
   if(sentTypeHost.value) replaceContent(sentTypeHost.value, i18n(key, args));
 }
 
-function applySentCode() {
-  const current = sentCode.value;
-  codeLength.value = getCodeLength(current.type);
+function applyStep(step = props.step) {
+  codeLength.value = step.length || 6;
   codeInput.value?.clear();
   codeValueLength.value = 0;
   clearError();
   clearResetEmailTimer();
-  const timeout = Number(current.timeout) || 0;
-  resendAvailableAt = tsNow(true) + timeout;
+  resendAvailableAt = Number(step.resendAt) || 0;
   setResetEmailContent();
-  renderSentType(current.type);
-  renderResendAction();
-  void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.AUTH_CODE, {sentCode: current}));
+  renderSentType(step);
+  renderResendAction(step);
 }
 
 async function submitCode(code) {
   if(disposed.value || submitting.value) return;
   submitting.value = true;
-  const current = sentCode.value;
   try {
-    const response = await backend.account.signIn({sentCode: current, code});
+    const next = await backend.auth.submit({stepId: props.step.stepId, payload: {code}});
     if(disposed.value) return;
-    const responseKind = backend.model.auth.resultKind(response);
-    if(responseKind === AuthResultKind.AUTHORIZED) {
-      emit('to-im');
-      return;
-    }
-    if(responseKind === AuthResultKind.SIGN_UP_REQUIRED) {
-      emit('navigate', {
-        name: 'signUp',
-        payload: {
-          phone_number: current.phone_number,
-          phone_code_hash: current.phone_code_hash
-        }
+    if(next?.kind === AuthStepKind.CODE && next.error) {
+      codeError.value = next.error.kind === AuthErrorKind.CODE_EXPIRED ? t('PHONE_CODE_EXPIRED') :
+        next.error.kind === AuthErrorKind.INVALID_CODE ? t('PHONE_CODE_INVALID') : t('Error.AnError');
+      codeInput.value?.clear();
+      codeValueLength.value = 0;
+      fastRaf(() => {
+        if(!disposed.value) codeInput.value?.focus();
       });
     }
-  } catch(error) {
-    if(disposed.value) return;
-    const mapped = backend.model.auth.mapAuthCodeError(error);
-    if(mapped.kind === 'passwordNeeded') {
-      emit('navigate', {name: 'password'});
-      window.setTimeout(() => {
-        if(!disposed.value) codeInput.value?.clear();
-      }, 300);
-      return;
-    }
-    codeError.value = mapped.kind === 'expired' ? t('PHONE_CODE_EXPIRED') :
-      mapped.kind === 'invalidCode' ? t('PHONE_CODE_INVALID') : t('Error.AnError');
-    codeInput.value?.clear();
-    codeValueLength.value = 0;
-    fastRaf(() => {
-      if(!disposed.value) codeInput.value?.focus();
-    });
   } finally {
     if(!disposed.value) submitting.value = false;
   }
@@ -352,18 +280,30 @@ function onCodeChange(value) {
   clearError();
 }
 
-watch(() => props.spec.payload, (payload) => {
-  if(disposed.value || payload === sentCode.value) return;
-  sentCode.value = toRaw(payload);
-  applySentCode();
+watch(() => props.step, (next, prev) => {
+  if(disposed.value || !next || next.kind !== AuthStepKind.CODE || next.isPasswordRecovery) return;
+  if(next.error) return;
+  if(
+    next.delivery !== prev?.delivery ||
+    next.targetDisplay !== prev?.targetDisplay ||
+    next.canResend !== prev?.canResend ||
+    next.missingCodeReported !== prev?.missingCodeReported ||
+    next.resetPendingAt !== prev?.resetPendingAt ||
+    next.resetAvailablePeriod !== prev?.resetAvailablePeriod ||
+    next.resendAt !== prev?.resendAt ||
+    next.emailPattern !== prev?.emailPattern ||
+    next.length !== prev?.length
+  ) {
+    applyStep(next);
+  }
 });
 
 watch(languageVersion, () => {
-  if(!disposed.value) renderSentType(sentCode.value.type);
+  if(!disposed.value) renderSentType(props.step);
 });
 
 onMounted(async() => {
-  applySentCode();
+  applyStep(props.step);
   await nextTick();
   const input = codeInput.value?.input;
   if(input) cancelFocus = focusWhenConnected(input, () => !disposed.value);
@@ -392,7 +332,7 @@ div(:class="[authStyles.card, authStyles.pageAuthCode]" data-testid="auth-code-c
       )
     div(:class="[mediaStyles.title, 'text-center', 'text-overflow-wrap']")
       div(:class="authStyles.phoneWrapper")
-        h4(:class="authStyles.phone" dir="ltr") {{ sentCode.phone_number }}
+        h4(:class="authStyles.phone" dir="ltr") {{ step.targetDisplay }}
         button.btn-icon(
           type="button"
           :class="authStyles.phoneEdit"

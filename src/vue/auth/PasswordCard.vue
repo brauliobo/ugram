@@ -17,10 +17,9 @@ import AuthIllustration from '@/vue/auth/AuthIllustration.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
-import {AuthResultKind, AuthStateKind} from '@backend/model';
+import {AuthAction, AuthErrorKind, AuthStepKind} from '@backend/contract/auth';
 
-defineProps({spec: {type: Object, required: true}});
-const emit = defineEmits(['navigate', 'to-im']);
+const props = defineProps({step: {type: Object, required: true}});
 
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
@@ -30,15 +29,10 @@ const resetLink = ref();
 const password = ref('');
 const passwordVisible = ref(false);
 const passwordInvalid = ref(false);
-const passwordHint = ref('');
 const submitting = ref(false);
 const resetLoading = ref(false);
-const stateLoading = ref(false);
 const nextKey = ref('Login.Next');
 const stickerSize = mediaSizes.isMobile ? 100 : 130;
-let state;
-let fetchingState = false;
-let getStateInterval;
 let cancelFocus;
 let disposed = false;
 
@@ -47,13 +41,6 @@ i18nAdapter.subscribe(() => ++languageVersion.value, i18nLifecycle);
 function t(key) {
   languageVersion.value;
   return i18nAdapter.t(key);
-}
-
-function clearStateInterval() {
-  if(getStateInterval !== undefined) {
-    window.clearInterval(getStateInterval);
-    getStateInterval = undefined;
-  }
 }
 
 async function deleteForgottenAccount() {
@@ -71,29 +58,27 @@ async function deleteForgottenAccount() {
   } catch(_) {
     return;
   }
-  try {
-    await backend.account.deleteAccount('Forgot password');
-    if(!disposed) emit('navigate', {name: 'signIn'});
-  } catch(error) {
-    const type = String(error.type);
-    if(type === '2FA_RECENT_CONFIRM') {
-      void SimpleConfirmationPopup.show({
-        titleLangKey: 'Login.ResetAccountFail.Title',
-        descriptionLangKey: 'Login.ResetAccountFail.TextCancelled',
-        button: {langKey: 'OK'}
-      });
-    } else if(type.startsWith('2FA_CONFIRM_WAIT_')) {
-      const waitTime = +type.replace('2FA_CONFIRM_WAIT_', '');
-      void SimpleConfirmationPopup.show({
-        titleLangKey: 'Login.ResetAccountFail.Title',
-        descriptionLangKey: 'Login.ResetAccountFail.TextWait',
-        descriptionArgs: [wrapFormattedDuration(formatDuration(waitTime))],
-        button: {langKey: 'OK'}
-      });
-    } else {
-      console.error(error);
-      toastNew({langPackKey: 'Error.AnError'});
-    }
+  const next = await backend.auth.requestAction({
+    stepId: props.step.stepId,
+    action: AuthAction.DELETE_ACCOUNT
+  });
+  if(disposed || !next?.error) return;
+  if(next.error.kind === AuthErrorKind.RESET_RECENT_CONFIRM) {
+    void SimpleConfirmationPopup.show({
+      titleLangKey: 'Login.ResetAccountFail.Title',
+      descriptionLangKey: 'Login.ResetAccountFail.TextCancelled',
+      button: {langKey: 'OK'}
+    });
+  } else if(next.error.kind === AuthErrorKind.RESET_WAIT) {
+    void SimpleConfirmationPopup.show({
+      titleLangKey: 'Login.ResetAccountFail.Title',
+      descriptionLangKey: 'Login.ResetAccountFail.TextWait',
+      descriptionArgs: [wrapFormattedDuration(formatDuration(next.error.waitTime))],
+      button: {langKey: 'OK'}
+    });
+  } else {
+    console.error(next.error);
+    toastNew({langPackKey: 'Error.AnError'});
   }
 }
 
@@ -101,12 +86,18 @@ async function requestRecovery() {
   if(resetLoading.value || disposed) return;
   resetLoading.value = true;
   try {
-    const response = await backend.privacy.requestPasswordRecovery();
-    if(!disposed) emit('navigate', {name: 'emailRecover', payload: {email_pattern: response.email_pattern}});
-  } catch(error) {
+    const next = await backend.auth.requestAction({
+      stepId: props.step.stepId,
+      action: AuthAction.RECOVER
+    });
     if(disposed) return;
-    if(error.type === 'PASSWORD_RECOVERY_NA') await deleteForgottenAccount();
-    else toastNew({langPackKey: 'Error.AnError'});
+    if(next?.error) {
+      if(next.error.kind === AuthErrorKind.RECOVERY_UNAVAILABLE) {
+        await deleteForgottenAccount();
+      } else {
+        toastNew({langPackKey: 'Error.AnError'});
+      }
+    }
   } finally {
     if(!disposed) resetLoading.value = false;
   }
@@ -118,36 +109,10 @@ function renderResetLink() {
   }
 }
 
-async function getState() {
-  if(disposed || fetchingState) return;
-  fetchingState = true;
-  if(!state) {
-    stateLoading.value = true;
-  }
-  try {
-    const nextState = await backend.privacy.getTwoFactorState();
-    if(disposed) return;
-    state = nextState;
-    const nextHint = state.hint || '';
-    if(passwordHint.value !== nextHint) {
-      passwordHint.value = nextHint;
-    }
-  } catch(error) {
-    if(!disposed) console.warn('[Auth] password state unavailable', error);
-  } finally {
-    fetchingState = false;
-    if(!disposed && stateLoading.value) stateLoading.value = false;
-  }
-}
-
 async function submit() {
-  if(disposed || submitting.value) return;
+  if(disposed || submitting.value || props.step?.loading) return;
   if(!password.value.length) {
     passwordInvalid.value = true;
-    return;
-  }
-  if(!state) {
-    void getState();
     return;
   }
   submitting.value = true;
@@ -155,23 +120,19 @@ async function submit() {
   const value = password.value;
   let authorizationSucceeded = false;
   try {
-    const response = await backend.privacy.checkPassword(value, state);
+    const next = await backend.auth.submit({stepId: props.step.stepId, payload: {password: value}});
     if(disposed) return;
-    if(backend.model.auth.resultKind(response) === AuthResultKind.AUTHORIZED) {
+    if(next?.kind === AuthStepKind.AUTHENTICATED) {
       authorizationSucceeded = true;
-      clearStateInterval();
       password.value = '';
-      emit('to-im');
       return;
     }
-    nextKey.value = backend.model.auth.resultTypeName(response);
-  } catch(_) {
-    if(disposed) return;
-    passwordInvalid.value = true;
-    nextKey.value = 'PASSWORD_HASH_INVALID';
-    await nextTick();
-    passwordInput.value?.select();
-    void getState();
+    if(next?.kind === AuthStepKind.PASSWORD && next.error) {
+      passwordInvalid.value = true;
+      nextKey.value = 'PASSWORD_HASH_INVALID';
+      await nextTick();
+      passwordInput.value?.select();
+    }
   } finally {
     if(!disposed && !authorizationSucceeded) submitting.value = false;
   }
@@ -185,10 +146,7 @@ function clearError() {
 watch(languageVersion, renderResetLink);
 
 onMounted(async() => {
-  void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.PASSWORD));
   renderResetLink();
-  getStateInterval = window.setInterval(() => void getState(), 10000);
-  void getState();
   await nextTick();
   if(passwordInput.value) cancelFocus = focusWhenConnected(passwordInput.value, () => !disposed);
 });
@@ -199,12 +157,11 @@ onBeforeUnmount(() => {
   if(passwordInput.value) passwordInput.value.value = '';
   i18nLifecycle.dispose();
   cancelFocus?.();
-  clearStateInterval();
 });
 </script>
 
 <template lang="pug">
-div(:class="[authStyles.card, authStyles.pagePassword]" data-testid="auth-password-card" :aria-busy="submitting || stateLoading")
+div(:class="[authStyles.card, authStyles.pagePassword]" data-testid="auth-password-card" :aria-busy="submitting || step.loading")
   div(:class="mediaStyles.container")
     div(:class="mediaStyles.sticker" :style="{'--sticker-size': stickerSize + 'px'}")
       AuthIllustration(kind="password" :size="stickerSize" :visible="passwordVisible")
@@ -226,7 +183,7 @@ div(:class="[authStyles.card, authStyles.pagePassword]" data-testid="auth-passwo
         @input="clearError"
       )
       div.input-field-border
-      label.input-field-label(for="auth-password-input") {{ passwordHint || t('LoginPassword') }}
+      label.input-field-label(for="auth-password-input") {{ step.hint || t('LoginPassword') }}
       input.stealthy(type="password" tabindex="-1" aria-hidden="true" autocomplete="off")
       button.toggle-visible(
         type="button"
@@ -237,7 +194,7 @@ div(:class="[authStyles.card, authStyles.pagePassword]" data-testid="auth-passwo
       )
         span.tgico(aria-hidden="true") {{ getIconContent(passwordVisible ? 'eye2' : 'eye1') }}
     div(:class="authStyles.forgotLink" data-testid="auth-forgot-password" ref="resetLink" :aria-disabled="resetLoading")
-    button.btn-primary.btn-color-primary(type="submit" data-testid="auth-password-submit" :disabled="submitting || stateLoading")
+    button.btn-primary.btn-color-primary(type="submit" data-testid="auth-password-submit" :disabled="submitting || step.loading")
       span {{ t(nextKey) }}
       svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50" aria-hidden="true")
         circle.preloader-path(cx="50" cy="50" r="20" fill="none" stroke-miterlimit="10")

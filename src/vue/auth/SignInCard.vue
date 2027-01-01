@@ -1,5 +1,5 @@
 <script setup>
-import {computed, onMounted, onUnmounted, ref} from 'vue';
+import {computed, onMounted, onUnmounted, ref, watch} from 'vue';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import focusWhenConnected from '@helpers/dom/focusWhenConnected';
 import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
@@ -16,14 +16,15 @@ import mediaStyles from '@components/mediaHeader.module.scss';
 import AuthLanguageButton from '@/vue/auth/AuthLanguageButton.vue';
 import AuthPasskeyButton from '@/vue/auth/AuthPasskeyButton.vue';
 import backend from '@backend';
-import {AuthResultKind, AuthStateKind, SentCodeKind} from '@backend/model';
-const emit = defineEmits(['navigate', 'to-im']);
+import {AuthErrorKind, AuthMethod, AuthStepKind} from '@backend/contract/auth';
+
+const props = defineProps({step: {type: Object, required: true}});
 
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
 i18nAdapter.subscribe(() => {
-    ++languageVersion.value;
+  ++languageVersion.value;
 }, i18nLifecycle);
 const countryMount = ref(null);
 const telMount = ref(null);
@@ -35,121 +36,125 @@ let telKeypressHandler;
 let cancelFocus;
 let disposed = false;
 let lastCountrySelected;
-let lastCountryCodeSelected;
+let lastCountryDialCode;
 let overriding = false;
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18nAdapter.t(key);
 }
+
 const nextText = computed(() => submitting.value ? t('PleaseWait') : t('Login.Next'));
+const supportsQr = computed(() => props.step?.availableMethods?.includes(AuthMethod.QR));
+const supportsPasskey = computed(() => props.step?.availableMethods?.includes(AuthMethod.PASSKEY));
+
 function onCountryChange(country, code) {
-    lastCountrySelected = country;
-    lastCountryCodeSelected = code;
-    if(!code || overriding || !telInputField)
-        return;
-    telInputField.value = '+' + code.country_code;
-    telInputField.lastValue = telInputField.value;
-    setTimeout(() => {
-        if(disposed)
-            return;
-        telInputField.input.focus();
-        placeCaretAtEnd(telInputField.input, true);
-    }, 0);
+  lastCountrySelected = country;
+  const dialCode = backend.model.auth.countryDialCode(code);
+  lastCountryDialCode = dialCode;
+  if(!dialCode || overriding || !telInputField) return;
+  telInputField.value = '+' + dialCode;
+  telInputField.lastValue = telInputField.value;
+  setTimeout(() => {
+    if(disposed) return;
+    telInputField.input.focus();
+    placeCaretAtEnd(telInputField.input, true);
+  }, 0);
 }
+
 function onTelInput(formatted) {
-    lottieLoader.loadLottieWorkers();
-    const {country, code} = formatted || {};
-    const countryName = country ? country.name || country.default_name : '';
-    if(countryName !== countryInputField?.value && (!lastCountrySelected ||
-        !country ||
-        !code || (lastCountrySelected !== country &&
-        lastCountryCodeSelected.country_code !== code.country_code))) {
-        overriding = true;
-        countryInputField?.override(country, code, countryName);
-        overriding = false;
-    }
-    hasValidInput.value = !!(country || (telInputField.value.length - 1) > 1);
+  lottieLoader.loadLottieWorkers();
+  const {country, code} = formatted || {};
+  const countryName = backend.model.auth.countryLabel(country);
+  const dialCode = backend.model.auth.countryDialCode(code);
+  if(countryName !== countryInputField?.value && (!lastCountrySelected ||
+      !country ||
+      !dialCode || (lastCountrySelected !== country &&
+      lastCountryDialCode !== dialCode))) {
+    overriding = true;
+    countryInputField?.override(country, code, countryName);
+    overriding = false;
+  }
+  hasValidInput.value = !!(country || (telInputField.value.length - 1) > 1);
 }
+
 async function submit() {
   if(disposed || !telInputField || !hasValidInput.value || submitting.value) return;
   submitting.value = true;
   const phoneNumber = telInputField.value;
   try {
-    const code = await backend.account.sendSignInCode(phoneNumber);
+    const next = await backend.auth.submit({stepId: props.step.stepId, payload: {phone: phoneNumber}});
     if(disposed) return;
-    if(
-      backend.model.auth.sentCodeKind(code) === SentCodeKind.SUCCESS &&
-      backend.model.auth.resultKind(code.authorization) === AuthResultKind.AUTHORIZED
-    ) {
-      emit('to-im');
-      return;
+    if(next?.kind === AuthStepKind.IDENTIFIER && next.error) {
+      if(next.error.kind === AuthErrorKind.INVALID_IDENTIFIER) {
+        telInputField.input.classList.add('error');
+        telInputField.label.textContent = t('Login.PhoneLabelInvalid');
+        telInputField.label.style.visibility = 'visible';
+        return;
+      }
+      console.error('auth.submit error:', next.error);
+      telInputField.input.classList.remove('error');
+      telInputField.label.style.visibility = '';
+      telInputField.label.textContent = '';
     }
-    emit('navigate', {
-      name: 'authCode',
-      payload: {...code, phone_number: phoneNumber}
-    });
-  } catch(err) {
-    if(disposed) return;
-    const error = err;
-    if(String(error.type) === 'PHONE_NUMBER_INVALID') {
-      telInputField.input.classList.add('error');
-      telInputField.label.textContent = t('Login.PhoneLabelInvalid');
-      telInputField.label.style.visibility = 'visible';
-      return;
-    }
-    console.error('auth.sendCode error:', err);
-    telInputField.input.classList.remove('error');
-    telInputField.label.style.visibility = '';
-    telInputField.label.textContent = '';
   } finally {
     if(!disposed) submitting.value = false;
   }
 }
-async function prepareSignIn() {
-  try {
-    const nearestDcResult = await backend.account.prepareSignIn();
-    if(disposed) return;
-    if(!countryInputField.value.length && !telInputField.value.length) {
-      countryInputField.selectCountryByIso2(nearestDcResult.country);
-    }
-    const langPack = commonStateStorage.getFromCache('langPack');
-    if(langPack && !langPack.countries?.hash) {
-      await I18n.getLangPackAndApply(langPack.lang_code);
-      if(!disposed) telInputField.simulateInputEvent();
-    }
-  } catch(err) {
-    if(!disposed) console.warn('[Auth] sign-in preparation unavailable', err);
+
+function applyDefaultCountry(iso2) {
+  if(!iso2 || !countryInputField || !telInputField) return;
+  if(!countryInputField.value.length && !telInputField.value.length) {
+    countryInputField.selectCountryByIso2(iso2);
   }
 }
-onMounted(() => {
-    void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGN_IN));
-    countryInputField = new CountryInputField({onCountryChange});
-    telInputField = new TelInputField({onInput: onTelInput});
-    countryInputField.input.dataset.testid = 'auth-country-input';
-    telInputField.input.dataset.testid = 'auth-phone-input';
-    countryMount.value?.append(countryInputField.container);
-    telMount.value?.append(telInputField.container);
-    telKeypressHandler = (event) => {
-        if(hasValidInput.value && !submitting.value && event.key === 'Enter') {
-            event.preventDefault();
-            void submit();
-        }
-    };
-    telInputField.input.addEventListener('keypress', telKeypressHandler);
-    if(!IS_TOUCH_SUPPORTED) {
-        cancelFocus = focusWhenConnected(telInputField.input, () => !disposed);
+
+async function refreshCountriesIfNeeded() {
+  try {
+    const langPack = commonStateStorage.getFromCache('langPack');
+    if(backend.model.auth.needsCountriesRefresh(langPack)) {
+      await I18n.getLangPackAndApply(I18n.getLastRequestedLangCode());
+      if(!disposed) telInputField?.simulateInputEvent();
     }
-    void prepareSignIn();
+  } catch(err) {
+    if(!disposed) console.warn('[Auth] countries refresh unavailable', err);
+  }
+}
+
+watch(() => props.step?.defaultCountryIso2, (iso2) => {
+  applyDefaultCountry(iso2);
 });
-onUnmounted(() => {
-    disposed = true;
-    i18nLifecycle.dispose();
-    cancelFocus?.();
-    if(telInputField && telKeypressHandler) {
-        telInputField.input.removeEventListener('keypress', telKeypressHandler);
-        telInputField.container.remove();
+
+onMounted(() => {
+  countryInputField = new CountryInputField({onCountryChange});
+  telInputField = new TelInputField({onInput: onTelInput});
+  countryInputField.input.dataset.testid = 'auth-country-input';
+  telInputField.input.dataset.testid = 'auth-phone-input';
+  countryMount.value?.append(countryInputField.container);
+  telMount.value?.append(telInputField.container);
+  telKeypressHandler = (event) => {
+    if(hasValidInput.value && !submitting.value && event.key === 'Enter') {
+      event.preventDefault();
+      void submit();
     }
-    countryInputField?.destroy();
+  };
+  telInputField.input.addEventListener('keypress', telKeypressHandler);
+  if(!IS_TOUCH_SUPPORTED) {
+    cancelFocus = focusWhenConnected(telInputField.input, () => !disposed);
+  }
+  applyDefaultCountry(props.step?.defaultCountryIso2);
+  void refreshCountriesIfNeeded();
+});
+
+onUnmounted(() => {
+  disposed = true;
+  i18nLifecycle.dispose();
+  cancelFocus?.();
+  if(telInputField && telKeypressHandler) {
+    telInputField.input.removeEventListener('keypress', telKeypressHandler);
+    telInputField.container.remove();
+  }
+  countryInputField?.destroy();
 });
 </script>
 
@@ -169,6 +174,12 @@ div(:class="[authStyles.card, authStyles.pageSignIn]" data-testid="auth-sign-in"
       svg.preloader-circular(v-if="submitting" xmlns="http://www.w3.org/2000/svg" viewBox="25 25 50 50")
         circle.preloader-path(cx="50" cy="50" r="20" fill="none" stroke-miterlimit="10")
     AuthLanguageButton
-  button.btn-primary.btn-secondary.btn-primary-transparent.primary(type="button" data-testid="auth-qr-button" :disabled="submitting" @click="emit('navigate', {name: 'signQR'})") {{ t('Login.QR.Login') }}
-  AuthPasskeyButton(:disabled="submitting" @navigate="emit('navigate', $event)" @to-im="emit('to-im')")
+  button.btn-primary.btn-secondary.btn-primary-transparent.primary(
+    v-if="supportsQr"
+    type="button"
+    data-testid="auth-qr-button"
+    :disabled="submitting"
+    @click="void backend.auth.start({method: AuthMethod.QR})"
+  ) {{ t('Login.QR.Login') }}
+  AuthPasskeyButton(v-if="supportsPasskey" :step="step" :disabled="submitting")
 </template>

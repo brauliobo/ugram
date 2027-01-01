@@ -10,10 +10,9 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
-import {AuthResultKind, AuthStateKind} from '@backend/model';
+import {AuthStepKind} from '@backend/contract/auth';
 
-const props = defineProps({spec: {type: Object, required: true}});
-const emit = defineEmits(['to-im']);
+const props = defineProps({step: {type: Object, required: true}});
 
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
@@ -43,12 +42,6 @@ function openAvatar() {
   });
 }
 
-async function sendAvatar() {
-  if(!uploadAvatar) return;
-  const inputFile = await uploadAvatar();
-  await backend.profile.uploadPhoto(inputFile);
-}
-
 async function submit() {
   if(disposed || submitting.value) return;
   const normalizedFirstName = firstName.value.trim();
@@ -60,37 +53,24 @@ async function submit() {
   submitting.value = true;
   signUpKey.value = 'PleaseWait';
   try {
-    const response = await backend.account.signUp({
-      phone_number: props.spec.payload.phone_number,
-      phone_code_hash: props.spec.payload.phone_code_hash,
-      first_name: normalizedFirstName,
-      last_name: normalizedLastName
+    const next = await backend.auth.submit({
+      stepId: props.step.stepId,
+      payload: {
+        firstName: normalizedFirstName,
+        lastName: normalizedLastName,
+        avatarUpload: uploadAvatar
+      }
     });
     if(disposed) return;
-    if(backend.model.auth.resultKind(response) === AuthResultKind.AUTHORIZED) {
-      try {
-        await sendAvatar();
-      } catch(error) {
-        console.warn('[Auth] profile photo upload unavailable', error);
-      }
-      if(!disposed) emit('to-im');
-      return;
+    if(next?.kind === AuthStepKind.SIGNUP && next.error) {
+      signUpKey.value = next.error.messageKey || 'Error.AnError';
     }
-    signUpKey.value = backend.model.auth.resultTypeName(response);
-  } catch(error) {
-    if(!disposed) signUpKey.value = error.type || 'Error.AnError';
   } finally {
     if(!disposed) submitting.value = false;
   }
 }
 
 onMounted(() => {
-  void backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGN_UP, {
-    authCode: {
-      phone_number: props.spec.payload.phone_number,
-      phone_code_hash: props.spec.payload.phone_code_hash
-    }
-  }));
   blurActiveElement();
 });
 

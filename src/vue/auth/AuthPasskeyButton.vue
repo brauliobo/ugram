@@ -1,85 +1,102 @@
 <script setup>
-import {onMounted, onUnmounted, ref} from 'vue';
+import {onMounted, onUnmounted, ref, watch} from 'vue';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
-import AccountController from '@lib/accounts/accountController';
 import {changeAccount} from '@lib/accounts/changeAccount';
 import {toastNew} from '@components/toast';
-
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createI18nAdapter} from '@/vue/adapters/i18n';
 import backend from '@backend';
+import {AuthAction, AuthErrorKind} from '@backend/contract/auth';
+
 const props = defineProps({
-    disabled: {type: Boolean, required: false}
+  step: {type: Object, required: true},
+  disabled: {type: Boolean, required: false}
 });
-const emit = defineEmits(['navigate', 'to-im']);
-let passkeyOptionsPromise;
+
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const visible = ref(false);
 const submitting = ref(false);
 const languageVersion = ref(0);
-let passkeyOptionJSON;
-let passkeyInitDcId;
+let passkeyOptionJSON = '';
 let disposed = false;
+
 i18nAdapter.subscribe(() => {
-    ++languageVersion.value;
+  ++languageVersion.value;
 }, i18nLifecycle);
+
 function t(key) {
-    languageVersion.value;
-    return i18nAdapter.t(key);
+  languageVersion.value;
+  return i18nAdapter.t(key);
 }
-async function loadPasskey(overwrite = false) {
+
+function applyOptions(json) {
+  if(!json) return;
+  passkeyOptionJSON = json;
+  visible.value = true;
+}
+
+async function loadPasskey(refresh = false) {
   if(!IS_WEB_AUTHN_SUPPORTED || disposed) return;
-  if(overwrite) passkeyOptionsPromise = undefined;
   try {
-    passkeyOptionsPromise ||= backend.account.getPasskeyLoginOptions();
-    const [dcId, options] = await passkeyOptionsPromise;
+    const next = await backend.auth.requestAction({
+      stepId: props.step.stepId,
+      action: AuthAction.PREPARE_PASSKEY,
+      ...(refresh && {payload: {refresh: true}})
+    });
     if(disposed) return;
-    passkeyInitDcId = dcId || undefined;
-    passkeyOptionJSON = options.options.data;
-    visible.value = true;
+    applyOptions(next?.passkeyOptionsJson || props.step?.passkeyOptionsJson);
   } catch(err) {
     if(!disposed) console.warn('[Auth] passkey login unavailable', err);
   }
 }
+
 async function loginWithPasskey() {
   if(!passkeyOptionJSON || submitting.value || props.disabled) return;
   submitting.value = true;
   try {
-    const userIds = await AccountController.getUserIds();
     const credential = await navigator.credentials.get({
       publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(passkeyOptionJSON).publicKey)
     });
     if(!credential) throw new Error('Passkey credential was not returned');
-    const inputPasskeyCredential = backend.model.auth.createPasskeyCredential(credential);
-    const [dcId, userId] = inputPasskeyCredential.response
-      .user_handle.split(':').map((value) => parseInt(value));
-    const existingIndex = userIds.indexOf(userId);
-    if(existingIndex !== -1) {
-      changeAccount(existingIndex + 1);
-      return;
+    const next = await backend.auth.submit({
+      stepId: props.step.stepId,
+      payload: {passkeyCredential: credential}
+    });
+    if(disposed) return;
+    if(next?.passkeyError) {
+      if(next.passkeyError.kind === AuthErrorKind.ACCOUNT_ALREADY_LOGGED_IN) {
+        changeAccount(next.passkeyError.accountNumber);
+        return;
+      }
+      toastNew({
+        langPackKey: next.passkeyError.kind === AuthErrorKind.PASSKEY_NOT_FOUND ?
+          'Login.Passkey.Error.NotFound' :
+          'Login.Passkey.Error'
+      });
+      await loadPasskey(true);
     }
-    await backend.account.setPasskeyLoginBaseDcId(dcId);
-    await backend.account.finishPasskeyLogin(inputPasskeyCredential, passkeyInitDcId === dcId ? undefined : passkeyInitDcId);
-    emit('to-im');
   } catch(err) {
-    if(err.type === 'SESSION_PASSWORD_NEEDED') {
-      emit('navigate', {name: 'password'});
-      return;
-    }
-    toastNew({langPackKey: err.type === 'PASSKEY_CREDENTIAL_NOT_FOUND' ?
-      'Login.Passkey.Error.NotFound' : 'Login.Passkey.Error'});
+    if(disposed) return;
+    toastNew({langPackKey: 'Login.Passkey.Error'});
     await loadPasskey(true);
   } finally {
     if(!disposed) submitting.value = false;
   }
 }
-onMounted(() => {
-    void loadPasskey();
+
+watch(() => props.step?.passkeyOptionsJson, (json) => {
+  applyOptions(json);
 });
+
+onMounted(() => {
+  applyOptions(props.step?.passkeyOptionsJson);
+  void loadPasskey();
+});
+
 onUnmounted(() => {
-    disposed = true;
-    i18nLifecycle.dispose();
+  disposed = true;
+  i18nLifecycle.dispose();
 });
 </script>
 

@@ -12,7 +12,8 @@ import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {getValidatedAccount} from '@lib/accounts/getValidatedAccount';
 import sessionStorage from '@lib/sessionStorage';
 import {bootstrapIm} from '@/pages/bootstrapIm';
-import {navigateAuth, subscribeAuthNavigation} from '@/pages/authFlow';
+import backend from '@backend';
+import {AuthStepKind} from '@backend/contract/auth';
 import AuthCodeCard from '@/vue/auth/AuthCodeCard.vue';
 import EmailRecoverCard from '@/vue/auth/EmailRecoverCard.vue';
 import PasswordCard from '@/vue/auth/PasswordCard.vue';
@@ -22,16 +23,13 @@ import SignQRCard from '@/vue/auth/SignQRCard.vue';
 import SignUpCard from '@/vue/auth/SignUpCard.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 
-const props = defineProps({initialCard: {type: null, required: true}});
-const card = ref(props.initialCard);
+const props = defineProps({initialAuthState: {type: null, required: false}});
+const step = ref(null);
 const hostEl = ref(null);
 const hostOpacity = ref(0);
 const showBackButton = getCurrentAccount() !== 1;
-let unsubscribeNavigation;
-
-function navigate(spec) {
-  navigateAuth(spec);
-}
+let unsubscribeAuth;
+let leaving = false;
 
 async function back() {
   await sessionStorage.set({should_animate_main: 1});
@@ -51,6 +49,8 @@ async function back() {
 }
 
 async function toIm() {
+  if(leaving) return;
+  leaving = true;
   if(Modes.test && window.__authE2EOnToIm) {
     window.__authE2EOnToIm();
     return;
@@ -93,12 +93,16 @@ async function runEnterSequence() {
 }
 
 onMounted(() => {
-  unsubscribeNavigation = subscribeAuthNavigation((spec) => {
-    card.value = spec;
+  unsubscribeAuth = backend.auth.subscribe((nextStep) => {
+    step.value = nextStep;
+    if(nextStep?.kind === AuthStepKind.AUTHENTICATED) {
+      void toIm();
+    }
   });
+  void backend.auth.start({params: {authState: props.initialAuthState}});
   void runEnterSequence();
 });
-onUnmounted(() => unsubscribeNavigation?.());
+onUnmounted(() => unsubscribeAuth?.());
 </script>
 
 <template lang="pug">
@@ -118,14 +122,14 @@ onUnmounted(() => unsubscribeNavigation?.());
     Icon(name="darkmode_filled")
   .scrollable.scrollable-y.auth-flow__scrollable(:class="[(!IS_TOUCH_SUPPORTED || IS_MOBILE_SAFARI) && 'no-scrollbar']")
     .auth-flow__placeholder.auth-flow__placeholder--top
-    .auth-flow__cards-container
-      SignInCard(v-if="card.name === 'signIn'" @navigate="navigate" @to-im="toIm")
-      AuthCodeCard(v-else-if="card.name === 'authCode'" :spec="card" @navigate="navigate" @to-im="toIm")
-      PasswordCard(v-else-if="card.name === 'password'" :spec="card" @navigate="navigate" @to-im="toIm")
-      SignUpCard(v-else-if="card.name === 'signUp'" :spec="card" @navigate="navigate" @to-im="toIm")
-      EmailRecoverCard(v-else-if="card.name === 'emailRecover'" :spec="card" @navigate="navigate" @to-im="toIm")
-      SignQRCard(v-else-if="card.name === 'signQR'" :spec="card" @navigate="navigate" @to-im="toIm")
-      SignImportCard(v-else :spec="card" @navigate="navigate" @to-im="toIm")
+    .auth-flow__cards-container(v-if="step && step.kind !== AuthStepKind.AUTHENTICATED")
+      SignInCard(v-if="step.kind === AuthStepKind.IDENTIFIER" :step="step")
+      AuthCodeCard(v-else-if="step.kind === AuthStepKind.CODE && !step.isPasswordRecovery" :step="step")
+      EmailRecoverCard(v-else-if="step.kind === AuthStepKind.CODE && step.isPasswordRecovery" :step="step")
+      PasswordCard(v-else-if="step.kind === AuthStepKind.PASSWORD" :step="step")
+      SignUpCard(v-else-if="step.kind === AuthStepKind.SIGNUP" :step="step")
+      SignQRCard(v-else-if="step.kind === AuthStepKind.QR" :step="step")
+      SignImportCard(v-else-if="step.kind === AuthStepKind.TOKEN" :step="step")
     .auth-flow__placeholder
 </template>
 

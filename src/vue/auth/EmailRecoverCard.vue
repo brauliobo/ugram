@@ -13,9 +13,9 @@ import AuthIllustration from '@/vue/auth/AuthIllustration.vue';
 import authStyles from '@/pages/authFlow.module.scss';
 import mediaStyles from '@components/mediaHeader.module.scss';
 import backend from '@backend';
+import {AuthAction, AuthErrorKind, AuthStepKind} from '@backend/contract/auth';
 
-const props = defineProps({spec: {type: Object, required: true}});
-const emit = defineEmits(['navigate', 'to-im']);
+const props = defineProps({step: {type: Object, required: true}});
 const i18nAdapter = createI18nAdapter();
 const i18nLifecycle = createAdapterLifecycle();
 const languageVersion = ref(0);
@@ -37,7 +37,7 @@ function t(key) {
 function renderSubtitle() {
   if(subtitle.value) {
     replaceContent(subtitle.value, i18n('Login.ResetPassword.Subtitle', [
-      wrapEmailPattern(props.spec.payload.email_pattern)
+      wrapEmailPattern(props.step.emailPattern)
     ]));
   }
 }
@@ -46,22 +46,22 @@ async function submitCode(code) {
   if(disposed || submitting.value) return;
   submitting.value = true;
   try {
-    await backend.privacy.confirmPasswordResetEmail(code);
-    if(!disposed) emit('to-im');
-  } catch(error) {
+    const next = await backend.auth.submit({stepId: props.step.stepId, payload: {code}});
     if(disposed) return;
-    codeInput.value?.clear();
-    errorText.value = error.type === 'CODE_INVALID' ?
-      I18n.format('PHONE_CODE_INVALID', true) : I18n.format('Error.AnError', true);
-    await nextTick();
-    codeInput.value?.focus();
+    if(next?.kind === AuthStepKind.CODE && next.error) {
+      codeInput.value?.clear();
+      errorText.value = next.error.kind === AuthErrorKind.INVALID_CODE ?
+        I18n.format('PHONE_CODE_INVALID', true) : I18n.format('Error.AnError', true);
+      await nextTick();
+      codeInput.value?.focus();
+    }
   } finally {
     if(!disposed) submitting.value = false;
   }
 }
 
 watch(languageVersion, renderSubtitle);
-watch(() => props.spec.payload.email_pattern, renderSubtitle);
+watch(() => props.step.emailPattern, renderSubtitle);
 
 onMounted(async() => {
   renderSubtitle();
@@ -87,7 +87,7 @@ div(:class="[authStyles.card, authStyles.pageEmailRecover]" data-testid="auth-em
   div.input-wrapper
     AuthCodeInput(
       ref="codeInput"
-      :length="6"
+      :length="step.length || 6"
       :disabled="submitting"
       :error="!!errorText"
       :label="t('Code')"
@@ -100,6 +100,6 @@ div(:class="[authStyles.card, authStyles.pageEmailRecover]" data-testid="auth-em
       type="button"
       data-testid="auth-email-recover-cancel"
       :disabled="submitting"
-      @click="emit('navigate', {name: 'password'})"
+      @click="void backend.auth.requestAction({stepId: step.stepId, action: AuthAction.BACK_TO_PASSWORD})"
     ) {{ t('Login.ResetPassword.Cancel') }}
 </template>
