@@ -1,12 +1,15 @@
 import {expect, test} from '../telegram';
 
+const OBJECT_URL_GRACE = 30_000;
+const REVOKE_TIMEOUT = OBJECT_URL_GRACE + 15_000;
+
 test('V05: scroll through hundreds of media chats triggering cache eviction; images, avatars, videos and artwork still display', async({page, telegram, boot}) => {
   const {world} = telegram;
   const {media} = world.files;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
 
-  // 9 chats x 14 albums x 10 tiny photos = 1,260 unique photos (> 512 thumbs LRU and > 1,024 grace buffer).
+  // 9 chats x 14 albums x 10 tiny photos = 1,260 unique photos (> 512 thumbs LRU): Bob's URL is evicted, then revoked after the grace period.
   // All 10 dialogs (Bob + MediaChat01..09) stay rendered simultaneously in the chat list viewport.
   const mediaPeers = [];
   for(let i = 1; i <= 9; i++) {
@@ -67,7 +70,7 @@ test('V05: scroll through hundreds of media chats triggering cache eviction; ima
   const pinnedArtworkUrl = await page.evaluate(() => navigator.mediaSession?.metadata?.artwork?.[0]?.src || '');
   expect(pinnedArtworkUrl).toMatch(/^blob:/);
 
-  // Browse and scroll all 9 media chats so >1,024 unique photos download and evict Bob's unpinned URL.
+  // Browse and scroll all 9 media chats so their photos evict Bob's unpinned URL.
   for(const {label} of mediaPeers) {
     await page.locator('.chatlist-chat', {hasText: label}).click();
     const activeChat = page.locator('.chat.active');
@@ -99,7 +102,7 @@ test('V05: scroll through hundreds of media chats triggering cache eviction; ima
   }
 
   // Verify unpinned Bob photo URL was revoked while pinned MediaSession artwork still resolves & plays.
-  await expect.poll(() => page.evaluate((url) => fetch(url).then(() => true, () => false), initialPhotoSrc)).toBe(false);
+  await expect.poll(() => page.evaluate((url) => fetch(url).then(() => true, () => false), initialPhotoSrc), {timeout: REVOKE_TIMEOUT}).toBe(false);
   expect(await page.evaluate((url) => fetch(url).then((r) => r.ok, () => false), pinnedArtworkUrl)).toBe(true);
   expect(await page.evaluate(() => [...document.querySelectorAll('audio')].some((a) => !a.paused))).toBe(true);
 
