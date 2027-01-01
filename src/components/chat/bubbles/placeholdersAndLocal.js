@@ -482,9 +482,9 @@ export const BubblesPlaceholdersAndLocalMixin = {
       const mid = id;
       return {id, mid};
   },
-  async generateLocalFirstMessage(service, fill, addOffset = 0, localSpec) {
+  async generateLocalFirstMessage(service, addOffset = 0, localSpec) {
       const {id, mid} = this.generateLocalMessageId(addOffset);
-      let message = backend.model.message.buildLocal({
+      const message = backend.model.message.buildLocal({
           service: !!service,
           id,
           mid,
@@ -492,20 +492,18 @@ export const BubblesPlaceholdersAndLocalMixin = {
           peerEntity: backend.peers.peek(this.peerId),
           ...localSpec
       });
-      assumeType(message);
-      fill === null || fill === void 0 ? void 0 : fill(message);
       const savedMessages = await backend.messages.saveMessages([message], {storage: new Map()});
       return {...savedMessages[0], mid};
   },
   async generateSponsoredMessage(sponsoredMessage, idx) {
       const offset = SPONSORED_MESSAGE_ID_OFFSET + idx;
-      const msg = await this.generateLocalFirstMessage(false, undefined, offset, {
+      const msg = await this.generateLocalFirstMessage(false, offset, {
           text: '',
           sponsored: true,
           sponsoredMessage,
           fromUserId: NULL_PEER_ID
       });
-      this.sponsoredMessagesMids.push(makeFullMid(this.peerId, msg.mid));
+      this.sponsoredMessagesMids.push(makeFullMid(this.peerId, backend.model.message.id(msg)));
       return msg;
   },
   async loadSponsoredMessages() {
@@ -572,7 +570,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
               _log.warn('no description');
               return this.checkIfEmptyPlaceholderNeeded();
           }
-          const message = await this.generateLocalFirstMessage(false, undefined, 0, {
+          const message = await this.generateLocalFirstMessage(false, 0, {
               text: botProfile.description,
               mediaDocument: botProfile.descriptionDocument,
               mediaPhoto: botProfile.descriptionPhoto
@@ -593,7 +591,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
   },
   async renderBotforumPlaceholder() {
       const middleware = this.getMiddleware();
-      const message = await this.generateLocalFirstMessage(false, undefined, 0, {
+      const message = await this.generateLocalFirstMessage(false, 0, {
           text: '-',
           date: Math.floor(Date.now() / 1000)
       });

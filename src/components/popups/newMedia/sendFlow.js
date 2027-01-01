@@ -251,7 +251,7 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
     } else {
       backend.messages.edit({
         peerId: message.peerId,
-        messageId: message.mid,
+        messageId: backend.model.message.id(message),
         scheduled: backend.model.message.isScheduled(message),
         text: caption,
         entities,

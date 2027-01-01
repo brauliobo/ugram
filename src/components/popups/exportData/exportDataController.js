@@ -406,7 +406,7 @@ export function createExportDataController({state}) {
       for(const message of messages) {
         if(!message || seen.has(message.id)) continue;
         seen.add(message.id);
-        const date = Number(message.date || 0);
+        const date = Number(backend.model.message.date(message) || 0);
         if(fromUnix && date && date < fromUnix) {
           reachedBeforeFrom = true;
           continue;
