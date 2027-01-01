@@ -1,6 +1,6 @@
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import toHHMMSS from '@helpers/string/toHHMMSS';
-import safePlay from '@helpers/dom/safePlay';
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import {APP_TITLE} from '@config/app';
 import {BRAND_LOGO_SVG_PATH} from '@config/brand';
@@ -262,7 +262,7 @@ export function setupElectronPipSession(player, {pipWin, doc, pipTitle, activeRe
 
     const keepPlaying = !closeViewer && !video.paused;
     if(closeViewer && player.canPause) {
-      video.pause();
+      pauseMedia(video);
     }
 
     topBar.remove();

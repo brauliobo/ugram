@@ -1,3 +1,4 @@
+import safePlay from '@helpers/dom/safePlay';
 import {IS_APPLE, IS_SAFARI} from '@environment/userAgent';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n from '@lib/langPack';
@@ -23,7 +24,7 @@ export function handleSafariStreamable(media) {
       media.addEventListener('progress', () => {
         setCurrentTime(media, currentTime);
         if(!media.paused) {
-          media.play();
+          safePlay(media, {explicit: true});
         }
       }, {once: true});
     }, {once: true});

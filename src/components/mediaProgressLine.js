@@ -1,6 +1,6 @@
 import { getOverlayRoot } from '@helpers/appWindow';
 import createElementFromMarkup from '@helpers/createElementFromMarkup';
-import safePlay from '@helpers/dom/safePlay';
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import limitSymbols from '@helpers/string/limitSymbols';
 import toHHMMSS from '@helpers/string/toHHMMSS';
@@ -140,7 +140,7 @@ class MediaProgressLine extends RangeSelector {
             onMouseDown: () => {
                 var _a, _b;
                 wasPlaying = !this.media.paused;
-                wasPlaying && this.media.pause();
+                wasPlaying && pauseMedia(this.media);
                 (_b = (_a = this.options) === null || _a === void 0 ? void 0 : _a.onSeekStart) === null || _b === void 0 ? void 0 : _b.call(_a);
                 this.container.classList.add('media-progress-line--seeking');
             },

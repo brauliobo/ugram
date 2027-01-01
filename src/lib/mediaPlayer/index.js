@@ -10,7 +10,7 @@ import {toastNew} from '@components/toast';
 import MediaProgressLine from '@components/mediaProgressLine';
 import debounce from '@helpers/schedulers/debounce';
 import onMediaLoad from '@helpers/onMediaLoad';
-import safePlay from '@helpers/dom/safePlay';
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import Icon from '@components/icon';
 import setCurrentTime from '@helpers/dom/setCurrentTime';
 import toHHMMSS from '@helpers/string/toHHMMSS';
@@ -221,12 +221,11 @@ export default class VideoPlayer extends ControlsHover {
       controls.prepend(this.progress.container);
     }
     if(play) {
-      video.play().catch((err) => {
-        if(err.name === 'NotAllowedError') {
-          video.muted = true;
-          video.autoplay = true;
-          safePlay(video);
-        }
+      safePlay(video, {explicit: true}).catch((err) => {
+        if(err.name !== 'NotAllowedError') throw err;
+        video.muted = true;
+        video.autoplay = true;
+        return safePlay(video, {explicit: true});
       }).finally(() => {
         this.setIsPlaying(!this.video.paused);
       });
@@ -330,7 +329,8 @@ export default class VideoPlayer extends ControlsHover {
   }
 
   togglePlay(isPaused = this.video.paused) {
-    this.video[isPaused ? 'play' : 'pause']();
+    if(isPaused) safePlay(this.video, {explicit: true});
+    else pauseMedia(this.video);
   }
 
   buildControls() {

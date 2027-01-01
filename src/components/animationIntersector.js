@@ -6,7 +6,7 @@ import forEachReverse from '@helpers/array/forEachReverse';
 import idleController from '@helpers/idleController';
 import {canPlayVideoNow} from '@helpers/idleSuspension';
 import { fastRaf } from '@helpers/schedulers';
-import safePlay from '@helpers/dom/safePlay';
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
 ;
 ;
@@ -114,7 +114,7 @@ export class AnimationIntersector {
             }
             this.toggleItemLock(item, paused);
             if (paused) {
-                item.animation.pause();
+                pauseMedia(item.animation);
             }
             else {
                 this.checkAnimation(item);
@@ -138,7 +138,7 @@ export class AnimationIntersector {
             animation.remove();
         }
         else if (player.type === 'video' && animation && !animation.paused) {
-            animation.pause();
+            pauseMedia(animation);
         }
         const group = this.byGroups[player.group];
         if (group) {
@@ -242,7 +242,7 @@ export class AnimationIntersector {
                 this.removeAnimation(player);
             }
             else if (animation && !animation.paused) {
-                animation.pause();
+                pauseMedia(animation);
             }
             return;
         }
@@ -251,7 +251,7 @@ export class AnimationIntersector {
             (player.type === 'video' && (this.videosLocked || !canPlayVideoNow(animation)))) {
             if (!animation.paused) {
                 // console.warn('pause animation:', animation);
-                animation.pause();
+                pauseMedia(animation);
             }
         }
         else if (animation.paused &&

@@ -1,3 +1,4 @@
+import {pauseMedia} from '@helpers/dom/safePlay';
 import deferredPromise from '@helpers/cancellablePromise';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import getVisibleRect from '@helpers/dom/getVisibleRect';
@@ -276,7 +277,7 @@ export async function setMoverToTarget(viewer, target, closing = false, fromRigh
       if(player && !needOpacity) {
         const video = player.querySelector('video');
         if(video) {
-          video.pause();
+          pauseMedia(video);
           player.replaceWith(video);
         }
       }

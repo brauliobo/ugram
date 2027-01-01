@@ -1,3 +1,4 @@
+import safePlay, {pauseMedia} from '@helpers/dom/safePlay';
 import deferredPromise from '@helpers/cancellablePromise';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {getAppWindow} from '@helpers/appWindow';
@@ -155,7 +156,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       const {peerId, mid} = details;
       const pip = this.pip;
       if(pip) {
-        pip.pause();
+        pauseMedia(pip);
       }
       const message = this.getMessageByMedia(media);
       const previousMedia = this.playingMedia;
@@ -249,9 +250,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       if(!media) {
         return false;
       }
-      if(!media.paused) {
-        media.pause();
-      }
+      pauseMedia(media);
       setCurrentTime(media, 0);
       simulateEvent(media, 'ended');
       if(media === this.playingMedia) {
@@ -272,7 +271,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       const {peerId, mid} = item;
       const isScheduled = !!this.searchContext?.isScheduled;
       const media = this.getMedia(peerId, mid, isScheduled);
-      media?.play();
+      if(media) safePlay(media, {explicit: true});
       setTimeout(() => {
         this.resolveWaitingForLoadMedia(peerId, mid, isScheduled);
       }, 0);
@@ -354,7 +353,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
         return;
       }
       if(!this.pause() && this.pip) {
-        this.pip.pause();
+        pauseMedia(this.pip);
       }
     });
     this.addEventListener('play', (details) => {
@@ -770,9 +769,9 @@ export class AppMediaPlaybackController extends EventListenerBase {
       return false;
     }
     if(play) {
-      media.play();
+      safePlay(media, {explicit: true});
     } else {
-      media.pause();
+      pauseMedia(media);
     }
     return true;
   }
@@ -912,7 +911,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       onPlay = () => {
         const pip = this.pip;
         if(pip) {
-          pip.pause();
+          pauseMedia(pip);
         }
         this.pauseMediaInOtherTabs();
       };
