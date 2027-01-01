@@ -16,6 +16,9 @@ export default function createChatLivePlate(topbar, chat) {
     onVisibilityChange: () => topbar.setFloating(),
     render: () => host
   });
+  const unsubscribe = controller.subscribe((snapshot) => {
+    plate.setHidden(snapshot.hidden ?? true);
+  });
   const mountHandle = mountVueRegion({
     component: TopbarLive,
     target: host,
@@ -32,6 +35,7 @@ export default function createChatLivePlate(topbar, chat) {
       controller.setPeerId(nextPeerId);
     },
     destroy() {
+      unsubscribe();
       mountHandle.unmount();
       controller.dispose();
       host.remove();
