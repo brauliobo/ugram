@@ -1,6 +1,10 @@
 import {realpathSync} from 'node:fs';
+import {dirname, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {defineConfig, mergeConfig} from 'vite';
 import config from './vite.config.mjs';
+
+const rootDir = dirname(fileURLToPath(import.meta.url));
 
 /**
  * High level integration tests: the real app against the mock Telegram server.
@@ -24,6 +28,10 @@ export default mergeConfig({...config, test: undefined}, defineConfig({
     globals: true,
     testTimeout: 30_000,
     hookTimeout: 60_000,
-    setupFiles: ['./src/tests/integration/browser.js']
+    setupFiles: ['./src/tests/integration/browser.js'],
+    experimental: {
+      fsModuleCache: true,
+      fsModuleCachePath: resolve(rootDir, 'tmp/vitest-int-cache')
+    }
   }
 }));
