@@ -1,7 +1,7 @@
 import { isObjectURL } from '@helpers/objectUrlUtils';
 import { forgetLoadedURL } from '@helpers/dom/loadedUrlCache';
 import Modes from '@config/modes';
-import backend from '@backend';
+import host from '@/host';
 let pendingPinUpdates = [];
 let pendingTouchURLs = new Set();
 let touchFlushScheduled = false;
@@ -13,7 +13,7 @@ function queuePinUpdate(update) {
     queueMicrotask(() => {
         const updates = pendingPinUpdates;
         pendingPinUpdates = [];
-        backend.files.updateObjectURLPins(updates);
+        host.objectUrls.updatePins(updates);
     });
 }
 export function touchSharedObjectURL(url) {
@@ -30,7 +30,7 @@ export function touchSharedObjectURL(url) {
         pendingTouchURLs = new Set();
         touchFlushScheduled = false;
         if(urls.length) {
-            backend.files.touchSharedObjectURLs(urls);
+            host.objectUrls.touch(urls);
         }
     });
 }
@@ -92,16 +92,16 @@ export class ObjectURLScope {
     }
 }
 export function createSharedObjectURL(blob, owner) {
-    return backend.files.createSharedObjectURL({ blob, owner });
+    return host.objectUrls.create({ blob, owner });
 }
 export function setSharedObjectURL(owner, url) {
-    backend.files.setSharedObjectURL({ owner, url });
+    host.objectUrls.set({ owner, url });
 }
 export function releaseSharedObjectURL(owner, url) {
     if (isObjectURL(url)) {
-        backend.files.releaseSharedObjectURL({ owner, url });
+        host.objectUrls.release({ owner, url });
     }
 }
 export function addSharedObjectURLUpdateListener(listener) {
-    return backend.files.onSharedObjectURLUpdated(listener);
+    return host.objectUrls.onUpdated(listener);
 }

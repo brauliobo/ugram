@@ -5,7 +5,6 @@ let telegramProxy = null;
 let telegramRootScope = null;
 
 const pendingMirrorSubscriptions = new Set();
-const pendingSharedUrlListeners = new Set();
 const pendingProxyEventListeners = new Set();
 const pendingServicePortListeners = new Set();
 const pendingRootScopeListeners = new Set();
@@ -20,11 +19,6 @@ function flushPendingProxySubscriptions(proxy) {
     }
     pendingMirrorSubscriptions.clear();
   }
-
-  for(const entry of pendingSharedUrlListeners) {
-    entry.unsub = proxy.addSharedObjectURLUpdateListener(entry.listener);
-  }
-  pendingSharedUrlListeners.clear();
 
   for(const entry of pendingProxyEventListeners) {
     proxy.addEventListener(entry.name, entry.listener);
@@ -109,24 +103,6 @@ export function subscribeTelegramMirror(name, listener) {
     }
     active = false;
     pendingMirrorSubscriptions.delete(entry);
-    entry.unsub?.();
-    entry.unsub = null;
-  };
-}
-
-export function subscribeTelegramSharedObjectURLUpdate(listener) {
-  if(telegramProxy) {
-    return telegramProxy.addSharedObjectURLUpdateListener(listener);
-  }
-  const entry = {listener, unsub: null};
-  pendingSharedUrlListeners.add(entry);
-  let active = true;
-  return () => {
-    if(!active) {
-      return;
-    }
-    active = false;
-    pendingSharedUrlListeners.delete(entry);
     entry.unsub?.();
     entry.unsub = null;
   };

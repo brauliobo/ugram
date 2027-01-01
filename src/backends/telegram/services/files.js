@@ -1,7 +1,6 @@
 import {
   createManagerService,
-  requireTelegramProxy,
-  subscribeTelegramSharedObjectURLUpdate
+  requireTelegramProxy
 } from '../transport';
 
 export const filesBindings = Object.freeze({
@@ -33,27 +32,11 @@ export function createFilesService(context) {
   return Object.assign(service, {
     clearCacheStoragesByNames: (names) =>
       requireTelegramProxy('files.clearCacheStoragesByNames').clearCacheStoragesByNames(names),
-    createSharedObjectURL: (payload) =>
-      requireTelegramProxy('files.createSharedObjectURL').invoke('createSharedObjectURL', payload),
     invalidateThumbURL: (media, thumbSize, failedUrl, options) =>
       requireTelegramProxy('files.invalidateThumbURL').invalidateThumbURL(media, thumbSize, failedUrl, options),
-    onSharedObjectURLUpdated: (listener) =>
-      subscribeTelegramSharedObjectURLUpdate(listener),
     peekCacheContext: (media, thumbSize, key) =>
       requireTelegramProxy('files.peekCacheContext').getCacheContext(media, thumbSize, key),
     peekStickerCachedThumb: (docId, toneIndex) =>
-      requireTelegramProxy('files.peekStickerCachedThumb').getStickerCachedThumb(docId, toneIndex),
-    releaseSharedObjectURL: (payload) => {
-      requireTelegramProxy('files.releaseSharedObjectURL').invokeVoid('releaseSharedObjectURL', payload);
-    },
-    setSharedObjectURL: (payload) => {
-      requireTelegramProxy('files.setSharedObjectURL').invokeVoid('setSharedObjectURL', payload);
-    },
-    touchSharedObjectURLs: (urls) => {
-      requireTelegramProxy('files.touchSharedObjectURLs').invokeVoid('touchSharedObjectURLs', urls);
-    },
-    updateObjectURLPins: (updates) => {
-      requireTelegramProxy('files.updateObjectURLPins').invokeVoid('updateObjectURLPins', updates);
-    }
+      requireTelegramProxy('files.peekStickerCachedThumb').getStickerCachedThumb(docId, toneIndex)
   });
 }

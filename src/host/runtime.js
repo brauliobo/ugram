@@ -1,5 +1,6 @@
 let hostProxy = null;
 const pendingServicePortListeners = new Set();
+const pendingSharedUrlListeners = new Set();
 
 export function setHostProxy(proxy) {
   hostProxy = proxy;
@@ -13,6 +14,10 @@ export function setHostProxy(proxy) {
     }
     pendingServicePortListeners.clear();
   }
+  for(const entry of pendingSharedUrlListeners) {
+    entry.unsub = proxy.addSharedObjectURLUpdateListener(entry.listener);
+  }
+  pendingSharedUrlListeners.clear();
 }
 
 export function getHostProxy() {
@@ -50,5 +55,23 @@ export function subscribeHostServicePortEvent(name, listener) {
     pendingServicePortListeners.delete(entry);
     entry.attachedPort?.removeEventListener(name, listener);
     entry.attachedPort = null;
+  };
+}
+
+export function subscribeHostSharedObjectURLUpdate(listener) {
+  if(hostProxy) {
+    return hostProxy.addSharedObjectURLUpdateListener(listener);
+  }
+  const entry = {listener, unsub: null};
+  pendingSharedUrlListeners.add(entry);
+  let active = true;
+  return () => {
+    if(!active) {
+      return;
+    }
+    active = false;
+    pendingSharedUrlListeners.delete(entry);
+    entry.unsub?.();
+    entry.unsub = null;
   };
 }
