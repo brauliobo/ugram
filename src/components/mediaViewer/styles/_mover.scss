@@ -342,7 +342,7 @@
     inset: 0;
     position: fixed!important;
     display: block;
-    z-index: 4;
+    z-index: var(--ds-z-drawer);
     visibility: hidden;
     transition: visibility 0s var(--open-duration);
 
