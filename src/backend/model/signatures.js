@@ -126,7 +126,7 @@ export const MODEL_SIGNATURES = {
     canOpenBotAdminEditor: ['peer?'],
     botAdminRightsForChat: [null],
     botExistingAdminRights: ['peer?', 'participant?'],
-    hasBotAdminRights: ['peer?'],
+    hasBotAdminRights: ['chatRights?'],
     mergeBotAdminRights: ['chatRights?', 'chatRights?'],
     areAllGiftsDisallowed: ['fullPeer?'],
     colorIndex: ['peer?'],
