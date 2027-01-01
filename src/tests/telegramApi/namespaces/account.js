@@ -245,7 +245,7 @@ export default {
     return {_: 'account.savedMusicIds', ids};
   },
 
-  'account.saveMusic'({pFlags, id}, {world, me, error}) {
+  'account.saveMusic'({pFlags, id, after_id}, {world, me, error}) {
     const user = world.users.get(me);
     user.savedMusicList ??= [];
     const docId = String(id?.id ?? '');
@@ -259,9 +259,11 @@ export default {
       if(!existing) {
         throw error('DOCUMENT_INVALID');
       }
-      if(!user.savedMusicList.some((doc) => String(doc.id) === docId)) {
-        user.savedMusicList.unshift(existing);
-      }
+      const list = user.savedMusicList.filter((doc) => String(doc.id) !== docId);
+      const previous = after_id ? list.findIndex((doc) => String(doc.id) === String(after_id.id)) : -1;
+      if(after_id && previous === -1) throw error('DOCUMENT_INVALID');
+      list.splice(previous + 1, 0, existing);
+      user.savedMusicList = list;
     }
     return true;
   },

@@ -518,9 +518,11 @@ export class AppProfileManager extends AppManager {
         if (result._ === 'users.savedMusicNotModified') {
             return { count: result.count, documents: [] };
         }
-        const referenceContext = { type: 'savedMusic', userId };
+        return this.saveMusicDocuments(userId, result);
+    }
+    saveMusicDocuments(userId, result) {
         const documents = result.documents
-            .map((doc) => this.appDocsManager.saveDoc(doc, referenceContext))
+            .map((doc) => this.appDocsManager.saveDoc(doc, {type: 'savedMusic', userId, docId: doc.id}))
             .filter(Boolean);
         return { count: result.count, documents };
     }

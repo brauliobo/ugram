@@ -24,6 +24,8 @@ export const profileBindings = Object.freeze({
   getFullPhoto: ['appProfileManager', 'getFullPhoto'],
   getPeerSettings: ['appProfileManager', 'getPeerSettings', ({peerId, fresh}) => [peerId, fresh]],
   getPhotos: ['appPhotosManager', 'getUserPhotos', ({peerId, cursor = '0', limit = 20} = {}) => [peerId, cursor, limit]],
+  isMusicSaved: ['appAccountManager', 'isMusicSaved'],
+  saveMusic: ['appAccountManager', 'saveMusic', ({document, remove, after}) => [document, remove, after]],
   getSavedMusic: ['appProfileManager', 'getSavedMusic', ({peerId, offset, limit}) => [peerId, offset, limit]],
   dismissPeerSettingsBar: ['appProfileManager', 'hidePeerSettingsBar'],
   setMainTab: ['appProfileManager', 'setMainProfileTab'],

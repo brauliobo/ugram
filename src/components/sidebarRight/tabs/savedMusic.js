@@ -1,3 +1,6 @@
+import {changeMusic, musicActions} from '@components/profile/musicActions';
+import {toastNew} from '@components/toast';
+import {i18n} from '@lib/langPack';
 import {SliderSuperTab} from '@components/slider';
 import wrapDocument from '@components/wrappers/document';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
@@ -7,7 +10,7 @@ import LazyLoadQueue from '@components/lazyLoadQueue';
 import createContextMenu from '@helpers/dom/createContextMenu';
 import {getMiddleware} from '@helpers/middleware';
 import styles from '@components/sidebarRight/tabs/savedMusic.module.scss';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 
 function createFakeMessage(doc, peerId, mid) {
   return Promise.resolve(backend.model.message.buildLocal({
@@ -32,6 +35,38 @@ class SavedMusicListLoader {
     this.finished = false;
   }
 
+  async render(target, documents, middleware, prepend = false) {
+    if(!this.offset) {
+      const empty = document.createElement('div');
+      empty.className = styles.empty;
+      empty.append(i18n('NoResult'));
+      target.append(empty);
+    }
+    const queue = new LazyLoadQueue();
+    const startMid = this.mid;
+    this.mid -= documents.length;
+    const elements = await Promise.all(documents.map(async(doc, idx) => {
+      const message = await createFakeMessage(doc, this.peerId, startMid - idx - 1);
+      if(!middleware())
+        return;
+      appMediaPlaybackController.addMedia({message, autoload: false, clean: false, middleware});
+      const element = await wrapDocument({message, middleware, fontWeight: 400, voiceAsMusic: true, lazyLoadQueue: queue, autoDownloadSize: 0, getSize: () => 320});
+      if(!middleware())
+        return;
+      element.classList.add('audio-48', 'search-super-item');
+      element.message = message;
+      return element;
+    }));
+    queue.clear();
+    if(!middleware())
+      return;
+    const fragment = document.createDocumentFragment();
+    for(const element of elements) {
+      if(element) fragment.append(element);
+    }
+    target[prepend ? 'prepend' : 'append'](fragment);
+  }
+
   async load(target, middleware) {
     if(this.loading || this.finished)
       return;
@@ -42,32 +77,12 @@ class SavedMusicListLoader {
         return;
       this.offset += result.documents.length;
       this.finished = this.offset >= result.count;
-      const queue = new LazyLoadQueue();
-      const startMid = this.mid;
-      this.mid -= result.documents.length;
-      const elements = await Promise.all(result.documents.map(async(doc, idx) => {
-        const message = await createFakeMessage(doc, this.peerId, startMid - idx - 1);
-        if(!middleware())
-          return;
-        appMediaPlaybackController.addMedia({message, autoload: false, clean: false, middleware});
-        const element = await wrapDocument({message, middleware, fontWeight: 400, voiceAsMusic: true, lazyLoadQueue: queue, autoDownloadSize: 0, getSize: () => 320});
-        if(!middleware())
-          return;
-        element.classList.add('audio-48', 'search-super-item');
-        element.message = message;
-        return element;
-      }));
-      queue.clear();
-      if(!middleware())
-        return;
-      const fragment = document.createDocumentFragment();
-      for(const element of elements) {
-        if(element) fragment.append(element);
-      }
-      target.append(fragment);
+      await this.render(target, result.documents, middleware);
       target.closest('.scrollable')?.checkForTriggers?.();
     }
-    finally {
+    catch {
+      toastNew({langPackKey: 'Error.AnError'});
+    } finally {
       this.loading = false;
     }
   }
@@ -83,13 +98,47 @@ function createContent(peerId, scrollable) {
   const loader = new SavedMusicListLoader(peerId);
   const load = () => loader.load(list, middlewareHelper.get());
   scrollable.onScrolledBottom = load;
+  const mine = peerId === backend.session.peekMyId();
+  const selected = () => list.querySelector('.context-menu-target');
+  const track = (row) => row.message.media.document;
+  if(mine) {
+    middlewareHelper.onDestroy(backend.events.on(BACKEND_EVENTS.SAVED_MUSIC_UPDATE, ({document, remove, afterId}) => {
+      const rows = [...list.querySelectorAll('.audio')];
+      const row = rows.find((item) => track(item).id === document.id);
+      if(remove) {
+        if(!row) return;
+        row.remove();
+        loader.offset--;
+        if(!loader.offset && loader.finished) void loader.render(list, [], middlewareHelper.get());
+        else scrollable.checkForTriggers();
+      } else if(row) {
+        if(afterId) rows.find((item) => track(item).id === afterId).after(row);
+        else list.prepend(row);
+      } else if(!afterId) {
+        if(!loader.offset) list.replaceChildren();
+        loader.offset++;
+        void loader.render(list, [document], middlewareHelper.get(), true);
+      }
+    }));
+  }
+  const move = (up) => ({
+    icon: up ? 'up' : 'down',
+    text: up ? 'MoveUp' : 'MoveDown',
+    verify: () => mine && !!(up ? selected().previousElementSibling : selected().nextElementSibling),
+    onClick: () => {
+      const row = selected();
+      const sibling = up ? row.previousElementSibling : row.nextElementSibling;
+      const previous = up ? sibling.previousElementSibling : sibling;
+      return changeMusic({document: track(row), after: previous && track(previous), move: true});
+    }
+  });
   createContextMenu({
     listenTo: list,
-    buttons: [{
+    buttons: [...musicActions(() => track(selected())), move(true), move(false), {
       icon: 'forward',
       text: 'Forward',
       onClick: () => {
-        const message = list.querySelector('.context-menu-target')?.message;
+        const message = selected()?.message;
         if(!message)
           return;
         showForwardPopup({[message.peerId]: [{savedMusic: message}]});
@@ -98,7 +147,7 @@ function createContent(peerId, scrollable) {
       icon: 'download',
       text: 'MediaViewer.Context.Download',
       onClick: () => {
-        const message = list.querySelector('.context-menu-target')?.message;
+        const message = selected()?.message;
         const doc = message?.media?.document;
         if(doc)
           appDownloadManager.downloadToDisc({media: doc});

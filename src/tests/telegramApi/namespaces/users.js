@@ -23,6 +23,13 @@ export default {
     });
   },
 
+  'users.getSavedMusicByID'({id, documents}, context) {
+    const user = context.world.users.get(userIdOf(context, id));
+    const ids = new Set(documents.map((doc) => String(doc.id)));
+    const matches = (user.savedMusicList ?? []).filter((doc) => ids.has(String(doc.id)));
+    return {_: 'users.savedMusic', count: matches.length, documents: matches};
+  },
+
   'users.getSavedMusic'({id, offset = 0, limit = 50}, context) {
     const userId = userIdOf(context, id);
     const user = context.world.users.get(userId);

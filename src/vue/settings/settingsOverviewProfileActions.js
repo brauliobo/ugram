@@ -13,6 +13,11 @@ export function createSettingsOverviewProfileActions(options) {
     edit(intent, snapshot) {
       return openEdit(intent, snapshot);
     },
+    async music({peerId}) {
+      const {openSavedMusic} = await import('@components/sidebarRight/tabs/savedMusic');
+      const {getAppSidebarRight} = await import('@components/sidebarRight/getAppSidebarRight');
+      return openSavedMusic(await getAppSidebarRight(), peerId);
+    },
     logout(intent, snapshot) {
       return openLogout(intent, snapshot);
     },

@@ -1,5 +1,6 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
 import Icon from '@/vue/common/display/Icon.vue';
 
 const props = defineProps({
@@ -65,6 +66,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
     )
       Icon(name="more" size="md")
     .settings-profile-menu(v-if="menuOpen" role="menu" data-testid="settings-profile-menu")
+      button.settings-profile-menu-item(
+        v-if="backend.supports('profile.savedMusic')"
+        type="button"
+        role="menuitem"
+        data-testid="settings-profile-music"
+        @click="runAction('music')"
+      )
+        Icon(name="music" size="md")
+        span {{ t('SavedMusic') }}
       button.settings-profile-menu-item(
         type="button"
         role="menuitem"
