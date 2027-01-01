@@ -5,11 +5,15 @@ $transition: .2s var(--transition-standard-easing);
 
 .Browser {
   position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: 100vw;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   width: var(--ds-size-480);
   height: var(--ds-size-696);
   border-radius: $border-radius-big;
-  // top: 100px;
-  // left: calc(50vw - 240px);
   z-index: 4;
   backdrop-filter: var(--blur-off, blur(var(--ds-blur-lg)));
   // background-color: rgba(var(--surface-color-rgb), .65);
@@ -263,6 +267,7 @@ $transition: .2s var(--transition-standard-easing);
   }
 
   &Body {
+    flex: 1;
     background-color: var(--surface-color);
     border-top-left-radius: $border-radius-big;
     border-top-right-radius: $border-radius-big;

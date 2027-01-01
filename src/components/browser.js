@@ -46,7 +46,7 @@ function createButton(icon, onClick, className) {
 
 function createBrowserContext() {
   const root = document.createElement('div');
-  root.className = classNames(styles.Browser, 'movable-element');
+  root.className = styles.Browser;
   root.dataset.testid = 'in-app-browser';
   const header = document.createElement('div');
   header.className = styles.BrowserHeader;

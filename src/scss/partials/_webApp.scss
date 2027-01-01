@@ -29,14 +29,20 @@
   }
 
   &-body {
+    --browser-width: 100%;
     flex: 1 1 auto;
     height: var(--ds-space-px);
     display: flex;
     flex-direction: column;
 
-    &.is-fullscreen {
-      --browser-width: 100vw;
+    > iframe {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border: 0;
+    }
 
+    &.is-fullscreen {
       .web-app-fullscreen-buttons {
         display: flex;
       }
