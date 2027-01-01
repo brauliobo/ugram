@@ -15,6 +15,10 @@ export async function chatWithBob(history = () => {}) {
 }
 
 export async function openChat(user, name) {
+  await user.see('.chatlist-chat', name);
+  // Inside an import cycle Vite's module runner hands a second importer a half evaluated module,
+  // where a browser makes it wait. Two chats opened in a row do that with this one.
+  await import('@components/sidebarRight/tabs/sharedMedia');
   await user.click('.chatlist-chat', name);
   await user.see('.bubble .translatable-message');
 }
