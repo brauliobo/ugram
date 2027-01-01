@@ -80,18 +80,22 @@ test('V01: open photo and video in viewer, refresh expired reference, step, zoom
   const ctxMenu = page.locator('.btn-menu.contextmenu.active');
   await expect(ctxMenu).toBeVisible();
   await ctxMenu.locator('.media-viewer-context-flip-x').click();
+  await expect(ctxMenu).toHaveCount(0);
   await expect.poll(() => movers.evaluate((el) => el.style.transform)).toContain('scale(-');
 
   await viewer.locator('.media-viewer-movers img').last().click({button: 'right'});
   await expect(ctxMenu).toBeVisible();
   await ctxMenu.locator('.media-viewer-context-rotate').click();
+  await expect(ctxMenu).toHaveCount(0);
   await expect.poll(() => movers.evaluate((el) => el.style.transform)).toContain('rotate(-90deg)');
 
   // Save via context menu Save As.
   const downloadPromise = page.waitForEvent('download');
   await viewer.locator('.media-viewer-movers img').last().click({button: 'right'});
   await expect(ctxMenu).toBeVisible();
-  await ctxMenu.locator('.media-viewer-context-download').click();
+  const downloadBtn = ctxMenu.locator('.media-viewer-context-download');
+  await expect(downloadBtn).toBeVisible();
+  await downloadBtn.click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBeTruthy();
 
