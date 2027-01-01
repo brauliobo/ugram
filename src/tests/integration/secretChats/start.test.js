@@ -15,6 +15,10 @@ it('starts a device-only chat, compares keys, exchanges text and deletes the cha
   expect(other.messages).toEqual([{ttl: 0, text: 'Just us'}]);
   expect(server.requestsOf('messages.sendMessage')).toHaveLength(0);
   await server.request('messages.setEncryptedTyping');
+  server.deliver(other.chat.admin_id, {
+    _: 'updateEncryptedChatTyping', chat_id: other.chat.id
+  });
+  await user.see('.secret-chat small', 'typing');
   other.send('Received');
   await user.see('.secret-message', 'Received');
   await server.request('messages.readEncryptedHistory');
