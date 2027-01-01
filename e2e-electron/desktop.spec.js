@@ -51,7 +51,7 @@ async function startChat(telegram, boot) {
   const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
   telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
-  return {bob, url: await boot([alice])};
+  return {alice, bob, url: await boot([alice])};
 }
 
 test('only approved quick shares reach the selected Telegram chat once', async({desktop, page, telegram, boot}) => {
@@ -112,7 +112,7 @@ test('only approved quick shares reach the selected Telegram chat once', async({
 });
 
 test('keeps both copies of a download and remembers desktop preferences after restart', async({desktop, page, telegram, boot}) => {
-  const {url} = await startChat(telegram, boot);
+  const {alice, url} = await startChat(telegram, boot);
   await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
   const dir = join(desktop.profile, 'downloads');
   await mkdir(dir);
@@ -146,7 +146,14 @@ test('keeps both copies of a download and remembers desktop preferences after re
   expect(await hasStaleWorker()).toBe(true);
   await desktop.restart();
   expect(await hasStaleWorker()).toBe(false);
+  telegram.clearRequests();
   await desktop.page.goto(url);
+  const navigation = desktop.page.getByRole('navigation', {name: 'Main navigation'});
+  await navigation.getByRole('button', {name: 'Settings'}).click();
+  await desktop.page.getByTestId('settings-row-active-sessions').click();
+  await expect(desktop.page.getByTestId('active-sessions-current-section')).toContainText('Telegram Web');
+  expect((await telegram.request('account.getAuthorizations')).userId).toBe(alice.id);
+  await navigation.getByRole('button', {name: 'Chats'}).click();
   await expect(desktop.page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
   const prefs = await desktop.shell.evaluate(async() => {
     const {proxy, spellcheck, desktopPrefs, downloads} = window.electronHelpers;
