@@ -29,8 +29,9 @@ import {BackendErrorKind, UrlAuthResultKind} from '@backend/model';
 async function chooseLoginCode(url, domain, {codes, first}) {
   const code = await new Promise((resolve) => {
     const popup = PopupElement.createPopup(PopupPeer, 'popup-login-match', {
-      titleLangKey: 'AuthMatchCode',
-      titleLangArgs: [domain],
+      titleLangKey: 'AuthMatchTitle',
+      descriptionLangKey: 'AuthMatchCode',
+      descriptionLangArgs: [domain],
       buttons: codes.map((value) => ({text: value, callback: () => resolve(value)}))
     });
     popup.addEventListener('close', () => resolve());

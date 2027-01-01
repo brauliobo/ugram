@@ -12,6 +12,7 @@ it('matches the browser code before allowing a website login', async() => {
   });
   await openChat(user, 'Guide');
   await user.click('.reply-markup-button', 'Login');
+  await user.see('.popup-login-match', 'Choose the code shown on example.com');
   await user.click('.popup-login-match .popup-button', '34');
   await user.see('.popup-confirmation', 'example.com');
   expect((await server.request('messages.checkUrlAuthMatchCode')).params.match_code).toBe('34');
