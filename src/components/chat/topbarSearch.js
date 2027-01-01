@@ -189,7 +189,7 @@ export function createSearchController(props, inputSearch, results) {
     let peerIds = (result?.participants || []).map((p) => backend.model.participant.peerId(p)).filter(Boolean);
     if(!peerIds.length && isFirstPage) {
       // Fallback for hidden-members groups or offline mode: derive recent senders from local DB
-      const localRes = await backend.messages.searchLocalMessages({
+      const localRes = await backend.messages.searchCached({
         peerId,
         threadId: props.threadId,
         limit: 200
@@ -283,18 +283,10 @@ export function createSearchController(props, inputSearch, results) {
       hashtagType: state.searchType
     };
 
-    const runLocalSearch = () => backend.messages.searchLocalMessages({
-      peerId: requestHistoryOptions.peerId,
-      threadId: requestHistoryOptions.threadId,
-      fromPeerId: requestHistoryOptions.fromPeerId,
-      inputFilter: requestHistoryOptions.inputFilter,
-      savedReaction: requestHistoryOptions.savedReaction,
-      query: requestHistoryOptions.query,
-      minDate: requestHistoryOptions.minDate,
-      maxDate: requestHistoryOptions.maxDate,
-      offsetId: requestHistoryOptions.offsetId,
-      limit: requestHistoryOptions.limit
-    }).catch(() => ({messages: [], count: 0, isEnd: {top: true}}));
+    const {inputFilter, offsetId, ...query} = requestHistoryOptions;
+    const search = {...query, filter: inputFilter, beforeId: offsetId};
+    const runLocalSearch = () => backend.messages.searchCached(search)
+      .catch(() => ({messages: [], count: 0, isEnd: {top: true}}));
 
     let result;
     let localResult;
@@ -308,8 +300,7 @@ export function createSearchController(props, inputSearch, results) {
       const shouldRunLocal = isFirstPage && (isScopedThisChat || Boolean(requestHistoryOptions.query?.trim()));
       const localPromise = shouldRunLocal ? runLocalSearch() : Promise.resolve(null);
       try {
-        const {inputFilter, offsetId, ...query} = requestHistoryOptions;
-        result = await backend.messages.getHistory({...query, filter: inputFilter, beforeId: offsetId});
+        result = await backend.messages.getHistory(search);
       } catch(_err) {
         result = null;
       } finally {

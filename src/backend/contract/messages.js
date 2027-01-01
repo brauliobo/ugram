@@ -82,7 +82,11 @@ export const messagesContract = defineDomainContract({
     reportSpamMessages: command({feature: 'messages.report'}),
     reportSponsored: command({feature: 'ads'}),
     retryEphemeral: command({feature: 'messages.ephemeral'}),
-    searchLocalMessages: query({feature: 'messages.search'}),
+    searchCached: query({
+      feature: 'messages.search',
+      params: ['{peerId, threadId?, fromPeerId?, query?, filter?, savedReaction?, minDate?, maxDate?, beforeId?, limit?}'],
+      returns: 'HistoryPage'
+    }),
     sendContact: command({feature: 'messages.contactCard'}),
     sendLiveLocation: command({feature: 'messages.location'}),
     sendLocation: command({feature: 'messages.location'}),
