@@ -2,9 +2,9 @@ import {globSync, readFileSync} from 'node:fs';
 import {deepStrictEqual} from 'node:assert';
 import {babelParse, parse} from '@vue/compiler-sfc';
 import {MODEL_CONTRACT} from '../src/backend/model/contract.js';
-import {loadParser, memberName, parseSource, ROOT, walk} from './api-registry/extractor.mjs';
-import {getPropKey, loadDomainContracts, unwrapFreeze} from './backend-boundary/contract.mjs';
-import {resolveImport} from './check-worker-boundary.mjs';
+import {loadParser, ROOT} from './api-registry/extractor.mjs';
+import {loadManagers, MANAGER_FACTORY} from './api-registry/managers.mjs';
+import {getPropKey, loadDomainContracts} from './backend-boundary/contract.mjs';
 
 const read = (file) => readFileSync(file, 'utf8');
 
@@ -39,103 +39,7 @@ function checkManifests() {
 
 function checkTelegramBindings() {
   const parser = loadParser();
-  const modules = new Map();
-
-  function isFunction(node) {
-    return node?.type === 'ArrowFunctionExpression' || node?.type === 'FunctionExpression';
-  }
-
-  function indexModule(file) {
-    if(modules.has(file)) return modules.get(file);
-    const {program} = parseSource(read(file), file, parser);
-    const imports = new Map();
-    const classes = new Map();
-    const mixins = new Map();
-    const constants = new Map();
-    const result = {file, imports, classes, mixins, constants};
-    for(const stmt of program.body) {
-      const node = stmt.declaration ?? stmt;
-      const call = node.expression;
-      if(node.type === 'ImportDeclaration') {
-        for(const spec of node.specifiers) {
-          imports.set(spec.local.name, {source: node.source.value, name: spec.imported?.name ?? spec.local.name});
-        }
-      } else if(node.type === 'FunctionDeclaration' && node.id?.name === 'createManagers') {
-        result.managerFactory = node.body;
-      } else if(node.type === 'VariableDeclaration') {
-        for(const {id, init} of node.declarations) constants.set(id.name, unwrapFreeze(init));
-      } else if(node.type === 'ClassDeclaration') {
-        const methods = new Set();
-        for(const member of node.body.body) {
-          if(member.static) continue;
-          if(member.kind === 'method' || isFunction(member.value)) methods.add(member.key.name);
-          if(member.kind === 'constructor') {
-            for(const {expression} of member.body.body) {
-              if(expression?.left?.object?.type === 'ThisExpression' && isFunction(expression.right)) {
-                methods.add(memberName(expression.left));
-              }
-            }
-          }
-        }
-        classes.set(node.id.name, {methods, parent: node.superClass?.name});
-      } else if(call?.callee?.name === 'applyMixins') {
-        const [target, bases] = call.arguments;
-        mixins.set(target.name, bases.elements.map((base) => base.name));
-      } else if(call?.callee?.object?.name === 'Object' && memberName(call.callee) === 'assign') {
-        const [target, ...sources] = call.arguments;
-        if(memberName(target) === 'prototype') mixins.set(target.object.name, sources.map((source) => source.name));
-      }
-    }
-    modules.set(file, result);
-    return result;
-  }
-
-  function resolve(module, name) {
-    const entry = module.imports.get(name);
-    if(!entry) return {module, name};
-    const file = resolveImport(entry.source, module.file);
-    if(!file) throw new Error(`Fix the import of ${name} from ${entry.source} in ${module.file}`);
-    return {module: indexModule(file), name: entry.name};
-  }
-
-  function classMethods({module, name}) {
-    const info = module.classes.get(name);
-    if(!info) throw new Error(`Fix the manager import or declare class ${name} in ${module.file}`);
-    if(info.all) return info.all;
-    const methods = new Set(info.methods);
-    if(info.parent) {
-      for(const method of classMethods(resolve(module, info.parent))) methods.add(method);
-    }
-    for(const mixin of module.mixins.get(name) ?? []) {
-      const base = resolve(module, mixin);
-      const object = base.module.constants.get(base.name);
-      if(object) {
-        for(const prop of object.properties) {
-          if(prop.type === 'ObjectMethod' || isFunction(prop.value)) methods.add(getPropKey(prop));
-        }
-      } else {
-        const mixinClass = base.module.classes.get(base.name);
-        if(!mixinClass) throw new Error(`Fix the mixin import or declare class ${base.name} in ${base.module.file}`);
-        for(const method of mixinClass.methods) methods.add(method);
-      }
-    }
-    info.all = methods;
-    return methods;
-  }
-
-  const factory = indexModule('src/lib/appManagers/createManagers.js');
-  const owner = indexModule('src/lib/appManagers/appManagersManager.js');
-  const managers = new Map([
-    ['appStateManager', resolve(owner, 'AppStateManager')],
-    ['appStoragesManager', resolve(owner, 'AppStoragesManager')]
-  ]);
-  walk(factory.managerFactory, (node) => {
-    if(node.type !== 'VariableDeclarator' || node.id.name !== 'managers') return;
-    for(const prop of node.init.properties) {
-      if(prop.value.type === 'NewExpression') managers.set(getPropKey(prop), resolve(factory, prop.value.callee.name));
-    }
-  });
-
+  const {managers, indexModule, resolve, classMethods} = loadManagers(parser);
   const telegram = indexModule('src/backends/telegram/index.js');
   const registry = telegram.constants.get('TELEGRAM_SERVICE_BINDINGS');
   const services = new Map(registry.properties.map((prop) => [getPropKey(prop), resolve(telegram, prop.value.name)]));
@@ -162,7 +66,7 @@ function checkTelegramBindings() {
       const name = manager.value;
       const entry = managers.get(name);
       if(!entry) {
-        errors.push(`${location} Fix the ${domain}.${method} binding to use a manager registered in ${factory.file}`);
+        errors.push(`${location} Fix the ${domain}.${method} binding to use a manager registered in ${MANAGER_FACTORY}`);
       } else if(!classMethods(entry).has(target.value)) {
         errors.push(`${location} Fix the ${domain}.${method} binding or implement ` +
           `${name}.${target.value} on ${entry.name}`);

@@ -16,6 +16,7 @@
     "check-file-lines": "node scripts/check-file-lines.mjs",
     "check-backend-boundary": "node scripts/check-backend-boundary.mjs",
     "check-bundle": "node scripts/check-bundle-mangling.mjs dist",
+    "api-coverage": "node scripts/ui-coverage.mjs",
     "api-registry": "node scripts/api-registry.mjs --json",
     "api-registry:contexts": "node scripts/api-registry.mjs --contexts",
     "api-registry:diff": "node scripts/api-registry.mjs --diff",

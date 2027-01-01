@@ -33,6 +33,7 @@ pnpm build          # Production build → dist/
 pnpm test           # Integration only: contracts, Vitest scenarios, Playwright scenarios
 pnpm lint           # oxlint on src/ and test rules
 pnpm lint:fix       # Same, with auto-fix
+pnpm api-coverage   # Backend API coverage in the UI, per provider (--provider telegram --json)
 ```
 
 Debug query params: `?test=1` (test DCs), `?debug=1` (verbose logging), `?noSharedWorker=1` (disable shared worker).
