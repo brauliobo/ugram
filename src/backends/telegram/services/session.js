@@ -19,7 +19,6 @@ export const sessionBindings = Object.freeze({
   logOut: ['apiManager', 'logOut', (options) => [
     options?.migrateTo !== undefined ? readAccountRef(options.migrateTo).accountId : undefined
   ]],
-  setLanguage: ['networkerFactory', 'setLanguage'],
   stop: ['networkerFactory', 'stopAll'],
   sync: ['apiUpdatesManager', 'forceGetDifference']
 });

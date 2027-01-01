@@ -102,7 +102,7 @@ export function createNewChatsMenuOptions(sidebar, closeBefore, singular) {
       sidebar.createTab(AppContactsTab).open();
     });
   };
-  return [{
+  return [backend.supports('chats.channels') && {
     icon: 'newchannel',
     text: singular ? 'Channel' : 'NewChannel',
     onClick: () => {
@@ -110,21 +110,22 @@ export function createNewChatsMenuOptions(sidebar, closeBefore, singular) {
         sidebar.createTab(AppNewChannelTab).open({});
       });
     }
-  }, {
+  }, backend.supports('chats.admin') && {
     icon: 'newgroup',
     text: singular ? 'Group' : 'NewGroup',
     onClick: onNewGroupClick
-  }, {
+  }, backend.supports('contacts') && {
     icon: 'newprivate',
     text: singular ? 'PrivateChat' : 'NewPrivateChat',
     onClick: onContactsClick
-  }];
+  }].filter(Boolean);
 }
 
 export function createNewChatsMenuButton(sidebar) {
+  const buttons = sidebar.createNewChatsMenuOptions(false);
   const btnMenu = ButtonMenuToggle({
     direction: 'top-left',
-    buttons: sidebar.createNewChatsMenuOptions(false),
+    buttons,
     noIcon: true,
     positionPadding: {bottom: 10}
   });
@@ -133,6 +134,7 @@ export function createNewChatsMenuButton(sidebar) {
   const icons = ['newchat_filled', 'close'];
   btnMenu.prepend(...icons.map((icon, idx) => Icon(icon, 'animated-button-icon-icon', 'animated-button-icon-icon-' + (idx === 0 ? 'first' : 'last'))));
   btnMenu.id = 'new-menu';
+  btnMenu.hidden = !buttons.length;
   return btnMenu;
 }
 
@@ -288,7 +290,7 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
     },
     verify: async() => {
       const folder = await backend.dialogs.getFolderDialogs(FOLDER_ID_ARCHIVE, false);
-      const hasArchiveStories = await backend.stories.hasArchive();
+      const hasArchiveStories = backend.supports('stories') && await backend.stories.hasArchive();
       return !!folder.length || hasArchiveStories || !(await backend.dialogs.isDialogsLoaded(FOLDER_ID_ARCHIVE));
     }
   };
@@ -308,7 +310,7 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
     options: {
       text: 'CreateANew',
       icon: 'edit',
-      verify: () => sidebar.isCollapsed(),
+      verify: () => sidebar.isCollapsed() && sidebar.createNewChatsMenuOptions(false).length > 0,
       separator: true
     },
     createSubmenu: () => sidebar.createNewChatsSubmenu()
@@ -340,8 +342,8 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
         sidebar.createTab(AppMyStoriesTab).open(AppMyStoriesTab.getInitArgs());
       });
     },
-    verify: () => !TEST_NO_STORIES
-  }, {
+    verify: () => backend.supports('stories') && !TEST_NO_STORIES
+  }, backend.supports('contacts') && {
     icon: 'user',
     text: 'Contacts',
     onClick: onContactsClick
@@ -366,10 +368,10 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
     positionPadding,
     onOpenBefore: async() => {
       const emptyAttachMenuBots = [];
-      const attachMenuBots = await Promise.race([
+      const attachMenuBots = backend.supports('bots.miniApps') ? await Promise.race([
         pause(30).then(() => emptyAttachMenuBots),
         backend.bots.getAttachMenuBots().catch(() => emptyAttachMenuBots)
-      ]);
+      ]) : emptyAttachMenuBots;
       const buttons = filteredButtonsSliced.slice();
       const attachMenuBotsButtons = attachMenuBots
         .filter((attachMenuBot) => backend.model.peer.showInSideMenu(attachMenuBot))

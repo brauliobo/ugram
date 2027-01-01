@@ -724,10 +724,12 @@ export class AppDialogsManager {
     if(haveFilters && this.showFiltersPromise) {
       void wrapPromiseWithMiddleware(this.showFiltersPromise).catch(noop);
     }
-    backend.account.getDefaultNotifySettings().then((settings) => {
-      this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
-    }, noop);
-    backend.messages.fillConversations();
+    if(backend.supports('account.notificationsExtra')) {
+      backend.account.getDefaultNotifySettings().then((settings) => {
+        this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
+      }, noop);
+    }
+    if(backend.supports('dialogs.preload')) backend.messages.fillConversations();
   }
 }
 

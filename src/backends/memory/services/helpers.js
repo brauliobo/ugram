@@ -1,4 +1,12 @@
-export function buildService(domain, context, implementedMethods = {}, implementedPeeks = {}) {
+export function subscribeByPeer(subscribers) {
+  return (listener) => {
+    const notify = (peerId) => listener({peerId});
+    subscribers.add(notify);
+    return () => subscribers.delete(notify);
+  };
+}
+
+export function buildService(domain, context, implementedMethods = {}, synchronousMethods = {}) {
   const ack = Boolean(context?.ack);
   const service = {};
 
@@ -8,9 +16,5 @@ export function buildService(domain, context, implementedMethods = {}, implement
       (...args) => Promise.resolve().then(() => impl(...args));
   }
 
-  for(const [peekMethod, impl] of Object.entries(implementedPeeks)) {
-    service[peekMethod] = impl;
-  }
-
-  return Object.freeze(service);
+  return Object.freeze(Object.assign(service, synchronousMethods));
 }

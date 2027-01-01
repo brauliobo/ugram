@@ -433,7 +433,7 @@ export class AppImManager extends EventListenerBase {
       }
       const {mid, peerId} = bubble.dataset;
       const message = backend.messages.peek(peerId.toPeerId(), +mid);
-      const canForward = await backend.messages.canForward(message);
+      const canForward = backend.supports('messages.forward') && await backend.messages.canForward(message);
       const entity = ENTITY_ELEMENT_MAP.get(element);
       const timestamp = entity.date;
       const date = new Date(timestamp * 1000);

@@ -226,7 +226,7 @@ export default class ChatContextMenu {
           await this.chat.selection.getSelectedMessages() :
           undefined;
         this.noForwards = this.message && !isSponsored && (
-          this.isDeletedPreserved || !(
+          !backend.supports('messages.forward') || this.isDeletedPreserved || !(
             await Promise.all((this.selectedMessages || [this.message]).map((message) => backend.messages.canForward(message)))
           ).every(Boolean)
         );

@@ -584,7 +584,7 @@ export const draftAndStateMethods = {
     } else if((this.sendAsPeerId !== undefined && this.sendAsPeerId !== backend.session.peekMyId()) ||
       (backend.peers.peek(peerId) ?
         this.chat.isAnonymousSending :
-        (await backend.messages.isAnonymousSending(peerId)))) {
+        backend.model.peer.hasAdminRight(await backend.peers.get(peerId), ChatRight.ANONYMOUS))) {
       key = 'SendAnonymously';
     } else if(type === ChatType.Stories) {
       const stealthModeActiveUntilDate = backend.model.story.stealthMode(this.chat.stealthMode)?.activeUntil || 0;

@@ -193,7 +193,7 @@ export const memoryMessageModel = Object.freeze({
   historyStorageKey: getHistoryStorageKey,
   historyStorageType: getHistoryStorageType,
   replyHeaderKind: (header) => header?.headerKind || ReplyHeaderKind.NONE,
-  replyInfo: () => undefined,
+  replyInfo: (message) => message?.replyTo,
   editDate: (msg) => msg?.editedAt ?? undefined,
   actionDetails: (source) => {
     const action = source?.serviceAction || source;

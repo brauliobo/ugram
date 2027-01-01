@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {validateProvider} from '@backend';
+import backend, {createAccountRef, registerProvider, unregisterProvider, validateProvider} from '@backend';
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {BACKEND_PROVIDER_CONSTANT_FEATURES} from '@backend/constants';
 import {
@@ -351,6 +351,41 @@ describe('model of a network without a feature', () => {
 });
 
 describe('memory provider vertical slice & non-TL invariants', () => {
+  it('isolates messages and live events across providers with identical account, peer and message ids', async({onTestFinished}) => {
+    function connect(id) {
+      const provider = registerProvider(createMemoryProvider({id}));
+      onTestFinished(() => unregisterProvider(id));
+      provider.store.putUser({id: 2, firstName: 'Bob'});
+      const view = backend.for(createAccountRef({providerId: id, accountId: 1}));
+      const received = [];
+      onTestFinished(view.events.on(BACKEND_EVENTS.HISTORY_APPEND, ({message}) => {
+        received.push(view.model.message.text(message));
+      }));
+      return {view, received};
+    }
+
+    const first  = connect('first');
+    const second = connect('second');
+    await first.view.messages.sendText({peerId: 2, text: 'One'});
+    await second.view.messages.sendText({peerId: 2, text: 'Two'});
+    const changed = [];
+    const off = first.view.dialogs.subscribe(({peerId}) => changed.push(peerId));
+    await first.view.messages.toggleDialogPin({peerId: 2});
+    off();
+    await first.view.messages.markDialogUnread({peerId: 2});
+    expect(changed).toEqual([2]);
+    expect(first.view.model.dialog.isPinned(first.view.dialogs.peekAll()[2])).toBe(true);
+    expect(second.view.model.dialog.isPinned(second.view.dialogs.peek(2))).toBe(false);
+    expect(first.view.model.dialog.isUnreadMark(first.view.dialogs.peek(2))).toBe(true);
+    expect(second.view.model.dialog.isUnreadMark(second.view.dialogs.peek(2))).toBe(false);
+
+    for(const [{view, received}, text] of [[first, 'One'], [second, 'Two']]) {
+      const {messages} = await view.messages.getHistory({peerId: 2});
+      expect(messages.map((message) => view.model.message.text(message))).toEqual([text]);
+      expect(received).toEqual([text]);
+    }
+  });
+
   it('deeply freezes all entities and forbids Telegram TL keys (_, pFlags, snake_case)', () => {
     const provider = createMemoryProvider();
     const alice = provider.store.putUser({id: 101, firstName: 'Alice', lastName: 'Vance', handle: 'alice'});
@@ -368,12 +403,12 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(() => { msg.flags.unread = false; }).toThrow(TypeError);
   });
 
-  it('throws loudly on unsupported domains and only lacks core service methods to register', () => {
+  it('registers with its declared features and rejects unsupported domains', () => {
     const provider = createMemoryProvider();
     expect(provider.supports('core')).toBe(true);
     expect(provider.supports('stickers')).toBe(false);
     expect(() => provider.createService('stickers', {accountNumber: 1})).toThrow(/Memory provider does not support domain "stickers"/);
-    expect(() => validateProvider(provider)).toThrow(/failed contract validation/);
+    validateProvider(provider);
   });
 
   it('supports core slice (session, users, peers, chats, dialogs, messages, profile, files) and events', async() => {
@@ -418,7 +453,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     const incoming = provider.receiveMessage({peerId: 101, senderId: 101, body: 'Reply', flags: {unread: true}});
     expect(dialogs.peek(101)?.unreadCount).toBe(1);
 
-    await messages.readHistory(101, incoming.id);
+    await messages.readHistory({peerId: 101, maxId: incoming.id});
     expect(dialogs.peek(101)?.unreadCount).toBe(0);
 
     await messages.editMessage(sent, 'Edited hello');

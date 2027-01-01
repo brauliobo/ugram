@@ -17,16 +17,16 @@ export default class SearchListLoader extends ListLoader {
   constructor(options = {}) {
     super({
       ...options,
-      loadMore: async(anchor, older, loadCount) => {
+      loadMore: (anchor, older, loadCount) => {
         const backLimit = older ? 0 : loadCount;
-        let offsetId = anchor?.mid ?? this.searchContext.maxId;
-        if(!older) offsetId = await backend.messages.incrementMessageId(offsetId, 1);
+        const offsetId = anchor?.mid ?? this.searchContext.maxId;
 
         const peerId = this.searchContext.peerId || anchor?.peerId;
         return backend.messages.getHistory({
           ...this.searchContext,
           peerId,
           offsetId,
+          includeOffset: !older,
           offsetPeerId: !peerId ? anchor?.peerId : undefined,
           limit: backLimit ? 0 : loadCount,
           backLimit
@@ -265,11 +265,12 @@ export default class SearchListLoader extends ListLoader {
     }
 
     const oldest = Math.min(...mids);
-    let offsetId = await backend.messages.incrementMessageId(Math.max(...mids), 1);
+    let offsetId = Math.max(...mids);
     for(let pages = 0; pages < GIVEN_RANGE_PAGES; ++pages) {
       const page = await backend.messages.getHistory({
         ...this.searchContext,
         offsetId,
+        includeOffset: pages === 0,
         limit: GIVEN_RANGE_PAGE
       });
 

@@ -191,7 +191,7 @@ export const chatSwitchingMethods = {
   },
 
   updateStatus() {
-    if(this.offline && this._lastSentOffline === true) {
+    if(!backend.supports('users.presence') || (this.offline && this._lastSentOffline === true)) {
       return Promise.resolve();
     }
     this._lastSentOffline = Boolean(this.offline);

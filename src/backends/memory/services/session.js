@@ -1,9 +1,14 @@
 import {DEFAULT_SESSION_AVAILABILITY, DEFAULT_SESSION_LIMITS} from '@backend/constants';
+import {BACKEND_EVENTS} from '@backend/contract/events';
 import {ConnectionState} from '@backend/model';
 import {buildService} from './helpers';
 
-export function createMemorySessionService(store, _events, context) {
-  const connectionStatus = Object.freeze({status: ConnectionState.CONNECTED, offline: false});
+export function createMemorySessionService(store, events, context) {
+  function setConnection(status) {
+    const connection = Object.freeze({status, offline: status === ConnectionState.CLOSED});
+    store.connection = connection;
+    events.dispatch(BACKEND_EVENTS.CONNECTION_STATUS_CHANGE, connection);
+  }
   const availability = Object.freeze({
     ...DEFAULT_SESSION_AVAILABILITY,
     premiumPurchase: false
@@ -18,12 +23,13 @@ export function createMemorySessionService(store, _events, context) {
   });
 
   return buildService('session', context, {
-    start: () => {},
+    start: () => setConnection(ConnectionState.CONNECTED),
+    stop: () => setConnection(ConnectionState.CLOSED),
     logOut: () => {},
     getMyId: () => store.myId,
     getPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
     hasAnyAccountPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
-    getConnectionStatus: () => connectionStatus,
+    getConnectionStatus: () => store.connection,
     getAvailability: () => availability,
     getFreeze: () => undefined,
     getServerTimeOffset: () => 0,
@@ -36,7 +42,7 @@ export function createMemorySessionService(store, _events, context) {
     peekFreeze: () => undefined,
     peekIsTrustedWebPageUrl: () => true,
     peekLimits: () => limits,
-    peekConnectionStatus: () => connectionStatus,
+    peekConnectionStatus: () => store.connection,
     peekPremiumFeaturesHidden: () => true
   });
 }

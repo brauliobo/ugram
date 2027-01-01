@@ -245,7 +245,7 @@ var I18n;
             });
         }
         if (lastAppliedLangCode !== currentLangCode) {
-            if (lastAppliedLangCode && rootScope.myId) {
+            if(lastAppliedLangCode && rootScope.myId && backend.supports('messages.search')) {
                 backend.dialogs.indexMyDialog();
             }
             lastAppliedLangCode = currentLangCode;

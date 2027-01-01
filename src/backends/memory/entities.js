@@ -214,6 +214,7 @@ export function makeMemoryMessage({
   editedAt = null,
   body = '',
   formatRuns = [],
+  replyTo,
   attachment = null,
   flags = {}
 }) {
@@ -226,6 +227,7 @@ export function makeMemoryMessage({
     editedAt,
     body,
     formatRuns,
+    replyTo,
     attachment,
     flags: {
       outgoing: Boolean(flags.outgoing),

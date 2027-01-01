@@ -3,7 +3,7 @@ import {defineDomainContract, command, peek, query} from './declare';
 export const sessionContract = defineDomainContract({
   domain: 'session',
   methods: {
-    forceReconnect: command({feature: 'core'}),
+    forceReconnect: command({feature: 'session.reconnect'}),
     getAvailability: query({feature: 'core'}),
     getConnectionStatus: query({feature: 'core'}),
     getFreeze: query({feature: 'core'}),
@@ -22,9 +22,8 @@ export const sessionContract = defineDomainContract({
     peekPremiumFeaturesHidden: peek({feature: 'session.premium'}),
     peekMyId: peek({feature: 'core'}),
     peekPremium: peek({feature: 'session.premium'}),
-    setLanguage: command({feature: 'core'}),
     start: command({feature: 'core'}),
     stop: command({feature: 'core'}),
-    sync: command({feature: 'core'})
+    sync: command({feature: 'session.reconnect'})
   }
 });

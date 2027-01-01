@@ -226,7 +226,7 @@ export class AppSidebarLeft extends SidebarSlider {
 
     setupHeaderWidgets(this, sidebarHeader);
 
-    backend.contacts.getTopPeers('correspondents');
+    if(backend.supports('contacts')) backend.contacts.getTopPeers('correspondents');
     this.initNavigation();
 
     this.updateController = createUgramUpdateController({

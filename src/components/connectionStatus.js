@@ -102,7 +102,7 @@ class ConnectionStatusComponent {
           ? overrideStatus
           : connection?.status;
         const online = !this.browserOffline && Boolean(connection) && effectiveStatus === ConnectionState.CONNECTED;
-        if(this.connecting && online) {
+        if(this.connecting && online && backend.supports('session.reconnect')) {
           backend.session.sync();
         }
         if(online && !this.hadConnect) {
@@ -151,7 +151,7 @@ class ConnectionStatusComponent {
             };
             const interval = setInterval(setTime, 1e3);
             setTime();
-            if(HAVE_RECONNECT_BUTTON) {
+            if(HAVE_RECONNECT_BUTTON && backend.supports('session.reconnect')) {
               const a = this.getA('ConnectionStatus.Reconnect', () => backend.session.forceReconnect());
               setText = this.wrapSetStatusText('ConnectionStatus.ReconnectIn', [timerSpan, a]);
             } else {

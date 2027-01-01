@@ -18,6 +18,7 @@ import flatten from '@helpers/array/flatten';
 import IS_STANDALONE from '@environment/standalone';
 import {accumulateMapSet, getAppNavigationController} from '@components/chat/selection/shared';
 import backend from '@backend';
+import host from '@/host';
 
 export default class AppSelection extends EventListenerBase {
   constructor(options) {
@@ -376,7 +377,7 @@ export default class AppSelection extends EventListenerBase {
   }
 
   getStorageKey(peerId) {
-    return `${peerId}_${this.isScheduled ? 'scheduled' : 'history'}`;
+    return this.isScheduled ? `${peerId}_scheduled` : host.history.peekStorageKey(peerId);
   }
 
   getSelectedMids() {

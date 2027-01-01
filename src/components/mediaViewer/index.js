@@ -582,7 +582,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 ]);
                 return backend.model.peer.hasNoForwards(peer, fullPeer);
             })(),
-            isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
+            !backend.supports('messages.forward') || isServiceMessage || noAuthor ? Promise.resolve(false) : backend.messages.canForward(message),
             isChatPhotoEdit ?
                 backend.chats.hasRights(message.peerId.toChatId(), ChatRight.CHANGE_INFO) :
                 backend.messages.canDeleteMessage(message),

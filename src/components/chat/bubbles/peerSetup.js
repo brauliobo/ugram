@@ -288,7 +288,7 @@ export const BubblesPeerSetupMixin = {
               const chat = backend.chats.peekChat(chatId = this.chat.threadId.toChatId());
               canShowRanks = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
           }
-          if(canShowRanks) {
+          if(canShowRanks && backend.supports('chats.admin')) {
               this.canShowRanks = true;
               const processRanks = this.processRanks = new Set();
               const setRanksPromise = backend.profile.getParticipants({
@@ -519,14 +519,7 @@ export const BubblesPeerSetupMixin = {
               // }
           });
           this.chat.dispatchEvent('setPeer', lastMsgId, !isJump);
-          Promise.all([
-              this.setFetchReactionsInterval(afterSetPromise),
-              this.setFetchHistoryInterval({
-                  afterSetPromise,
-                  samePeer,
-                  savedPosition
-              })
-          ]).then(() => {
+          this.setFetchReactionsInterval(afterSetPromise).then(() => {
               log('scrolledAllDown:', scrollable.loadedAll.bottom);
               if(scrollable.loadedAll.bottom && topMessageFullMid !== EMPTY_FULL_MID && !this.unreaded.size) {
                   this.onScrolledAllDown();
@@ -536,7 +529,7 @@ export const BubblesPeerSetupMixin = {
               const dialog = await m(monoforumThreadId ?
                   backend.monoforums.getDialogByParent(peerId, monoforumThreadId) :
                   backend.messages.getDialogOnly(peerId));
-              if(backend.model.dialog.isUnreadMark(dialog)) {
+              if(backend.supports('dialogs.unreadMark') && backend.model.dialog.isUnreadMark(dialog)) {
                   backend.messages.markDialogUnread({peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true});
               }
           }
@@ -667,56 +660,6 @@ export const BubblesPeerSetupMixin = {
       Promise.all([afterSetPromise, getHeavyAnimationPromise(), pause(300)]).then(() => {
           fetchReactions();
       });
-  },
-  async setFetchHistoryInterval({afterSetPromise, savedPosition, samePeer}) {
-      const peerId = this.peerId;
-      if(peerId.isUser()) {
-          return;
-      }
-      const middleware = this.getMiddleware();
-      const needFetchInterval = await backend.messages.isFetchIntervalNeeded(peerId);
-      const needFetchNew = !!(savedPosition === null || savedPosition === void 0 ? void 0 : savedPosition.mids) || needFetchInterval;
-      if(!needFetchNew) {
-          return;
-      }
-      await afterSetPromise;
-      if(!middleware()) {
-          return;
-      }
-      // return;
-      // this.setLoaded('bottom', false);
-      // this.scrollable.checkForTriggers();
-      // if(!needFetchInterval) {
-      //   return;
-      // }
-      // const f = () => {
-      //   this.fetchNewPromise = new Promise<void>(async(resolve) => {
-      //     if(!middleware() || !(await this.managers.appMessagesManager.isFetchIntervalNeeded(peerId))) {
-      //       resolve();
-      //       return;
-      //     }
-      //     this.managers.appMessagesManager.getNewHistory(peerId, this.chat.threadId).then((result) => {
-      //       if(!middleware() || !result) {
-      //         resolve();
-      //         return;
-      //       }
-      //       const {isBottomEnd} = result;
-      //       if(this.scrollable.loadedAll.bottom && this.scrollable.loadedAll.bottom !== isBottomEnd) {
-      //         this.setLoaded('bottom', isBottomEnd);
-      //         this.onScroll();
-      //       }
-      //       setTimeout(f, 30e3);
-      //       resolve();
-      //     });
-      //   }).finally(() => {
-      //     this.fetchNewPromise = undefined;
-      //   });
-      // };
-      // if(samePeer) {
-      //   setTimeout(f, 30e3);
-      // } else {
-      //   f();
-      // }
   },
   onScrolledAllDown() {
       if(this.chat.isPreview || this.chat.isAggregatedMonoforum())

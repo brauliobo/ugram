@@ -1,3 +1,4 @@
+import {ConnectionState} from '@backend/model';
 import {
   deepFreeze,
   makeMemoryChat,
@@ -20,6 +21,7 @@ export function createMemoryStore(options = {}) {
   const typingsByPeer = new Map();
   const files = new Map();
   const state = new Map();
+  const mutedUntil = new Map();
   const stateSubscribers = new Set();
   const commonSettingsSubscribers = new Set();
   const peerSubscribers = new Set();
@@ -174,6 +176,7 @@ export function createMemoryStore(options = {}) {
 
   return {
     myId,
+    connection: Object.freeze({status: ConnectionState.CONNECTED, offline: false}),
     users,
     chats,
     fullPeers,
@@ -182,6 +185,8 @@ export function createMemoryStore(options = {}) {
     typingsByPeer,
     files,
     state,
+    mutedUntil,
+    isPeerMuted: (peerId) => mutedUntil.get(peerId) > Date.now() / 1000,
     stateSubscribers,
     commonSettingsSubscribers,
     peerSubscribers,
@@ -200,6 +205,10 @@ export function createMemoryStore(options = {}) {
     putMessage,
     getOrderedMessages,
     getOrderedDialogs,
+    getDialogs: ({folderId = 0, limit = 50} = {}) => {
+      const all = getOrderedDialogs(folderId);
+      return {dialogs: all.slice(0, limit), isEnd: limit >= all.length, count: all.length};
+    },
     makeMemoryUser,
     makeMemoryChat,
     makeMemoryFullPeer,

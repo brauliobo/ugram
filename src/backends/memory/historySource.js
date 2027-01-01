@@ -1,6 +1,6 @@
 const STORAGE_KEY_PREFIX = 'memory:';
 
-function peerIdFromStorageKey(storageKey) {
+export function peerIdFromStorageKey(storageKey) {
   if(typeof storageKey !== 'string' || !storageKey.startsWith(STORAGE_KEY_PREFIX)) {
     throw new Error(`Invalid memory storageKey: ${String(storageKey)}`);
   }

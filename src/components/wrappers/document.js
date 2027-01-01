@@ -332,7 +332,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
             }
         };
         const { fileName: downloadFileName } = backend.model.media.downloadDetails({ media: doc, downloadId: '1' });
-        if (await backend.files.isDownloading(downloadFileName)) {
+        if(backend.supports('files.downloadControl') && await backend.files.isDownloading(downloadFileName)) {
             downloadDiv = docDiv.querySelector('.document-download') || icoDiv;
             const promise = appDownloadManager.downloadToDisc({ media: doc }, true);
             preloader = new ProgressivePreloader();

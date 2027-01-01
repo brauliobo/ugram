@@ -437,7 +437,7 @@ export function buildMessageButtons(ctx) {
           return false;
         }
         for(const [peerId, mids] of ctx.chat.selection.selectedMids) {
-          const storageKey = `${peerId}_${ctx.chat.type === ChatType.Scheduled ? 'scheduled' : 'history'}`;
+          const storageKey = ctx.chat.selection.getStorageKey(peerId);
           for(const mid of mids) {
             const message = await backend.messages.getMessageFromStorage(storageKey, mid);
             if(message?.message) {

@@ -19,6 +19,7 @@ import PriceChangedInterceptor from '@components/chat/priceChangedInterceptor';
 import debounce from '@helpers/schedulers/debounce';
 import {ChatType} from '@components/chat/chatType';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ChatRight} from '@backend/model';
 
 function evictIfInactiveWarmChat(chat) {
   if(chat !== chat.appImManager.chat) {
@@ -95,16 +96,15 @@ export const initMethods = {
       const {peerId} = this;
       if(peerId.isAnyChat() && peerId.toChatId() === chatId) {
         const middleware = this.middlewareHelper.get();
-        const {starsAmount, isAnonymousSending, peer} = await namedPromises({
+        const {starsAmount, peer} = await namedPromises({
           starsAmount: backend.chats.getStarsAmount(chatId),
-          isAnonymousSending: backend.messages.isAnonymousSending(peerId),
           peer: backend.peers.get(peerId)
         });
         if(!middleware()) {
           return;
         }
         this.canManageDirectMessages = backend.model.peer.canManageDirectMessages(peer, backend.peers.peek);
-        this.isAnonymousSending = isAnonymousSending;
+        this.isAnonymousSending = backend.model.peer.hasAdminRight(peer, ChatRight.ANONYMOUS);
         this.updateStarsAmount(starsAmount);
       }
     }));

@@ -74,6 +74,7 @@ export function createMemoryProvider(options = {}) {
       peerId: existing.peerId,
       senderId: existing.senderId,
       sentAt: existing.sentAt,
+      replyTo: existing.replyTo,
       editedAt: extra.editedAt ?? Math.floor(Date.now() / 1000),
       body: nextBody,
       formatRuns: extra.formatRuns ?? existing.formatRuns,

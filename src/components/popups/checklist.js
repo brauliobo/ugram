@@ -84,7 +84,7 @@ async function submit({popup, chat, editMessage, appending, payload}) {
         if(confirmedPaymentResult === PAYMENT_REJECTED) return;
         sendingParams.confirmedPaymentResult = confirmedPaymentResult;
         popup.hide();
-        backend.messages.sendOther({...sendingParams, inputMedia});
+        backend.messages.sendChecklist({...sendingParams, inputMedia});
         if(chat.input.helperType === 'reply') chat.input.clearHelper();
         chat.input.onMessageSent(false, false);
         return;

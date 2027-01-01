@@ -58,8 +58,12 @@ const hasTonTransactions = ref(false);
 const activeSessionsCount = computed(() => authorizations.value ? getActiveSessionsCount(authorizations.value.sessions.length, connectedBot.value) : '');
 const showTonStars = computed(() => shouldShowTonStars(hasTonTransactions.value, tonBalance.value));
 
-const filteredMainRows = computed(() => filterSettingsRows(SETTINGS_MAIN_ROWS, settingsSearchQuery.value, t));
-const filteredDesktopRows = computed(() => filterSettingsRows(SETTINGS_DESKTOP_ROWS, settingsSearchQuery.value, t));
+function visibleRows(rows) {
+  const supported = rows.filter((row) => !row.feature || backend.supports(row.feature));
+  return computed(() => filterSettingsRows(supported, settingsSearchQuery.value, t));
+}
+const filteredMainRows = visibleRows(SETTINGS_MAIN_ROWS);
+const filteredDesktopRows = visibleRows(SETTINGS_DESKTOP_ROWS);
 const showInterfaceScaleSection = computed(() => matchesSettingsQuery([
   'Settings.DefaultInterfaceScale',
   'Settings.InterfaceScale'

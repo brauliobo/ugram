@@ -390,6 +390,10 @@ export class MessagesHistoryMixin {
   }
 
   getHistory(options) {
+      if(options.includeOffset) {
+          options.offsetId = this.appMessagesIdsManager.incrementMessageId(options.offsetId, 1);
+          delete options.includeOffset;
+      }
       this.processRequestHistoryOptions(options);
       const {historyStorage, limit, addOffset, offsetId, offsetPeerId, needRealOffsetIdOffset} = options;
       const isPeerRestrictedPromise = options.peerId ?

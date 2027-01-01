@@ -226,7 +226,7 @@ export const BubblesInteractionsMixin = {
             if(!bubble) {
                 return;
             }
-            if(bubble.classList.contains('is-date') && findUpClassName(target, 'bubble-content')) {
+            if(backend.supports('messages.search') && bubble.classList.contains('is-date') && findUpClassName(target, 'bubble-content')) {
                 if(bubble.classList.contains('is-fake')) {
                     bubble = bubble.previousElementSibling;
                 }

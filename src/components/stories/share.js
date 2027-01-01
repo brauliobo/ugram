@@ -13,7 +13,7 @@ export function handleShareStory(options) {
             const preparedPaymentResult = await PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
             if (preparedPaymentResult === PAYMENT_REJECTED)
                 throw new Error();
-            backend.messages.sendOther({
+            backend.messages.sendStory({
                 peerId,
                 inputMedia: backend.model.input.media({
                   kind: InputMediaKind.STORY,

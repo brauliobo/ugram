@@ -31,11 +31,6 @@ const notifyLoaded = reactive({
     [NotifyScopeKind.CHATS]: false,
     [NotifyScopeKind.BROADCASTS]: false
 });
-const notifyLoadTokens = {
-    [NotifyScopeKind.USERS]: 0,
-    [NotifyScopeKind.CHATS]: 0,
-    [NotifyScopeKind.BROADCASTS]: 0
-};
 const notifyDirty = reactive({
     [NotifyScopeKind.USERS]: false,
     [NotifyScopeKind.CHATS]: false,
@@ -144,13 +139,10 @@ async function requestNotificationPermission() {
         toastNew({langPackKey: 'Notifications.Restricted'});
     }
 }
-async function syncNotifyDraft(scope, settingsValue) {
-    if(notifyDirty[scope])
+function syncNotifyDraft(scope, settingsValue) {
+    if(lifecycle.disposed || notifyDirty[scope])
         return;
-    const token = ++notifyLoadTokens[scope];
-    const muted = await backend.account.isMuted(settingsValue);
-    if(lifecycle.disposed || token !== notifyLoadTokens[scope] || notifyDirty[scope])
-        return;
+    const muted = backend.model.notification.isMuted(settingsValue);
     notifyDrafts[scope] = createNotificationDraft(settingsValue, muted);
     notifyLoaded[scope] = true;
 }
@@ -164,13 +156,13 @@ async function loadNotifySettings(scope) {
     if(scope === NotifyScopeKind.USERS && !storiesSettings.value) {
         syncStoriesDraft(settingsValue);
     }
-    await syncNotifyDraft(scope, notifySettings.value[scope] || settingsValue);
+    syncNotifyDraft(scope, notifySettings.value[scope] || settingsValue);
 }
-async function saveNotifySettings(scope) {
+function saveNotifySettings(scope) {
     const settingsValue = notifySettings.value[scope];
     if(!settingsValue || !notifyLoaded[scope])
         return;
-    const muted = await backend.account.isMuted(settingsValue);
+    const muted = backend.model.notification.isMuted(settingsValue);
     if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[scope], muted))
         return;
     const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[scope]);
@@ -269,7 +261,7 @@ subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
         return;
     const settingsValue = backend.model.notification.notifySettings(update);
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: settingsValue});
-    void syncNotifyDraft(scope, settingsValue);
+    syncNotifyDraft(scope, settingsValue);
     if(scope === NotifyScopeKind.USERS)
         syncStoriesDraft(settingsValue);
 }, lifecycle);
@@ -280,7 +272,7 @@ void Promise.all([
 ]);
 onBeforeUnmount(() => {
     NOTIFICATION_SCOPES.forEach((scope) => {
-        void saveNotifySettings(scope);
+        saveNotifySettings(scope);
     });
     saveContactSetting();
     props.tab.setConfirmationGuard();

@@ -1,15 +1,12 @@
-import {buildService} from './helpers';
+import {buildService, subscribeByPeer} from './helpers';
 
 export function createMemoryPeersService(store, _events, context) {
   const peek = (peerId) => store.getPeer(peerId);
   return buildService('peers', context, {
     get: (peerId) => peek(peerId),
-    resolveFromMessage: ({peerId}) => store.getPeer(peerId),
-    subscribe: (listener) => {
-      store.peerSubscribers.add(listener);
-      return () => store.peerSubscribers.delete(listener);
-    }
+    resolveFromMessage: ({peerId}) => store.getPeer(peerId)
   }, {
+    subscribe: subscribeByPeer(store.peerSubscribers),
     peek,
     peekAll: () => {
       const all = {};

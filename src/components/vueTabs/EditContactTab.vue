@@ -222,10 +222,10 @@ i18n.subscribe(() => {
 watch(isDirty, (dirty) => props.tab.setConfirmationGuard(dirty), {immediate: true});
 onMounted(() => {
   props.tab.container.classList.add('edit-peer-container', 'edit-contact-container');
-  subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, async(update) => {
+  subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
     if(!data.value || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== props.payload)
       return;
-    notificationsEnabled.value = !await backend.account.isMuted(backend.model.notification.notifySettings(update));
+    notificationsEnabled.value = !backend.model.notification.isMuted(backend.model.notification.notifySettings(update));
   }, lifecycle, props.eventSource);
   subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, async({peerId}) => {
     if(peerId !== props.payload || !controller)

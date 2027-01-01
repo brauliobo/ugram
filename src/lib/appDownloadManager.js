@@ -42,10 +42,10 @@ export class AppDownloadManager {
                 main: deferred
             };
             const runCancel = async() => {
-                if (await this.confirmBeforeCancelingPollUpload(fileName))
+                if(backend.supports('polls') && await this.confirmBeforeCancelingPollUpload(fileName))
                     return;
                 const error = makeError('DOWNLOAD_CANCELED');
-                backend.files.cancelDownload(fileName);
+                if(backend.supports('files.downloadControl')) backend.files.cancelDownload(fileName);
                 deferred.reject(error);
                 deferred.cancel = noop;
             };

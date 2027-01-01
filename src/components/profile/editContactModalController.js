@@ -172,11 +172,11 @@ export function createEditContactModalController(options) {
           languageVersion++;
           emit();
         }, lifecycle);
-        subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, async(update) => {
+        subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
           if(!data || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== options.peerId) {
             return;
           }
-          const muted = await backend.account.isMuted(backend.model.notification.notifySettings(update));
+          const muted = backend.model.notification.isMuted(backend.model.notification.notifySettings(update));
           if(!lifecycle.disposed) {
             notificationsEnabled = !muted;
             emit();

@@ -61,7 +61,7 @@ export function buildHeaderMenuButtons(popup, canSend) {
     icon: 'groupmedia',
     text: 'Popup.Attach.GroupMedia',
     onClick: () => popup.changeGroup(true),
-    verify: () => !popup.willAttach.group && popup.canGroupSomething() && popup.canCheckIfHasGif() && !popup.hasGif() && popup.canHaveMultipleFiles()
+    verify: () => backend.supports('messages.albums') && !popup.willAttach.group && popup.canGroupSomething() && popup.canCheckIfHasGif() && !popup.hasGif() && popup.canHaveMultipleFiles()
   }, {
     icon: 'groupmediaoff',
     text: 'Popup.Attach.UngroupMedia',
@@ -248,10 +248,9 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
       delete w.stars;
     }
     if(!popup.chat.input.editMessage) {
-      backend.messages.sendGrouped(Object.assign(
-        Object.assign(Object.assign({}, sendingParams), {caption, entities, effect, isMedia}),
-        w
-      ));
+      const options = {...sendingParams, caption, entities, effect, isMedia, ...w};
+      if(backend.supports('messages.albums')) backend.messages.sendGrouped(options);
+      else backend.messages.sendFile({...options, ...d[0]});
     } else {
       backend.messages.editMessageMedia({
         message: popup.chat.input.editMessage,

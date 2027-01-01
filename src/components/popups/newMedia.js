@@ -224,7 +224,7 @@ export default class PopupNewMedia extends PopupElement {
     this.willAttach = {
       type: willAttachType,
       sendFileDetails: [],
-      group: true
+      group: backend.supports('messages.albums')
     };
     const {captionLength: captionMaxLength, fileSize} = await backend.session.getLimits();
     this.captionLengthMax = captionMaxLength;

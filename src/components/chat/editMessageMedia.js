@@ -36,7 +36,7 @@ function canEditMediaWithEditor(media) {
  * pass `appMessagesManager.canEditMessage`.
  */
 export function canEditMessageMediaWithEditor(message) {
-  return getMediaTypeForMessage(message) === 'media' && canEditMediaWithEditor(message.media);
+  return backend.supports('messages.editMedia') && getMediaTypeForMessage(message) === 'media' && canEditMediaWithEditor(message.media);
 }
 
 /** How every entry point into that flow labels itself. */

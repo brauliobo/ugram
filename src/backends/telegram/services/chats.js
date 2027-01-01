@@ -4,7 +4,6 @@ import {toTelegramRight} from '../rights';
 export const chatsBindings = Object.freeze({
   addChatUser: ['appChatsManager', 'addChatUser'],
   addToChat: ['appChatsManager', 'addToChat'],
-  canManageDirectMessages: ['appChatsManager', 'canManageDirectMessages'],
   canTransferOwnership: ['appChatsManager', 'canTransferOwnership', (peerId) => [peerId.toChatId()]],
   checkUsername: ['appChatsManager', 'checkUsername'],
   clearMemberRestrictions: ['appChatsManager', 'clearChannelParticipantBannedRights', (peerId, memberPeerId) => [peerId.toChatId(), memberPeerId]],

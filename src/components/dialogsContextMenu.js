@@ -265,7 +265,7 @@ export default class DialogsContextMenu {
                         await backend.monoforums.getDialogByParent(this.monoforumParentPeerId, this.peerId) :
                         await backend.dialogs.getAnyDialog(this.peerId, this.threadId);
                 this.filterId = this.threadId ? undefined : appDialogsManager.filterId;
-                this.canManageTopics = backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
+                this.canManageTopics = backend.supports('forums') && backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
                     backend.model.peer.canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peek(this.peerId));
@@ -367,7 +367,7 @@ export default class DialogsContextMenu {
                 icon: 'unread',
                 text: 'MarkAsUnread',
                 onClick: this.onUnreadClick,
-                verify: () => (async() => {
+                verify: () => backend.supports('dialogs.unreadMark') && (async() => {
                     return !!this.dialog &&
                         !this.isCommunityDialog &&
                         !this.threadId &&
@@ -402,7 +402,7 @@ export default class DialogsContextMenu {
                 text: 'ChatList.Context.Pin',
                 communityChat: 'expanded',
                 onClick: this.onPinClick,
-                verify: () => (async() => {
+                verify: () => backend.supports('dialogs.pin') && (async() => {
                     var _a, _b;
                     if (this.isCommunityDialog) {
                         return !backend.model.dialog.isPinned(this.communityDialog);
@@ -427,7 +427,7 @@ export default class DialogsContextMenu {
                 text: 'ChatList.Context.Unpin',
                 communityChat: 'expanded',
                 onClick: this.onPinClick,
-                verify: () => (async() => {
+                verify: () => backend.supports('dialogs.pin') && (async() => {
                     var _a, _b;
                     if (this.isCommunityDialog) {
                         return backend.model.dialog.isPinned(this.communityDialog);
