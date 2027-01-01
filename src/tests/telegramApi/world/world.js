@@ -103,7 +103,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, replyTo, topicId, groupedId, action, fwdFrom, replyMarkup} = {}) {
+  send(fromId, peer, {text = '', entities, media, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -111,6 +111,9 @@ export class World extends Entities {
       message: text,
       ...(entities?.length && {entities}),
       ...(media && {media}),
+      ...(quoteText !== undefined && {quoteText}),
+      ...(quoteEntities?.length && {quoteEntities}),
+      ...(quoteOffset !== undefined && {quoteOffset}),
       ...(topicId && {topicId}),
       ...(groupedId && {groupedId}),
       ...(action && {action}),
@@ -339,7 +342,7 @@ export class World extends Entities {
     const replyTo = replyHeaderView(message);
     const out = fromId === viewerId && !post;
     const base = {
-      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true})},
+      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true}), ...(message.pinned && {pinned: true})},
       id,
       ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
       peer_id: peer,

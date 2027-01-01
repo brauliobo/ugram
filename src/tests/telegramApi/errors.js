@@ -153,6 +153,16 @@ const METHOD_ERRORS = {
     PEER_ID_INVALID: 400,
     CHAT_ADMIN_REQUIRED: 400
   },
+  'messages.getMessageEditData': {
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400
+  },
+  'messages.updatePinnedMessage': {
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    CHAT_ADMIN_REQUIRED: 400
+  },
   'messages.deleteMessages': {
     MESSAGE_DELETE_FORBIDDEN: 403,
     MESSAGE_ID_INVALID: 400

@@ -33,26 +33,37 @@ export const topicHistory = (world, viewerId, forum, topicId) => world.history(v
 /** Where an `InputReplyTo` puts a new message: the topic, and the message it answers. */
 export function destination(world, viewerId, peer, input) {
   const replyTo = input?.reply_to_msg_id;
+  const quote = input?.quote_text !== undefined ? {
+    quoteText: input.quote_text,
+    ...(input.quote_entities?.length && {quoteEntities: input.quote_entities}),
+    ...(input.quote_offset !== undefined && {quoteOffset: input.quote_offset})
+  } : undefined;
   const forum = world.isChannel(peer) && world.chats.get(peer.channel_id);
   if(!forum?.forum) {
-    return {replyTo};
+    return {replyTo, ...quote};
   }
 
   const answered = replyTo && world.message(viewerId, peer, replyTo);
   const topicId = input?.top_msg_id ?? (answered ? topicOf(answered) : GENERAL_TOPIC);
-  return {topicId, replyTo: replyTo === topicId ? undefined : replyTo};
+  return {topicId, replyTo: replyTo === topicId ? undefined : replyTo, ...quote};
 }
 
-export function replyHeaderView({replyTo, topicId}) {
+export function replyHeaderView({replyTo, topicId, quoteText, quoteEntities, quoteOffset}) {
   if(!replyTo && !(topicId > GENERAL_TOPIC)) {
     return;
   }
 
   return {
     _: 'messageReplyHeader',
-    pFlags: {...(topicId > GENERAL_TOPIC && {forum_topic: true})},
+    pFlags: {
+      ...(topicId > GENERAL_TOPIC && {forum_topic: true}),
+      ...(quoteText !== undefined && {quote: true})
+    },
     reply_to_msg_id: replyTo ?? topicId,
-    ...(replyTo && topicId > GENERAL_TOPIC && {reply_to_top_id: topicId})
+    ...(replyTo && topicId > GENERAL_TOPIC && {reply_to_top_id: topicId}),
+    ...(quoteText !== undefined && {quote_text: quoteText}),
+    ...(quoteEntities?.length && {quote_entities: quoteEntities}),
+    ...(quoteOffset !== undefined && {quote_offset: quoteOffset})
   };
 }
 
