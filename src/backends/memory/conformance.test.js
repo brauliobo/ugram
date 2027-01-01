@@ -370,9 +370,9 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     await second.view.messages.sendText({peerId: 2, text: 'Two'});
     const changed = [];
     const off = first.view.dialogs.subscribe(({peerId}) => changed.push(peerId));
-    await first.view.messages.toggleDialogPin({peerId: 2});
+    await first.view.dialogs.setPinned({peerId: 2, pinned: true});
     off();
-    await first.view.messages.markDialogUnread({peerId: 2});
+    await first.view.dialogs.setUnreadMark({peerId: 2, unread: true});
     expect(changed).toEqual([2]);
     expect(first.view.model.dialog.isPinned(first.view.dialogs.peekAll()[2])).toBe(true);
     expect(second.view.model.dialog.isPinned(second.view.dialogs.peek(2))).toBe(false);

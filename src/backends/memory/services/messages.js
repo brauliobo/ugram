@@ -1,5 +1,6 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {peerIdFromStorageKey} from '../historySource';
+import {readMemoryHistory} from './readHistory';
 import {buildService} from './helpers';
 import {MEMORY_ENTITY_TYPES, deepFreeze, makeMemoryMediaEnvelope, makeMemoryMessage, makeMemoryPhoto} from '../entities';
 
@@ -14,43 +15,7 @@ export function createMemoryMessagesService(store, events, context) {
     return undefined;
   };
 
-  function readHistory({peerId, maxId}) {
-    const map = store.getMessagesMap(peerId);
-    const dialog = store.dialogs.get(peerId);
-    const targetMaxId = maxId ?? dialog?.topMessageId ?? 0;
-    let changed = false;
-    for(const [id, msg] of map.entries()) {
-      if(id <= targetMaxId && msg.flags.unread) {
-        map.set(id, makeMemoryMessage({
-          ...msg,
-          flags: {...msg.flags, unread: false}
-        }));
-        changed = true;
-      }
-    }
-    const unreadCount = [...map.values()].filter((m) => !m.flags.outgoing && m.flags.unread).length;
-    const updatedDialog = store.ensureDialog(peerId, {
-      readInboxMaxId: Math.max(dialog?.readInboxMaxId || 0, targetMaxId),
-      unreadCount
-    });
-    if(changed || dialog?.unreadCount !== unreadCount) {
-      events.dispatch(BACKEND_EVENTS.DIALOG_UNREAD, {dialog: updatedDialog});
-    }
-    return updatedDialog;
-  }
-
-  function patchFlags(peerId, patch) {
-    const flags = {...store.dialogs.get(peerId).flags, ...patch};
-    const dialog = store.ensureDialog(peerId, {flags});
-    events.dispatch(BACKEND_EVENTS.DIALOGS_MULTIUPDATE, new Map([[peerId, {dialog}]]));
-    return dialog;
-  }
-
-  function mutePeer({peerId, muteUntil}) {
-    store.mutedUntil.set(peerId, muteUntil);
-    const dialog = store.ensureDialog(peerId, {notifyMuted: store.isPeerMuted(peerId)});
-    events.dispatch(BACKEND_EVENTS.DIALOG_NOTIFY_SETTINGS, dialog);
-  }
+  const readHistory = ({peerId, maxId}) => readMemoryHistory(store, events, peerId, maxId);
 
   return buildService('messages', context, {
     getHistory: ({peerId, offsetId = 0, includeOffset, limit = 50} = {}) => {
@@ -78,14 +43,6 @@ export function createMemoryMessagesService(store, events, context) {
       const candidates = !mid || up ? messages.slice(index + 1) : messages.slice(0, index).reverse();
       return candidates.find((message) => forReply || canEdit(message));
     },
-    toggleDialogPin: ({peerId}) => patchFlags(peerId, {pinned: !store.dialogs.get(peerId).flags.pinned}),
-    markDialogUnread: ({peerId, read}) => {
-      if(read) readHistory({peerId});
-      const dialog = patchFlags(peerId, {unreadMark: !read && !store.dialogs.get(peerId).flags.unreadMark});
-      events.dispatch(BACKEND_EVENTS.DIALOG_UNREAD, {dialog});
-    },
-    mutePeer,
-    togglePeerMute: ({peerId, mute = !store.isPeerMuted(peerId)}) => mutePeer({peerId, muteUntil: mute ? Infinity : 0}),
     flushHistory: ({peerId, justClear}) => {
       const msgs = new Set(store.getMessagesMap(peerId).keys());
       store.messagesByPeer.delete(peerId);

@@ -272,14 +272,14 @@ export default class FiltersStorage extends AppManager {
             });
         }
     }
-    async toggleDialogPin(peerId, filterId) {
+    async setDialogPinned(peerId, filterId, pinned) {
         const filter = this.filters[filterId];
         const index = filter.pinnedPeerIds.indexOf(peerId);
         const wasPinned = index !== -1;
-        if (wasPinned) {
+        if(wasPinned === pinned) return;
+        if(wasPinned) {
             filter.pinnedPeerIds.splice(index, 1);
-        }
-        if (!wasPinned) {
+        } else {
             if (filter.pinnedPeerIds.length >= (await this.apiManager.getLimit('folderPin'))) {
                 return Promise.reject(makeError('PINNED_DIALOGS_TOO_MUCH'));
             }

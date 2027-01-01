@@ -56,14 +56,6 @@ export const pinnedMethods = {
     return count;
   },
 
-  isDialogPinned(peerId, folderId) {
-    const filter = this.filtersStorage.getFilter(folderId);
-    if(filter) {
-      return filter.pinnedPeerIds.indexOf(peerId) !== -1;
-    }
-    return !!this.getDialogOnly(peerId)?.pFlags?.pinned;
-  },
-
   generateDialogPinnedDateByIndex(pinnedIndex) {
     return getPinnedDateByPosition(pinnedIndex);
   },

@@ -156,6 +156,7 @@ export const draftAndStateMethods = {
       if(this.chat.peerId !== peerId) {
         return;
       }
+      this.channelMuted = muted;
       this.channelMuteBtn.replaceChildren(i18n(muted ? 'ChatList.Context.Unmute' : 'ChatList.Context.Mute'));
     });
   },

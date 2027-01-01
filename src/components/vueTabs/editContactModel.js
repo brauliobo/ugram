@@ -120,11 +120,11 @@ export function createEditContactController(options) {
         saving = false;
       }
     },
-    async toggleNotifications() {
+    async setNotifications(enabled) {
       if(disposed)
         return false;
       try {
-        await backend.messages.togglePeerMute({peerId: options.data.peerId});
+        await backend.dialogs.setMute({peerId: options.data.peerId, muted: !enabled});
         return true;
       } catch(error) {
         return reportError(error);

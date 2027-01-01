@@ -437,15 +437,9 @@ export class MessagesDialogsMixin {
       this.apiUpdatesManager.processUpdateMessage(updates);
   }
 
-  getFilter(filterId) {
-      return this.filtersStorage.getFilter(filterId);
-  }
-
-  async toggleDialogPin(options) {
-      var _a;
-      let {peerId, topicOrSavedId, filterId} = options;
+  async setPinned({peerId, threadId: topicOrSavedId, folderId: filterId, pinned}) {
       if(filterId !== undefined && !REAL_FOLDERS.has(filterId)) {
-          return this.filtersStorage.toggleDialogPin(peerId, filterId);
+          return this.filtersStorage.setDialogPinned(peerId, filterId, pinned);
       }
       const dialog = this.dialogsStorage.getAnyDialog(peerId, topicOrSavedId);
       if(!dialog)
@@ -454,7 +448,7 @@ export class MessagesDialogsMixin {
       const isTopic = isForumTopic(dialog);
       const _isDialog = isDialog(dialog);
       filterId !== null && filterId !== void 0 ? filterId : (filterId = this.dialogsStorage.getDialogFilterId(dialog));
-      const pinned = ((_a = dialog.pFlags) === null || _a === void 0 ? void 0 : _a.pinned) ? undefined : true;
+      if(!!dialog.pFlags.pinned === pinned) return;
       if(pinned) {
           let limitType;
           if(isSaved) {
@@ -554,8 +548,7 @@ export class MessagesDialogsMixin {
       });
   }
 
-  async markDialogUnread({peerId, read, monoforumThreadId}) {
-      var _b;
+  async setUnreadMark({peerId, unread, monoforumThreadId}) {
       const dialog = monoforumThreadId ?
           this.monoforumDialogsStorage.getDialogByParent(peerId, monoforumThreadId) :
           this.getDialogOnly(peerId);
@@ -564,16 +557,14 @@ export class MessagesDialogsMixin {
       if(this.appPeersManager.isForum(peerId) &&
           dialog._ === 'dialog' &&
           !dialog.pFlags.view_forum_as_messages &&
-          (read || (await this.dialogsStorage.getForumUnreadCount(peerId)))) {
+          !unread) {
           const folder = this.dialogsStorage.getFolder(peerId);
           for(const topicId of folder.unreadPeerIds) {
               const forumTopic = this.dialogsStorage.getForumTopic(peerId, topicId);
               this.readHistory({peerId, maxId: forumTopic.top_message, threadId: topicId, force: true});
           }
-          return;
-      }
-      const unread = read || ((_b = dialog.pFlags) === null || _b === void 0 ? void 0 : _b.unread_mark) ? undefined : true;
-      if(!unread && dialog.unread_count) {
+          if(!dialog.pFlags.unread_mark) return;
+      } else if(!unread && dialog.unread_count) {
           const promise = this.readHistory({
               peerId,
               monoforumThreadId,
@@ -736,15 +727,16 @@ export class MessagesDialogsMixin {
       return dialog && dialog.top_message === message.mid;
   }
 
-  mutePeer(options) {
-      if(!(options = this.appNotificationsManager.validatePeerSettings(options))) {
+  setMute({muted, muteUntil = MUTE_UNTIL, ...target}) {
+      const options = this.appNotificationsManager.validatePeerSettings(target);
+      if(!options) {
           return;
       }
-      const {peerId, muteUntil, threadId} = options;
+      const {peerId, threadId} = options;
       const settings = {
           _: 'inputPeerNotifySettings'
       };
-      settings.mute_until = muteUntil;
+      settings.mute_until = muted ? muteUntil : 0;
       const peer = this.appPeersManager.getInputPeerById(peerId);
       return this.appNotificationsManager.updateNotifySettings(threadId ? {
           _: 'inputNotifyForumTopic',
@@ -754,13 +746,6 @@ export class MessagesDialogsMixin {
           _: 'inputNotifyPeer',
           peer
       }, settings);
-  }
-
-  togglePeerMute({peerId, mute, threadId}) {
-      if(mute === undefined) {
-          mute = !this.appNotificationsManager.isPeerLocalMuted({peerId, respectType: false, threadId});
-      }
-      return this.mutePeer({peerId, muteUntil: mute ? MUTE_UNTIL : 0, threadId});
   }
 
   getDialogUnreadCount(dialog) {

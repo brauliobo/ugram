@@ -274,7 +274,7 @@ function createPeerProfileActions({actions = {}, peerId, threadId} = {}) {
       fallback();
     },
     qr: () => showMyQrCodePopup(peerId),
-    toggleMute: (mute) => backend.messages.togglePeerMute({peerId, threadId, mute}),
+    toggleMute: (mute) => backend.dialogs.setMute({peerId, threadId, muted: mute}),
     block: () => backend.users.setBlocked({peerId, blocked: true}),
     unblock: () => backend.users.setBlocked({peerId, blocked: false})
   };

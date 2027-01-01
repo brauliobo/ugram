@@ -28,7 +28,7 @@ export default class PopupMute {
           if(communityId) {
             return backend.communities.muteCommunity(communityId, muteUntil);
           }
-          return backend.messages.mutePeer({peerId, muteUntil, threadId});
+          return backend.dialogs.setMute({peerId, muted: true, muteUntil, threadId});
         }
       }]),
       className: 'popup-peer popup-mute',

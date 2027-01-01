@@ -13,6 +13,9 @@ export const dialogsContract = defineDomainContract({
     getPinnedOrder: query({feature: 'forums'}),
     peekAll: peek({feature: 'core'}),
     peek: peek({feature: 'core'}),
+    setMute: command({feature: 'core', params: ['{peerId, muted, muteUntil?, threadId?}']}),
+    setPinned: command({feature: 'dialogs.pin', params: ['{peerId, pinned, folderId?, threadId?}']}),
+    setUnreadMark: command({feature: 'dialogs.unreadMark', params: ['{peerId, unread, monoforumThreadId?}']}),
     subscribe: subscribe({feature: 'core'})
   }
 });

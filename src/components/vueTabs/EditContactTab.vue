@@ -167,7 +167,7 @@ async function save() {
 
 async function onNotificationsChange(checked) {
   notificationsEnabled.value = checked;
-  if(!await controller?.toggleNotifications() && !lifecycle.disposed)
+  if(!await controller?.setNotifications(checked) && !lifecycle.disposed)
     notificationsEnabled.value = !checked;
 }
 

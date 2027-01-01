@@ -364,7 +364,7 @@ export class CommunitiesDialogsAndPinningMixin {
       if(!this.isCommunityDataCurrent(currentState.communityId, currentState.generation)) {
         return;
       }
-      await this.appMessagesManager.markDialogUnread({peerId, read: true});
+      await this.appMessagesManager.setUnreadMark({peerId, unread: false});
     }
     if(!this.isCommunityDataCurrent(currentState.communityId, currentState.generation)) {
       return;

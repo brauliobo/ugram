@@ -432,7 +432,7 @@ export const dialogRenderingMethods = {
           backend.account.isPeerMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
         !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
         localPinned !== undefined ? localPinned :
-          backend.folders.get(activeFilterId).then((folder) => backend.model.dialog.isPinned(dialog, folder)),
+          backend.folders.get(activeFilterId).then((folder) => backend.model.dialog.isPinnedInFolder(dialog, folder)),
         localUnread,
         shouldCheckForumUnread ? (() => {
           if(resolvedForumUnreadCount !== undefined) {

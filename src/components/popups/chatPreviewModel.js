@@ -82,12 +82,11 @@ export function resolveChatPreviewBackground(fullPeer, accountThemes) {
 
 export function getChatPreviewUnreadAction({dialog, isUnread, monoforumThreadId, peerId, threadId}) {
   if(monoforumThreadId) {
-    return {method: 'markDialogUnread', params: {peerId, monoforumThreadId, read: isUnread}};
+    return {method: 'setUnreadMark', params: {peerId, monoforumThreadId, unread: !isUnread}};
   }
-  if(isUnread && !threadId) return {method: 'markDialogUnread', params: {peerId, read: true}};
+  if(!threadId) return {method: 'setUnreadMark', params: {peerId, unread: !isUnread}};
   const topMessageId = backend.model.dialog.topMessageId(dialog);
   if(isUnread && topMessageId) {
     return {method: 'readHistory', params: {peerId, maxId: topMessageId, threadId}};
   }
-  if(!isUnread && !threadId) return {method: 'markDialogUnread', params: {peerId}};
 }

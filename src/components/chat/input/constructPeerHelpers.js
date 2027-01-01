@@ -221,7 +221,7 @@ function initControlPlate(input) {
   }, {listenerSetter: input.listenerSetter});
   input.joinBtn && attachClickEvent(input.joinBtn, input.chat.topbar.onJoinClick.bind(input.chat.topbar, input.joinBtn), {listenerSetter: input.listenerSetter});
   attachClickEvent(input.channelMuteBtn, () => {
-    backend.messages.togglePeerMute({peerId: input.chat.peerId});
+    backend.dialogs.setMute({peerId: input.chat.peerId, muted: !input.channelMuted});
   }, {listenerSetter: input.listenerSetter});
   input.pinnedControlBtn = Button('btn-primary btn-transparent text-bold chat-input-control-button chat-input-plate-button', {icon: 'unpin'});
   input.listenerSetter.add(input.pinnedControlBtn)('click', () => {

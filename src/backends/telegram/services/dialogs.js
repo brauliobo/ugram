@@ -3,6 +3,9 @@ import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} fro
 export const dialogsBindings = Object.freeze({
   get: ['dialogsStorage', 'getAnyDialog', ({peerId, threadId} = {}) => [peerId, threadId]],
   list: ['dialogsStorage', 'list'],
+  setMute: ['appMessagesManager', 'setMute'],
+  setPinned: ['appMessagesManager', 'setPinned'],
+  setUnreadMark: ['appMessagesManager', 'setUnreadMark'],
   getNext: ['dialogsStorage', 'getNextDialog', ({currentPeerId, forward, folderId, visiblePeerIds}) => [currentPeerId, forward, folderId, visiblePeerIds]],
   getPinnedOrder: ['dialogsStorage', 'getPinnedOrders']
 });

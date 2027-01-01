@@ -223,7 +223,7 @@ export const FEATURE_MODEL = {
     dialog: {
       false: [
         'isFolderTitleNoAnimate', 'hasFolderMyInvites', 'isChatlistUpdates', 'isChatlistInviteAlready',
-        'hasFolderFlag'
+        'hasFolderFlag', 'isPinnedInFolder'
       ],
       emptyList: ['chatlistMissingPeers'],
       undefined: ['folderKind', 'folderFlags', 'folderPeers', 'chatlistInviteDetails'],

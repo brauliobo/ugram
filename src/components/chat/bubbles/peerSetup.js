@@ -530,7 +530,7 @@ export const BubblesPeerSetupMixin = {
                   backend.monoforums.getDialogByParent(peerId, monoforumThreadId) :
                   backend.dialogs.get({peerId}));
               if(backend.supports('dialogs.unreadMark') && backend.model.dialog.isUnreadMark(dialog)) {
-                  backend.messages.markDialogUnread({peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true});
+                  backend.dialogs.setUnreadMark({peerId, monoforumThreadId: this.chat.monoforumThreadId, unread: false});
               }
           }
           // this.chatInner.classList.remove('disable-hover', 'is-scrolling'); // warning, performance!

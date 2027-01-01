@@ -88,11 +88,21 @@ export default class DialogsContextMenu {
         this.onToggleTopicClick = () => {
             this.editTopic({closed: !backend.model.dialog.isClosed(this.dialog)});
         };
-        this.onPinClick = () => {
-            var _a;
+        this.canSetPinned = async(pinned) => {
+            if(this.isCommunityDialog) return backend.model.dialog.isPinned(this.communityDialog) !== pinned;
+            const {dialog, filterId, threadId} = this;
+            if(!dialog || backend.model.dialog.isMonoforumDialog(dialog)) return false;
+            if(backend.model.dialog.isSavedDialog(dialog)) return backend.model.dialog.isPinned(dialog) !== pinned;
+            if(threadId && !this.canManageTopics) return false;
+            const current = filterId !== undefined && !REAL_FOLDERS.has(filterId) ?
+                backend.model.dialog.isPinnedInFolder(dialog, await backend.folders.get(filterId)) :
+                backend.model.dialog.isPinned(dialog);
+            return current !== pinned;
+        };
+        this.onPinClick = (pinned) => {
             const { peerId, filterId, threadId, dialog } = this;
             if (this.isCommunityDialog) {
-                backend.communities.toggleCommunityPin(this.communityId, !backend.model.dialog.isPinned(this.communityDialog)).catch((err) => {
+                backend.communities.toggleCommunityPin(this.communityId, pinned).catch((err) => {
                     if (err.type === 'PINNED_DIALOGS_TOO_MUCH' ||
                         err.type === 'PINNED_TOO_MUCH') {
                         showLimitPopup('pin');
@@ -101,11 +111,7 @@ export default class DialogsContextMenu {
                 return;
             }
             const isSaved = backend.model.dialog.isSavedDialog(dialog);
-            backend.messages.toggleDialogPin({
-                peerId,
-                filterId,
-                topicOrSavedId: threadId
-            }).catch((err) => (async() => {
+            backend.dialogs.setPinned({peerId, pinned, folderId: filterId, threadId}).catch((err) => (async() => {
                 if (err.type === 'PINNED_DIALOGS_TOO_MUCH' || err.type === 'PINNED_TOO_MUCH') {
                     if (isSaved) {
                         showLimitPopup('savedPin');
@@ -129,7 +135,7 @@ export default class DialogsContextMenu {
                 unmuteCommunity(this.communityId);
                 return;
             }
-            backend.messages.togglePeerMute({ peerId: this.peerId, mute: false, threadId: this.threadId });
+            backend.dialogs.setMute({peerId: this.peerId, muted: false, threadId: this.threadId});
         };
         this.onMuteClick = () => {
             if (this.isCommunityDialog) {
@@ -146,7 +152,7 @@ export default class DialogsContextMenu {
                 anchor: chatPreviewAnchorFromDialogRow(this.li)
             });
         };
-        this.onUnreadClick = () => (async() => {
+        this.onUnreadClick = async(unread) => {
             const { peerId, dialog } = this;
             if (this.isCommunityDialog) {
                 await backend.communities.markCommunityRead(this.communityId);
@@ -154,25 +160,12 @@ export default class DialogsContextMenu {
             }
             if (!backend.model.dialog.isDialog(dialog) && !backend.model.dialog.isForumTopic(dialog) && !backend.model.dialog.isMonoforumDialog(dialog))
                 return;
-            if (this.monoforumParentPeerId) {
-                backend.messages.markDialogUnread({
-                    peerId: this.monoforumParentPeerId,
-                    monoforumThreadId: this.peerId,
-                    read: !!backend.model.dialog.unreadCount(dialog)
-                });
+            if(this.monoforumParentPeerId) {
+                return backend.dialogs.setUnreadMark({peerId: this.monoforumParentPeerId, monoforumThreadId: peerId, unread});
             }
-            else if (backend.model.dialog.unreadCount(dialog)) {
-                if (!this.threadId) {
-                    backend.messages.markDialogUnread({ peerId, read: true });
-                }
-                else {
-                    backend.messages.readHistory({ peerId, maxId: backend.model.dialog.topMessageId(dialog), threadId: this.threadId });
-                }
-            }
-            else if (!this.threadId) {
-                backend.messages.markDialogUnread({ peerId });
-            }
-        })();
+            if(!this.threadId) return backend.dialogs.setUnreadMark({peerId, unread});
+            return backend.messages.readHistory({peerId, maxId: backend.model.dialog.topMessageId(dialog), threadId: this.threadId});
+        };
         this.verifyToggleFee = (requirePayment) => (async() => {
             var _a, _b;
             if (!this.monoforumParentPeerId || !backend.model.dialog.isMonoforumDialog(this.dialog))
@@ -369,7 +362,7 @@ export default class DialogsContextMenu {
             }, {
                 icon: 'unread',
                 text: 'MarkAsUnread',
-                onClick: this.onUnreadClick,
+                onClick: () => this.onUnreadClick(true),
                 verify: () => backend.supports('dialogs.unreadMark') && (async() => {
                     return !!this.dialog &&
                         !this.isCommunityDialog &&
@@ -379,7 +372,7 @@ export default class DialogsContextMenu {
             }, {
                 icon: 'readchats',
                 text: 'MarkAsRead',
-                onClick: this.onUnreadClick,
+                onClick: () => this.onUnreadClick(false),
                 verify: () => this.isCommunityDialog ?
                     !!(this.communityDialog?.unreadCount || this.communityDialog?.unreadMarked) :
                     !!this.dialog && isDialogUnread(this.dialog)
@@ -399,52 +392,14 @@ export default class DialogsContextMenu {
                 icon: 'pin',
                 text: 'ChatList.Context.Pin',
                 communityChat: 'expanded',
-                onClick: this.onPinClick,
-                verify: () => backend.supports('dialogs.pin') && (async() => {
-                    var _a, _b;
-                    if (this.isCommunityDialog) {
-                        return !backend.model.dialog.isPinned(this.communityDialog);
-                    }
-                    if (!this.dialog)
-                        return false;
-                    if (backend.model.dialog.isMonoforumDialog(this.dialog))
-                        return false;
-                    if (backend.model.dialog.isSavedDialog(this.dialog)) {
-                        return !backend.model.dialog.isPinned(this.dialog);
-                    }
-                    if (this.threadId && !this.canManageTopics) {
-                        return false;
-                    }
-                    const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        backend.model.dialog.isPinned(this.dialog, await backend.folders.get(this.filterId)) :
-                        backend.model.dialog.isPinned(this.dialog);
-                    return !isPinned;
-                })()
+                onClick: () => this.onPinClick(true),
+                verify: () => backend.supports('dialogs.pin') && this.canSetPinned(true)
             }, {
                 icon: 'unpin',
                 text: 'ChatList.Context.Unpin',
                 communityChat: 'expanded',
-                onClick: this.onPinClick,
-                verify: () => backend.supports('dialogs.pin') && (async() => {
-                    var _a, _b;
-                    if (this.isCommunityDialog) {
-                        return backend.model.dialog.isPinned(this.communityDialog);
-                    }
-                    if (!this.dialog)
-                        return false;
-                    if (backend.model.dialog.isMonoforumDialog(this.dialog))
-                        return false;
-                    if (backend.model.dialog.isSavedDialog(this.dialog)) {
-                        return backend.model.dialog.isPinned(this.dialog);
-                    }
-                    if (this.threadId && !this.canManageTopics) {
-                        return false;
-                    }
-                    const isPinned = this.filterId !== undefined && this.filterId > 1 ?
-                        backend.model.dialog.isPinned(this.dialog, await backend.folders.get(this.filterId)) :
-                        backend.model.dialog.isPinned(this.dialog);
-                    return isPinned;
-                })()
+                onClick: () => this.onPinClick(false),
+                verify: () => backend.supports('dialogs.pin') && this.canSetPinned(false)
             }, {
                 icon: 'mute',
                 text: 'ChatList.Context.Mute',

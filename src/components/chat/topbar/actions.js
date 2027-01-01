@@ -229,7 +229,7 @@ export const topbarActionMethods = {
   },
 
   onUnmuteClick() {
-    backend.messages.togglePeerMute({peerId: this.peerId, threadId: this.chat.threadId});
+    backend.dialogs.setMute({peerId: this.peerId, muted: false, threadId: this.chat.threadId});
   },
 
   async blockUser(showReport, showDelete, onConfirmed) {
