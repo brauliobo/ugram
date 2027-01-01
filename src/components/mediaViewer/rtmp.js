@@ -85,7 +85,9 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     }
     setListeners() {
         super.setListeners();
-        attachClickEvent(this.buttons.forward, this.onForward, { listenerSetter: this.listenerSetter });
+        if (this.buttons.forward) {
+            attachClickEvent(this.buttons.forward, this.onForward, { listenerSetter: this.listenerSetter });
+        }
         this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.LIVESTREAM_UPDATED, ({callId, streamDestroyed}) => {
             var _a;
             if (streamDestroyed && ((_a = rtmpCallsController.currentCall) === null || _a === void 0 ? void 0 : _a.call.id) === callId) {
