@@ -140,52 +140,6 @@ export default class AppBotsManager extends AppManager {
         await this.writeBotInternalStorage(botId, 'deviceStorageUsed', '0');
         await this.writeBotInternalStorage(botId, 'deviceStorageUsedKeys', '0');
     }
-    async exportBotDeviceStorage(botId) {
-        const prefix = `${botId.toString()}:device:`;
-        const entries = [];
-        const keys = (await this.webAppStorage.getAllKeys())
-            .filter((key) => typeof key === 'string' && key.startsWith(prefix))
-            .sort();
-        for (const key of keys) {
-            const value = await this.webAppStorage.get(key);
-            if (typeof value === 'string') {
-                entries.push({key: key.slice(prefix.length), value});
-            }
-        }
-        return {
-            botId: botId.toString(),
-            entries,
-            version: 1
-        };
-    }
-    async importBotDeviceStorage(botId, payload, {replace = false} = {}) {
-        const botKey = botId.toString();
-        if (!payload || payload.version !== 1 || String(payload.botId) !== botKey || !Array.isArray(payload.entries)) {
-            return {errors: [{key: '', reason: 'PAYLOAD_INVALID'}], imported: 0};
-        }
-        const entries = payload.entries.filter((entry) => typeof entry?.key === 'string' && typeof entry.value === 'string');
-        if (entries.length !== payload.entries.length) {
-            return {
-                errors: [{key: '', reason: 'ENTRY_INVALID'}],
-                imported: 0
-            };
-        }
-        if (replace) {
-            await this.clearBotDeviceStorage(botId);
-        }
-        const errors = [];
-        let imported = 0;
-        for (const entry of entries) {
-            const error = await this.writeBotDeviceStorage(botId, entry.key, entry.value);
-            if (error) {
-                errors.push({key: entry.key, reason: error});
-            }
-            else {
-                imported++;
-            }
-        }
-        return {errors, imported};
-    }
     async getPreparedMessage(botId, messageId) {
         const res = await this.apiManager.invokeApiSingleProcess({
             method: 'messages.getPreparedInlineMessage',

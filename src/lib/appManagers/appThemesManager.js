@@ -141,20 +141,6 @@ export default class AppThemesManager extends AppManager {
             }
         });
     }
-    // Loads chat themes attached to collectible gifts, including pagination.
-    getUniqueGiftChatThemes(offset = '', limit = 100, hash = 0) {
-        return this.apiManager.invokeApiHashable({
-            method: 'account.getUniqueGiftChatThemes',
-            params: {offset, limit, hash},
-            processResult: (result) => {
-                if (result?._ === 'account.chatThemes') {
-                    this.appUsersManager?.saveApiUsers(result.users);
-                    this.appChatsManager?.saveApiChats(result.chats);
-                }
-                return result;
-            }
-        });
-    }
     getMultiWallPapers(wallPapers) {
         return this.apiManager.invokeApi('account.getMultiWallPapers', {
             wallpapers: wallPapers.map((wallPaper) => this.getInputWallPaper(wallPaper))
@@ -224,23 +210,6 @@ export default class AppThemesManager extends AppManager {
             document: document !== undefined && document?._ !== 'inputDocument' ? getDocumentInput(document) : document,
             settings
         }).then((updatedTheme) => this.saveTheme(updatedTheme));
-    }
-    // Uploads a theme bundle and optional preview before create/update consumes it.
-    async uploadTheme(file, thumbnail, {fileName = file?.name || 'theme.tdesktop-theme', mimeType = file?.type || 'application/x-tgtheme-macos'} = {}) {
-        const upload = async(source, fallbackName) => source?._ === 'inputFile' ? source : this.apiFileManager.upload({
-            file: source,
-            fileName: source?.name || fallbackName
-        });
-        const inputFile = await upload(file, fileName);
-        const inputThumbnail = thumbnail ? await upload(thumbnail, 'theme-thumb.jpg') : undefined;
-        const result = await this.apiManager.invokeApi('account.uploadTheme', {
-            flags: inputThumbnail ? 1 : 0,
-            file: inputFile,
-            thumb: inputThumbnail,
-            file_name: fileName,
-            mime_type: mimeType
-        });
-        return this.appDocsManager?.saveDoc(result, {type: 'theme'}) || result;
     }
     saveTheme(theme) {
         if (!theme) {
