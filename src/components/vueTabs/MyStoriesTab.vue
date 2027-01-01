@@ -119,9 +119,13 @@ function moveAlbumWithKeyboard(album, index, event) {
   if(!event.altKey || !['ArrowLeft', 'ArrowRight'].includes(event.key))
     return;
   event.preventDefault();
-  const target = snapshot.value.albums[index + (event.key === 'ArrowLeft' ? -1 : 1)];
-  if(target)
-    void controller.moveAlbumBefore(backend.model.story.albumId(album), backend.model.story.albumId(target));
+  const isRight = event.key === 'ArrowRight';
+  const target = snapshot.value.albums[index + (isRight ? 1 : -1)];
+  if(!target)
+    return;
+  const albumId = backend.model.story.albumId(album);
+  const targetId = backend.model.story.albumId(target);
+  void controller.moveAlbumBefore(isRight ? targetId : albumId, isRight ? albumId : targetId);
 }
 
 function storyKeydown(story, index, event) {

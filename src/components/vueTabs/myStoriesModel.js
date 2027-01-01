@@ -245,7 +245,7 @@ export function createMyStoriesController(options) {
     }
   };
 
-  const reconcileStory = ({peerId: eventPeerId, story, modifiedPinned, modifiedPinnedToTop}) => {
+  const reconcileStory = ({peerId: eventPeerId, story, modifiedPinned, modifiedPinnedToTop}, isNew = false) => {
     if(disposed || eventPeerId !== peerId || !story)
       return;
     const index = items.findIndex((item) => item.id === story.id);
@@ -261,7 +261,7 @@ export function createMyStoriesController(options) {
     else if(index !== -1) {
       items = items.map((item) => item.id === story.id ? story : item);
     }
-    else if(belongs) {
+    else if(belongs && (isNew || modifiedPinned)) {
       items = items.concat(story);
       count = (count || 0) + 1;
       changed = true;
@@ -333,7 +333,7 @@ export function createMyStoriesController(options) {
         return;
       started = true;
       addEvent(BACKEND_EVENTS.STORY_UPDATE, reconcileStory);
-      addEvent(BACKEND_EVENTS.STORY_NEW, reconcileStory);
+      addEvent(BACKEND_EVENTS.STORY_NEW, event => reconcileStory(event, true));
       addEvent(BACKEND_EVENTS.STORY_DELETED, deleteStory);
       addEvent(BACKEND_EVENTS.STORY_ALBUMS_REORDERED, ({peerId: eventPeerId, order}) => {
         if(eventPeerId !== peerId || !Array.isArray(order))
