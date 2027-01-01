@@ -1,4 +1,5 @@
 import error from './error.js';
+import localSettings from '@/backends/shared/localSettings/defaults';
 import {validateModel} from '@backend/model/contract.js';
 import auth from './auth.js';
 import call from './call.js';
@@ -41,6 +42,7 @@ const telegramModel = validateModel(Object.freeze({
   poll,
   notification,
   chatInvite,
+  localSettings,
   wallpaper,
   input
 }));

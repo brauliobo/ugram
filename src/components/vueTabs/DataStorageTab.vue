@@ -5,7 +5,6 @@ import StorageQuota from '@components/vueTabs/StorageQuota.vue';
 import {toastNew} from '@components/toast';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {formatAutoDownloadSize, getAutoDownloadSummary, hasAutoDownloadChanges, isAutomaticMediaDownloadEnabled, setAutomaticMediaDownloadEnabled} from '@components/vueTabs/dataStorageModel';
-import {SETTINGS_INIT} from '@config/state';
 import localHistorySyncer from '@/ugram/storage/localHistorySyncer';
 import backend from '@backend';
 const RETENTION_OPTIONS = [
@@ -54,7 +53,7 @@ const isRTL = computed(() => {
 });
 const automaticMediaDownloadEnabled = computed(() => isAutomaticMediaDownloadEnabled(settings.value));
 const autoDownloadResetDisabled = computed(() => !hasAutoDownloadChanges(settings.value));
-const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+const ugram = computed(() => settings.value?.ugram || backend.model.localSettings.defaults().ugram);
 const offlineSyncEnabled = computed(() => {
   const configured = ugram.value?.history?.offlineSyncEnabled;
   if(typeof configured === 'boolean') {
@@ -146,8 +145,8 @@ async function resetAutomaticMediaDownload() {
         }
     }
     await Promise.all([
-        settingsAdapter.setPath(['autoDownload'], structuredClone(SETTINGS_INIT.autoDownload)),
-        settingsAdapter.setPath(['autoDownloadNew'], structuredClone(SETTINGS_INIT.autoDownloadNew))
+        settingsAdapter.setPath(['autoDownload'], structuredClone(backend.model.localSettings.defaults().autoDownload)),
+        settingsAdapter.setPath(['autoDownloadNew'], structuredClone(backend.model.localSettings.defaults().autoDownloadNew))
     ]);
     settings.value = settingsAdapter.getSnapshot();
 }

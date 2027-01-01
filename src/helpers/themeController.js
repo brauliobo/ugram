@@ -1,11 +1,10 @@
-import { blendWallpaperForTinted, presetThemeId, presetToThemeSettings } from '@config/themePresets';
+import {presetThemeId} from '@backend/themePresets';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import { IS_APPLE_MOBILE } from '@environment/userAgent';
 import host, {HOST_EVENTS} from '@/host';
 import {changeColorAccent, getAccentColor} from '@helpers/colorAccent';
 import {ensureContrast, ensureContrastAgainstAll, getAverageColor, getRgbColorFromTelegramColor, hexToRgb, hslaStringToHex, hslaStringToRgba, hslaToRgba, mixColors, pickContrastingTextColor, rgbaToHexa, rgbaToHsla, WCAG_AA_NORMAL} from '@helpers/color';
 import {hsvToRgb, rgbToHsv} from '@backend/color';
-import { SETTINGS_INIT } from '@config/state';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import customProperties from '@helpers/dom/customProperties';
 import windowSize from '@helpers/windowSize';
@@ -403,7 +402,7 @@ export class ThemeController {
     getTheme(name = this.getResolvedThemeName()) {
         var _a, _b;
         const [appSettings] = useAppSettings();
-        return (_a = (_b = appSettings === null || appSettings === void 0 ? void 0 : appSettings.themes) === null || _b === void 0 ? void 0 : _b.find((t) => t.name === name)) !== null && _a !== void 0 ? _a : SETTINGS_INIT.themes.find((t) => t.name === name);
+        return (_a = (_b = appSettings === null || appSettings === void 0 ? void 0 : appSettings.themes) === null || _b === void 0 ? void 0 : _b.find((t) => t.name === name)) !== null && _a !== void 0 ? _a : backend.model.localSettings.defaults().themes.find((t) => t.name === name);
     }
     getThemeName(theme) {
         const appTheme = theme;
@@ -505,7 +504,7 @@ export class ThemeController {
         var _a;
         const currentTheme = this.getTheme();
         const baseTheme = this.getBaseThemeKindForName(currentTheme.name);
-        const settings = presetToThemeSettings(preset, baseTheme);
+        const settings = backend.model.wallpaper.presetToThemeSettings(preset, baseTheme);
         // iOS dayColorPresets have `wallpaper: nil` — those presets only swap accent + bubbles
         // and keep the current wallpaper. Mirror that here: setBackgroundDocument requires a
         // WallPaper, so fall back to the current AppTheme's wallpaper when the preset omits one.
@@ -523,7 +522,7 @@ export class ThemeController {
     // bundled day/night/light/tinted look without nuking unrelated state.
     resetActiveTheme() {
         const currentTheme = this.getTheme();
-        const defaultTheme = SETTINGS_INIT.themes.find((t) => t.name === currentTheme.name);
+        const defaultTheme = backend.model.localSettings.defaults().themes.find((t) => t.name === currentTheme.name);
         if (!defaultTheme)
             return Promise.resolve();
         return this.applyNewTheme(Object.assign(Object.assign({}, defaultTheme), { settings: defaultTheme.settings }));
@@ -556,7 +555,7 @@ export class ThemeController {
         const ts = wpModel.themeSettings(themeSettings);
         let effectiveWallpaper = themeSettings.wallpaper;
         if (themeName === 'tinted' && !isCurated && effectiveWallpaper) {
-            effectiveWallpaper = blendWallpaperForTinted(effectiveWallpaper, ts.accentColor);
+            effectiveWallpaper = backend.model.wallpaper.blendWallpaperForTinted(effectiveWallpaper, ts.accentColor);
         }
         // Preserve every base entry from the cloud theme (mirrors iOS' `[TelegramThemeSettings]`).
         // Only the entry matching the current base gets the (optionally tinted-blended) wallpaper.

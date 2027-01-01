@@ -1,4 +1,3 @@
-import {DEFAULT_THEME} from '@config/state';
 import {darkenToMaxLuminance} from '@helpers/color';
 import {getWallPaperColors} from '@helpers/wallPaperColors';
 import {buildTelegramUserQrUrl} from '@helpers/qrCode/paintQrCode';
@@ -100,8 +99,8 @@ function initialSettings(settingsAdapter, theme) {
 
 function resolveActiveTheme(themes, selectedThemeId, baseTheme) {
   const theme = selectedThemeId ?
-    themes.find((item) => String(item.id ?? '') === selectedThemeId) || DEFAULT_THEME :
-    DEFAULT_THEME;
+    themes.find((item) => String(item.id ?? '') === selectedThemeId) || backend.model.wallpaper.defaultTheme() :
+    backend.model.wallpaper.defaultTheme();
   const settings = pickThemeSettingsForBase(theme, baseTheme);
   return {
     theme,

@@ -959,7 +959,11 @@ export const MODEL_SIGNATURES = {
     joinWebViewDecisionDetails: ['joinWebViewUpdate?']
   },
 
+  localSettings: {defaults: []},
   wallpaper: {
+    defaultTheme: [],
+    presetToThemeSettings: [],
+    blendWallpaperForTinted: ['wallPaper'],
     kind: ['wallPaper?'],
     baseThemeKind: ['baseTheme?'],
     chatThemeKind: ['chatTheme?'],

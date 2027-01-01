@@ -1,5 +1,4 @@
 var _a;
-import { blendWallpaperForTinted } from '@config/themePresets';
 import appDownloadManager from '@lib/appDownloadManager';
 import appImManager from '@lib/appImManager';
 import host, {HOST_EVENTS} from '@/host';
@@ -125,7 +124,7 @@ AppBackgroundTab.setBackgroundDocument = (wallPaper, themeSettings) => {
         const hadSettings = !!themeSettings;
         themeSettings !== null && themeSettings !== void 0 ? themeSettings : (themeSettings = themeController.getThemeSettings(themeController.getTheme()));
         if (!hadSettings && themeController.getTheme().name === 'tinted') {
-            wallPaper = blendWallpaperForTinted(wallPaper, backend.model.wallpaper.themeSettings(themeSettings)?.accentColor);
+            wallPaper = backend.model.wallpaper.blendWallpaperForTinted(wallPaper, backend.model.wallpaper.themeSettings(themeSettings)?.accentColor);
         }
         const onReady = (url) => {
             let getPixelPromise;
@@ -455,7 +454,7 @@ export function createBackgroundColorController({ tab, colorPickerHost, grid, on
             return;
         let wallPaper = createColorWallPaper(hex);
         if (themeController.getTheme().name === 'tinted') {
-            wallPaper = blendWallpaperForTinted(wallPaper, backend.model.wallpaper.themeSettings(settings)?.accentColor);
+            wallPaper = backend.model.wallpaper.blendWallpaperForTinted(wallPaper, backend.model.wallpaper.themeSettings(settings)?.accentColor);
         }
         const hsla = highlightingColor(hexaToRgba(hex));
         void themeController.setWallpaperForCurrentTheme(wallPaper, hsla);

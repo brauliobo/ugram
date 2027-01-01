@@ -1,5 +1,4 @@
 <script setup>import {computed, onBeforeUnmount, reactive, ref, shallowRef} from 'vue';
-import {SETTINGS_INIT} from '@config/state';
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 import {getIconContent} from '@components/icon';
 import {toastNew} from '@components/toast';
@@ -79,7 +78,7 @@ function updateSetting(path, value) {
 }
 function setNotificationSetting(key, value) {
     if(key === 'sound' && value && !settings.value.notifications.volume) {
-        updateSetting(['notifications', 'volume'], SETTINGS_INIT.notifications.volume);
+        updateSetting(['notifications', 'volume'], backend.model.localSettings.defaults().notifications.volume);
     }
     updateSetting(['notifications', key], value);
 }

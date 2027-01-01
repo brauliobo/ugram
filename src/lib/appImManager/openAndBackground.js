@@ -8,7 +8,6 @@ import {isConvertibleMov} from '@helpers/movToVideo';
 import confirmationPopup from '@components/confirmationPopup';
 import copy from '@helpers/object/copy';
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
-import {SETTINGS_INIT} from '@config/state';
 import themeController from '@helpers/themeController';
 import appDialogsManager from '@lib/appDialogsManager';
 import getFileMimeType from '@helpers/files/getFileMimeType';
@@ -236,7 +235,7 @@ export const openAndBackgroundMethods = {
     const themeSettings = themeController.getThemeSettings(theme);
     const slug = themeSettings?.wallpaper?.slug;
     if(slug) {
-      const defaultTheme = SETTINGS_INIT.themes.find((t) => t.name === theme.name);
+      const defaultTheme = backend.model.localSettings.defaults().themes.find((t) => t.name === theme.name);
       return Promise.resolve(ChatBackgroundStore.getBackground({
         slug,
         appDownloadManager

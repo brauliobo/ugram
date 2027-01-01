@@ -12,7 +12,6 @@ import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import themeController from '@helpers/themeController';
 import IS_GEOLOCATION_SUPPORTED from '@environment/geolocationSupport';
 import {getIconContent} from '@components/icon';
-import {SETTINGS_INIT} from '@config/state';
 import host, {HOST_EVENTS} from '@/host';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
 import {
@@ -143,7 +142,7 @@ const liteModeStatus = computed(() => {
   languageVersion.value;
   return i18nAdapter.t(getLiteModeStatusKey(!!settings.value.liteMode.all));
 });
-const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+const ugram = computed(() => settings.value?.ugram || backend.model.localSettings.defaults().ugram);
 
 function setUgramSetting(path, value) {
   setSetting(['ugram', ...path], value);

@@ -1,4 +1,4 @@
-import {getAccentPresetsForBase, presetThemeId} from '@config/themePresets';
+import {getAccentPresetsForBase, presetThemeId} from '@backend/themePresets';
 import {BaseThemeKind} from '@backend/model';
 import clamp from '@helpers/number/clamp';
 import {rgbIntToHex} from '@helpers/color';

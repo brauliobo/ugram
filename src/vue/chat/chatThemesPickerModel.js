@@ -1,4 +1,3 @@
-import {blendWallpaperForTinted} from '@config/themePresets';
 import backend from '@backend';
 import {BaseThemeKind} from '@backend/model';
 
@@ -46,7 +45,7 @@ export function getThemeWallpaperPreviews(theme) {
       const kind = wallpaperModel.baseThemeKind(ts?.baseTheme);
       const shouldBlend = kind === BaseThemeKind.TINTED && !isCurated && settings.wallpaper;
       const wallpaper = shouldBlend ?
-        blendWallpaperForTinted(settings.wallpaper, ts?.accentColor) :
+        backend.model.wallpaper.blendWallpaperForTinted(settings.wallpaper, ts?.accentColor) :
         settings.wallpaper;
       return {baseTheme: kind, wallpaper};
     });
@@ -55,7 +54,7 @@ export function getThemeWallpaperPreviews(theme) {
     if(nightEntry?.wallpaper) {
       previews.push({
         baseTheme: BaseThemeKind.TINTED,
-        wallpaper: blendWallpaperForTinted(nightEntry.wallpaper, wallpaperModel.themeSettings(nightEntry)?.accentColor)
+        wallpaper: backend.model.wallpaper.blendWallpaperForTinted(nightEntry.wallpaper, wallpaperModel.themeSettings(nightEntry)?.accentColor)
       });
     }
   }

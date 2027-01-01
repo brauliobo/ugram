@@ -1,5 +1,6 @@
 import {BaseThemeKind, WallpaperKind} from '@backend/model/kinds.js';
-import {BASE_THEME_KIND_MAP} from '@helpers/localSettings/wallPaper';
+import {BASE_THEME_KIND_MAP} from './baseTheme';
+import {blendWallpaperForTinted, presetToThemeSettings, DEFAULT_THEME, backgroundColors} from './themes';
 
 const EMPTY_LIST = Object.freeze([]);
 const WALLPAPER_KIND_MAP = Object.freeze({
@@ -9,6 +10,10 @@ const WALLPAPER_KIND_MAP = Object.freeze({
 
 /** Readers and builders of the themes and wallpapers kept in the client settings, the same for every provider. */
 export default Object.freeze({
+  blendWallpaperForTinted,
+  presetToThemeSettings,
+  defaultTheme: () => DEFAULT_THEME,
+  backgroundColors,
   kind: (wallPaper) => (wallPaper && WALLPAPER_KIND_MAP[wallPaper._]) || WallpaperKind.UNKNOWN,
   baseThemeKind: (theme) => (theme && BASE_THEME_KIND_MAP[theme._]) || BaseThemeKind.UNKNOWN,
   isPattern: (wallPaper) => !!wallPaper?.pFlags?.pattern,
@@ -21,12 +26,6 @@ export default Object.freeze({
     outboxAccentColor: settings.outbox_accent_color,
     messageColors: settings.message_colors || EMPTY_LIST
   },
-  backgroundColors: (settings) => (settings ? [
-    settings.background_color,
-    settings.second_background_color,
-    settings.third_background_color,
-    settings.fourth_background_color
-  ] : EMPTY_LIST),
   createSyntheticTheme: ({id, settings}) => ({
     _: 'theme',
     id,

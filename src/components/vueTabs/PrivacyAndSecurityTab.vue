@@ -4,7 +4,6 @@ import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, sub
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
-import {SETTINGS_INIT} from '@config/state';
 import {createShadowHideRule, exportShadowHideRules, importShadowHideRules} from '@/ugram/features/shadowHide';
 import {getPlatformShell} from '@/ugram/platform';
 import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
@@ -64,7 +63,7 @@ const passkeysVisible = computed(() => {
     const availability = snapshot.value.availability;
     return !!passkeysSnapshot.value.passkeys.length || Boolean(availability && availability.passkeys && IS_WEB_AUTHN_SUPPORTED);
 });
-const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
+const ugram = computed(() => settings.value?.ugram || backend.model.localSettings.defaults().ugram);
 function setUgramSetting(path, value) {
     void settingsAdapter.setPath(['ugram', ...path], value);
     settings.value = settingsAdapter.getSnapshot();

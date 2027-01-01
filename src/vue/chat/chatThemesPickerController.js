@@ -4,7 +4,6 @@ import {attachClickEvent} from '@helpers/dom/clickEvent';
 import ListenerSetter from '@helpers/listenerSetter';
 import {getMiddleware} from '@helpers/middleware';
 import {IS_SAFARI} from '@environment/userAgent';
-import {DEFAULT_THEME} from '@config/state';
 import themeController from '@helpers/themeController';
 import liteMode from '@helpers/liteMode';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
@@ -103,7 +102,7 @@ export function createChatThemesPickerController(options) {
         if(!scrollable || disposed)
             return;
         const defaultThemes = themes.filter((theme) => backend.model.wallpaper.isDefaultTheme(theme));
-        defaultThemes.unshift(DEFAULT_THEME);
+        defaultThemes.unshift(backend.model.wallpaper.defaultTheme());
         const containers = await Promise.all(defaultThemes.map(async(theme) => {
             var _a;
             const container = document.createElement('div');

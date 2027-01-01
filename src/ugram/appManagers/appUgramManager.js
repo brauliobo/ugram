@@ -1,5 +1,5 @@
 import {AppManager} from '@appManagers/manager';
-import {SETTINGS_INIT} from '@config/state';
+import {SETTINGS_INIT} from '@/backends/shared/localSettings/defaults';
 import copy from '@helpers/object/copy';
 import globalRootScope from '@lib/rootScope';
 import {getUgramPolicy} from '@/backends/shared/features/registry';

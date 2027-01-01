@@ -1,3 +1,4 @@
+import localSettings from '@/backends/shared/localSettings/defaults';
 import {BackendErrorKind, PeerStatusKind} from '@backend/model/kinds.js';
 import autoDownload from '@/backends/shared/localSettings/autoDownload';
 import localWallPaper from '@/backends/shared/localSettings/wallPaper';
@@ -61,6 +62,7 @@ const memoryModel = Object.freeze({
   input: memoryInputModel,
   participant: memoryParticipantModel,
   privacy: autoDownload,
+  localSettings,
   wallpaper: localWallPaper
 });
 

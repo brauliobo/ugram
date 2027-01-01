@@ -28,7 +28,6 @@ import uiNotificationsManager from '@lib/uiNotificationsManager';
 import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapRichText, {ENTITY_ELEMENT_MAP} from '@lib/richTextProcessor/wrapRichText';
-import {SETTINGS_INIT} from '@config/state';
 import CacheStorageController from '@lib/files/cacheStorage';
 import themeController from '@helpers/themeController';
 import {initDesktopShortcuts} from '@lib/desktopShortcuts';
@@ -184,7 +183,7 @@ export class AppImManager extends EventListenerBase {
     this.backgroundPromises = {};
     // Pre-cache the bundled wallpaper svg for every base entry — multiple base themes
     // can reference the same `pattern` slug, so we dedupe via the cache itself.
-    SETTINGS_INIT.themes.forEach((theme) => {
+    backend.model.localSettings.defaults().themes.forEach((theme) => {
       theme.settings?.forEach(({wallpaper}) => {
         const slug = wallpaper?.slug;
         if(!slug) {

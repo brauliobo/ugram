@@ -1,4 +1,3 @@
-import {SETTINGS_INIT} from '@config/state';
 import {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import {registerAppSettingsSource} from '@lib/appSettingsContract';
@@ -116,7 +115,7 @@ function createAppSettingsSource() {
     if(!isPlainObject(incomingSettings)) {
       return settings;
     }
-    const defaults = hydrateOptions.defaults ?? SETTINGS_INIT;
+    const defaults = hydrateOptions.defaults ?? backend.model.localSettings.defaults();
     userPreferences.seedSettingsFromObject(incomingSettings, defaults);
 
     const merged = shallowCloneObjectTree(incomingSettings);

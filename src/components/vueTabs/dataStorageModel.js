@@ -1,4 +1,3 @@
-import {SETTINGS_INIT} from '@config/state';
 import formatBytesPure from '@helpers/formatBytesPure';
 import deepEqual from '@helpers/object/deepEqual';
 import backend from '@backend';
@@ -32,8 +31,8 @@ export function setAutomaticMediaDownloadEnabled(settings, enabled) {
     return backend.model.privacy.setAutoDownloadDisabled(settings, !enabled);
 }
 export function hasAutoDownloadChanges(settings) {
-    return !deepEqual(settings.autoDownload, SETTINGS_INIT.autoDownload) ||
-        !deepEqual(settings.autoDownloadNew, SETTINGS_INIT.autoDownloadNew);
+    return !deepEqual(settings.autoDownload, backend.model.localSettings.defaults().autoDownload) ||
+        !deepEqual(settings.autoDownloadNew, backend.model.localSettings.defaults().autoDownloadNew);
 }
 export function formatAutoDownloadSize(size) {
     return formatBytesPure(size);
