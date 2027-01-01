@@ -4,15 +4,37 @@
  * accept a stream and play it.
  */
 let nextId = 1;
+const DEFAULT_DEVICES = ['audioinput', 'videoinput', 'audiooutput']
+.map((kind) => ({kind, deviceId: `default-${kind}`, groupId: 'default', label: `Default ${kind}`}));
+let activeDevices = DEFAULT_DEVICES;
+let microphoneSignal = 0;
+
+export function setMediaDevices(devices, {notify = true} = {}) {
+  activeDevices = devices.map((device) => ({...device}));
+  if(notify) {
+    navigator.mediaDevices.dispatchEvent(new Event('devicechange'));
+  }
+}
+
+function resetMediaDevices() {
+  activeDevices = DEFAULT_DEVICES;
+  microphoneSignal = 0;
+}
+
+export function setMicrophoneSignal(byteValue) {
+  microphoneSignal = Math.max(0, Math.min(255, byteValue | 0));
+}
 
 export class MediaStreamTrack extends EventTarget {
   id = `track-${nextId++}`;
   enabled = true;
   muted = false;
   readyState = 'live';
+  #settings;
 
-  constructor(kind, label = kind) {
+  constructor(kind, label = kind, settings = {}) {
     super();
+    this.#settings = {deviceId: `default-${kind}`, ...settings};
     Object.assign(this, {kind, label});
   }
 
@@ -21,11 +43,11 @@ export class MediaStreamTrack extends EventTarget {
   }
 
   clone() {
-    return new MediaStreamTrack(this.kind, this.label);
+    return new MediaStreamTrack(this.kind, this.label, this.#settings);
   }
 
   getSettings() {
-    return {deviceId: `default-${this.kind}`};
+    return {...this.#settings};
   }
 
   getCapabilities() {
@@ -82,12 +104,36 @@ export class MediaStream extends EventTarget {
 class MediaDevices extends EventTarget {
   /** The constraints of every `getUserMedia` call. */
   requests = [];
+  denied = new Set();
+  enumerationError;
 
   getUserMedia(constraints) {
     this.requests.push(constraints);
-    return Promise.resolve(new MediaStream(['audio', 'video']
-    .filter((kind) => constraints[kind])
-    .map((kind) => new MediaStreamTrack(kind))));
+    const tracks = [];
+    for(const kind of ['audio', 'video']) {
+      const constraint = constraints[kind];
+      if(!constraint) continue;
+      if(this.denied.has(kind)) {
+        return Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+      }
+      const candidates = activeDevices.filter((device) => device.kind === kind + 'input');
+      if(!candidates.length) {
+        return Promise.reject(new DOMException('Device unavailable', 'NotFoundError'));
+      }
+      const {deviceId} = constraint;
+      const preferred = typeof deviceId === 'string' ? deviceId : deviceId?.ideal;
+      const exact = deviceId?.exact;
+      const match = candidates.find((device) => device.deviceId === (exact ?? preferred));
+      if(exact && !match) {
+        return Promise.reject(new DOMException('Device not found', 'OverconstrainedError'));
+      }
+      const chosen = match ?? candidates[0];
+      tracks.push(new MediaStreamTrack(kind, chosen.label, {
+        deviceId: chosen.deviceId,
+        ...(chosen.facingMode && {facingMode: chosen.facingMode})
+      }));
+    }
+    return Promise.resolve(new MediaStream(tracks));
   }
 
   getDisplayMedia() {
@@ -95,8 +141,8 @@ class MediaDevices extends EventTarget {
   }
 
   enumerateDevices() {
-    return Promise.resolve(['audioinput', 'videoinput', 'audiooutput']
-    .map((kind) => ({kind, deviceId: `default-${kind}`, groupId: 'default', label: `Default ${kind}`})));
+    if(this.enumerationError) return Promise.reject(this.enumerationError);
+    return Promise.resolve(activeDevices.map((device) => ({...device})));
   }
 
   getSupportedConstraints() {
@@ -130,15 +176,17 @@ class AudioContext extends EventTarget {
   }
 
   createAnalyser() {
-    const silence = (array) => array.fill(0);
-    return node({frequencyBinCount: 512, fftSize: 1024, getByteFrequencyData: silence, getByteTimeDomainData: silence});
+    const read = (array) => array.fill(microphoneSignal);
+    return node({frequencyBinCount: 512, fftSize: 1024, getByteFrequencyData: read, getByteTimeDomainData: read});
   }
 
   resume() {
+    this.state = 'running';
     return Promise.resolve();
   }
 
   suspend() {
+    this.state = 'suspended';
     return Promise.resolve();
   }
 
@@ -194,6 +242,7 @@ export function installMediaPlayback() {
 }
 
 export function installMedia() {
+  resetMediaDevices();
   Object.assign(globalThis, {MediaStream, MediaStreamTrack, AudioContext});
   Object.assign(window, {MediaStream, MediaStreamTrack, AudioContext});
   Object.defineProperty(navigator, 'mediaDevices', {configurable: true, value: new MediaDevices()});
