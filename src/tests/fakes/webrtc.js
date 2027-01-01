@@ -19,6 +19,18 @@ const CODEC_LINE = /^a=(rtpmap|fmtp|rtcp-fb|extmap):/;
 
 const later = (run) => queueMicrotask(run);
 
+/**
+ * An operation of a connection, as WebRTC chains them: it takes effect in a later task. Closing
+ * the connection meanwhile leaves its promise pending for good; a closed connection rejects it.
+ */
+function operation(connection, run) {
+  if(connection.signalingState === 'closed') {
+    return Promise.reject(new DOMException('The RTCPeerConnection is closed', 'InvalidStateError'));
+  }
+
+  return new Promise((resolve) => setImmediate(() => connection.signalingState === 'closed' || resolve(run())));
+}
+
 function parseSections(sdp) {
   return sdp.split(/\r?\nm=/).slice(1).map((text) => {
     const lines = text.split(/\r?\n/).filter(Boolean);
@@ -96,13 +108,13 @@ export class RTCPeerConnection extends Emitter {
   addTransceiver(source, {direction = 'sendrecv', streams = []} = {}) {
     const track = typeof(source) === 'string' ? null : source;
     const kind = track?.kind ?? source;
+    const connection = this;
     const sender = {
       track,
       streams,
       ssrc: nextSsrc += 2,
       replaceTrack(next) {
-        this.track = next;
-        return Promise.resolve();
+        return operation(connection, () => void(this.track = next));
       },
       getParameters: () => ({encodings: [{}]}),
       setParameters: () => Promise.resolve()
@@ -190,18 +202,22 @@ export class RTCPeerConnection extends Emitter {
   }
 
   createOffer() {
-    return Promise.resolve({type: 'offer', sdp: this.describe('offer')});
+    return operation(this, () => ({type: 'offer', sdp: this.describe('offer')}));
   }
 
   createAnswer() {
-    return Promise.resolve({type: 'answer', sdp: this.describe('answer')});
+    return operation(this, () => ({type: 'answer', sdp: this.describe('answer')}));
   }
 
   setLocalDescription(description) {
+    return operation(this, () => this.applyLocalDescription(description));
+  }
+
+  applyLocalDescription(description) {
     if(description.type === 'rollback') {
       this.localDescription = null;
       this.signalingState = 'stable';
-      return Promise.resolve();
+      return;
     }
 
     this.transceivers.forEach((transceiver) => transceiver.mid ??= transceiver.offeredMid ?? null);
@@ -211,10 +227,13 @@ export class RTCPeerConnection extends Emitter {
       this.gather();
       this.connect();
     });
-    return Promise.resolve();
   }
 
-  setRemoteDescription({type, sdp}) {
+  setRemoteDescription(description) {
+    return operation(this, () => this.applyRemoteDescription(description));
+  }
+
+  applyRemoteDescription({type, sdp}) {
     this.remoteDescription = {type, sdp};
     this.signalingState = type === 'offer' ? 'have-remote-offer' : 'stable';
     this.nextMid = Math.max(this.nextMid, ...parseSections(sdp).map((section) => +section.mid + 1 || 0));
@@ -232,7 +251,6 @@ export class RTCPeerConnection extends Emitter {
       }
     }
     later(() => this.connect());
-    return Promise.resolve();
   }
 
   gather() {
@@ -250,9 +268,10 @@ export class RTCPeerConnection extends Emitter {
   }
 
   addIceCandidate(candidate) {
-    this.candidates.push(candidate);
-    later(() => this.connect());
-    return Promise.resolve();
+    return operation(this, () => {
+      this.candidates.push(candidate);
+      later(() => this.connect());
+    });
   }
 
   connect() {
