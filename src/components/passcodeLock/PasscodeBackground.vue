@@ -5,9 +5,6 @@ import themeController from '@helpers/themeController';
 import ChatBackgroundGradientRenderer from '@components/chat/gradientRenderer';
 import backgroundStyles from '@components/chat/bubbles/chatBackground.module.scss';
 
-const props = defineProps({
-  themeSource: {type: Object, default: () => themeController}
-});
 const layer = shallowRef();
 let gradientRenderer;
 
@@ -22,8 +19,8 @@ function rotate() {
 }
 
 onMounted(() => {
-  const theme = props.themeSource.getTheme();
-  const wallPaper = props.themeSource.getThemeSettings(theme).wallpaper;
+  const theme = themeController.getTheme();
+  const wallPaper = themeController.getThemeSettings(theme).wallpaper;
   const colors = getColorsFromWallPaper(wallPaper);
   if(!colors || !layer.value) return;
   const created = ChatBackgroundGradientRenderer.create(colors);

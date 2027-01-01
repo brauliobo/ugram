@@ -18,13 +18,9 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 
 const props = defineProps({
-  actions: {type: Object, required: false},
-  backgroundThemeSource: {type: Object, required: false},
   fromLockIcon: {type: null, required: false},
-  getTotalAccounts: {type: Function, default: () => AccountController.getUnencryptedTotalAccounts()},
   onAnimationEnd: {type: Function, required: false},
-  onUnlock: {type: Function, required: true},
-  storage: {type: Object, default: () => commonStateStorage}
+  onUnlock: {type: Function, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -36,14 +32,14 @@ const monkey = shallowRef();
 const monkeyHidden = ref(!!props.fromLockIcon);
 const passwordVisible = ref(false);
 const state = shallowRef();
-const actions = props.actions || createPasscodeLockScreenActions();
+const actions = createPasscodeLockScreenActions();
 const controller = createPasscodeLockScreenController({
   actions,
-  getTotalAccounts: props.getTotalAccounts,
+  getTotalAccounts: () => AccountController.getUnencryptedTotalAccounts(),
   now: () => Date.now(),
   onInput: () => background.value?.rotate(),
   onUnlock: props.onUnlock,
-  storage: props.storage
+  storage: commonStateStorage
 });
 state.value = controller.getState();
 const canSubmit = computed(() => !!state.value.passcode && state.value.passcode.length <= MAX_PASSCODE_LENGTH);
@@ -120,7 +116,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .passcode-lock-screen(data-testid="passcode-lock-screen")
-  PasscodeBackground(ref="background" :theme-source="backgroundThemeSource")
+  PasscodeBackground(ref="background")
   Stack.passcode-lock-card(direction="column" gap="lg")
     PasswordMonkey(ref="monkey" :hidden="monkeyHidden" :visible="passwordVisible")
     h1.passcode-lock-title {{ t('PasscodeLock.EnterYourPasscode') }}

@@ -1,17 +1,7 @@
 import {holdAppStart} from './startup';
 import {expect, test} from '../telegram';
 
-test('enables passcode, locks across two tabs, stays locked on reload, and unlocks both tabs', async({page, telegram, boot}) => {
-  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
-  const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
-  telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
-  await boot([alice]);
-
-  await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
-
-  const {authKey} = [...telegram.sessions.values()].find((session) => session.userId === alice.id);
-
-  // Enable passcode on Tab 1 through Settings -> Privacy and Security -> Passcode Lock.
+async function enablePasscode(page) {
   await page.locator('.sidebar-tools-button').click();
   await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Settings'}).click();
   await page.locator('[data-testid="settings-row-privacy"]').click();
@@ -25,6 +15,20 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
   await confirmStep.locator('[data-testid="passcode-enter-input"]').fill('1234');
   await confirmStep.locator('[data-testid="passcode-enter-submit"]').click();
   await expect(page.locator('[data-testid="passcode-lock-enabled"]')).toBeVisible();
+}
+
+test('enables passcode, locks across two tabs, stays locked on reload, and unlocks both tabs', async({page, telegram, boot}) => {
+  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
+  const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
+  telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
+  await boot([alice]);
+
+  await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
+
+  const {authKey} = [...telegram.sessions.values()].find((session) => session.userId === alice.id);
+
+  // Enable passcode on Tab 1 through Settings -> Privacy and Security -> Passcode Lock.
+  await enablePasscode(page);
   await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Chats'}).click();
   await expect(page.locator('.sidebar-lock-button')).toBeVisible();
 
@@ -101,19 +105,7 @@ test('keeps booting when a second tab connects without tabState while the previo
   await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
 
   // Enable Passcode Lock so DeferredIsUsingPasscode is true inside the SharedWorker.
-  await page.locator('.sidebar-tools-button').click();
-  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Settings'}).click();
-  await page.locator('[data-testid="settings-row-privacy"]').click();
-  await page.locator('[data-testid="privacy-row-passcode"]:not([aria-disabled="true"])').click();
-  await expect(page.locator('.privacy-and-security-container')).not.toHaveClass(/\bactive\b/);
-  await page.locator('[data-testid="passcode-lock-turn-on"]').click();
-  const enterStep = page.locator('[data-testid="passcode-enter-password"]', {hasText: 'Next'});
-  await enterStep.locator('[data-testid="passcode-enter-input"]').fill('1234');
-  await enterStep.locator('[data-testid="passcode-enter-submit"]').click();
-  const confirmStep = page.locator('[data-testid="passcode-enter-password"]', {hasText: 'Set passcode'});
-  await confirmStep.locator('[data-testid="passcode-enter-input"]').fill('1234');
-  await confirmStep.locator('[data-testid="passcode-enter-submit"]').click();
-  await expect(page.locator('[data-testid="passcode-lock-enabled"]')).toBeVisible();
+  await enablePasscode(page);
 
   // Open Tab 2 and gate its outgoing `tabState` and `isLocked` until Tab 1 finishes
   // disconnecting in the SharedWorker (`tabsUpdated([])`), forcing:
@@ -175,4 +167,30 @@ test('keeps booting when a second tab connects without tabState while the previo
 
   await expect(page2.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
   await page2.close();
+});
+
+test('locks by shortcut and keeps the retry limit across reloads', async({page, telegram, boot}) => {
+  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
+  await boot([alice]);
+  await enablePasscode(page);
+  await page.getByTestId('passcode-lock-shortcut-toggle').click();
+  await expect(page.getByTestId('passcode-lock-shortcut-toggle').locator('input')).toBeChecked();
+  await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Chats'}).click();
+  const reload = page.waitForEvent('domcontentloaded');
+  await page.keyboard.press('Alt+KeyL');
+  await reload;
+  await expect(page.getByTestId('passcode-lock-screen')).toHaveCount(1);
+  const input = page.getByTestId('passcode-lock-input');
+  const error = page.locator('#passcode-lock-error');
+  const submit = async(value, message) => {
+    await input.fill(value);
+    await expect(error).toBeHidden();
+    await page.getByTestId('passcode-lock-submit').click();
+    await expect(error).toContainText(message);
+  };
+  for(let attempt = 0; attempt < 5; ++attempt) await submit('000' + attempt, 'Wrong passcode');
+  await submit('0005', 'Too many attempts');
+  await page.reload();
+  await submit('1234', 'Too many attempts');
+  await expect(page.getByTestId('passcode-lock-screen')).toBeVisible();
 });

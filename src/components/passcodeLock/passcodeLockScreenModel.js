@@ -1,5 +1,5 @@
-export const MAX_PASSCODE_ATTEMPTS = 5;
-export const PASSCODE_ATTEMPT_TIMEOUT_MS = 60_000;
+const MAX_PASSCODE_ATTEMPTS = 5;
+const PASSCODE_ATTEMPT_TIMEOUT_MS = 60_000;
 
 export function createPasscodeLockScreenController(options) {
   const listeners = new Set();

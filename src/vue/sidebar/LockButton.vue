@@ -11,9 +11,7 @@ import host from '@/host';
 const props = defineProps({
   button: {type: null, required: true},
   initialEnabled: {type: Boolean, default: false},
-  onLock: {type: Function, required: false},
-  onVisibilityChange: {type: Function, required: false},
-  stateAdapter: {type: Object, required: false}
+  onVisibilityChange: {type: Function, required: false}
 });
 const iconWrapper = shallowRef();
 const state = shallowRef({enabled: props.initialEnabled, locking: false});
@@ -21,7 +19,7 @@ let tooltipShowTimeout;
 let closeTooltip;
 let disposed = false;
 
-const stateAdapter = props.stateAdapter || {
+const stateAdapter = {
   getEnabled: () => DeferredIsUsingPasscode.isUsingPasscode(),
   subscribeEnabled(listener) {
     return backend.events.on(BACKEND_EVENTS.TOGGLE_USING_PASSCODE, listener);
@@ -32,7 +30,6 @@ const controller = createLockButtonController({
   getEnabled: stateAdapter.getEnabled,
   subscribeEnabled: stateAdapter.subscribeEnabled,
   lock: async(icon) => {
-    if(props.onLock) return props.onLock(icon);
     await PasscodeLockScreenController.lock(icon, () => {
       host.security.lock();
       clearTooltip();

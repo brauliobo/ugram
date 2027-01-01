@@ -100,12 +100,12 @@ export function createPasscodeLockController(options) {
   };
 }
 
-export function toggleShortcutKey(value, key, random = Math.random) {
+export function toggleShortcutKey(value, key) {
   if(value.includes(key)) {
     const next = value.filter((item) => item !== key);
     if(!next.length) {
       const alternatives = shortcutKeys.filter((item) => item !== key);
-      next.push(alternatives[Math.floor(random() * alternatives.length)]);
+      next.push(alternatives[Math.floor(Math.random() * alternatives.length)]);
     }
     return next;
   }

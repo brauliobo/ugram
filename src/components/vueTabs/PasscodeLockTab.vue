@@ -12,12 +12,10 @@ import PasscodeInlineSelect from '@components/vueTabs/PasscodeInlineSelect.vue';
 import PasscodeShortcutBuilder from '@components/vueTabs/PasscodeShortcutBuilder.vue';
 const props = defineProps({
   actions: {type: Object, required: true},
-  confirmDisable: {type: Function, required: false},
-  settingsAdapter: {type: null, required: false},
   tab: {type: Object, required: true}
 });
 
-const settingsAdapter = props.settingsAdapter || createAppSettingsAdapter();
+const settingsAdapter = createAppSettingsAdapter();
 const controller = createPasscodeLockController({
   settingsAdapter
 });
@@ -119,7 +117,6 @@ function openChangePasscode() {
 }
 
 async function requestDisableConfirmation() {
-  if(props.confirmDisable) return props.confirmDisable();
   const {default: confirmationPopup} = await import('@components/confirmationPopup');
   try {
     await confirmationPopup({
