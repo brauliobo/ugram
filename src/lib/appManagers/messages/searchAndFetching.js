@@ -7,7 +7,7 @@ import pause from '@helpers/schedulers/pause';
 import callbackify from '@helpers/callbackify';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 import getHistoryStorageKey, {getSearchStorageFilterKey} from '@appManagers/utils/messages/getHistoryStorageKey';
-import getSearchType from '@appManagers/utils/messages/getSearchType';
+import getSearchType from '@/backends/shared/messages/getSearchType';
 import callbackifyAll from '@helpers/callbackifyAll';
 import makeError from '@helpers/makeError';
 import {HistoryType, GLOBAL_HISTORY_PEER_ID, processLocalPtsUpdate} from '@appManagers/messages/shared';

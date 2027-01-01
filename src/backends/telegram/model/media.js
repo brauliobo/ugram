@@ -1,4 +1,4 @@
-import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
+import canVideoBeAnimated from '@/backends/shared/docs/canVideoBeAnimated';
 import {
   DocumentKind,
   ExtendedMediaKind,

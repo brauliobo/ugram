@@ -1,3 +1,4 @@
+import getHistoryStorageKey from '@appManagers/utils/messages/getHistoryStorageKey';
 import DEBUG from '@config/debug';
 import SlicedArray, {SliceEnd} from '@helpers/slicedArray';
 import {NULL_PEER_ID, TEST_NO_SAVED, MESSAGES_ALBUM_MAX_SIZE} from '@appManagers/constants';
@@ -9,9 +10,9 @@ import makeError from '@helpers/makeError';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
 import insertInDescendSortedArray from '@helpers/array/insertInDescendSortedArray';
-import getSearchType from '@appManagers/utils/messages/getSearchType';
+import getSearchType from '@/backends/shared/messages/getSearchType';
 import createObservedState, {wrapObject} from '@helpers/createObservedState';
-import createHistoryStorage, {createHistoryStorageSearchSlicedArray} from '@appManagers/utils/messages/createHistoryStorage';
+import createHistoryStorage, {createHistoryStorageSearchSlicedArray} from '@/backends/shared/messages/createHistoryStorage';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import isObject from '@helpers/object/isObject';
 import {mergePreservedHistory} from '@/ugram/features/messageHistory';
@@ -150,7 +151,7 @@ export class MessagesHistoryMixin {
   }
 
   createHistoryStorage(options) {
-      const historyStorage = createHistoryStorage(options);
+      const historyStorage = createHistoryStorage(getHistoryStorageKey(options));
       if(options.searchType === 'uncached') {
           return historyStorage;
       }

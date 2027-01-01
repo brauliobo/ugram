@@ -3,9 +3,9 @@ import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProperties';
 import {isDialog} from '@appManagers/utils/dialogs/isDialog';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
+import {getPinnedDateByPosition} from '@/backends/shared/dialogs/getDialogPinnedIndex';
 import {
   extractPinnedOrderFromDialogs,
-  getPinnedDateByPosition,
   normalizePinnedOrder
 } from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 

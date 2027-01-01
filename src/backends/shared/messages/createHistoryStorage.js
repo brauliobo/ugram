@@ -1,8 +1,10 @@
 import SlicedArray, { SliceEnd } from '@helpers/slicedArray';
-import getHistoryStorageKey from '@appManagers/utils/messages/getHistoryStorageKey';
-export default function createHistoryStorage(options) {
-    const type = typeof (options) === 'string' ? options.split('_')[0] : options.type;
-    const key = typeof (options) === 'string' ? options : getHistoryStorageKey(options);
+export function historyStorageFactory(keyForOptions) {
+  return (options) => createHistoryStorage(typeof options === 'string' ? options : keyForOptions(options));
+}
+
+export default function createHistoryStorage(key) {
+    const type = key.split('_')[0];
     const historyStorage = {
         history: new SlicedArray(),
         type,

@@ -2,7 +2,7 @@ import tsNow from '@helpers/tsNow';
 import SearchIndex from '@lib/searchIndex';
 import {CAN_HIDE_TOPIC, FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS} from '@appManagers/constants';
 import ctx from '@environment/ctx';
-import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import getDialogIndexKey from '@/backends/shared/dialogs/getDialogIndexKey';
 import isObject from '@helpers/object/isObject';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProperties';
@@ -12,7 +12,7 @@ import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import {
   HIDDEN_GENERAL_TOPIC_PINNED_DATE,
   getPinnedDateByPosition
-} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
+} from '@/backends/shared/dialogs/getDialogPinnedIndex';
 import {isTempId} from '@appManagers/utils/messages/isTempId';
 import {FilterType, GLOBAL_FOLDER_ID, toggleSetMembership} from '@lib/storages/dialogs/shared';
 

@@ -1,10 +1,10 @@
-import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
-import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
-import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
-import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
+import getDialogIndexKey from '@/backends/shared/dialogs/getDialogIndexKey';
+import {getPinnedIndexByPosition} from '@/backends/shared/dialogs/getDialogPinnedIndex';
+import canVideoBeAnimated from '@/backends/shared/docs/canVideoBeAnimated';
+import isUnreadByReadCursor from '@/backends/shared/messages/isUnreadByReadCursor';
 import deepEqual from '@helpers/object/deepEqual';
-import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
-import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
+import {historyStorageFactory} from '@/backends/shared/messages/createHistoryStorage';
+import {getHistoryStorageType, historyKey, searchKey} from '@/backends/shared/messages/historyKeys';
 import {
   AuthStateKind,
   ChatRight,
@@ -156,6 +156,12 @@ function buildLocal({service, id, mid, peerId, fromId, date, text, mediaDocument
   return makeMemoryMessage({...spec, body: text, attachment});
 }
 
+function getHistoryStorageKey(options) {
+  const {inputFilter, savedReaction} = options;
+  const filter = inputFilter?.filterKind ?? (savedReaction && SearchFilterKind.EMPTY);
+  return historyKey(options, searchKey(options, filter, savedReaction));
+}
+
 export const memoryMessageModel = Object.freeze({
   kind: (msg) => {
     if(isRegular(msg)) return MessageKind.REGULAR;
@@ -193,7 +199,7 @@ export const memoryMessageModel = Object.freeze({
   senderPeerId,
   senderPeerIdOrName: (msg) => msg && {peerId: senderPeerId(msg)},
   buildLocal,
-  createHistoryStorage,
+  createHistoryStorage: historyStorageFactory(getHistoryStorageKey),
   historyStorageKey: getHistoryStorageKey,
   linkTargetId: (_peer, id) => id,
   historyStorageType: getHistoryStorageType,

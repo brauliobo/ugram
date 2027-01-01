@@ -17,12 +17,13 @@ import {FILTER_MAP, toTelegramSearchFilter} from './input/search.js';
 import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
 import getFwdFromName from '@appManagers/utils/messages/getFwdFromName';
-import getHistoryStorageKey, {getHistoryStorageType} from '@appManagers/utils/messages/getHistoryStorageKey';
+import {getHistoryStorageType} from '@/backends/shared/messages/historyKeys';
+import getHistoryStorageKey from '@appManagers/utils/messages/getHistoryStorageKey';
 import clearMessageId from '@appManagers/utils/messageId/clearMessageId';
 import {isTempId as isTempMessageId} from '@appManagers/utils/messages/isTempId';
 import canSeeMessageMedia from '@appManagers/utils/messages/canSeeMessageMedia';
 import isForwardOfForward from '@appManagers/utils/messages/isForwardOfForward';
-import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
+import isUnreadByReadCursor from '@/backends/shared/messages/isUnreadByReadCursor';
 import getGroupedText from '@appManagers/utils/messages/getGroupedText';
 import getMainGroupedMessage from '@appManagers/utils/messages/getMainGroupedMessage';
 import getMediaDurationFromMessage from '@appManagers/utils/messages/getMediaDurationFromMessage';
@@ -37,7 +38,7 @@ import isMentionUnread from '@appManagers/utils/messages/isMentionUnread';
 import isMessageOutAlwaysRead from '@appManagers/utils/messages/isMessageOutAlwaysRead';
 import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messages/isMessageRestricted';
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
-import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
+import {historyStorageFactory} from '@/backends/shared/messages/createHistoryStorage';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
 import {chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
@@ -487,7 +488,7 @@ export default Object.freeze({
     }
     return message;
   },
-  createHistoryStorage,
+  createHistoryStorage: historyStorageFactory(getHistoryStorageKey),
   mainGrouped: (messages) => (messages?.length ? getMainGroupedMessage(messages) : undefined),
   groupedText: (messages) => (messages?.length ? getGroupedText(messages) : undefined),
   uniqueCustomEmojis: (msg) => (msg ? getUniqueCustomEmojisFromMessage(msg) : []),

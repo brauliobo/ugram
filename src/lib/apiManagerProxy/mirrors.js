@@ -17,7 +17,7 @@ import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
 import {parseDialogListKey} from '@lib/apiManagerProxy/shared';
 import SlicedArray from '@helpers/slicedArray';
-import createHistoryStorage, {createHistoryStorageSearchSlicedArray} from '@appManagers/utils/messages/createHistoryStorage';
+import createHistoryStorage, {createHistoryStorageSearchSlicedArray} from '@/backends/shared/messages/createHistoryStorage';
 import {
   deleteObjectURLMirrorValue,
   reconcileObjectURLMirrorSnapshot,

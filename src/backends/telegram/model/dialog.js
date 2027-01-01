@@ -8,8 +8,8 @@ import {
   isSavedDialog
 } from '@appManagers/utils/dialogs/isDialog';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
-import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
-import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
+import getDialogIndexKey from '@/backends/shared/dialogs/getDialogIndexKey';
+import {getPinnedIndexByPosition} from '@/backends/shared/dialogs/getDialogPinnedIndex';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 import {EMPTY_LIST} from './values';

@@ -1,5 +1,4 @@
 export default function getSearchType(options) {
-    // return 'uncached';
     const isSearch = !!(options.inputFilter || options.savedReaction || options.query || options.isPublicHashtag);
     if (!isSearch) {
         return;
