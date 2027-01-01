@@ -3,6 +3,12 @@ import {createManagerService, invokeTelegramManager} from '../transport';
 export const accountBindings = Object.freeze({
   getNotificationExceptions: ['appNotificationsManager', 'getNotifyExceptions', () => [{compareSound: true, compareStories: true}]],
   resetNotifications: ['appNotificationsManager', 'resetNotifySettings'],
+  explainLink: ['appAccountManager', 'getDeepLinkInfo', undefined, (info) =>
+    info._ === 'help.deepLinkInfo' ? {
+      message: info.message,
+      entities: info.entities,
+      updateRequired: !!info.pFlags.update_app
+    } : undefined],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

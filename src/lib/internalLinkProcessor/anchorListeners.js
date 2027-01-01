@@ -1,3 +1,4 @@
+import {registerAccountLinks} from '@lib/internalLinkProcessor/accountLinks';
 import PopupElement from '@components/popups';
 import PopupPeer from '@components/popups/peer';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
@@ -22,6 +23,7 @@ import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 
 export function registerAnchorListeners(processor) {
+  registerAccountLinks();
   addAnchorListener({
     name: 'showMaskedAlert',
     callback: ({element}) => {

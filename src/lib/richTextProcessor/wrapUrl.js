@@ -41,6 +41,7 @@ export default function wrapUrl(url, safe) {
                 case 'giftcode':
                 case 'share':
                 case 'nft':
+                case 'setlanguage':
                 case 'addstyle':
                     if (path.length !== 1 && !prefix) {
                         onclick = path[0];
@@ -59,6 +60,9 @@ export default function wrapUrl(url, safe) {
     }
     else if ((tgMatch = url.match(/tg:(?:\/\/)?(.+?)(?:\?|$)/))) {
         onclick = 'tg_' + tgMatch[1].split('/')[0];
+        if(!window[onclick] && backend.supports('account.promo') && /^tg:(?:\/\/)?[a-z][a-z0-9_]*\/?(?:\?|$)/i.test(url)) {
+            onclick = 'tg_unknown';
+        }
         switch (tgMatch[1]) {
             // * local
             case 'iv': {

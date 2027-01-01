@@ -5,6 +5,7 @@ export const accountContract = defineDomainContract({
   methods: {
     getNotificationExceptions: query({feature: 'account.notificationsExtra'}),
     resetNotifications: command({feature: 'account.notificationsExtra'}),
+    explainLink: query({feature: 'account.promo'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),
