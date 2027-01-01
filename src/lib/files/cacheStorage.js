@@ -20,8 +20,9 @@ export default class CacheStorageController {
     return typeof indexedDB !== 'undefined';
   }
 
-  constructor(name) {
-    this.dbName = storageName(name);
+  constructor(name, account) {
+    this.account = account;
+    this.dbName  = storageName(name);
     this.isEncryptable = encryptedMediaStores.includes(name);
   }
 
@@ -47,7 +48,7 @@ export default class CacheStorageController {
 
   async request(action, entry, data) {
     await this.waitToEnable();
-    return mediaStore({action, name: this.dbName, entry, data});
+    return mediaStore({action, name: this.dbName, account: this.account, entry, data});
   }
 
   delete(entry) {
@@ -66,7 +67,7 @@ export default class CacheStorageController {
     return new Response(await CacheStorageController.transform(await response.blob(), false), item);
   }
 
-  async save({entryName, response, size, contentType, kind}) {
+  async save({entryName, response, size, contentType, kind, original, expected}) {
     await this.waitToEnable();
     const headers = new Headers(response.headers);
     headers.set(HTTPHeaderNames.cachedTime, Math.floor(Date.now() / 1000));
@@ -76,7 +77,8 @@ export default class CacheStorageController {
     const body = encrypt ? await CacheStorageController.transform(await response.blob(), true) : response;
     const bytes = await body.arrayBuffer();
     if(CacheStorageController.disabledPromise || !this.useStorage) return;
-    return mediaStore({action: 'put', name: this.dbName, entry: entryName, data: {
+    return mediaStore({action: 'put', name: this.dbName, account: this.account, entry: entryName, data: {
+      original: !encrypt && (!expected || expected === bytes.byteLength) ? original : undefined,
       bytes, headers: Object.fromEntries(headers), status: response.status, statusText: response.statusText, kind
     }});
   }
@@ -87,16 +89,16 @@ export default class CacheStorageController {
     return response[method]();
   }
 
-  async saveFile(fileName, blob, kind) {
+  async saveFile(fileName, blob, metadata) {
     if(!(blob instanceof Blob)) blob = blobConstruct(blob);
-    await this.save({entryName: fileName, response: new Response(blob), size: blob.size, kind});
+    await this.save({entryName: fileName, response: new Response(blob), size: blob.size, ...metadata});
     return blob;
   }
 
-  prepareWriting(fileName, fileSize, mimeType, kind) {
+  prepareWriting(fileName, fileSize, mimeType, metadata) {
     return {
       deferred: deferredPromise(),
-      getWriter: () => new MemoryWriter(mimeType, fileSize, blob => this.saveFile(fileName, blob, kind).catch(console.error))
+      getWriter: () => new MemoryWriter(mimeType, fileSize, blob => this.saveFile(fileName, blob, metadata).catch(console.error))
     };
   }
 

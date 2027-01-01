@@ -26,6 +26,24 @@ const cacheSizeOptions = getCacheSizeOptions();
 const cacheTimeIdx = ref(0);
 const cacheSizeIdx = ref(0);
 const changed = new Set();
+const moving = ref(false);
+const moveStatus = ref('');
+
+async function changeFolder() {
+  moving.value = true;
+  moveStatus.value = '';
+  try {
+    await controller.changeFolder((done, total) => {
+      moveStatus.value = done + ' / ' + total;
+    });
+    moveStatus.value = '';
+  } catch(error) {
+    console.error(error);
+    moveStatus.value = t('StorageQuota.MoveFailed');
+  } finally {
+    moving.value = false;
+  }
+}
 const quotaState = shallowRef({
   cachedFilesSizes: {status: 'loading'},
   cachedVideoStreamChunksSize: {status: 'loading'}
@@ -200,8 +218,11 @@ Stack.storage-quota-settings(gap="sm" data-testid="data-storage-storage-quota" :
           @click="clearCachedFiles(category)"
         ) {{ t('StorageQuota.Clear') }}
     Row(v-if="quotaState.path" :title="t('StorageQuota.Folder')" :subtitle="quotaState.path")
-      template(#trailing)
-        Button(v-if="quotaState.partitions" size="sm" variant="ghost" @click="controller.openFolder()") {{ t('StorageQuota.Open') }}
+    .row-subtitle(v-if="quotaState.path") {{ t('StorageQuota.Managed') }}
+    Stack(v-if="quotaState.partitions" gap="sm")
+      Button(size="sm" variant="ghost" :disabled="moving" test-id="storage-change-folder" @click="changeFolder") {{ t('StorageQuota.Change') }}
+      span(v-if="moveStatus" role="status") {{ moveStatus }}
+      Button(size="sm" variant="ghost" @click="controller.openFolder()") {{ t('StorageQuota.Open') }}
     Row(
       v-for="partition in quotaState.partitions"
       :key="partition.mode"

@@ -91,7 +91,6 @@ function isAlreadyCompressed(mimeType) {
 export class ApiFileManager extends AppManager {
     constructor() {
         super();
-        this.cacheStorage = new CacheStorageController('cachedFiles');
         this.downloadStorage = new DownloadStorage();
         this.downloadPromises = {};
         this.cdnDownloads = new WeakMap();
@@ -140,6 +139,7 @@ export class ApiFileManager extends AppManager {
         this.logTypes = LogTypes.Error | LogTypes.Log;
     }
     after() {
+        this.cacheStorage = new CacheStorageController('cachedFiles', this.accountNumber);
         setInterval(() => {
             for (const hex in this.refreshReferencePromises) {
                 const deferred = this.refreshReferencePromises[hex];
@@ -613,7 +613,11 @@ export class ApiFileManager extends AppManager {
             prepared.push(item);
         };
         if (cacheStorage && (!downloadStorage || possibleSize <= MAX_FILE_SAVE_SIZE)) {
-            cachePrepared = cacheStorage.prepareWriting(cacheFileName, possibleSize, options.mimeType, options.mediaKind);
+            cachePrepared = cacheStorage.prepareWriting(cacheFileName, possibleSize, options.mimeType, {
+                kind:     options.mediaKind,
+                original: options.originalName && process ? '' : options.originalName,
+                expected: process ? undefined : size
+            });
             attach(cachePrepared, cacheFileName);
         }
         if (downloadStorage) {

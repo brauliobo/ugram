@@ -22,6 +22,7 @@ export default function getPhotoDownloadOptions(photo, photoSize, queueId, onlyC
         // download loop stops after a single 512KB part and the video plays
         // truncated (≈half). photoSize/photoSizeProgressive also carry .size.
         size: (isPhoto || isVideoSize) ? photoSize.size : undefined,
+        originalName: isPhoto && !isDocument && !['s', 'm', 'a', 'b'].includes(photoSize.type) ? '' : undefined,
         mimeType: isVideoSize ? 'video/mp4' : 'image/jpeg',
         queueId,
         onlyCache

@@ -1,4 +1,4 @@
-import {mediaHost, mediaStore} from '@lib/files/mediaStore';
+import {changeMediaFolder, mediaHost, mediaStore} from '@lib/files/mediaStore';
 import {cachedFilesStorageName, cachedVideoChunksStorageNames} from '@lib/constants';
 import {formatCacheSize} from '@components/vueTabs/storageQuotaModel';
 
@@ -52,6 +52,13 @@ export function createStorageQuotaController(options) {
       () => options.clearCacheStoragesByNames(cachedVideoChunksStorageNames), 'StorageQuota.ClearCachedStreamChunks'),
     clearPartition: ({size, mode}) => clear(size, () => host('clearPartition', mode)),
     openFolder: () => host('open'),
+    async changeFolder(progress) {
+      try {
+        await changeMediaFolder(progress);
+      } finally {
+        await load();
+      }
+    },
     dispose: () => listeners.clear()
   };
 }

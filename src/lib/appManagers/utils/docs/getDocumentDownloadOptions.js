@@ -8,6 +8,7 @@ export default function getDocumentDownloadOptions(doc, { thumb, queueId, onlyCa
     else {
         mimeType = doc.mime_type || 'application/octet-stream';
     }
+    const original = doc.attributes.find(attr => attr._ === 'documentAttributeFilename');
     return {
         dcId: doc.dc_id,
         location: inputFileLocation,
@@ -15,6 +16,7 @@ export default function getDocumentDownloadOptions(doc, { thumb, queueId, onlyCa
         mimeType,
         mediaKind: doc.type,
         fileName: doc.file_name,
+        originalName: thumb ? undefined : original?.file_name || '',
         queueId,
         onlyCache
     };
