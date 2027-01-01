@@ -59,7 +59,6 @@ function starGiftOptionsSum(pw, invoice) {
 }
 
 export default {
-  'payments.getPremiumGiftCodeOptions'() {
   'payments.getSavedStarGifts'({peer}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const user = target._ === 'peerUser' ? world.users.get(target.user_id) : undefined;
