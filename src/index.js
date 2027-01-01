@@ -22,7 +22,6 @@ import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import I18n, { checkLangPackForUpdates, i18n } from '@lib/langPack';
 import '@helpers/peerIdPolyfill';
 import '@lib/polyfill';
-import createTelegramLocalCaches from '@/backends/telegram/storage/localCaches';
 import '@lib/debug/mountLogExport'; // main-thread-only: wires window.downloadLogs / collectLogs
 import '@lib/debug/memoryReport'; // main-thread-only: wires window.memoryReport
 import themeController from '@helpers/themeController';
@@ -41,7 +40,6 @@ import IMAGE_MIME_TYPES_SUPPORTED, { IMAGE_MIME_TYPES_SUPPORTED_PROMISE } from '
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import { doubleRaf, scheduleIdle } from '@helpers/schedulers';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
-createTelegramLocalCaches();
 import AccountController from '@lib/accounts/accountController';
 import { changeAccount } from '@lib/accounts/changeAccount';
 import { MAX_ACCOUNTS_FREE, MAX_ACCOUNTS_PREMIUM } from '@lib/accounts/constants';
@@ -49,7 +47,7 @@ import sessionStorage from '@lib/sessionStorage';
 import replaceChildrenPolyfill from '@helpers/dom/replaceChildrenPolyfill';
 import listenForWindowPrint from '@helpers/dom/windowPrint';
 import cancelImageEvents from '@helpers/dom/cancelImageEvents';
-import '@lib/apiManagerProxy';
+import '@/backends/telegram/page';
 import PopupElement from '@components/popups';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 PasscodeLockScreenController;
@@ -389,10 +387,11 @@ function onInstanceDeactivated(reason) {
 ;
 const TIME_LABEL = 'Elapsed time since unlocked';
 function setDocumentLangPackProperties(langPack) {
-    if (langPack.lang_code === 'ar' || langPack.lang_code === 'fa' && IS_BETA && false) {
+    const {langCode} = backend.model.auth.langPackDetails(langPack);
+    if (langCode === 'ar') {
         document.documentElement.classList.add('is-rtl');
         document.documentElement.dir = 'rtl';
-        document.documentElement.lang = langPack.lang_code;
+        document.documentElement.lang = langCode;
         I18n.setRTL(true);
     }
     else {
@@ -554,8 +553,8 @@ window['showIconLibrary'] = async () => {
         }
     }).catch(() => { });
     // * fetch lang pack updates
-    if ((langPack.localVersion !== App.langPackLocalVersion || true) && IS_BETA) {
-        I18n.getLangPackAndApply(langPack.lang_code);
+    if (IS_BETA) {
+        I18n.getLangPackAndApply(backend.model.auth.langPackDetails(langPack).langCode);
     }
     else {
         checkLangPackForUpdates();
