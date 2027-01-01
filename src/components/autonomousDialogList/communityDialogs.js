@@ -286,14 +286,11 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         subscription.dispose();
     }
     syncCommunityPreviewSubscription(peerId, message, dialogElement) {
-        const action = backend.model.message.isService(message) ?
-            message.action :
+        const actionDetails = backend.model.message.actionKind(message) === MessageActionKind.CHANGE_COMMUNITY ?
+            backend.model.message.actionDetails(message) :
             undefined;
-        const communityId = backend.model.message.actionKind(action) === MessageActionKind.CHANGE_COMMUNITY &&
-            action.community_id !== undefined &&
-            action.community_id !== 0 &&
-            action.community_id !== '0' ?
-            Math.abs(+action.community_id) :
+        const communityId = actionDetails?.communityPeerId ?
+            actionDetails.communityPeerId.toChatId() :
             undefined;
         const current = this.previewCommunitySubscriptions.get(peerId);
         if (communityId === undefined ||
@@ -453,7 +450,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 const initialDialog = item.dialog ||
                     backend.model.input.dialogPlaceholder(item.peerId, {pFlags: {}});
                 dialogElement = createCommunityDialogElement(this.appDialogsManager, item.peerId, { middleware: this.middleware }, {
-                    autoDeletePeriod: (_a = item.dialog) === null || _a === void 0 ? void 0 : _a.ttl_period,
+                    autoDeletePeriod: backend.model.dialog.autoDeletePeriod(item.dialog),
                     dialog: initialDialog,
                     dontSetActive: item.kind === 'viewable',
                     lastMessage: item.kind === 'viewable' ?
@@ -471,7 +468,7 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                 listEl.dataset.communityChatKind = item.kind;
             }
             dialogElement.setMuted(!!item.muted, 0);
-            (_b = dialogElement.dom.avatarEl) === null || _b === void 0 ? void 0 : _b.setAutoDeletePeriod(((_c = item.dialog) === null || _c === void 0 ? void 0 : _c.ttl_period) || 0);
+            (_b = dialogElement.dom.avatarEl) === null || _b === void 0 ? void 0 : _b.setAutoDeletePeriod(backend.model.dialog.autoDeletePeriod(item.dialog) || 0);
             this.syncHiddenPeerIcon(item, dialogElement);
             this.syncDialogActive(item.peerId, dialogElement);
             if (item.kind === 'viewable') {
@@ -496,16 +493,17 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
                         void this.setViewablePreview(item.peerId, lastMessage, generation).catch(noop);
                     }
                 }
-                else if (!((_d = item.dialog) === null || _d === void 0 ? void 0 : _d.top_message)) {
+                else if (!backend.model.dialog.topMessageId(item.dialog)) {
                     this.queueViewablePreviewHydration(item.peerId);
                 }
-                else if (this.previewMids.get(item.peerId) !== item.dialog.top_message) {
+                else if (this.previewMids.get(item.peerId) !== backend.model.dialog.topMessageId(item.dialog)) {
+                    const topMessageId = backend.model.dialog.topMessageId(item.dialog);
                     const generation = this.bumpPreviewGeneration(item.peerId);
-                    this.previewMids.set(item.peerId, item.dialog.top_message);
-                    void Promise.resolve(backend.messages.getMessageByPeer(item.peerId, item.dialog.top_message)).then((message) => (async() => {
+                    this.previewMids.set(item.peerId, topMessageId);
+                    void Promise.resolve(backend.messages.getMessageByPeer(item.peerId, topMessageId)).then((message) => (async() => {
                         if (!message &&
                             this.previewGenerations.get(item.peerId) === generation &&
-                            this.previewMids.get(item.peerId) === item.dialog.top_message &&
+                            this.previewMids.get(item.peerId) === topMessageId &&
                             this.dialogElements.get(item.peerId) === dialogElement) {
                             this.previewMids.delete(item.peerId);
                             this.queueViewablePreviewHydration(item.peerId);
@@ -552,8 +550,9 @@ export class AutonomousCommunityDialogList extends AutonomousDialogListBase {
         }).then(() => {
             if (this.previewGenerations.get(dialog.peerId) === generation &&
                 dialogElement.dom.listEl.dataset.communityChatKind === 'viewable') {
-                if (dialog.top_message) {
-                    this.previewMids.set(dialog.peerId, dialog.top_message);
+                const topMessageId = backend.model.dialog.topMessageId(dialog);
+                if (topMessageId) {
+                    this.previewMids.set(dialog.peerId, topMessageId);
                 }
                 else {
                     this.previewMids.delete(dialog.peerId);

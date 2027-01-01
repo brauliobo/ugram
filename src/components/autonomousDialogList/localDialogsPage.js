@@ -15,7 +15,7 @@ export function readLocalDialogsPage(dialogs, {indexKey, limit, offsetIndex} = {
 export function readForumUnreadCount(topics) {
   const dialogs = (topics || []).slice(0, 20);
   return {
-    count: dialogs.reduce((count, dialog) => count + +!!dialog.unread_count, 0),
-    hasUnmuted: dialogs.some((dialog) => dialog.unread_count && !backend.model.notification.isMuted(dialog.notify_settings))
+    count: dialogs.reduce((count, dialog) => count + +!!backend.model.dialog.unreadCount(dialog), 0),
+    hasUnmuted: dialogs.some((dialog) => backend.model.dialog.unreadCount(dialog) && !backend.model.notification.isMuted(backend.model.dialog.notifySettings(dialog)))
   };
 }

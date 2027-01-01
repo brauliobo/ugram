@@ -20,7 +20,7 @@ const INCREMENTAL_DIALOG_CHUNK_SIZE = 6;
 const NOT_IMPLEMENTED_ERROR = new Error('not implemented');
 
 function getDialogReconcileSignature(dialog) {
-    return `${dialog.top_message || 0}:${dialog.unread_count || 0}:${dialog.unread_mentions_count || 0}:${dialog.unread_reactions_count || 0}:${dialog.read_inbox_max_id || 0}:${dialog.read_outbox_max_id || 0}:${backend.model.dialog.isUnreadMark(dialog) ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
+    return `${backend.model.dialog.topMessageId(dialog) || 0}:${backend.model.dialog.unreadCount(dialog) || 0}:${backend.model.dialog.unreadMentionsCount(dialog) || 0}:${backend.model.dialog.unreadReactionsCount(dialog) || 0}:${backend.model.dialog.readInboxMaxId(dialog) || 0}:${backend.model.dialog.readOutboxMaxId(dialog) || 0}:${backend.model.dialog.isUnreadMark(dialog) ? 1 : 0}:${dialog.draft?.date || 0}:${dialog.draft?.message || ''}`;
 }
 /**
  * Shows the peer's ongoing activity in place of the last message. Applied both

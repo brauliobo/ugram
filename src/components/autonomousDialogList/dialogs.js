@@ -363,7 +363,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 !this.filterPinnedPeerIds.has(dialog.peerId))) {
             return false;
         }
-        if (!REAL_FOLDERS.has(this.filterId) ? backend.model.dialog.getIndex(dialog, this.indexKey) === undefined : this.filterId !== dialog.folder_id) {
+        if (!REAL_FOLDERS.has(this.filterId) ? backend.model.dialog.getIndex(dialog, this.indexKey) === undefined : this.filterId !== backend.model.dialog.folderId(dialog)) {
             return false;
         }
         return !this.isUnreadOnly || !!this.keptPeerIds?.has(dialog.peerId);
@@ -511,7 +511,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                         .filter((dialog) => dialog.migratedTo === undefined)
                         .map((dialog) => ({
                             peerId: dialog.peerId,
-                            folderId: dialog.folder_id,
+                            folderId: backend.model.dialog.folderId(dialog),
                             filterIndex: backend.model.dialog.getIndex(dialog, this.indexKey)
                         })),
                     pinned: backend.model.dialog.isPinned(dialog),

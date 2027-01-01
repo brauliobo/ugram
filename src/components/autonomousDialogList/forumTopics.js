@@ -13,14 +13,13 @@ import { getForumTopics } from '@stores/dialogs';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import { getForumTopicDialogsOptions, normalizeForumTopicSearchQuery } from '@components/autonomousDialogList/forumTopicSearch';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {CAN_HIDE_TOPIC} from '@backend/constants';
 export class AutonomousForumTopicList extends AutonomousDialogListBase {
     constructor(_a) {
         var { peerId } = _a, args = __rest(_a, ["peerId"]);
         super(args);
         this.peerId = peerId;
         this.queryGeneration = 0;
-        this.skipMigrated = !!CAN_HIDE_TOPIC;
+        this.skipMigrated = false;
         this.placeholderOptions = {
             avatarSize: 0,
             marginVertical: 5,
