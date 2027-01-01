@@ -2,7 +2,7 @@ import AudioElement from '@components/audio';
 import {canHaveSuggestedPostReplyMarkup} from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
 import {ChatType} from '@components/chat/chatType';
 import {MessageRender} from '@components/chat/messageRender';
-import {REACTIONS_ELEMENTS} from '@components/chat/reactions';
+import {getShownReactions, REACTIONS_ELEMENTS} from '@components/chat/reactions';
 import {applyScheduledBubbleCollapse, applySlowModeQueueBadge, clearSlowModeQueueBadge} from '@components/chat/ugramHistory';
 import {tryPatchMessageBubbleInPlace} from '@components/chat/bubbles/inPlaceEdit';
 import {activateConversationSenderAvatarFromKeyboard} from '@components/chat/userProfileRouting';
@@ -633,7 +633,7 @@ export const BubblesUpdatesMixin = {
         //   }
         // });
         if(!DO_NOT_UPDATE_MESSAGE_REACTIONS /*  && false */) {
-            this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGES_REACTIONS, async(arr) => {
+            const updateReactions = async(arr) => {
                 if(this.chat.type === ChatType.Scheduled) {
                     return;
                 }
@@ -666,7 +666,7 @@ export const BubblesUpdatesMixin = {
                     const key = message.peerId + '_' + message.mid;
                     const bubbleReactionsEl = bubble.querySelector('reactions-element');
                     const set = REACTIONS_ELEMENTS.get(key);
-                    const hasReactions = Boolean(message.reactions && message.reactions.results.length);
+                    const hasReactions = Boolean(getShownReactions(message)?.results.length);
                     if(set) {
                         for(const element of set) {
                             element.update(message, changedResults, waitPromise);
@@ -698,7 +698,9 @@ export const BubblesUpdatesMixin = {
                 });
                 scrollSaver === null || scrollSaver === void 0 ? void 0 : scrollSaver.restore();
                 waitPromise.resolve();
-            }));
+            };
+            this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGES_REACTIONS, updateReactions));
+            this.listenerSetter.own(uiEvents.on(UI_EVENTS.REACTIONS_PREVIEW, updateReactions));
         }
         !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.MESSAGES_DOWNLOADED, this.updateMessageReply));
         !DO_NOT_UPDATE_MESSAGE_REPLY && this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.STORIES_DOWNLOADED, this.updateMessageReply));

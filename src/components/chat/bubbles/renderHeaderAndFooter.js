@@ -8,7 +8,7 @@ import {finalizeMessageAttachment} from '@components/chat/messageAttachmentLayou
 import {MessageRender} from '@components/chat/messageRender';
 import placeEphemeralBadge, {shouldKeepSenderNameAcrossGroup, shouldRenderSenderNameWithEphemeralBadge} from '@components/chat/placeEphemeralBadge';
 import {ReactionLayoutType} from '@components/chat/reaction';
-import ReactionsElement from '@components/chat/reactions';
+import ReactionsElement, {getShownReactions} from '@components/chat/reactions';
 import {applyScheduledBubbleCollapse} from '@components/chat/ugramHistory';
 import {generateTail, getGuestChatViaFromId, isMessageForVerificationBot} from '@components/chat/utils';
 import generateFakeIcon from '@components/generateFakeIcon';
@@ -611,7 +611,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       if(this.peerId.isUser() && USER_REACTIONS_INLINE /*  || true */) {
           return;
       }
-      if(!(reactionsMessage === null || reactionsMessage === void 0 ? void 0 : reactionsMessage.reactions) || !reactionsMessage.reactions.results.length) {
+      if(!reactionsMessage || !getShownReactions(reactionsMessage)?.results.length) {
           return;
       }
       // message = this.appMessagesManager.getMessageWithReactions(message);

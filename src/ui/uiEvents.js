@@ -5,6 +5,7 @@ import EventListenerBase from '@helpers/eventListenerBase';
  */
 export const UI_EVENTS = Object.freeze({
   CHAT_BACKGROUND_SET: 'ui:chat_background_set',
+  REACTIONS_PREVIEW: 'ui:reactions_preview',
   RIGHT_SIDEBAR_TOGGLE: 'ui:right_sidebar_toggle',
   UGRAM_DELETIONS_CLEARED: 'ui:ugram_deletions_cleared'
 });

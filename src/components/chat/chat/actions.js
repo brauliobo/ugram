@@ -7,6 +7,7 @@ import {
   PENDING_PAID_REACTION_SENT_ABORT_REASON,
   PENDING_PAID_REACTIONS
 } from '@components/chat/reactions';
+import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';
 import showUndoablePaidTooltip, {paidReactionLangKeys} from '@components/chat/undoablePaidTooltip.js';
 import {getCurrentNewMediaPopup} from '@components/popups/newMedia';
 import {readChatChromeSnapshot} from '@components/chat/chatChrome';
@@ -69,7 +70,7 @@ export const actionMethods = {
           const wasSent = abortController.signal.reason === PENDING_PAID_REACTION_SENT_ABORT_REASON;
           if(!wasSent) {
             setReservedStars((reservedStars) => reservedStars - pending.count());
-            void backend.reactions.cancelPaid(options.message.peerId, options.message.mid);
+            this.showReactionsPreview(options.message, []);
           }
         });
         PENDING_PAID_REACTIONS.set(key, pending = {
@@ -83,12 +84,13 @@ export const actionMethods = {
       } else {
         clearTimeout(pending.sendTimeout);
       }
+      const abortSignal = pending.abortController.signal;
       pending.setCount((_count) => _count + count);
       pending.setSendTime(Date.now() + SEND_PAID_WITH_STARS_DELAY);
       pending.sendTimeout = window.setTimeout(() => {
         const pendingCount = pending.count();
         pending.abortController.abort(PENDING_PAID_REACTION_SENT_ABORT_REASON);
-        void backend.reactions.commitPaid({...options, count: pendingCount});
+        void backend.reactions.sendReaction({...options, count: pendingCount});
       }, SEND_PAID_WITH_STARS_DELAY);
       setReservedStars((reservedStars) => reservedStars + count);
       if(!hadPending) {
@@ -100,13 +102,23 @@ export const actionMethods = {
           ...paidReactionLangKeys
         });
       }
-      await backend.reactions.stagePaid(options);
+      const preview = await backend.reactions.previewPaid(options);
+      if(!abortSignal.aborted) {
+        pending.preview = preview;
+        pending.base = backend.messages.peekMessageByPeer(options.message.peerId, options.message.mid).reactions;
+        this.showReactionsPreview(options.message, [preview.results[0]]);
+      }
       return;
     }
     await backend.reactions.sendReaction({
       ...options,
       count
     });
+  },
+
+  showReactionsPreview({peerId, mid}, changedResults) {
+    const message = backend.messages.peekMessageByPeer(peerId, mid);
+    uiEvents.emit(UI_EVENTS.REACTIONS_PREVIEW, [{message, changedResults, removedResults: []}]);
   },
 
   updateStarsAmount(starsAmount) {

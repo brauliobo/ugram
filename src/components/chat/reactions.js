@@ -20,6 +20,11 @@ export { PENDING_PAID_REACTIONS, PENDING_PAID_REACTION_SENT_ABORT_REASON };
 export function getPendingPaidReactionKey(message) {
     return message.peerId + '_' + message.mid;
 }
+/** The message's reactions, or this tab's preview of a pending paid one while the message's have not changed. */
+export function getShownReactions(message) {
+    const pending = PENDING_PAID_REACTIONS.get(getPendingPaidReactionKey(message));
+    return pending?.preview && pending.base === message.reactions ? pending.preview : message.reactions;
+}
 // Cache of "may this peer's posts show a paid (star) reaction" so we don't make a
 // worker round-trip per bubble. Resolves to a boolean once known; cleared when the
 // peer's full info changes (an admin may toggle paid reactions on/off).
@@ -177,7 +182,7 @@ export default class ReactionsElement extends HTMLElement {
         return available;
     }
     render(changedResults, waitPromise) {
-        const reactions = this.context.reactions;
+        const reactions = getShownReactions(this.context);
         const hasReactions = !!(reactions && reactions.results.length);
         this.classList.toggle('has-no-reactions', !hasReactions);
         if (!hasReactions && !this.sorted.length)
