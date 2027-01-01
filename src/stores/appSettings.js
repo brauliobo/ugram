@@ -56,17 +56,13 @@ function hasObjectPatchChanges(target, patch) {
   return false;
 }
 
-export function createAppSettingsSource(
-  persist = (key, value) => host.state.setByKey(key, value),
-  options = {}
-) {
-  const prefs = options.userPreferences ?? userPreferences;
+function createAppSettingsSource() {
   const settings = {};
   const listeners = new Set();
 
   // Seed synchronously from persisted user preferences before worker/IDB hydrates
   // so cold start immediately honors choices like showArchiveInChatList = false.
-  prefs?.applySettingsToObject?.(settings);
+  userPreferences.applySettingsToObject(settings);
 
   const publish = (keys, value) => {
     const update = {keys, settings, value};
@@ -94,16 +90,13 @@ export function createAppSettingsSource(
   };
 
   const persistLocalPreference = (keys, value) => {
-    if(!prefs?.setSetting) {
-      return;
-    }
     if(keys.length) {
-      prefs.setSetting(keys, value, {silent: true});
+      userPreferences.setSetting(keys, value, {silent: true});
       return;
     }
     if(isPlainObject(value)) {
       for(const [entryKey, entryValue] of Object.entries(value)) {
-        prefs.setSetting([entryKey], entryValue, {silent: true});
+        userPreferences.setSetting([entryKey], entryValue, {silent: true});
       }
     }
   };
@@ -112,7 +105,7 @@ export function createAppSettingsSource(
     const keys = args.slice(0, -1);
     const value = apply(...args);
     persistLocalPreference(keys, keys.length ? value : settings);
-    return persist(joinDeepPath('settings', ...keys), keys.length ? value : settings);
+    return host.state.setByKey(joinDeepPath('settings', ...keys), keys.length ? value : settings);
   };
 
   const setSilent = (...args) => {
@@ -124,10 +117,10 @@ export function createAppSettingsSource(
       return settings;
     }
     const defaults = hydrateOptions.defaults ?? SETTINGS_INIT;
-    prefs?.seedSettingsFromObject?.(incomingSettings, defaults);
+    userPreferences.seedSettingsFromObject(incomingSettings, defaults);
 
     const merged = shallowCloneObjectTree(incomingSettings);
-    const reconciled = prefs?.applySettingsToObject?.(merged) ?? {changedPaths: [], appliedCount: 0};
+    const reconciled = userPreferences.applySettingsToObject(merged);
     if(hasObjectPatchChanges(settings, merged)) {
       Object.assign(settings, merged);
       publish([], settings);
@@ -136,7 +129,7 @@ export function createAppSettingsSource(
     if(hydrateOptions.repairWorker && reconciled.changedPaths.length) {
       for(const path of reconciled.changedPaths) {
         void Promise.resolve(
-          persist(joinDeepPath('settings', ...path), getDeepProperty(settings, path))
+          host.state.setByKey(joinDeepPath('settings', ...path), getDeepProperty(settings, path))
         ).catch(() => {});
       }
     }
@@ -148,16 +141,12 @@ export function createAppSettingsSource(
       return hydrateExternal(value);
     }
 
-    if(prefs?.getEffectiveSetting) {
-      const effective = prefs.getEffectiveSetting(keys);
-      if(effective.found && !arePreferenceValuesEqual(effective.value, value)) {
-        return effective.value;
-      }
+    const effective = userPreferences.getEffectiveSetting(keys);
+    if(effective.found && !arePreferenceValuesEqual(effective.value, value)) {
+      return effective.value;
     }
 
-    const reconciledValue = prefs?.overlayDescendantSettings ?
-      prefs.overlayDescendantSettings(keys, value) :
-      value;
+    const reconciledValue = userPreferences.overlayDescendantSettings(keys, value);
     const {changed, value: next} = setValueAtPath(settings, keys, reconciledValue);
     if(changed) {
       publish(keys, next);
@@ -165,11 +154,11 @@ export function createAppSettingsSource(
     return next;
   };
 
-  const unsubscribeCrossTab = prefs?.subscribeSettings?.(({source}) => {
+  userPreferences.subscribeSettings(({source}) => {
     if(source !== 'storage') {
       return;
     }
-    const {changedPaths} = prefs.applySettingsToObject(settings);
+    const {changedPaths} = userPreferences.applySettingsToObject(settings);
     for(const path of changedPaths) {
       publish(path, getDeepProperty(settings, path));
     }
@@ -177,14 +166,10 @@ export function createAppSettingsSource(
 
   return {
     get: () => settings,
-    getAtPath: (...keys) => getDeepProperty(settings, keys),
     set,
     setSilent,
     hydrateExternal,
     applyExternalUpdate,
-    dispose: () => {
-      unsubscribeCrossTab?.();
-    },
     subscribe(listener) {
       listeners.add(listener);
       let subscribed = true;

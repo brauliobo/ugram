@@ -7,7 +7,7 @@ export const INTERFACE_SCALE_STEP = 5;
 export const INTERFACE_SCALE_DEFAULT = 100;
 export const INTERFACE_BASE_FONT_SIZE_PX = 16;
 
-export const INTERFACE_FONT_FAMILY_STACKS = Object.freeze({
+const INTERFACE_FONT_FAMILY_STACKS = Object.freeze({
   default: '',
   system: '-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif',
   roboto: '"Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
@@ -22,15 +22,6 @@ export function clampInterfaceScale(value) {
   }
   const snapped = Math.round(numeric / INTERFACE_SCALE_STEP) * INTERFACE_SCALE_STEP;
   return clamp(snapped, INTERFACE_SCALE_MIN, INTERFACE_SCALE_MAX);
-}
-
-export function getInterfaceScaleProgress(scale) {
-  const clamped = clampInterfaceScale(scale);
-  return clamp(
-    ((clamped - INTERFACE_SCALE_MIN) / (INTERFACE_SCALE_MAX - INTERFACE_SCALE_MIN)) * 100,
-    0,
-    100
-  );
 }
 
 export function normalizeInterfaceFontFamily(fontFamily) {
@@ -79,7 +70,7 @@ export function applyInterfaceScale({defaultInterfaceScale = true, interfaceScal
   return effectiveScale;
 }
 
-export function applyInterfaceFontFamily(fontFamily = 'default', root = document.documentElement) {
+function applyInterfaceFontFamily(fontFamily = 'default', root = document.documentElement) {
   const normalized = normalizeInterfaceFontFamily(fontFamily);
   const stack = INTERFACE_FONT_FAMILY_STACKS[normalized];
   if(root?.style) {
@@ -92,7 +83,7 @@ export function applyInterfaceFontFamily(fontFamily = 'default', root = document
   return normalized;
 }
 
-export function saveInterfaceAppearanceHint({defaultInterfaceScale = true, interfaceScale = INTERFACE_SCALE_DEFAULT, fontFamily = 'default'} = {}) {
+function saveInterfaceAppearanceHint({defaultInterfaceScale = true, interfaceScale = INTERFACE_SCALE_DEFAULT, fontFamily = 'default'} = {}) {
   patchThemeHint({
     defaultInterfaceScale: Boolean(defaultInterfaceScale),
     interfaceScale: clampInterfaceScale(interfaceScale),

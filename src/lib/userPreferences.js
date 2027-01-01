@@ -1,7 +1,7 @@
 import getDeepProperty from '@helpers/object/getDeepProperty';
 import setDeepProperty, {joinDeepPath, splitDeepPath} from '@helpers/object/setDeepProperty';
 
-export const USER_PREFERENCES_STORAGE_KEY = 'ugram:userPreferences:v1';
+const USER_PREFERENCES_STORAGE_KEY = 'ugram:userPreferences:v1';
 const ENVELOPE_VERSION = 1;
 const MAX_SETTING_VALUE_BYTES = 64 * 1024;
 const EXCLUDED_SETTING_ROOTS = new Set(['passcode']);

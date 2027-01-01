@@ -112,7 +112,7 @@ export const KEYBOARD_SHORTCUT_SECTIONS = [
   }
 ];
 
-export function labelForKey(key, isApple) {
+function labelForKey(key, isApple) {
   const lower = key.toLowerCase();
   const lookup = KEY_LABELS[lower];
   if(lookup) {
