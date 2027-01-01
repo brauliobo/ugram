@@ -3,7 +3,6 @@ import {MOUNT_CLASS_TO} from '@config/debug';
 import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
 import deferredPromise from '@helpers/cancellablePromise';
-import noop from '@helpers/noop';
 import {doubleRaf} from '@helpers/schedulers';
 import pause from '@helpers/schedulers/pause';
 import host from '@/host';
@@ -126,11 +125,8 @@ class PasscodeLockScreenController extends StaticUtilityClass {
           mount?.unmount();
           element.remove();
         };
-        if(document.startViewTransition) {
-          const transition = document.startViewTransition(remove);
-          transition.ready?.catch(noop);
-          transition.updateCallbackDone?.catch(noop);
-          transition.finished?.catch(noop);
+        if(document.startViewTransition && document.visibilityState === 'visible') {
+          document.startViewTransition(remove);
         } else {
           void remove();
         }
