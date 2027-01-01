@@ -235,5 +235,16 @@ export default {
     if(last_name !== undefined) user.lastName = last_name;
     if(about !== undefined) user.about = about;
     return world.userView(me, me);
+  },
+
+  'messages.getInlineBotResults'() {
+    return {
+      _: 'messages.botResults',
+      pFlags: {},
+      query_id: 1,
+      results: [],
+      cache_time: 60,
+      users: []
+    };
   }
 };
