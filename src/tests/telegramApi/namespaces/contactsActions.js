@@ -246,5 +246,13 @@ export default {
       cache_time: 60,
       users: []
     };
+  },
+
+  'messages.getEmojiGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  },
+
+  'messages.getEmojiStickerGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
   }
 };
