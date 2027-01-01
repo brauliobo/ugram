@@ -154,18 +154,13 @@ export default class AvatarEdit {
         this.canvas.classList.add('avatar-edit-canvas');
         this.icon = Icon('cameraadd', 'avatar-edit-icon');
         this.container.append(this.canvas, this.icon);
+        this.finish = (result) => finishFromResult({result, onChange, canvas: this.canvas});
         attachClickEvent(this.container, () => {
             getFileAndOpenEditor({
                 isEditingForAvatar: true,
                 isEditingForumAvatar: options === null || options === void 0 ? void 0 : options.isForum,
                 acceptMediaTypes: ['photo', 'video'],
-                onFinish: ({ editorResult }) => {
-                    finishFromResult({
-                        result: editorResult,
-                        onChange,
-                        canvas: this.canvas
-                    });
-                }
+                onFinish: ({editorResult}) => this.finish(editorResult)
             });
         });
     }

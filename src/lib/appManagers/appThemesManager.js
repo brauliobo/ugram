@@ -99,7 +99,7 @@ export default class AppThemesManager extends AppManager {
         const oldAccountThemes = state.accountThemes;
         return this.apiManager.invokeApiSingleProcess({
             method: 'account.getThemes',
-            params: { format: 'macos', hash: (_a = oldAccountThemes === null || oldAccountThemes === void 0 ? void 0 : oldAccountThemes.hash) !== null && _a !== void 0 ? _a : 0 },
+            params: { format: 'tdesktop', hash: (_a = oldAccountThemes === null || oldAccountThemes === void 0 ? void 0 : oldAccountThemes.hash) !== null && _a !== void 0 ? _a : 0 },
             processResult: async(accountThemes) => {
                 if (accountThemes._ === 'account.themesNotModified') {
                     return oldAccountThemes.themes;
@@ -119,7 +119,7 @@ export default class AppThemesManager extends AppManager {
             return wallPapers;
         });
     }
-    getTheme(theme, format = 'macos') {
+    getTheme(theme, format = 'tdesktop') {
         return this.apiManager.invokeApiSingleProcess({
             method: 'account.getTheme',
             params: {
@@ -135,7 +135,7 @@ export default class AppThemesManager extends AppManager {
             params: {hash},
             processResult: (result) => {
                 if (result._ === 'account.themes') {
-                    result.themes.forEach((theme) => this.saveTheme(theme));
+                    this.chatThemes = new Map(result.themes.map((theme) => [theme.emoticon, this.saveTheme(theme)]));
                 }
                 return result;
             }
@@ -148,10 +148,15 @@ export default class AppThemesManager extends AppManager {
             processResult: (result) => {
                 if (result?._ === 'account.chatThemes') {
                     this.appPeersManager.saveApiPeers(result);
+                    for(const theme of result.themes) this.saveChatTheme(theme);
                 }
                 return result;
             }
         });
+    }
+    saveChatTheme(theme) {
+        if(theme?._ !== 'chatThemeUniqueGift') return;
+        for(const settings of theme.theme_settings) this.saveWallPaper(settings.wallpaper);
     }
     getMultiWallPapers(wallPapers) {
         return this.apiManager.invokeApi('account.getMultiWallPapers', {
@@ -163,13 +168,13 @@ export default class AppThemesManager extends AppManager {
             return result;
         });
     }
-    installWallPaper(wallPaper, settings) {
+    installWallPaper(wallPaper, settings = wallPaper.settings || {_: 'wallPaperSettings', pFlags: {}}) {
         return this.apiManager.invokeApi('account.installWallPaper', {
             wallpaper: this.getInputWallPaper(wallPaper),
             settings
         });
     }
-    saveWallPaperToAccount(wallPaper, unsave, settings) {
+    saveWallPaperToAccount(wallPaper, unsave, settings = wallPaper.settings || {_: 'wallPaperSettings', pFlags: {}}) {
         return this.apiManager.invokeApi('account.saveWallPaper', {
             wallpaper: this.getInputWallPaper(wallPaper),
             unsave,
@@ -198,32 +203,41 @@ export default class AppThemesManager extends AppManager {
             base_theme: baseTheme
         });
     }
-    createTheme({slug = '', title, document, settings} = {}) {
-        const hasDocument = document !== undefined;
-        const hasSettings = settings !== undefined;
-        const flags = (hasDocument ? 4 : 0) | (hasSettings ? 8 : 0);
-        return this.apiManager.invokeApi('account.createTheme', {
-            flags,
-            slug,
+    async themeChanges({title, slug, file, settings}) {
+        const document = file && await this.uploadTheme(file);
+        return {
+            flags: (document ? 4 : 0) | (settings ? 8 : 0),
             title,
-            document: hasDocument && document?._ !== 'inputDocument' ? getDocumentInput(document) : document,
-            settings
-        }).then((theme) => this.saveTheme(theme));
-    }
-    updateTheme(theme, {format = 'macos', slug, title, document, settings} = {}) {
-        const flags = (slug === undefined ? 0 : 1) | (title === undefined ? 0 : 2) |
-            (document === undefined ? 0 : 4) | (settings === undefined ? 0 : 8);
-        return this.apiManager.invokeApi('account.updateTheme', {
-            flags,
-            format,
-            theme: this.getInputTheme(theme),
             slug,
-            title,
-            document: document !== undefined && document?._ !== 'inputDocument' ? getDocumentInput(document) : document,
-            settings
-        }).then((updatedTheme) => this.saveTheme(updatedTheme));
+            document: document && getDocumentInput(document),
+            settings: settings?.map((entry) => {
+                const {base_theme, accent_color, message_colors, outbox_accent_color, wallpaper} = entry;
+                const useWallpaper = wallpaper?.settings && (wallpaper._ === 'wallPaperNoFile' || wallpaper.access_hash);
+                return {
+                    _: 'inputThemeSettings',
+                    flags: (message_colors ? 1 : 0) | (useWallpaper ? 2 : 0) |
+                        (entry.pFlags.message_colors_animated ? 4 : 0) | (outbox_accent_color !== undefined ? 8 : 0),
+                    base_theme, accent_color, message_colors, outbox_accent_color,
+                    wallpaper: useWallpaper ? this.getInputWallPaper(wallpaper) : undefined,
+                    wallpaper_settings: useWallpaper ? wallpaper.settings : undefined
+                };
+            })
+        };
     }
-    async uploadTheme(file, thumbnail, {fileName = file?.name || 'theme.tdesktop-theme', mimeType = file?.type || 'application/x-tgtheme-macos'} = {}) {
+    async createTheme(options) {
+        const params = await this.themeChanges(options);
+        return this.saveTheme(await this.apiManager.invokeApi('account.createTheme', params));
+    }
+    async updateTheme(theme, options) {
+        const params = await this.themeChanges(options);
+        return this.saveTheme(await this.apiManager.invokeApi('account.updateTheme', {
+            ...params,
+            flags: params.flags | 3,
+            format: 'tdesktop',
+            theme: this.getInputTheme(theme)
+        }));
+    }
+    async uploadTheme(file, thumbnail, {fileName = file?.name || 'theme.tdesktop-theme', mimeType = 'application/x-tgtheme-tdesktop'} = {}) {
         const upload = async(source, fallbackName) => source?._ === 'inputFile' ? source : this.apiFileManager.upload({
             file: source,
             fileName: source?.name || fallbackName

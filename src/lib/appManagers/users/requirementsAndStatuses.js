@@ -80,7 +80,12 @@ export class UsersRequirementsAndStatusesMixin {
 
   updateEmojiStatus(emojiStatus) {
     return this.apiManager.invokeApi('account.updateEmojiStatus', {
-      emoji_status: emojiStatus
+      emoji_status: emojiStatus._ === 'emojiStatusCollectible' ? {
+        _: 'inputEmojiStatusCollectible',
+        flags: emojiStatus.until ? 1 : 0,
+        collectible_id: emojiStatus.collectible_id,
+        until: emojiStatus.until
+      } : emojiStatus
     }).then(() => {
       this.apiUpdatesManager.processLocalUpdate({
         _: 'updateUserEmojiStatus',
@@ -94,6 +99,7 @@ export class UsersRequirementsAndStatusesMixin {
     var _a;
     return (_a = this.defaultEmojiStatuses) !== null && _a !== void 0 ? _a : (this.defaultEmojiStatuses = this.apiManager.invokeApiSingleProcess({
       method: 'account.getDefaultEmojiStatuses',
+      params: {hash: 0},
       processResult: (emojiStatuses) => this.defaultEmojiStatuses = emojiStatuses
     }));
   }
@@ -102,6 +108,7 @@ export class UsersRequirementsAndStatusesMixin {
     var _a;
     return (_a = this.recentEmojiStatuses) !== null && _a !== void 0 ? _a : (this.recentEmojiStatuses = this.apiManager.invokeApiSingleProcess({
       method: 'account.getRecentEmojiStatuses',
+      params: {hash: 0},
       processResult: (emojiStatuses) => this.recentEmojiStatuses = emojiStatuses
     }));
   }

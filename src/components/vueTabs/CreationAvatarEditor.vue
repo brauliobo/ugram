@@ -1,8 +1,10 @@
 <script setup>
+import EmojiPhotoButton from '@components/appearance/EmojiPhotoButton.vue';
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 
 defineProps({
-  label: {type: String, required: true}
+  label: {type: String, required: true},
+  dataTestid: {type: String, required: true}
 });
 const host = shallowRef();
 const isLoading = ref(true);
@@ -38,6 +40,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .creation-avatar-editor.avatar-edit-host(
+  :data-testid="dataTestid"
   ref="host"
   role="button"
   tabindex="0"
@@ -45,6 +48,7 @@ onBeforeUnmount(() => {
   :aria-busy="isLoading"
   @keydown="activate"
 )
+EmojiPhotoButton(v-if="!isLoading" group :on-finish="editor.finish")
 </template>
 
 <style scoped lang="scss">

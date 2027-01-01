@@ -60,6 +60,10 @@ div.chat-background-settings(data-testid="chat-background-settings")
           Button.btn-primary.btn-transparent.chat-background-action(variant="ghost" icon="cameraadd" test-id="chat-background-upload" @click="controller?.upload()") {{ t('ChatBackground.UploadWallpaper') }}
           Button.btn-primary.btn-transparent.chat-background-action(variant="ghost" icon="colorize" test-id="chat-background-color" @click="props.openColor") {{ t('SetColor') }}
           Button.btn-primary.btn-transparent.chat-background-action(variant="ghost" icon="favourites" test-id="chat-background-reset" @click="controller?.reset()") {{ t('Appearance.Reset') }}
+          Button.chat-background-action(v-if="state.canSave" variant="ghost" icon="saved" @click="controller.save()") {{ t('SaveWallpaper') }}
+          Button.chat-background-action(variant="ghost" icon="clouddownload" @click="controller.sync()") {{ t('SyncWallpapers') }}
+          Button.chat-background-action(variant="ghost" icon="delete" @click="controller.resetAll()") {{ t('ResetAllBackgrounds') }}
+          span(v-if="state.pending" role="status") {{ t('Loading') }}
           .row.no-subtitle
             label.checkbox-field.row-checkbox-field(:class="{'checkbox-disabled': state.blurDisabled}")
               input.checkbox-field-input(

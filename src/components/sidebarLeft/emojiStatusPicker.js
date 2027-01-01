@@ -1,3 +1,6 @@
+import Button from '@components/button';
+import confirmationPopup, {ignoreConfirmationCancel} from '@components/confirmationPopup';
+import {toastNew} from '@components/toast';
 import filterUnique from '@helpers/array/filterUnique';
 import flatten from '@helpers/array/flatten';
 import cloneDOMRect from '@helpers/dom/cloneDOMRect';
@@ -12,14 +15,9 @@ const openPickers = new WeakMap();
 
 export function openEmojiStatusPicker(options) {
   const {anchorElement, peerId} = options;
-  const openPicker = openPickers.get(anchorElement);
-  if(openPicker) {
-    openPicker.toggle(false);
-    return;
-  }
-
-  const emojiTab = new EmojiTab({
-    noRegularEmoji: true,
+  const collectibles = new Map();
+  let hasRecents = false;
+  return openCustomEmojiPicker(anchorElement, {
     mainSets: () => {
       const defaultStatuses = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.EMOJI_DEFAULT_STATUSES}))
         .then((stickerSet) => stickerSet.documents.map((doc) => doc.id));
@@ -39,6 +37,7 @@ export function openEmojiStatusPicker(options) {
 
       return [
         Promise.all([
+          peerId ? [] : backend.profile.getCollectibleEmojiStatuses(),
           defaultStatuses,
           peerId ? Promise.resolve([]) : backend.profile.getRecentEmojiStatuses().then(convertEmojiStatuses),
           peerId ? Promise.resolve([]) : backend.profile.getDefaultEmojiStatuses().then(convertEmojiStatuses),
@@ -46,6 +45,7 @@ export function openEmojiStatusPicker(options) {
           channelRestrictedStatuses,
           backend.stickers.getRecentEmojis('custom')
         ]).then(([
+          collectibleStatuses,
           defaultList,
           recentStatuses,
           userDefaultStatuses,
@@ -53,7 +53,10 @@ export function openEmojiStatusPicker(options) {
           channelRestricted,
           recentCustomStatuses
         ]) => {
+          hasRecents = recentStatuses.length > 0;
+          for(const status of collectibleStatuses) collectibles.set(String(backend.model.media.customEmojiId(status)), status);
           return filterUnique(flatten([
+            [...collectibles.keys()],
             defaultList,
             recentStatuses,
             userDefaultStatuses,
@@ -64,22 +67,58 @@ export function openEmojiStatusPicker(options) {
       ];
     },
     onClick: async(emoji) => {
-      emoticonsDropdown.toggle(false);
       const noStatus = getIconContent('star') === emoji.emoji;
       let emojiStatus;
       if(noStatus) {
         emojiStatus = backend.model.input.emojiStatus({empty: true});
       } else {
-        emojiStatus = backend.model.input.emojiStatus({documentId: emoji.docId});
+        emojiStatus = collectibles.get(emoji.docId) || backend.model.input.emojiStatus({documentId: emoji.docId});
         options.onChosen?.();
       }
 
       const update = options.onUpdate ?
         options.onUpdate(emojiStatus) :
         backend.profile.setEmojiStatus(peerId ? {peerId, emojiStatus} : {emojiStatus});
-      void update;
+      await Promise.resolve(update).catch(() => toastNew({langPackKey: 'ChatAppearanceError'}));
     },
-    canHaveEmojiTimer: true
+    canHaveEmojiTimer: true,
+    ready(emojiTab, dropdown, textColor) {
+      const emojiElement = Icon('star', 'super-emoji-premium-icon');
+      emojiElement.style.color = 'var(--' + textColor + ')';
+      const category = emojiTab.getCustomCategory();
+      emojiTab.addEmojiToCategory({category, element: emojiElement, batch: false, prepend: true});
+      if(!hasRecents) return;
+      const clear = Button('btn-primary btn-transparent', {text: 'ClearRecentEmojiStatuses'});
+      clear.onclick = () => {
+        dropdown.toggle(false);
+        confirmationPopup({
+          titleLangKey: 'ClearRecentEmojiStatuses',
+          descriptionLangKey: 'ClearRecentEmojiStatusesAlert',
+          button: {langKey: 'ClearRecentEmojiStatuses', isDanger: true}
+        }).then(() => backend.profile.clearRecentEmojiStatuses().catch(() =>
+          toastNew({langPackKey: 'ChatAppearanceError'})), ignoreConfirmationCancel);
+      };
+      category.elements.container.prepend(clear);
+    }
+  });
+}
+
+export function openCustomEmojiPicker(anchorElement, {mainSets, onClick, canHaveEmojiTimer, canUsePremiumEmojiAlways, ready}) {
+  const openPicker = openPickers.get(anchorElement);
+  if(openPicker) {
+    openPicker.toggle(false);
+    return;
+  }
+
+  const emojiTab = new EmojiTab({
+    noRegularEmoji: true,
+    mainSets,
+    canUsePremiumEmojiAlways,
+    canHaveEmojiTimer,
+    onClick: (emoji) => {
+      emoticonsDropdown.toggle(false);
+      onClick(emoji);
+    }
   });
 
   const emoticonsDropdown = new EmoticonsDropdown({
@@ -104,15 +143,8 @@ export function openEmojiStatusPicker(options) {
   });
   emoticonsDropdown.onButtonClick();
 
-  emojiTab.initPromise.then(() => {
-    const emojiElement = Icon('star', 'super-emoji-premium-icon');
-    emojiElement.style.color = `var(--${textColor})`;
-    const category = emojiTab.getCustomCategory();
-    emojiTab.addEmojiToCategory({
-      category,
-      element: emojiElement,
-      batch: false,
-      prepend: true
-    });
+  emojiTab.initPromise.then(() => ready?.(emojiTab, emoticonsDropdown, textColor), () => {
+    emoticonsDropdown.toggle(false);
+    toastNew({langPackKey: 'ChatAppearanceError'});
   });
 }

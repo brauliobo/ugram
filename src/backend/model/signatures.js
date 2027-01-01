@@ -970,6 +970,8 @@ export const MODEL_SIGNATURES = {
     blendWallpaperForTinted: ['wallPaper'],
     kind: ['wallPaper?'],
     baseThemeKind: ['baseTheme?'],
+    giftTheme: ['chatTheme?'],
+    isCreator: ['chatTheme?'],
     chatThemeKind: ['chatTheme?'],
     isPattern: ['wallPaper?'],
     isBlur: ['wallPaper?'],

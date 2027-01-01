@@ -207,6 +207,13 @@ export class MessagesUpdatesMixin {
       }
       if(message._ === 'messageService') {
           const {action} = message;
+          if(!isLocalThreadUpdate && action._ === 'messageActionSetChatTheme') {
+              this.appProfileManager.updateChatAppearance(peerId, {theme: action.theme});
+          }
+          if(!isLocalThreadUpdate && action._ === 'messageActionSetChatWallPaper' &&
+              (message.pFlags.out || action.pFlags.for_both || !peerId.isUser())) {
+              this.appProfileManager.updateChatAppearance(peerId, {wallpaper: action.wallpaper});
+          }
           if(action._ === 'messageActionPaymentSent' && message.reply_to) {
               const replyTo = message.reply_to;
               this.rootScope.dispatchEvent('payment_sent', {

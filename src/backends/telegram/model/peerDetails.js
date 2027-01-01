@@ -159,7 +159,7 @@ export default {
     colors: color.colors,
     darkColors: color.dark_colors
   },
-  chatThemeEmoji: (full) => full?.theme_emoticon,
+  chatThemeEmoji: (full) => full?.theme?.emoticon || full?.theme_emoticon,
   primaryInviteLink: (full) => full?.exported_invite?.link,
   primaryInvite: (full) => full?.exported_invite,
   lastSeenAt: (peer) => peer?.status?.was_online,

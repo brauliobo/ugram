@@ -1,5 +1,6 @@
 <script setup>
 import {onBeforeUnmount, ref} from 'vue';
+import EmojiPhotoButton from '@components/appearance/EmojiPhotoButton.vue';
 import AvatarPickerButton from '@/vue/common/display/AvatarPickerButton.vue';
 import {getFileAndOpenEditor} from '@helpers/getFileAndOpenEditor';
 import {ObjectURLScope} from '@helpers/objectUrl';
@@ -85,6 +86,7 @@ AvatarPickerButton.edit-profile-avatar(
   test-id="edit-profile-avatar"
   @click="select"
 )
+EmojiPhotoButton(:on-finish="finishEditor")
 </template>
 
 <style scoped>

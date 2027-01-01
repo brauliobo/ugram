@@ -369,6 +369,25 @@ export class AppProfileManager extends AppManager {
             this.botCommandsByPeer = state.botCommands;
         });
     }
+    setFullChatTheme(peerId, full, theme) {
+        full.theme = theme;
+        this.appThemesManager.saveChatTheme(theme);
+        const emoji = theme?.emoticon;
+        full.appearanceTheme = emoji && this.appThemesManager.chatThemes?.get(emoji);
+        if(!emoji || this.appThemesManager.chatThemes) return;
+        void this.appThemesManager.getChatThemes().then(() => {
+            if(full.theme !== theme || this.getCachedProfileByPeerId(peerId) !== full) return;
+            this.updateChatAppearance(peerId, {appearanceTheme: this.appThemesManager.chatThemes.get(emoji)});
+        }).catch((error) => this.log.error('getChatThemes', error));
+    }
+    updateChatAppearance(peerId, changes) {
+        this.modifyCachedFullPeer(peerId, (full) => {
+            if('theme' in changes) this.setFullChatTheme(peerId, full, changes.theme);
+            if('wallpaper' in changes) full.wallpaper = this.appThemesManager.saveWallPaper(changes.wallpaper);
+            if('appearanceTheme' in changes) full.appearanceTheme = changes.appearanceTheme;
+            void persistFullPeer(peerId, full, {accountNumber: this.getAccountNumber()});
+        });
+    }
     saveFullPeer(peerId, fullPeer) {
         var _a;
         this.applyCachedBotCommands(peerId, fullPeer);
@@ -390,6 +409,7 @@ export class AppProfileManager extends AppManager {
             if (userFull.personal_photo) {
                 userFull.personal_photo = this.appPhotosManager.savePhoto(userFull.personal_photo, { type: 'profilePhoto', peerId });
             }
+            this.setFullChatTheme(peerId, userFull, userFull.theme);
             userFull.wallpaper = this.appThemesManager.saveWallPaper(userFull.wallpaper);
             const referenceContext = { type: 'userFull', userId: peerId.toUserId() };
             const botInfo = userFull.bot_info;

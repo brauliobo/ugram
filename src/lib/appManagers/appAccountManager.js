@@ -515,7 +515,7 @@ export default class AppAccountManager extends AppManager {
     }
     clearRecentEmojiStatuses() {
         return this.apiManager.invokeApiSingle('account.clearRecentEmojiStatuses').then((result) => {
-            this.rootScope.dispatchEvent('recent_emoji_statuses_update');
+            this.apiUpdatesManager.processLocalUpdate({_: 'updateRecentEmojiStatuses'});
             return result;
         });
     }

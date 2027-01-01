@@ -22,7 +22,8 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
   let passcodeEnabled = !!appSettings.passcode?.enabled;
 
   const toggleRightButtons = (isPremium, isUsingPasscode) => {
-    if(isPremium) {
+    const showStatus = isPremium && backend.supports('users.emojiStatus');
+    if(showStatus) {
       sidebarHeader.append(statusBtnIcon);
     } else {
       statusBtnIcon.remove();
@@ -32,7 +33,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
     } else {
       lockButton.element.remove();
     }
-    sidebarHeader.classList.toggle('is-input-the-last-child', !isPremium && !isUsingPasscode);
+    sidebarHeader.classList.toggle('is-input-the-last-child', !showStatus && !isUsingPasscode);
   };
 
   const lockButton = createLockButton({

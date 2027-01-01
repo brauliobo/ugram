@@ -87,7 +87,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.peer.verificationDescription` | bot_verification | string |
 | `backend.model.peer.profileColor` | profile_color | color for peer.colorDetails |
 | `backend.model.peer.colorDetails` | color_id, accent_color, background_emoji_id, gift_emoji_id | {colorId, patternEmojiId, giftEmojiId, accentColor, darkAccentColor, colors, darkColors} |
-| `backend.model.peer.chatThemeEmoji` | theme_emoticon | string |
+| `backend.model.peer.chatThemeEmoji` | theme.emoticon, theme_emoticon | string |
 | `backend.model.peer.primaryInviteLink` | exported_invite | link |
 | `backend.model.peer.lastSeenAt` | status.was_online | timestamp |
 | `backend.model.message.date` | date | Unix time in seconds |
@@ -837,6 +837,8 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `wallPaper`, `wallPaperNoFile` | `backend.model.wallpaper.kind` | `WallpaperKind` |
 | `baseThemeClassic`, `baseThemeDay`, `baseThemeNight`, `baseThemeTinted`, `baseThemeArctic` | `backend.model.wallpaper.baseThemeKind` | `BaseThemeKind` |
 | `chatTheme`, `chatThemeUniqueGift` | `backend.model.wallpaper.chatThemeKind` | `ChatThemeKind` |
+| `chatThemeUniqueGift` | `backend.model.wallpaper.giftTheme` | Gift title, identifier, link name and theme settings |
+| `theme.pFlags.creator` | `backend.model.wallpaper.isCreator` | `boolean` |
 | `wallPaper.pFlags.pattern` | `backend.model.wallpaper.isPattern` | `boolean` |
 | `wallPaperSettings.pFlags.blur` | `backend.model.wallpaper.isBlur` | `boolean` |
 | `wallPaper.pFlags.dark` | `backend.model.wallpaper.isDark` | `boolean` |

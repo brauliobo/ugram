@@ -1,3 +1,4 @@
+import {getFullPeerAccessor} from '@stores/fullPeers';
 import resolveChatBackground from '@components/chat/resolveChatBackground';
 import host, {HOST_EVENTS} from '@/host';
 import themeController from '@helpers/themeController';
@@ -126,6 +127,7 @@ export const backgroundMethods = {
       publish();
     };
     const fullPeer = this.fullPeer;
+    this.middlewareHelper.get().onClean(getFullPeerAccessor(this.peerId).subscribe(update));
     update();
     const onThemeChanged = async() => {
       this.applyContainerTheme();
