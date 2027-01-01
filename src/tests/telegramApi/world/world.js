@@ -139,7 +139,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, savedPeerId, suggestedPost, mentioned = false, date, factcheck, silent, fromScheduled, effect} = {}) {
+  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, viaBotId, savedPeerId, suggestedPost, mentioned = false, date, factcheck, silent, fromScheduled, effect} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -156,6 +156,7 @@ export class World extends Entities {
       ...(action && {action}),
       ...(fwdFrom && {fwdFrom}),
       ...(replyMarkup && {replyMarkup}),
+      ...(viaBotId && {viaBotId}),
       ...(savedPeerId && {savedPeerId}),
       ...(suggestedPost && {suggestedPost}),
       ...(mentioned && {mentioned: true}),
@@ -500,7 +501,7 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, ttlPeriod, factcheck, silent, fromScheduled, effect, scheduleRepeatPeriod} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, viaBotId, richMessage, savedPeerId, suggestedPost, ttlPeriod, factcheck, silent, fromScheduled, effect, scheduleRepeatPeriod} = message;
     const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
@@ -514,6 +515,7 @@ export class World extends Entities {
       ...(savedPeerId && {saved_peer_id: savedPeerId}),
       ...(replyTo && {reply_to: replyTo}),
       ...(fwdFrom && {fwd_from: fwdFrom}),
+      ...(viaBotId && {via_bot_id: viaBotId}),
       ...(richMessage && {rich_message: richMessage}),
       ...(reactions && {reactions})
     };

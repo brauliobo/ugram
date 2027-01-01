@@ -501,14 +501,17 @@ export default {
       offset: offset || '',
       me
     }) || {};
+    const results = page.results || [];
+    const queryId = (world._nextInlineQueryId = (world._nextInlineQueryId ?? 0) + 1);
+    (world._inlineQueries ??= new Map()).set(String(queryId), {botId: botPeer.user_id, results});
     return {
       _: 'messages.botResults',
       pFlags: {gallery: true},
-      query_id: 1,
+      query_id: queryId,
       ...(page.nextOffset ? {next_offset: page.nextOffset} : {}),
-      results: page.results || [],
+      results,
       cache_time: 60,
-      users: []
+      users: [world.userView(me, botPeer.user_id)]
     };
   },
 

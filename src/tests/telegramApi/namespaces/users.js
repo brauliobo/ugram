@@ -1,7 +1,7 @@
 import {peerKey, peerUser} from '../world/entities';
 import {getPeerSettings, isUserBlocked} from '../world/contacts';
-import {getUserNoForwards} from '../world/groups';
 import {userFullSettings} from '../world/settings';
+import {botInfoView, getUserNoForwards} from '../world/groups';
 import {userIdOf} from './messagesGroups';
 
 
@@ -43,16 +43,7 @@ export default {
     const callable = !user.deleted && userId !== me && !user.bot && !user.support;
     const commonChatsCount = user.deleted ? 0 : world.commonChats(me, userId).length;
     const contactNote = viewer?.contactInfo?.get(userId)?.note;
-    const botInfo = user.botInfo || (user.botMenuButton ? {
-      _: 'botInfo',
-      pFlags: {},
-      user_id: userId,
-      menu_button: {
-        _: 'botMenuButton',
-        text: user.botMenuButton.text,
-        url: user.botMenuButton.url
-      }
-    } : undefined);
+    const botInfo = botInfoView(user);
     return {
       _: 'users.userFull',
       full_user: {

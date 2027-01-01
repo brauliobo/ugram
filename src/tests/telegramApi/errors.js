@@ -1,3 +1,4 @@
+import {BOT_ERRORS} from './errorsBots';
 import {CALL_ERRORS} from './errorsCalls';
 import {CHATLIST_ERRORS} from './errorsChatlist';
 import {GROUP_ERRORS} from './errorsGroups';
@@ -37,6 +38,7 @@ const UNIVERSAL_ERROR_PATTERNS = [
 ];
 
 const METHOD_ERRORS = {
+  ...BOT_ERRORS,
   ...CALL_ERRORS,
   ...CHATLIST_ERRORS,
   ...GROUP_ERRORS,
@@ -396,12 +398,6 @@ const METHOD_ERRORS = {
     TIME_INVALID: 400,
     GROUPCALL_INVALID: 400,
     GROUPCALL_JOIN_MISSING: 400
-  },
-  'messages.getInlineBotResults': {
-    BOT_INLINE_DISABLED: 400,
-    BOT_INVALID: 400,
-    PEER_ID_INVALID: 400,
-    USER_ID_INVALID: 400
   },
   'messages.editQuickReplyShortcut': {
     SHORTCUT_ID_INVALID: 400,

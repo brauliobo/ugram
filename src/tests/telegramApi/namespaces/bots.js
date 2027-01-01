@@ -1,3 +1,4 @@
+import {destination} from '../world/topics';
 import {findByUsername} from '../world/contacts';
 import {settingsState} from '../world/settings';
 
@@ -186,6 +187,99 @@ export default {
   'bots.toggleUserEmojiStatusPermission'({bot, enabled}, {world, me, error}) {
     const botUser = getBotUser(world, me, bot, error);
     botUser.emojiStatusPermission = !!enabled;
+    return true;
+  },
+
+  'messages.startBot'({bot, peer, random_id, start_param}, {world, me, server, error}) {
+    const botPeer = world.peerFromInput(me, bot, error);
+    const botUser = world.users.get(botPeer.user_id);
+    if(!botUser?.bot) throw error('BOT_INVALID');
+    const target = world.peerFromInput(me, peer, error);
+    const sent = world.send(me, target, {text: start_param ? `/start ${start_param}` : '/start'});
+    const updateType = world.isChannel(target) ? 'updateNewChannelMessage' : 'updateNewMessage';
+    return server.updates(me, [
+      {_: 'updateMessageID', id: sent.message.id, random_id},
+      {_: updateType, message: world.messageView(me, sent.message), pts: sent.pts, pts_count: 1}
+    ]);
+  },
+
+  'messages.getBotCallbackAnswer'({pFlags, peer, msg_id, data}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const message = world.message(me, target, msg_id);
+    if(!message) throw error('MESSAGE_ID_INVALID');
+    if(world.botCallbackAnswers) {
+      return world.botCallbackAnswers({peer: target, message, data, game: !!pFlags?.game, me, error});
+    }
+    return {_: 'messages.botCallbackAnswer', pFlags: {}, cache_time: 0, message: 'Callback handled'};
+  },
+
+  'messages.sendInlineBotResult'({peer, reply_to, random_id, query_id, id}, {world, me, server, error}) {
+    if(!id) throw error('RESULT_ID_EMPTY');
+    const target = world.peerFromInput(me, peer, error);
+    const query = world._inlineQueries?.get(String(query_id));
+    if(!query) throw error('QUERY_ID_INVALID');
+    const result = query.results.find((entry) => entry.id === id);
+    if(!result) throw error('RESULT_ID_INVALID');
+    const msg = result.send_message;
+    const sent = world.send(me, target, {
+      text: msg?.message || result.title || result.id,
+      ...(msg?.entities && {entities: msg.entities}),
+      ...(msg?.reply_markup && {replyMarkup: msg.reply_markup}),
+      viaBotId: query.botId,
+      ...destination(world, me, target, reply_to)
+    });
+    const updateType = world.isChannel(target) ? 'updateNewChannelMessage' : 'updateNewMessage';
+    return server.updates(me, [
+      {_: 'updateMessageID', id: sent.message.id, random_id},
+      {_: updateType, message: world.messageView(me, sent.message), pts: sent.pts, pts_count: 1}
+    ]);
+  },
+
+  'messages.requestUrlAuth'({peer, msg_id, button_id, url}, {world, me, error}) {
+    let botId = world.urlAuthBotId;
+    let resolvedUrl = url;
+    if(peer && msg_id) {
+      const target = world.peerFromInput(me, peer, error);
+      const message = world.message(me, target, msg_id);
+      if(!message) throw error('MESSAGE_ID_INVALID');
+      botId = message.viaBotId || message.fromId;
+      for(const row of message.replyMarkup?.rows || []) {
+        const btn = row.buttons?.find((b) => b._ === 'keyboardButtonUrlAuth' && b.button_id === button_id);
+        if(btn) resolvedUrl ??= btn.url;
+      }
+    }
+    if(!resolvedUrl || !botId || !world.users.get(botId)?.bot) throw error('URL_AUTH_INVALID');
+    let domain;
+    try {
+      domain = new URL(resolvedUrl).hostname;
+    } catch {
+      throw error('URL_AUTH_INVALID');
+    }
+    return {
+      _: 'urlAuthResultRequest',
+      pFlags: {request_write_access: true},
+      bot: world.userView(me, botId),
+      domain
+    };
+  },
+
+  'messages.acceptUrlAuth'({peer, msg_id, button_id, url}, {world, me, error}) {
+    let resolvedUrl = url;
+    if(peer && msg_id) {
+      const target = world.peerFromInput(me, peer, error);
+      const message = world.message(me, target, msg_id);
+      if(!message) throw error('MESSAGE_ID_INVALID');
+      for(const row of message.replyMarkup?.rows || []) {
+        const btn = row.buttons?.find((b) => b._ === 'keyboardButtonUrlAuth' && b.button_id === button_id);
+        if(btn) resolvedUrl ??= btn.url;
+      }
+    }
+    if(!resolvedUrl) throw error('URL_AUTH_INVALID');
+    return {_: 'urlAuthResultAccepted', url: resolvedUrl};
+  },
+
+  'messages.declineUrlAuth'({url}, {error}) {
+    if(!url) throw error('URL_AUTH_INVALID');
     return true;
   }
 };

@@ -29,7 +29,7 @@ export default {
   'channels.getFullChannel'({channel}, context) {
     const {world, me} = context;
     const chat = channelOf(context, channel);
-    const fullChat = fullFields(chat, me);
+    const fullChat = fullFields(chat, me, world);
     if(chat.kind === 'community') {
       const linked = world.peersIn(me, fullChat.linked_peers || []);
       return {

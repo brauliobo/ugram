@@ -169,8 +169,33 @@ export const chatParticipants = (chat) => ({
   version: chat.version
 });
 
+export function botInfoView(user) {
+  if(!user?.bot) return undefined;
+  return {
+    _: 'botInfo',
+    pFlags: {},
+    ...user.botInfo,
+    user_id: user.id,
+    ...(user.botMenuButton && {
+      menu_button: {
+        _: 'botMenuButton',
+        text: user.botMenuButton.text,
+        url: user.botMenuButton.url
+      }
+    })
+  };
+}
+
+export function chatBotInfos(world, chat) {
+  if(!world) return [];
+  return [...chat.members]
+  .map((userId) => world.users.get(userId))
+  .filter((user) => user?.bot && (user.botInfo || user.botMenuButton))
+  .map(botInfoView);
+}
+
 /** The `full_chat` fields that depend on who asks. */
-export function fullFields(chat, viewerId) {
+export function fullFields(chat, viewerId, world) {
   group(chat);
   const canManageInvites = canAdminister(chat, viewerId, 'invite_users');
   const invite = canManageInvites && chat.invites?.find((invite) => invite.adminId === viewerId && invite.permanent && !invite.revoked);
@@ -190,11 +215,13 @@ export function fullFields(chat, viewerId) {
     ...(chat.defaultJoinAs?.get(viewerId) && {groupcall_default_join_as: chat.defaultJoinAs.get(viewerId)})
   };
   if(chat.kind === 'group') {
+    const botInfo = chatBotInfos(world, chat);
     return {
       _: 'chatFull',
       pFlags: {...(viewerId === chat.creatorId && {can_set_username: true})},
       ...common,
       participants: chatParticipants(chat),
+      ...(botInfo.length && {bot_info: botInfo}),
       ...(chat.availableReactions && {available_reactions: chat.availableReactions}),
       ...(chat.reactionsLimit !== undefined && {reactions_limit: chat.reactionsLimit})
     };
@@ -233,7 +260,7 @@ export function fullFields(chat, viewerId) {
       ...(chat.stargiftsAvailable && {stargifts_available: true})
     },
     chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
-    bot_info: [],
+    bot_info: chatBotInfos(world, chat),
     ...common,
     ...(admin && {stats_dc: chat.statsDc ?? 2}),
     ...(chat.availableReactions && {available_reactions: chat.availableReactions}),

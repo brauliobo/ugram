@@ -119,7 +119,7 @@ export default {
     const chat = basicGroup(context, chat_id);
     return {
       _: 'messages.chatFull',
-      full_chat: fullFields(chat, me),
+      full_chat: fullFields(chat, me, world),
       chats: [world.chatView(me, chat.id)],
       users: [...chat.members].map((userId) => world.userView(me, userId))
     };

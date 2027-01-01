@@ -14,6 +14,7 @@ export class Entities {
   addUser({
     firstName, lastName, username, usernames, phone, bot, botMenuButton, premium, photo, status, support, verified,
     deleted, about, birthday, callsPrivate, peerSettings, requirementToContact, botInfo, botRecommendations,
+    botInlinePlaceholder, botNoChats, botForumView, botGroupAdminRights, botBroadcastAdminRights, botInfoVersion,
     savedMusicList, mainTab, savedGifts, stargiftsAvailable, starsRating
   } = {}) {
     const id = this.nextUserId++;
@@ -26,6 +27,12 @@ export class Entities {
       phone: phone ?? `9996620${id % 10000}`,
       bot,
       botMenuButton,
+      botInlinePlaceholder,
+      botNoChats,
+      botForumView,
+      botGroupAdminRights,
+      botBroadcastAdminRights,
+      botInfoVersion,
       premium,
       photo,
       status,
@@ -132,6 +139,8 @@ export class Entities {
         ...(user.bot && {bot: true}),
         ...(user.botBusiness && {bot_business: true}),
         ...(user.botCanEdit && {bot_can_edit: true}),
+        ...(user.botNoChats && {bot_nochats: true}),
+        ...(user.botForumView && {bot_forum_view: true}),
         ...(user.premium && {premium: true}),
         ...(user.support && {support: true}),
         ...(user.verified && {verified: true}),
@@ -159,7 +168,8 @@ export class Entities {
         }
       }),
       ...(user.sendPaidMessagesStars && {send_paid_messages_stars: user.sendPaidMessagesStars}),
-      ...(user.bot ? {bot_info_version: 1} : {status: user.status ?? {_: 'userStatusRecently', pFlags: {}}}),
+      ...(user.botInlinePlaceholder && {bot_inline_placeholder: user.botInlinePlaceholder}),
+      ...(user.bot ? {bot_info_version: user.botInfoVersion ?? 1} : {status: user.status ?? {_: 'userStatusRecently', pFlags: {}}}),
       ...(user.linkedCommunityId && {linked_community_id: user.linkedCommunityId})
     };
   }
@@ -239,7 +249,10 @@ export class Entities {
         if(linkedId) chats.add(linkedId);
       }
       else if(value._ === 'messageActionChangeCommunity' && value.community_id) chats.add(Number(value.community_id));
-      else Object.values(value).forEach(visit);
+      else {
+        if(value.via_bot_id) users.add(value.via_bot_id);
+        Object.values(value).forEach(visit);
+      }
     };
     values.forEach(visit);
     return {
