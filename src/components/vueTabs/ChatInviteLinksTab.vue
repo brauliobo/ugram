@@ -1,6 +1,8 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import usePeers from '@/vue/composables/usePeers';
+import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import Icon from '@/vue/common/display/Icon.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
@@ -16,6 +18,8 @@ const props = defineProps({
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
+const {adapter: peersAdapter} = usePeers();
+const peerRevision = ref(0);
 const languageVersion = ref(0);
 const snapshot = shallowRef({
     isLoading: false,
@@ -29,6 +33,11 @@ const filter = ref('');
 function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
+}
+function adminTitle(adminId) {
+    peerRevision.value;
+    const peer = peersAdapter.getPeer(adminId);
+    return (peer && getPeerDisplayName(peer)) || String(adminId);
 }
 const controller = createChatInviteLinksController({
     payload: props.payload,
@@ -89,6 +98,9 @@ function deleteAllRevoked() {
     void controller.deleteAllRevoked();
 }
 let unsubscribe;
+peersAdapter.subscribe(() => {
+    peerRevision.value++;
+}, lifecycle);
 i18nAdapter.subscribe(() => {
     languageVersion.value++;
 }, lifecycle);
@@ -177,7 +189,7 @@ div.chat-invite-links-tab(data-testid="chat-invite-links-tab" :data-ready="!snap
         :key="admin.id"
         clickable
         single-line
-        :title="String(admin.id)"
+        :title="adminTitle(admin.id)"
         :subtitle="t('InviteLinkCount', [admin.invitesCount])"
         :test-id="`chat-invite-links-admin-${admin.id}`"
         @click="props.navigation?.openAdmin?.(admin.id)"

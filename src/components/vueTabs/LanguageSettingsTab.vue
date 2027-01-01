@@ -101,9 +101,9 @@ const doNotTranslateLabel = computed(() => {
   return join(languages.map((code) => translateLanguage(code)), false, true);
 });
 
-function t(key) {
+function t(key, args) {
   languageVersion.value;
-  return i18nAdapter.t(key);
+  return i18nAdapter.t(key, args);
 }
 function translateLanguage(code) {
   return i18nAdapter.t(`Language.${code}`);
@@ -192,7 +192,7 @@ div.language-settings(data-testid="language-settings" :dir="isRTL ? 'rtl' : 'ltr
             @click="openDoNotTranslatePicker"
           )
         .sidebar-left-section-caption(v-if="premium") {{ t('Translation.DoNotShow') }}
-        button.sidebar-left-section-caption.link(v-else type="button" @click="showPremium") {{ t('Language.TranslateMessages.Channel.Premium') }}
+        button.sidebar-left-section-caption.link(v-else type="button" @click="showPremium") {{ t('Language.TranslateMessages.Channel.Premium', ['Telegram Premium']) }}
 
   .sidebar-left-section-container(data-testid="language-spellcheck-settings")
     .sidebar-left
