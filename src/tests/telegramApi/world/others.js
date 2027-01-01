@@ -10,7 +10,8 @@ export function extrasFor(world) {
       savedTonesByUser: new Map(),
       storiesByPeer: new Map(),
       stickerSets: new Map(),
-      recentStickersByUser: new Map()
+      recentStickersByUser: new Map(),
+      filtersByUser: new Map()
     };
     worldExtras.set(world, state);
   }
@@ -150,4 +151,24 @@ export function recentStickersFor(world, userId) {
     state.recentStickersByUser.set(userId, list);
   }
   return list;
+}
+
+export function addDialogFilter(world, userId, {id = 2, title = 'Work'} = {}) {
+  const state = extrasFor(world);
+  let list = state.filtersByUser.get(userId);
+  if(!list) {
+    list = [{_: 'dialogFilterDefault'}];
+    state.filtersByUser.set(userId, list);
+  }
+  const filter = {
+    _: 'dialogFilter',
+    pFlags: {},
+    id,
+    title: {_: 'textWithEntities', text: title, entities: []},
+    pinned_peers: [],
+    include_peers: [],
+    exclude_peers: []
+  };
+  list.push(filter);
+  return filter;
 }

@@ -83,6 +83,7 @@ export class Entities {
       first_name: user.firstName,
       ...(user.lastName && {last_name: user.lastName}),
       ...(user.username && {username: user.username}),
+      ...(user.starsPerMessage && {send_paid_messages_stars: user.starsPerMessage}),
       ...((self || contact) && {phone: user.phone}),
       ...(user.photo && {
         photo: {

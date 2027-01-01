@@ -35,5 +35,6 @@ import topics from './topics';
 import updates from './updates';
 import upload from './upload';
 import users from './users';
+import peersOthers from './peersOthers';
 
-export const namespaces = [account, accountOthers, aicompose, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, gifts, groupsOthers, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stickersOthers, stories, storiesOthers, topics, updates, upload, users];
+export const namespaces = [account, accountOthers, aicompose, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, gifts, groupsOthers, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stickersOthers, stories, storiesOthers, topics, updates, upload, users, peersOthers];
