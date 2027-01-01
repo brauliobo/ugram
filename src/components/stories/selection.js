@@ -16,7 +16,6 @@ export class StoriesSelection {
   constructor(options) {
     this.mainContainer = options.container;
     this.isStoriesArchive = options.isArchive;
-    this.forPicker = options.forPicker;
     this.selectedMids = new Map();
     this.isSelecting = false;
     this.count = 0;
