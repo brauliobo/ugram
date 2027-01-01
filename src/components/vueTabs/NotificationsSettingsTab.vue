@@ -36,6 +36,11 @@ const notifyLoadTokens = {
     [NotifyScopeKind.CHATS]: 0,
     [NotifyScopeKind.BROADCASTS]: 0
 };
+const notifyDirty = reactive({
+    [NotifyScopeKind.USERS]: false,
+    [NotifyScopeKind.CHATS]: false,
+    [NotifyScopeKind.BROADCASTS]: false
+});
 const storiesSettings = ref();
 const storiesDraft = reactive({
     enabled: true,
@@ -84,6 +89,7 @@ function setNotificationSetting(key, value) {
     updateSetting(['notifications', key], value);
 }
 function setNotifyDraft(scope, key, value) {
+    notifyDirty[scope] = true;
     notifyDrafts[scope][key] = value;
 }
 function setVolume(event) {
@@ -104,9 +110,13 @@ function handleSelectNotifySound({scope, sound}) {
     if(isSameNotificationSound(getNotificationSound(currentSettings), sound))
         return;
     const nextSettings = applyNotificationSound(currentSettings, sound);
+    const peerSettings = backend.model.notification.toPeerNotifySettings(nextSettings);
     notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {
-        [scope]: backend.model.notification.toPeerNotifySettings(nextSettings)
+        [scope]: peerSettings
     });
+    if(scope === NotifyScopeKind.USERS) {
+        syncStoriesDraft(peerSettings);
+    }
     void backend.account.updateNotifySettings(createInputNotifyPeer(scope), nextSettings);
 }
 function handleNotificationRowClick(event) {
@@ -135,9 +145,11 @@ async function requestNotificationPermission() {
     }
 }
 async function syncNotifyDraft(scope, settingsValue) {
+    if(notifyDirty[scope])
+        return;
     const token = ++notifyLoadTokens[scope];
     const muted = await backend.account.isMuted(settingsValue);
-    if(lifecycle.disposed || token !== notifyLoadTokens[scope])
+    if(lifecycle.disposed || token !== notifyLoadTokens[scope] || notifyDirty[scope])
         return;
     notifyDrafts[scope] = createNotificationDraft(settingsValue, muted);
     notifyLoaded[scope] = true;
@@ -150,9 +162,7 @@ async function loadNotifySettings(scope) {
         notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: settingsValue});
     }
     if(scope === NotifyScopeKind.USERS && !storiesSettings.value) {
-        storiesSettings.value = settingsValue;
-        Object.assign(storiesDraft, createStoriesDraft(settingsValue));
-        storiesLoaded.value = true;
+        syncStoriesDraft(settingsValue);
     }
     await syncNotifyDraft(scope, notifySettings.value[scope] || settingsValue);
 }
@@ -164,7 +174,12 @@ async function saveNotifySettings(scope) {
     if(!hasNotificationDraftChanged(settingsValue, notifyDrafts[scope], muted))
         return;
     const nextSettings = applyNotificationDraft(settingsValue, notifyDrafts[scope]);
-    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: backend.model.notification.toPeerNotifySettings(nextSettings)});
+    const peerSettings = backend.model.notification.toPeerNotifySettings(nextSettings);
+    notifyDirty[scope] = false;
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[scope]: peerSettings});
+    if(scope === NotifyScopeKind.USERS) {
+        syncStoriesDraft(peerSettings);
+    }
     void backend.account.updateNotifySettings(createInputNotifyPeer(scope), nextSettings);
 }
 function syncStoriesDraft(settingsValue) {
@@ -183,7 +198,9 @@ function saveStoriesSettings() {
         !!nextDetails?.storiesHideSender === !!prevDetails?.storiesHideSender) {
         return;
     }
-    storiesSettings.value = backend.model.notification.toPeerNotifySettings(nextSettings);
+    const peerSettings = backend.model.notification.toPeerNotifySettings(nextSettings);
+    storiesSettings.value = peerSettings;
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[NotifyScopeKind.USERS]: peerSettings});
     void backend.account.updateNotifySettings(createInputNotifyPeer(NotifyScopeKind.USERS), nextSettings);
 }
 function setStoriesSetting(key, value) {
