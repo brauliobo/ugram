@@ -24,9 +24,15 @@ const history = ref();
 const picker = ref();
 const urls = new ObjectURLScope();
 const typing = ref(false);
+let typingExpiry;
+let lastTyping = 0;
 const selected = ref();
 const durations = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 30, 60, 3600, 86400, 604800];
 const colors = ['#fff', '#d5e6f3', '#2d5775', '#2f99c9'];
+
+function fingerprint(value) {
+  return value.slice(0, 64).match(/.{16}/g).map((line) => line.match(/../g).join(' ')).join('\n');
+}
 
 function picture(value) {
   return value.match(/../g).flatMap((byte) => [0, 2, 4, 6].map((bit) => colors[(parseInt(byte, 16) >> bit) & 3]));
@@ -63,7 +69,9 @@ async function refresh() {
 const unsubscribe = backend.events.on(BACKEND_EVENTS.SECRET_CHAT_UPDATE, (event) => {
   if(event.error) error.value = true;
   if(event.userId !== userId) return;
+  clearTimeout(typingExpiry);
   typing.value = event.typing;
+  if(event.typing) typingExpiry = setTimeout(() => typing.value = false, 6000);
   if(!event.typing) void refresh().catch(() => error.value = true);
 });
 
@@ -89,6 +97,9 @@ function saveFile(item) {
 }
 
 function setTyping(value) {
+  const now = Date.now();
+  if(value ? now - lastTyping < 5000 : !lastTyping) return;
+  lastTyping = value ? now : 0;
   void backend.secretChats.setTyping(chat.value.id, value).catch(() => error.value = true);
 }
 
@@ -114,6 +125,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', resume);
+  clearTimeout(typingExpiry);
   urls.dispose();
   unsubscribe();
 });
@@ -135,7 +147,7 @@ PopupLayout.secret-chat(gap="md")
       template(v-if="screen === 'key'")
         .secret-picture
           span(v-for="(color, i) in picture(chat.picture)" :key="i" :style="{backgroundColor: color}")
-        code(dir="ltr") {{ chat.picture.match(/.{4}/g).join(' ') }}
+        code.secret-code(dir="ltr") {{ fingerprint(chat.picture) }}
         p {{ t('EncryptionKeyDescription') }}
         Button(@click="screen = 'chat'; resume()") {{ t('Back') }}
       template(v-else-if="screen !== 'chat'")
@@ -162,11 +174,11 @@ PopupLayout.secret-chat(gap="md")
             Button(v-if="chat.status === 'active'" size="xs" variant="ghost" icon-only icon="delete" :aria-label="t('Delete')" @click="selected = item.id; screen = 'message'")
             small(v-if="item.out" :aria-label="item.read ? t('PmRead') : undefined") {{ item.read ? '✓✓' : '✓' }}
         template(v-if="chat.status === 'active'")
-          small(v-if="typing") {{ t('SecretChatTyping') }}
+          small(v-if="typing") {{ t('Peer.Activity.User.TypingText') }}
           input(ref="picker" type="file" hidden @change="send($event.target.files[0]); $event.target.value = ''")
           form.secret-compose(@submit.prevent="send()")
             Button(variant="subtle" icon="attach" icon-only :aria-label="t('Chat.Input.Attach')" :disabled="busy" @click="picker.click()")
-            TextField(v-model="draft" :placeholder="t('Message')" :maxlength="4096" :disabled="busy" :spellcheck="false" @input="setTyping(true)" @blur="setTyping(false)")
+            TextField(v-model="draft" :placeholder="t('Message')" :maxlength="4096" :disabled="busy" :spellcheck="false" @input="setTyping(!!$event.trim())" @blur="setTyping(false)")
             Button(type="submit" icon="send" icon-only :aria-label="t('Send')" :disabled="busy || !draft.trim()")
         Stack(direction="row" justify="center")
           Button(variant="ghost" @click="screen = 'delete'") {{ t('Delete') }}
@@ -177,7 +189,13 @@ PopupLayout.secret-chat(gap="md")
 .secret-chat {
   padding: var(--ds-space-4);
 }
+.secret-code {
+  white-space: pre;
+  text-align: center;
+  letter-spacing: .04em;
+}
 .secret-picture {
+  direction: ltr;
   display: grid;
   grid-template-columns: repeat(12, 1fr);
   width: 11rem;

@@ -1398,7 +1398,6 @@ const lang = {
     'EncryptedChatCancelled': 'Secret chat cancelled',
     'SecretMessageDelete': 'Delete this message for both people?',
     'SecretChatDelete': 'Delete this secret chat for both people?',
-    'SecretChatTyping': 'Typing…',
     'SelfDestructingOnMobile.Photo.You': 'You sent a self-destructing photo',
     'SelfDestructingOnMobile.Video.You': 'You sent a self-destructing video',
     'SelfDestructingOnMobile.Voice.You': 'You sent a self-destructing voice message',

@@ -52,7 +52,8 @@ export class AppSecretChatsManager extends AppManager {
 
   async after() {
     this.storage = new AppStorage(getDatabaseState(this.accountNumber), 'secretChats');
-    const saved = await this.storage.get('history');
+    const store = await this.storage.getStorage();
+    const [saved] = await store.get(['history']);
     if(saved) {
       const {chats, qts} = JSON.parse(saved, decode);
       this.chats = chats;
@@ -177,7 +178,6 @@ export class AppSecretChatsManager extends AppManager {
     delete chat.publicValue;
     chat.picture = await identify(chat.key);
     chat.status = 'active';
-    await this.save(chat);
     await this.service(chat, 'notify', layer);
     for(const message of chat.pending) await this.openMessage(chat, message);
     chat.pending = [];
