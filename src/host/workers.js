@@ -1,11 +1,15 @@
-import {requireHostProxy, subscribeHostServicePortEvent} from '@/host/runtime';
+import {requireHostProxy, subscribeTargetEvent} from '@/host/runtime';
 
 export const workers = Object.freeze({
   clearInterval(intervalId) {
     return requireHostProxy('workers.clearInterval').clearInterval(intervalId);
   },
   onDownloadRegistered(listener) {
-    return subscribeHostServicePortEvent('downloadRegistered', listener);
+    return subscribeTargetEvent(
+      requireHostProxy('workers.onDownloadRegistered').serviceMessagePort,
+      'downloadRegistered',
+      listener
+    );
   },
   peekHasServiceWorkerDownloads() {
     return Boolean(requireHostProxy('workers.peekHasServiceWorkerDownloads').serviceMessagePort);

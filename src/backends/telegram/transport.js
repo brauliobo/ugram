@@ -1,12 +1,11 @@
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
+import {subscribeTargetEvent} from '@/host/runtime';
 
 let telegramInvoker = null;
 let telegramProxy = null;
 let telegramRootScope = null;
 
 const pendingMirrorSubscriptions = new Set();
-const pendingProxyEventListeners = new Set();
-const pendingServicePortListeners = new Set();
 const pendingRootScopeListeners = new Set();
 
 function flushPendingProxySubscriptions(proxy) {
@@ -18,20 +17,6 @@ function flushPendingProxySubscriptions(proxy) {
       entry.unsub = subscribeMirror(entry.name, entry.listener);
     }
     pendingMirrorSubscriptions.clear();
-  }
-
-  for(const entry of pendingProxyEventListeners) {
-    proxy.addEventListener(entry.name, entry.listener);
-    entry.attachedProxy = proxy;
-  }
-  pendingProxyEventListeners.clear();
-
-  if(proxy.serviceMessagePort) {
-    for(const entry of pendingServicePortListeners) {
-      proxy.serviceMessagePort.addEventListener(entry.name, entry.listener);
-      entry.attachedPort = proxy.serviceMessagePort;
-    }
-    pendingServicePortListeners.clear();
   }
 }
 
@@ -109,57 +94,11 @@ export function subscribeTelegramMirror(name, listener) {
 }
 
 export function subscribeTelegramProxyEvent(name, listener) {
-  if(telegramProxy) {
-    const proxy = telegramProxy;
-    proxy.addEventListener(name, listener);
-    let active = true;
-    return () => {
-      if(!active) {
-        return;
-      }
-      active = false;
-      proxy.removeEventListener(name, listener);
-    };
-  }
-  const entry = {name, listener, attachedProxy: null};
-  pendingProxyEventListeners.add(entry);
-  let active = true;
-  return () => {
-    if(!active) {
-      return;
-    }
-    active = false;
-    pendingProxyEventListeners.delete(entry);
-    entry.attachedProxy?.removeEventListener(name, listener);
-    entry.attachedProxy = null;
-  };
+  return subscribeTargetEvent(requireTelegramProxy(`proxyEvent.${name}`), name, listener);
 }
 
 export function subscribeTelegramServicePortEvent(name, listener) {
-  if(telegramProxy?.serviceMessagePort) {
-    const port = telegramProxy.serviceMessagePort;
-    port.addEventListener(name, listener);
-    let active = true;
-    return () => {
-      if(!active) {
-        return;
-      }
-      active = false;
-      port.removeEventListener(name, listener);
-    };
-  }
-  const entry = {name, listener, attachedPort: null};
-  pendingServicePortListeners.add(entry);
-  let active = true;
-  return () => {
-    if(!active) {
-      return;
-    }
-    active = false;
-    pendingServicePortListeners.delete(entry);
-    entry.attachedPort?.removeEventListener(name, listener);
-    entry.attachedPort = null;
-  };
+  return subscribeTargetEvent(requireTelegramProxy(`servicePort.${name}`).serviceMessagePort, name, listener);
 }
 
 export function addTelegramRootScopeListener(name, listener, options) {

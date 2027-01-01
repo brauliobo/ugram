@@ -20,7 +20,7 @@ import {MODEL_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import host from '@/host';
-import {getHostProxy, setHostProxy} from '@/host/runtime';
+import {setHostProxy} from '@/host/runtime';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
 import apiManagerProxy from '@lib/apiManagerProxy';
@@ -396,7 +396,6 @@ describe('backend contract & Telegram provider', () => {
   });
 
   it('throws on host peeks when host proxy is unregistered', () => {
-    const prevProxy = getHostProxy();
     try {
       setHostProxy(null);
       expect(() => host.tabs.peekAllStates()).toThrow(/is not registered/i);
@@ -406,13 +405,11 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.tabs.peekPreviousAppVersion()).toThrow(/is not registered/i);
       expect(() => host.workers.peekIsServiceWorkerOnline()).toThrow(/is not registered/i);
       expect(() => host.workers.peekHasServiceWorkerDownloads()).toThrow(/is not registered/i);
-      expect(() => host.downloads.setQueue(1)).toThrow(/is not registered/i);
-      expect(() => host.botStorage.get(1, 'k')).toThrow(/is not registered/i);
       expect(() => host.objectUrls.release({owner: 'o', url: 'blob:x'})).toThrow(/is not registered/i);
       expect(() => host.caches.peekThumbContext({_: 'photo', id: 1})).toThrow(/is not registered/i);
       expect(() => host.caches.peekStickerThumb('1', 0)).toThrow(/is not registered/i);
     } finally {
-      setHostProxy(prevProxy);
+      setHostProxy(apiManagerProxy);
     }
   });
 

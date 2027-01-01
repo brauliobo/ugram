@@ -1,11 +1,11 @@
-import {requireHostProxy, subscribeHostSharedObjectURLUpdate} from '@/host/runtime';
+import {requireHostProxy} from '@/host/runtime';
 
 export const objectUrls = Object.freeze({
   create(payload) {
     return requireHostProxy('objectUrls.create').invoke('createSharedObjectURL', payload);
   },
   onUpdated(listener) {
-    return subscribeHostSharedObjectURLUpdate(listener);
+    return requireHostProxy('objectUrls.onUpdated').addSharedObjectURLUpdateListener(listener);
   },
   release(payload) {
     requireHostProxy('objectUrls.release').invokeVoid('releaseSharedObjectURL', payload);
