@@ -21,6 +21,7 @@ export async function serveWebSocket(server) {
       const connectivity = (online) => socket.send(JSON.stringify({online}));
       const disconnect = server.connect(connection);
       server.connectivity.add(connectivity);
+      if(!server.online) connectivity(false);
       socket.on('close', () => {
         disconnect();
         server.connectivity.delete(connectivity);
