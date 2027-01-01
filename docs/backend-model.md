@@ -215,6 +215,10 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.call.messageSenderPeerId` | from_id | peer id |
 | `backend.model.notification.notifySettings` | notify_settings | settings for the notification functions |
 | `backend.model.notification.mutedUntil` | mute_until | timestamp |
+| Push click | `backend.model.notification.pushTarget` | Message, peer stories or a reaction to an own story |
+| Local notification | `backend.model.notification.pushPayload` | Service worker payload for the selected account |
+| Story navigation | `backend.model.story.linkParams`, `backend.model.story.linkTarget` | All stories or a selected story |
+| Voice chat navigation | `backend.model.call.joinUrl`, `backend.model.call.linkTarget` | Join URL and destination peer and call |
 | `backend.model.notification.details` | show_previews, stories_muted, stories_hide_sender, other_sound | {showPreviews, storiesMuted, storiesHideSender, otherSound} |
 | `backend.model.notification.reactionDetails` | \*_notify_from, show_previews | {messagesFrom, storiesFrom, pollVotesFrom, showPreviews} |
 | `backend.model.privacy.nonContactPaidStars` | noncontact_peers_paid_stars | number |

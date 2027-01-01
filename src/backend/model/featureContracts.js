@@ -11,7 +11,7 @@ export const FEATURE_MODEL = {
   'account.notificationsExtra': {
     notification: {
       false: ['isSavedRingtones', 'isReactionNotificationsFromAll'],
-      undefined: ['soundKind', 'details', 'reactionDetails'],
+      undefined: ['soundKind', 'details', 'reactionDetails', 'pushTarget', 'pushPayload'],
       build: ['createSound', 'createReactionNotifyFrom', 'createReactionsNotifySettings']
     },
     input: {build: ['notifyScope', 'notifySettings']}
@@ -130,9 +130,9 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt',
-        'messageSenderPeerId', 'groupCallStarsDetails', 'participantVideo'
+        'messageSenderPeerId', 'groupCallStarsDetails', 'participantVideo', 'linkTarget'
       ],
-      build: ['cloneGroupCall']
+      build: ['cloneGroupCall', 'joinUrl']
     },
     input: {build: ['groupCallRef']}
   },
@@ -602,7 +602,8 @@ export const FEATURE_MODEL = {
         'isItem', 'isDeleted', 'isSkipped', 'isPinned', 'isNoForwards', 'isOut', 'isPublic', 'isCloseFriends',
         'isContacts', 'isSelectedContacts', 'isEdited', 'hasMore', 'hasRights'
       ],
-      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId'],
+      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId', 'linkTarget'],
+      build: ['linkParams'],
       lockedStory: ['canModify']
     }
   },

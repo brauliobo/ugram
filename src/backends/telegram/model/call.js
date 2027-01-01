@@ -1,5 +1,5 @@
 import {CallDiscardReason, CallKind, GroupCallKind} from '@backend/model/kinds.js';
-import {EMPTY_LIST, refPeerId} from './values';
+import {EMPTY_LIST, chatPeerId, refPeerId} from './values';
 
 const CALL_KIND_MAP = Object.freeze({
   phoneCallRequested: CallKind.REQUESTED,
@@ -24,6 +24,8 @@ const GROUP_CALL_KIND_MAP = Object.freeze({
 });
 
 export default Object.freeze({
+  joinUrl: (call, peerId) => `tg://voicechat?chat_id=${peerId.toChatId()}&id=${call.id}&access_hash=${call.access_hash}`,
+  linkTarget: ({chat_id, id}) => chat_id && id ? {peerId: chatPeerId(chat_id), callId: id} : undefined,
   kind: (call) => (call && CALL_KIND_MAP[call._]) || CallKind.EMPTY,
   discardReason: (reason) => (reason && DISCARD_REASON_MAP[reason._]) || CallDiscardReason.UNKNOWN,
   groupCallKind: (call) => (call && GROUP_CALL_KIND_MAP[call._]) || GroupCallKind.EMPTY,

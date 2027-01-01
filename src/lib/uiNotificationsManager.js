@@ -43,8 +43,6 @@ import {FOLDER_ID_ALL} from '@backend/constants';
 import host, {HOST_EVENTS} from '@/host';
 export {NOTIFICATION_OPEN_CHANNEL_NAME};
 const SHOW_NOTIFICATIONS_FOR_OTHER_ACCOUNT = true;
-// * push loc_key prefix of a reaction to our own story ('REACT_STORY', 'REACT_STORY_HIDDEN')
-const STORY_REACTION_LOC_KEY = 'REACT_STORY';
 // * cancels are fired per message, so batch them into a single storage write
 const CANCEL_FLUSH_TIMEOUT = 100;
 const MAX_PENDING_NOTIFICATIONS = 1000;
@@ -313,7 +311,6 @@ export class UiNotificationsManager {
             this.topMessagesDeferred.resolve();
         }, { once: true });
         webPushApiManager.addEventListener('push_notification_click', async(notificationData) => {
-            var _a;
             if (notificationData.p) { // * decrypt push notification
                 notificationData = await host.push.decrypt(notificationData.p, notificationData.keyIdBase64);
                 notificationData = await host.push.fillObject(notificationData);
@@ -326,21 +323,14 @@ export class UiNotificationsManager {
                 notificationData.accountNumber !== getCurrentAccount()) {
                 return;
             }
-            const { custom } = notificationData;
-            // * a reaction to OUR story ('REACT_STORY' / 'REACT_STORY_HIDDEN'): the story is ours,
-            // * the push peer is whoever reacted — so this must NOT be routed by peer
-            const isStoryReaction = !!((_a = notificationData.loc_key) === null || _a === void 0 ? void 0 : _a.startsWith(STORY_REACTION_LOC_KEY));
-            const peerId = custom && custom.peerId.toPeerId();
-            if (!peerId && !isStoryReaction) {
-                return;
-            }
+            const target = backend.model.notification.pushTarget(notificationData);
+            if (!target) return;
+            const {peerId} = target;
             void focusTelegramWorkspace(notificationData.accountNumber ?? getCurrentAccount());
             this.topMessagesDeferred.then(async() => {
-                if (isStoryReaction) {
-                    // * the server sends the story id as msg_id, our own notification as story_id
-                    const storyId = +((custom === null || custom === void 0 ? void 0 : custom.story_id) || (custom === null || custom === void 0 ? void 0 : custom.msg_id)) || undefined;
+                if (target.ownStory) {
                     const self = await backend.users.getSelf();
-                    appImManager.openStoriesForPeer(self.id.toPeerId(), storyId);
+                    appImManager.openStoriesForPeer(self.id.toPeerId(), target.storyId);
                     return;
                 }
                 const chatId = peerId.isAnyChat() ? peerId.toChatId() : undefined;
@@ -357,11 +347,11 @@ export class UiNotificationsManager {
                         return;
                     }
                 }
-                if (custom.story_id) {
+                if (target.story) {
                     appImManager.openStoriesForPeer(peerId);
                     return;
                 }
-                const lastMsgId = await backend.messages.generateMessageId(+custom.msg_id, channelId);
+                const lastMsgId = await backend.messages.generateMessageId(target.messageId, channelId);
                 appImManager.setInnerPeer({
                     peerId,
                     lastMsgId
@@ -479,10 +469,7 @@ export class UiNotificationsManager {
             peerString,
             peerTitle,
             hideContent: isLocked,
-            custom: {
-                msg_id: '' + message.mid,
-                peerId: '' + peerId
-            }
+            target: {peerId, messageId: message.mid}
         });
         if (result && (await host.push.isRegistered())) {
             webPushApiManager.ignorePushByMid(peerId, message.mid);
@@ -507,7 +494,7 @@ export class UiNotificationsManager {
                     openDifferentAccountNotification(
                       accountNumber,
                       {peerId, story: true, storyId},
-                      {p: '' + peerId, story: '1'}
+                      account.backend.model.story.linkParams({peerId})
                     );
                   } else {
                     appImManager.openStoriesForPeer(peerId);
@@ -522,11 +509,7 @@ export class UiNotificationsManager {
             peerString,
             peerTitle,
             hideContent: PasscodeLockScreenController.getIsLocked(),
-            custom: {
-                msg_id: '0',
-                story_id: '' + storyId,
-                peerId: '' + peerId
-            }
+            target: {peerId, storyId}
         });
     }
     async buildStoryReactionNotification({ storyReaction: { peerId, storyId, reaction, showPreview }, accountNumber, isOtherTabActive }) {
@@ -558,11 +541,7 @@ export class UiNotificationsManager {
                     openDifferentAccountNotification(
                       accountNumber,
                       {peerId: selfPeerId, story: true, storyId},
-                      {
-                        p: '' + selfPeerId,
-                        story: '1',
-                        story_id: '' + storyId
-                      }
+                      account.backend.model.story.linkParams({peerId: selfPeerId, storyId})
                     );
                   } else {
                     appImManager.openStoriesForPeer(selfPeerId, storyId);
@@ -578,12 +557,7 @@ export class UiNotificationsManager {
             peerTitle,
             hideContent,
             self,
-            locKey: STORY_REACTION_LOC_KEY,
-            custom: {
-                msg_id: '0',
-                story_id: '' + storyId,
-                peerId: '' + selfPeerId
-            }
+            target: {peerId: selfPeerId, storyId, ownStory: true}
         });
     }
     // * the peer a notification is attributed to: its title is (part of) the notification
@@ -597,7 +571,7 @@ export class UiNotificationsManager {
      * Shared tail of every builder: the other-account title suffix, the peer's avatar, the
      * passcode-lock override and the push payload boilerplate.
      */
-    async finishNotification({ notification, account, accountNumber, isDifferentAccount, isOtherTabActive, peerId, peerString, peerTitle, hideContent, self, custom, locKey }) {
+    async finishNotification({ notification, account, accountNumber, isDifferentAccount, isOtherTabActive, peerId, peerString, peerTitle, hideContent, self, target }) {
         const hasMoreThanOneAccount = (await AccountController.getTotalAccounts()) > 1;
         if ((hasMoreThanOneAccount && isOtherTabActive) || isDifferentAccount) {
             // ' ➜ '
@@ -614,17 +588,7 @@ export class UiNotificationsManager {
             notification.title = I18n.format('PasscodeLock.NotificationTitle', true);
             notification.message = I18n.format('PasscodeLock.NotificationDescription', true);
         }
-        return this.notify(notification, {
-            custom,
-            // * only routing matters here: the service-worker fallback reads it back on click
-            loc_key: locKey || '',
-            description: '',
-            loc_args: [],
-            mute: '',
-            random_id: 0,
-            title: '',
-            accountNumber
-        });
+        return this.notify(notification, {...account.backend.model.notification.pushPayload(target), accountNumber});
     }
     async getReactionEmoticon(accountBackend, reaction) {
         const kind = backend.model.reaction.kind(reaction);

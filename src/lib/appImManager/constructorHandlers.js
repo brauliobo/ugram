@@ -188,9 +188,9 @@ export function createConstructorHandlers(manager) {
           }
           default: { // peerId
             const peerId = postId ? p.toPeerId(true) : p.toPeerId();
-            if(params.story !== undefined) {
-              // * story_id opens that exact story instead of the peer's whole ring
-              manager.openStoriesForPeer(peerId, params.story_id !== undefined ? +params.story_id : undefined);
+            const story = backend.model.story.linkTarget(params);
+            if(story) {
+              manager.openStoriesForPeer(peerId, story.storyId);
               break;
             }
             if(params.community !== undefined && !peerId.isUser()) {

@@ -666,6 +666,8 @@ export const MODEL_SIGNATURES = {
   },
 
   story: {
+    linkTarget: ['any'],
+    linkParams: ['any'],
     kind: ['story?'],
     isItem: ['story?'],
     isDeleted: ['story?'],
@@ -766,6 +768,8 @@ export const MODEL_SIGNATURES = {
   },
 
   call: {
+    linkTarget: ['any'],
+    joinUrl: ['groupCall', null],
     kind: ['phoneCall?'],
     discardReason: ['callDiscardReason?'],
     groupCallKind: ['groupCall?'],
@@ -912,6 +916,8 @@ export const MODEL_SIGNATURES = {
   },
 
   notification: {
+    pushTarget: ['any'],
+    pushPayload: ['any'],
     soundKind: ['notificationSound?'],
     isMuted: ['notifySettings?'],
     isNotifyPeer: ['notifyPeer?'],

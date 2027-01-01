@@ -155,10 +155,10 @@ export function createLinkHandlers(processor) {
       if(!IS_GROUP_CALL_SUPPORTED) {
         return;
       }
-      if(link.id) {
-        const peerId = link.chat_id.toPeerId(true);
-        await openPeerId(peerId);
-        return appImManager.joinGroupCall(peerId, link.id);
+      const target = backend.model.call.linkTarget(link);
+      if(target) {
+        await openPeerId(target.peerId);
+        return appImManager.joinGroupCall(target.peerId, target.callId);
       }
     },
 

@@ -32,6 +32,14 @@ function hasStoryRights(peer, story, right, myId) {
 }
 
 export default Object.freeze({
+  linkTarget: ({story, story_id}) => story === undefined ? undefined : {
+    storyId: story_id === undefined ? undefined : +story_id
+  },
+  linkParams: ({peerId, storyId}) => ({
+    p: String(peerId),
+    story: '1',
+    ...(storyId === undefined ? {} : {story_id: String(storyId)})
+  }),
   kind: (story) => (story && STORY_KIND_MAP[story._]) || StoryKind.EMPTY,
   isItem: (story) => story?._ === 'storyItem',
   isDeleted: (story) => story?._ === 'storyItemDeleted',

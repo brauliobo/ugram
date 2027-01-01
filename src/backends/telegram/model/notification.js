@@ -15,7 +15,30 @@ const SOUND_KIND_MAP = Object.freeze({
   notificationSoundLocal: NotificationSoundKind.LOCAL
 });
 
+const STORY_REACTION = 'REACT_STORY';
+
 export default Object.freeze({
+  pushTarget: ({custom, loc_key}) => {
+    if(loc_key?.startsWith(STORY_REACTION)) {
+      return {ownStory: true, storyId: +(custom?.story_id || custom?.msg_id) || undefined};
+    }
+    if(!custom?.peerId) return;
+    const peerId = custom.peerId.toPeerId();
+    return custom.story_id ? {peerId, story: true} : {peerId, messageId: +custom.msg_id};
+  },
+  pushPayload: ({peerId, messageId = 0, storyId, ownStory}) => ({
+    custom: {
+      peerId: String(peerId),
+      msg_id: String(messageId),
+      ...(storyId === undefined ? {} : {story_id: String(storyId)})
+    },
+    loc_key: ownStory ? STORY_REACTION : '',
+    description: '',
+    loc_args: [],
+    mute: '',
+    random_id: 0,
+    title: ''
+  }),
   soundKind: (sound) => (sound && SOUND_KIND_MAP[sound._]) || NotificationSoundKind.UNKNOWN,
   isMuted: (settings) => !!isMutedUtil(settings),
   isNotifyPeer: (entity) => entity?._ === 'notifyPeer',

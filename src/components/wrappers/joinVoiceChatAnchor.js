@@ -35,7 +35,7 @@ export default function wrapJoinVoiceChatAnchor(message) {
     if (!backend.model.call.isInputGroupCall(call)) {
         return document.createElement('span');
     }
-    const { onclick, url } = wrapUrl(`tg://voicechat?chat_id=${message.peerId.toChatId()}&id=${call.id}&access_hash=${backend.model.call.inputGroupCallAccessHash(call)}`);
+    const { onclick, url } = wrapUrl(backend.model.call.joinUrl(call, message.peerId));
     if (!onclick) {
         return document.createElement('span');
     }
