@@ -7,6 +7,11 @@ test('reload with a warm cache paints cached chats without an empty flash, then 
   const carol = world.addUser({firstName: 'Carol', phone: '15550100003'});
   const news = world.addChannel({title: 'News Desk', creator: bob, members: [alice], username: 'newsdesk'});
 
+  const burst = Array.from({length: 12}, (_, index) => 'Cached note ' + (index + 1) + '.');
+  const date = world.now;
+  for(const text of burst) {
+    world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text, date});
+  }
   world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Cached greeting from Bob'});
   world.send(carol.id, {_: 'peerUser', user_id: alice.id}, {text: 'Cached note from Carol'});
   world.send(bob.id, news.peer, {text: 'Cached channel post'});
@@ -18,6 +23,9 @@ test('reload with a warm cache paints cached chats without an empty flash, then 
   // Open Bob so his history is also cached locally
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Cached greeting from Bob'})).toBeVisible();
+
+  const cachedNotes = page.locator('.chat.active .bubble .translatable-message', {hasText: 'Cached note '});
+  await expect(cachedNotes).toContainText(burst);
 
   // Wait for the cold-start snapshot to be captured in localStorage before reload
   await expect.poll(() => page.evaluate(() => Boolean(localStorage.getItem('ugram_cold_snapshot_v3_acc1')))).toBe(true);
@@ -93,6 +101,7 @@ test('reload with a warm cache paints cached chats without an empty flash, then 
   await page.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'}).click();
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Fresh update after reload'})).toBeVisible();
 
+  await expect(cachedNotes).toContainText(burst);
   await page.locator('#chatlist-container .chatlist-chat', {hasText: 'News Desk'}).click();
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Fresh channel post'})).toBeVisible();
   expect(telegram.requestsOf('updates.getDifference').length).toBeGreaterThan(0);
