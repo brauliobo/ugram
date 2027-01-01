@@ -1,24 +1,8 @@
-@use "sass:string";
+@use "../../scss/modulePartials/popupPrimitives" as popup;
 @use "@/scss/shared" as *;
 
 .popup-payment {
-  $parent: ".popup";
-
-  #{$parent} {
-    &-container {
-      padding: 0;
-      width: var(--ds-size-420);
-      max-width: var(--ds-size-420);
-      max-height: string.unquote('min(100%, var(--ds-size-696))');
-      border-radius: $border-radius-big;
-    }
-
-    &-header {
-      height: var(--ds-space-14);
-      margin: 0;
-      padding: 0 var(--ds-space-4);
-    }
-  }
+  @include popup.payment-popup(var(--ds-space-4));
 
   &.is-loading .popup-container {
     min-height: var(--ds-size-420);

@@ -1,3 +1,23 @@
+@use 'sass:string';
+@use '../variables' as *;
+
+@mixin payment-popup($padding: var(--ds-space-2), $header-margin: null) {
+  .popup-container {
+    padding: 0;
+    width: var(--ds-size-420);
+    max-width: var(--ds-size-420);
+    max-height: string.unquote('min(100%, var(--ds-size-696))');
+    border-radius: $border-radius-big;
+  }
+
+  .popup-header {
+    height: var(--ds-space-14);
+    margin: 0;
+    padding: 0 $padding;
+    margin-bottom: $header-margin;
+  }
+}
+
 // Shared CSS Module scaffolding mixins for popup stylesheets.
 // 100% --ds-* tokenized; keeps every consumer's exported CSS Module class names intact.
 

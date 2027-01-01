@@ -1,26 +1,8 @@
-@use "sass:string";
+@use "../../scss/modulePartials/popupPrimitives" as popup;
 @use "../../scss/shared" as *;
 
- 
 .popup-gift-premium {
-  $parent: ".popup";
-
-  #{$parent} {
-    &-container {
-      padding: 0;
-      width: var(--ds-size-420);
-      max-width: var(--ds-size-420);
-      max-height: string.unquote('min(100%, var(--ds-size-696))');
-      border-radius: $border-radius-big;
-    }
-
-    &-header {
-      height: var(--ds-space-14);
-      margin: 0;
-      padding: 0 var(--ds-space-2);
-      margin-bottom: calc(var(--ds-space-8) * -1);
-    }
-  }
+  @include popup.payment-popup($header-margin: calc(var(--ds-space-8) * -1));
 
   .scrollable-y {
     flex: 1 1 auto;
