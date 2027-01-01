@@ -718,10 +718,6 @@ export class AppDialogsManager {
       void wrapPromiseWithMiddleware(addFiltersPromise).then(() => {
         if(this.filterId === -1 || this.filterId === FOLDER_ID_ALL) {
           this.ensureAllChatsContainerActive();
-          const allTab = this.folders.menu?.children[0];
-          if(allTab && !allTab.classList.contains('active')) {
-            Array.from(this.folders.menu.children).forEach((el) => el.classList.toggle('active', el === allTab));
-          }
         }
       }).catch(noop);
     }
