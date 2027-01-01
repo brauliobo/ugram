@@ -307,6 +307,7 @@ export default class ChatTopbar {
       }],
       icon: 'videochat'
     });
+    this.btnGroupCallMenu.setAttribute('aria-label', I18n.format('Rtmp.Topbar.StartVideoChat', true));
     this.attachClickEvent(this.btnCall, this.onCallClick.bind(this, 'voice'));
     this.attachClickEvent(this.btnGroupCall, this.onJoinGroupCallClick);
     this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.FOLDER_UNREAD, (folder) => {

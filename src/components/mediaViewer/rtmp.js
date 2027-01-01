@@ -3,6 +3,7 @@ import { attachClickEvent } from '@helpers/dom/clickEvent';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { getAppWindow } from '@helpers/appWindow';
 import { videoToImage } from '@helpers/dom/videoToImage';
+import I18n from '@lib/langPack';
 import ListLoader from '@helpers/listLoader';
 import ListenerSetter from '@helpers/listenerSetter';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
@@ -77,6 +78,7 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
         this.preloaderTemplate.classList.add('preloader-template');
         this.retryTempId = 0;
         if(this.shareUrl) {
+            this.buttons.forward.setAttribute('aria-label', I18n.format('Forward', true));
             attachClickEvent(this.buttons.forward, this.onForward, {listenerSetter: this.listenerSetter});
             this.setBtnMenuToggle([{
                     icon: 'forward',
