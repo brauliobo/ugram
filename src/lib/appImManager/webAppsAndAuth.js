@@ -100,7 +100,7 @@ export const webAppsAndAuthMethods = {
           'BotAttachMenuShortcatAddedAttachAndSide' : (showInAttachMenu ?
             'BotAttachMenuShortcatAddedAttach' :
             'BotAttachMenuShortcatAddedSide'),
-        langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
+        langPackArguments: [wrapEmojiText(backend.model.peer.attachMenuBot(attachMenuBot)?.shortName)]
       });
     } else {
       const updatedBot = await backend.bots.toggleBotInAttachMenu({botId, enabled: false});
@@ -112,7 +112,7 @@ export const webAppsAndAuthMethods = {
           'WebApp.AttachRemove.SuccessAll' : (showInAttachMenu ?
             'WebApp.AttachRemove.Success' :
             'WebApp.AttachRemove.SuccessSide'),
-        langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
+        langPackArguments: [wrapEmojiText(backend.model.peer.attachMenuBot(attachMenuBot)?.shortName)]
       });
     }
     return attachMenuBot;
@@ -138,7 +138,7 @@ export const webAppsAndAuthMethods = {
   },
 
   async openWebApp(options) {
-    options.botId ??= options.attachMenuBot?.bot_id;
+    options.botId ??= backend.model.peer.attachMenuBot(options.attachMenuBot)?.peerId;
     options.themeParams ??= backend.model.payment.createDataJson(JSON.stringify(themeController.getThemeParamsForWebView()));
     const onClose = options.onClose;
     const joinChat = options.joinChat;

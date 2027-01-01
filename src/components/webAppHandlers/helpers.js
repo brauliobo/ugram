@@ -1,8 +1,9 @@
 import getPeerTitle from '@components/wrappers/getPeerTitle';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
+import backend from '@backend';
 
 export function getBotId(webApp) {
-  return webApp.webViewOptions?.botId ?? webApp.attachMenuBot?.bot_id;
+  return webApp.webViewOptions?.botId ?? backend.model.peer.attachMenuBot(webApp.attachMenuBot)?.peerId;
 }
 
 export function getBotPeerId(webApp) {
@@ -17,7 +18,8 @@ export function dispatchWebViewEvent(webApp, eventType, eventData) {
 }
 
 export async function getBotTitleText(webApp) {
-  if(webApp.attachMenuBot?.short_name) return webApp.attachMenuBot.short_name;
+  const shortName = backend.model.peer.attachMenuBot(webApp.attachMenuBot)?.shortName;
+  if(shortName) return shortName;
   const peerId = getBotPeerId(webApp);
   if(peerId === undefined) return '';
   try {

@@ -62,7 +62,7 @@ export default class WebApp {
       this.sendTheme();
     }));
     this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.ATTACH_MENU_BOT, (attachMenuBot) => {
-      if(this.webViewOptions?.botId === attachMenuBot?.bot_id) {
+      if(this.webViewOptions?.botId === backend.model.peer.attachMenuBot(attachMenuBot)?.peerId) {
         this.attachMenuBot = attachMenuBot;
       }
     }));
@@ -228,7 +228,7 @@ export default class WebApp {
   async getBotInfo() {
     if(!this.botInfo) {
       const result = await backend.profile.getProfile(this.webViewOptions.botId);
-      this.botInfo = result.bot_info;
+      this.botInfo = backend.model.peer.botInfos(result)[0];
     }
     return this.botInfo;
   }
@@ -299,11 +299,12 @@ export default class WebApp {
   }
 
   getPeerId() {
-    return this.attachMenuBot?.bot_id?.toPeerId?.(false) || this.webViewOptions.botId.toPeerId(false);
+    return backend.model.peer.attachMenuBot(this.attachMenuBot)?.peerId || this.webViewOptions.botId.toPeerId(false);
   }
 
   async getTitle(plain) {
-    if(this.attachMenuBot) return plain ? this.attachMenuBot.short_name : wrapEmojiText(this.attachMenuBot.short_name);
+    const shortName = backend.model.peer.attachMenuBot(this.attachMenuBot)?.shortName;
+    if(shortName !== undefined) return plain ? shortName : wrapEmojiText(shortName);
     const peerId = this.getPeerId();
     return plain ? getPeerTitle({peerId, plainText: true}) : wrapPeerTitle({peerId});
   }
@@ -328,10 +329,9 @@ export default class WebApp {
       }
     } catch{}
     const botInfo = await this.getBotInfo().catch(() => undefined);
-    const appSettings = botInfo?.app_settings;
-    const dark = themeController.isNight();
-    const bodyColor = appSettings && (dark ? appSettings.background_dark_color : appSettings.background_color);
-    const headerColor = appSettings && (dark ? appSettings.header_dark_color : appSettings.header_color);
+    const botAppColors = backend.model.peer.botAppColors(botInfo, themeController.isNight());
+    const bodyColor = botAppColors?.background;
+    const headerColor = botAppColors?.header;
     const webView = this.createWebView();
     this.setBodyColor(bodyColor ? rgbIntToHex(bodyColor) : this.getThemeParams().bg_color);
     this.setHeaderColor(headerColor ? {color: rgbIntToHex(headerColor)} : undefined);

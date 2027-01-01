@@ -119,25 +119,27 @@ export function createCallTopbarController(options) {
     }
     else if(kind === 'group') {
       const connecting = instance.state === GROUP_CALL_STATE.CONNECTING;
+      const participantsCount = backend.model.call.participantsCount(instance.groupCall) || 1;
       Object.assign(patch, {
         avatarPeers: instance.chatId ? reuseAvatarPeers([instance.chatId.toPeerId(true)]) : snapshot.avatarPeers,
         duration: '',
         muted: instance.isMuted,
-        participantsCount: instance.groupCall?.participants_count || 1,
-        statusArgs: connecting ? undefined : [instance.groupCall?.participants_count || 1],
+        participantsCount,
+        statusArgs: connecting ? undefined : [participantsCount],
         statusKey: connecting ? 'VoiceChat.Status.Connecting' : 'VoiceChat.Status.Members'
       });
       if(!instance.chatId) void refreshConferenceAvatars(instance);
     }
     else {
       const playing = instance.state === RTMP_STATE.PLAYING;
+      const participantsCount = backend.model.call.participantsCount(instance.call) || 0;
       Object.assign(patch, {
         avatarPeers: reuseAvatarPeers([instance.peerId]),
         duration: '',
         live: true,
         muted: undefined,
-        participantsCount: instance.call?.participants_count || 0,
-        statusArgs: playing ? [instance.call?.participants_count || 0] : undefined,
+        participantsCount,
+        statusArgs: playing ? [participantsCount] : undefined,
         statusKey: playing ? 'Rtmp.Watching' : 'VoiceChat.Status.Connecting'
       });
     }

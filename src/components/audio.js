@@ -339,7 +339,7 @@ async function wrapAudio(audioEl) {
             middleEllipsisEl.append(await wrapSenderToPeer(message));
         }
         else {
-            setInnerHTML(middleEllipsisEl, wrapEmojiText((_c = audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.title) !== null && _c !== void 0 ? _c : doc.file_name));
+            setInnerHTML(middleEllipsisEl, wrapEmojiText((_c = audioAttribute === null || audioAttribute === void 0 ? void 0 : audioAttribute.title) !== null && _c !== void 0 ? _c : backend.model.media.documentName(doc)));
         }
         titleEl.append(middleEllipsisEl);
         if (audioEl.showSender) {

@@ -1,6 +1,7 @@
 import { numberThousandSplitterForWatching } from '@helpers/number/numberThousandSplitter';
 import RTMP_STATE from '@lib/calls/rtmpState';
 import I18n, { i18n } from '@lib/langPack';
+import backend from '@backend';
 export default class RtmpDescriptionElement {
     constructor(appendTo, appendLiveTo) {
         this.appendTo = appendTo;
@@ -22,7 +23,7 @@ export default class RtmpDescriptionElement {
         }
         else {
             key = 'Rtmp.Watching';
-            args = [numberThousandSplitterForWatching(instance.call.participants_count)];
+            args = [numberThousandSplitterForWatching(backend.model.call.participantsCount(instance.call))];
         }
         const { descriptionIntl } = this;
         descriptionIntl.compareAndUpdate({

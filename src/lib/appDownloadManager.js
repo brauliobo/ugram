@@ -184,13 +184,14 @@ export class AppDownloadManager {
             }
             return cb(options);
         }, type);
-        if (type !== 'disc' && type !== 'void' && !options.thumb && backend.model.media.isDocument(options.media) && options.media.file_name) {
+        const docName = backend.model.media.isDocument(options.media) ? backend.model.media.documentName(options.media) : undefined;
+        if (type !== 'disc' && type !== 'void' && !options.thumb && docName) {
             const trackId = `media:${fileName}`;
             downloadsRegistry.start({
                 id: trackId,
                 fileName,
-                displayName: options.fileName || options.media.file_name,
-                mimeType: options.media.mime_type,
+                displayName: options.fileName || docName,
+                mimeType: backend.model.media.mimeType(options.media),
                 type,
                 size: options.media.size || 0,
                 peerId: options.peerId,
@@ -248,7 +249,7 @@ export class AppDownloadManager {
             const downloadOptions = isDocument ?
                 backend.model.media.documentDownloadOptions(media) :
                 backend.model.media.photoDownloadOptions(media, options.thumb);
-            const docFileName = options.media.file_name;
+            const docFileName = isDocument ? backend.model.media.documentName(options.media) : undefined;
             if (docFileName)
                 return docFileName;
             let name = getFileNameByLocation(downloadOptions.location);
@@ -308,6 +309,7 @@ export class AppDownloadManager {
             }
         }
         const promise = this.downloadMedia(options, 'disc', pingPromise);
+        const mediaMimeType = (isDocument || isWebFile) ? backend.model.media.mimeType(media) : undefined;
         let trackId, displayName;
         if (!justAttach) {
             const {fileName: cacheFileName} = backend.model.media.downloadDetails(options);
@@ -317,7 +319,7 @@ export class AppDownloadManager {
                 id: trackId,
                 fileName: cacheFileName,
                 displayName,
-                mimeType: media?.mime_type || '',
+                mimeType: mediaMimeType || '',
                 type: 'disc',
                 size: media?.size || 0,
                 peerId: options.peerId,
@@ -349,7 +351,7 @@ export class AppDownloadManager {
                 return;
             }
             const outFileName = displayName || getOutFileName();
-            const outMimeType = blob?.type || media?.mime_type || '';
+            const outMimeType = blob?.type || mediaMimeType || '';
             const fileKey = options.fileKey || (media?.id ? `${isDocument ? 'doc' : 'media'}_${media.id}` : outFileName);
             const platformDownloads = getPlatformDownloads();
             const saved = await getPlatformShell().saveFile?.({

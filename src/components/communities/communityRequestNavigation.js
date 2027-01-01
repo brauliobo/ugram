@@ -17,7 +17,7 @@ export function isCommunityRequestPrivate(request) {
 
 export function getCommunityRequestOpenPeerId(request) {
   const peerId = backend.model.peer.peerId(request.peer);
-  const requestedBy = request.requested_by.toPeerId(false);
+  const requestedBy = backend.model.peer.requestedByPeerId(request);
   const requester = backend.peers.peekPeer(requestedBy);
   return isCommunityRequestPrivate(request) && requester ?
     requestedBy :

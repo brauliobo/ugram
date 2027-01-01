@@ -33,8 +33,9 @@ function getMediaFileName(media) {
   if(!media || typeof media !== 'object') {
     return '';
   }
-  if(typeof media.file_name === 'string' && media.file_name.trim()) {
-    return media.file_name;
+  const directName = backend.model.media.documentName(media);
+  if(typeof directName === 'string' && directName.trim()) {
+    return directName;
   }
   const attrName = backend.model.media.fileName(media);
   if(typeof attrName === 'string' && attrName.trim()) {

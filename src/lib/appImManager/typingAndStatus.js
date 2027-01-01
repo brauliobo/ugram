@@ -226,7 +226,7 @@ export const typingAndStatusMethods = {
       };
     }
     const subtitle = getChatMembersString(chatId, peer, !chatFull, chatFull);
-    const onlines = chatFull?.online_count;
+    const onlines = backend.model.peer.onlineCount(chatFull);
     const withOnlines = onlines > 1 ? (() => {
       const span = document.createElement('span');
       span.append(...join([subtitle, i18n('OnlineCount', [numberThousandSplitter(onlines)])], false));

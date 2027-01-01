@@ -112,7 +112,7 @@ export function createGroupCallController(options) {
       closed: instance.state === GROUP_CALL_STATE.CLOSED,
       connecting: instance.state === GROUP_CALL_STATE.CONNECTING,
       micState: participant ? getGroupCallMicrophoneButtonState(participant) : GROUP_CALL_MICROPHONE_BUTTON_STATE.MUTED,
-      participantCount: instance.groupCall?.participants_count ?? Math.max(participants.size, 1),
+      participantCount: backend.model.call.participantsCount(instance.groupCall) ?? Math.max(participants.size, 1),
       participants: [...participants.values()].sort((a, b) => b.date - a.date),
       pinnedSource: instance.pinnedSource,
       screenSharing: !!instance.isSharingScreen,
@@ -171,7 +171,7 @@ export function createGroupCallController(options) {
   function toggleMute() {
     const participant = instance.participant;
     if(!backend.model.call.canParticipantSelfUnmute(participant)) {
-      if(participant && participant.raise_hand_rating === undefined) return instance.changeRaiseHand(true);
+      if(participant && !backend.model.call.isHandRaised(participant)) return instance.changeRaiseHand(true);
       return;
     }
     return instance.toggleMuted();

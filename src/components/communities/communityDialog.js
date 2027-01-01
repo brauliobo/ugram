@@ -33,8 +33,9 @@ export function createCommunityDialogListElement(manager, communityId) {
   const updateDialog = () => {
     const value = dialog();
     const latestDialog = value?.lastDialogs[0];
-    const lastMessage = latestDialog?.top_message ?
-      backend.messages.peek(latestDialog.peerId, latestDialog.top_message) :
+    const topMsgId = backend.model.dialog.topMessageId(latestDialog);
+    const lastMessage = topMsgId ?
+      backend.messages.peek(latestDialog.peerId, topMsgId) :
       undefined;
     delete dom.listEl.dataset.mid;
     if(latestDialog) {

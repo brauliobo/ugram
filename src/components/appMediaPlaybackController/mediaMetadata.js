@@ -68,7 +68,7 @@ export async function resolveMediaMetadataFields(controller, message, playingMed
 
   if(!isVoice) {
     const attribute = backend.model.media.audioAttribute(doc);
-    title = attribute?.title ?? doc.file_name;
+    title = attribute?.title ?? backend.model.media.documentName(doc);
     artist = attribute?.performer;
   }
 

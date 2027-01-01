@@ -53,7 +53,7 @@ export function clampMediaMaxSizeMb(value) {
 }
 
 export function classifyDocumentMediaType(document) {
-  const mimeType = String(document?.mime_type || '');
+  const mimeType = String(backend.model.media.mimeType(document) || '');
   switch(backend.model.media.documentKind(document)) {
     case DocumentKind.STICKER:
       return 'stickers';
@@ -147,8 +147,8 @@ export function extractMediaDescriptor(message, mediaOptions) {
       messageId: message?.id,
       media: doc,
       thumb: undefined,
-      fileName: backend.model.media.fileName(doc) || doc.file_name || undefined,
-      mimeType: doc.mime_type || undefined,
+      fileName: backend.model.media.fileName(doc) || backend.model.media.documentName(doc) || undefined,
+      mimeType: backend.model.media.mimeType(doc) || undefined,
       size: Number.isFinite(size) ? size : undefined,
       duration: duration !== undefined ? Number(duration) : undefined
     };

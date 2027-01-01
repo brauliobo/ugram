@@ -246,7 +246,7 @@ export function createConstructorHandlers(manager) {
   };
 
   const onSponsoredMessageClick = (message) => {
-    backend.messages.clickSponsored(message.random_id);
+    backend.messages.clickSponsored(backend.model.message.sponsoredDetails(message)?.id);
     const wrapped = wrapUrl(message.url);
     if(wrapped.onclick) {
       manager.chat.appImManager.openUrl(message.url);

@@ -455,7 +455,7 @@ export function createLocalHistorySyncer(options = {}) {
         const peerId = dialog?.peerId;
         if(peerId !== undefined && peerId !== null && !seen.has(peerId)) {
           seen.add(peerId);
-          const topMid = Number(dialog.top_message) || 0;
+          const topMid = Number(backend.model.dialog.topMessageId(dialog)) || 0;
           const peerKey = String(peerId);
           const prevMid = Number(syncedTopMids[peerKey]) || 0;
           // Skip chats that have no new messages since our last persisted offline sync.

@@ -16,7 +16,7 @@ export const GROUP_CALL_MICROPHONE_BUTTON_STATE = Object.freeze({
 
 export function getGroupCallParticipantMutedState(participant) {
   if(backend.model.call.isParticipantMutedByYou(participant)) return GROUP_CALL_PARTICIPANT_MUTED_STATE.MUTED_FOR_ME;
-  if(participant.raise_hand_rating !== undefined) return GROUP_CALL_PARTICIPANT_MUTED_STATE.HAND;
+  if(backend.model.call.isHandRaised(participant)) return GROUP_CALL_PARTICIPANT_MUTED_STATE.HAND;
   if(backend.model.call.isParticipantMuted(participant)) {
     return backend.model.call.canParticipantSelfUnmute(participant) ?
       GROUP_CALL_PARTICIPANT_MUTED_STATE.MUTED :

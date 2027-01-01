@@ -5,6 +5,7 @@ import {getIconContent} from '@components/icon';
 import I18n from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
 import limitSymbols from '@helpers/string/limitSymbols';
+import backend from '@backend';
 
 const props = defineProps({
   state: {type: Object, required: true},
@@ -23,7 +24,7 @@ const archiveIcon = getIconContent('archive_filled');
 function peerTitle(peerId) {
   const peer = getPeer(peerId);
   if(!peer) return I18n.format('HiddenName', true);
-  const title = peer.first_name || peer.title || '';
+  const title = backend.model.peer.title(peer);
   return limitSymbols(title, 20, 20);
 }
 
@@ -54,7 +55,7 @@ const archiveTarget = ref();
   .row-row.row-subtitle-row.dialog-subtitle(v-if="!snapshot.collapsed")
     .archive-dialog-subtitle.row-subtitle.no-wrap
       template(v-for="(dialog, index) in dialogs" :key="dialog.peerId")
-        span(:class="{'is-unread': dialog.unread_count > 0}") {{ peerTitle(dialog.peerId) }}
+        span(:class="{'is-unread': backend.model.dialog.unreadCount(dialog) > 0}") {{ peerTitle(dialog.peerId) }}
         template(v-if="index < dialogs.length - 1") ,&nbsp;
     span.archive-dialog-unread-badge.badge.identity-circle.badge-18(v-if="snapshot.totalUnreadCount > 0")
       span.identity-glyph {{ formatNumber(snapshot.totalUnreadCount, 1) }}

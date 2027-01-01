@@ -126,7 +126,7 @@ export function createStoryMediaController(props) {
     }
     else if(mediaKind === MediaKind.DOCUMENT) {
         const document = messageMedia.document;
-        const altDocument = messageMedia.alt_documents?.[0];
+        const altDocument = backend.model.media.alternativeDocuments(messageMedia)[0];
         if(!document) {
             setFailed(new Error('STORY_MEDIA_MISSING_DOCUMENT'));
         } else {

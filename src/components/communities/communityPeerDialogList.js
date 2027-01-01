@@ -11,6 +11,7 @@ import {mountCommunityAvatar} from '@components/communities/communityAvatar';
 import styles from '@components/communities/communityPeerDialogList.module.scss';
 import sharedStyles from '@components/communities/communityShared.module.scss';
 import {i18n} from '@lib/langPack';
+import backend from '@backend';
 
 function getClassTokens(value) {
   return value?.split(/\s+/).filter(Boolean) || [];
@@ -353,7 +354,7 @@ export function CommunityDialogList(props = {}) {
     getCommunity: (community) => community,
     getSubtitle: (community) => {
       const full = fulls[community.id.toChatId()];
-      return full ? i18n('Community.ChatsCount', [full.linked_peers.length]) : i18n('Community.Title');
+      return full ? i18n('Community.ChatsCount', [backend.model.peer.communityLinkedPeers(full).length]) : i18n('Community.Title');
     }
   });
 }

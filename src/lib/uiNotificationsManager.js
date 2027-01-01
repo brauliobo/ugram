@@ -60,9 +60,10 @@ function matchesCancelledRange(key, accountNumber, ranges) {
     return maxId !== undefined && +mid <= maxId;
 }
 function wrapUserName(user) {
-    let name = user.first_name;
-    if (user.last_name)
-        name += ' ' + user.last_name;
+    let name = backend.model.peer.firstName(user);
+    const lastName = backend.model.peer.lastName(user);
+    if (lastName)
+        name += ' ' + lastName;
     name = limitSymbols(name, 12, 15);
     return wrapPlainText(name);
 }
@@ -392,8 +393,8 @@ export class UiNotificationsManager {
         let notificationMessage;
         let wrappedMessage = false;
         const isLocked = PasscodeLockScreenController.getIsLocked();
-        if (peerTypeNotifySettings.show_previews && !isLocked) {
-            if (backend.model.message.isRegular(message) && message.fwd_from && fwdCount > 1) {
+        if (backend.model.notification.details(peerTypeNotifySettings)?.showPreviews && !isLocked) {
+            if (backend.model.message.isRegular(message) && backend.model.message.isForwarded(message) && fwdCount > 1) {
                 notificationMessage = I18n.format('Notifications.Forwarded', true, [fwdCount]);
             }
             else {
@@ -427,7 +428,7 @@ export class UiNotificationsManager {
             useManagers: true
         };
         const threadId = isForum ? backend.model.message.threadId(message, { isForum }) : undefined;
-        const notificationFromPeerId = peerReaction ? backend.model.peer.peerId(peerReaction.peer_id) : message.fromId;
+        const notificationFromPeerId = peerReaction ? backend.model.reaction.peerId(peerReaction) : message.fromId;
         const peerTitle = notification.title = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId, threadId: threadId }));
         if (isForum) {
             const peerTitle = await getPeerTitle(Object.assign(Object.assign({}, peerTitleOptions), { peerId }));
@@ -629,7 +630,7 @@ export class UiNotificationsManager {
             return reaction.emoticon;
         }
         if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionCustomEmoji') {
-            const doc = await accountBackend.stickers.getCustomEmoji(reaction.document_id);
+            const doc = await accountBackend.stickers.getCustomEmoji(backend.model.media.customEmojiId(reaction));
             return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
         }
     }

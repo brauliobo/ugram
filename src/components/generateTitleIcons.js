@@ -22,9 +22,10 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
             elements.push(generateFakeIcon(backend.model.peer.isScam(peer)));
         }
         if (!noPremiumIcon && (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware)) {
-            const emojiStatus = peer.emoji_status;
+            const emojiStatus = backend.model.peer.emojiStatus(peer);
             const isPremiumFeaturesHidden = await backend.session.peekPremiumFeaturesHidden();
-            if (emojiStatus && 'document_id' in emojiStatus && !isPremiumFeaturesHidden) {
+            const emojiStatusId = backend.model.media.customEmojiId(emojiStatus);
+            if (emojiStatusId && !isPremiumFeaturesHidden) {
                 const { middleware } = wrapOptions;
                 const container = await wrapEmojiStatus({
                     emojiStatus,
@@ -51,7 +52,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
                         else {
                             PopupPremium.show({
                                 peerId,
-                                emojiStatusId: emojiStatus.document_id
+                                emojiStatusId
                             });
                         }
                     });
@@ -86,9 +87,10 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
             elements.push(span);
         }
         let botVerification;
-        if (peer.bot_verification_icon && !noBotVerifiedIcon) {
+        const botVerificationIcon = backend.model.peer.verificationIconId(peer);
+        if (botVerificationIcon && !noBotVerifiedIcon) {
             const { container } = wrapAdaptiveCustomEmoji({
-                docId: peer.bot_verification_icon,
+                docId: botVerificationIcon,
                 size: 24,
                 wrapOptions
             });

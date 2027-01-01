@@ -3,7 +3,7 @@ import backend from '@backend';
 
 export function getCommunityPeerParticipantsCount(peer) {
   if(!backend.model.peer.isForbidden(peer) && (backend.model.peer.isChannel(peer) || backend.model.peer.isChat(peer))) {
-    return peer.participants_count;
+    return backend.model.peer.reportedParticipantsCount(peer);
   }
 }
 

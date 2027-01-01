@@ -73,7 +73,7 @@ export default class DialogsContextMenu {
         this.onArchiveClick = () => (async() => {
             const dialog = await backend.messages.getDialogOnly(this.peerId);
             if (dialog) {
-                backend.folders.movePeers([dialog.peerId], +!dialog.folder_id);
+                backend.folders.movePeers([dialog.peerId], +!backend.model.dialog.folderId(dialog));
             }
         })();
         this.onHideTopicClick = () => {
@@ -160,15 +160,15 @@ export default class DialogsContextMenu {
                 backend.messages.markDialogUnread({
                     peerId: this.monoforumParentPeerId,
                     monoforumThreadId: this.peerId,
-                    read: !!dialog.unread_count
+                    read: !!backend.model.dialog.unreadCount(dialog)
                 });
             }
-            else if (dialog.unread_count) {
+            else if (backend.model.dialog.unreadCount(dialog)) {
                 if (!this.threadId) {
                     backend.messages.markDialogUnread({ peerId, read: true });
                 }
                 else {
-                    backend.messages.readHistory({ peerId, maxId: dialog.top_message, threadId: this.threadId });
+                    backend.messages.readHistory({ peerId, maxId: backend.model.dialog.topMessageId(dialog), threadId: this.threadId });
                 }
             }
             else if (!this.threadId) {
@@ -491,7 +491,7 @@ export default class DialogsContextMenu {
                 verify: () => backend.model.dialog.isDialog(this.dialog) &&
                     !this.threadId &&
                     !this.monoforumParentPeerId &&
-                    this.dialog.folder_id !== FOLDER_ID_ARCHIVE &&
+                    backend.model.dialog.folderId(this.dialog) !== FOLDER_ID_ARCHIVE &&
                     this.peerId !== backend.session.peekMyId()
             }, {
                 icon: 'unarchive',
@@ -501,7 +501,7 @@ export default class DialogsContextMenu {
                 verify: () => backend.model.dialog.isDialog(this.dialog) &&
                     !this.threadId &&
                     !this.monoforumParentPeerId &&
-                    this.dialog.folder_id === FOLDER_ID_ARCHIVE &&
+                    backend.model.dialog.folderId(this.dialog) === FOLDER_ID_ARCHIVE &&
                     this.peerId !== backend.session.peekMyId()
             }, {
                 icon: 'group',

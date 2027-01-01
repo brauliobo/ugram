@@ -96,7 +96,7 @@ export async function editAndSetOwnAvatar(opts) {
         var _a;
         // Animated (video) suggested photo → download the full video variant and open
         // the editor in video mode, so accepting keeps the animation. Static → image.
-        const videoSize = ((_a = opts.photo.video_sizes) === null || _a === void 0 ? void 0 : _a.length) ? backend.model.media.chooseProfileVideoSize(opts.photo, 'full') : undefined;
+        const videoSize = backend.model.media.videoSizes(opts.photo).length ? backend.model.media.chooseProfileVideoSize(opts.photo, 'full') : undefined;
         let file;
         if (videoSize) {
             const blob = await appDownloadManager.downloadMedia({ media: opts.photo, thumb: videoSize });

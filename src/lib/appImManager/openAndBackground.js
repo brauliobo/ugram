@@ -95,11 +95,11 @@ export const openAndBackgroundMethods = {
     await Promise.all(keys.map(async(key) => {
       options[key] && (options[key] = await backend.messages.generateMessageId(options[key], channelId));
     }));
-    const migratedTo = options.peer.migrated_to;
-    if(migratedTo) {
-      const channelId = migratedTo.channel_id;
+    const migratedPeerId = backend.model.peer.migratedToPeerId(options.peer);
+    if(migratedPeerId) {
+      const channelId = migratedPeerId.toChatId();
       options.peer = await backend.chats.getChat(channelId);
-      peerId = channelId.toPeerId(true);
+      peerId = migratedPeerId;
     }
     let {commentId, threadId, lastMsgId} = options;
     // open forum tab

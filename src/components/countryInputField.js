@@ -16,7 +16,7 @@ let countries;
 const setCountries = () => {
     countries = I18n.countriesList
         .filter((country) => !backend.model.auth.isCountryHidden(country))
-        .sort((a, b) => (a.name || a.default_name).localeCompare(b.name || b.default_name));
+        .sort((a, b) => backend.model.auth.countryLabel(a).localeCompare(backend.model.auth.countryLabel(b)));
 };
 let init = () => {
     init = undefined;
@@ -50,7 +50,7 @@ export function filterCountries(value, excludeVirtual) {
     return filtered;
 }
 export function sortCountries(countries) {
-    return countries.sort((a, b) => (a.name || a.default_name).localeCompare(b.name || b.default_name));
+    return countries.sort((a, b) => backend.model.auth.countryLabel(a).localeCompare(backend.model.auth.countryLabel(b)));
 }
 export default class CountryInputField extends InputField {
     constructor(options = {}) {
@@ -74,7 +74,7 @@ export default class CountryInputField extends InputField {
             const countryCode = phoneCode && phoneCode.replace(/\D/g, '');
             this.value = i18n(defaultName);
             this.lastCountrySelected = countries.find((c) => c.default_name === defaultName);
-            this.lastCountryCodeSelected = countryCode && this.lastCountrySelected.country_codes.find((_countryCode) => _countryCode.country_code === countryCode);
+            this.lastCountryCodeSelected = countryCode && this.lastCountrySelected.country_codes.find((_countryCode) => backend.model.auth.countryDialCode(_countryCode) === countryCode);
             (_b = (_a = this.options).onCountryChange) === null || _b === void 0 ? void 0 : _b.call(_a, this.lastCountrySelected, this.lastCountryCodeSelected);
             this.hidePicker();
         };
@@ -115,7 +115,7 @@ export default class CountryInputField extends InputField {
                     if (!options.noPhoneCodes) {
                         const span = document.createElement('span');
                         span.classList.add('phone-code');
-                        span.innerText = '+' + countryCode.country_code;
+                        span.innerText = '+' + backend.model.auth.countryDialCode(countryCode);
                         li.appendChild(span);
                     }
                     liArr.push(li);

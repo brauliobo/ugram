@@ -186,7 +186,7 @@ export default class SortedDialogList {
             const dialog = getDialog(key);
             if(!dialog)
                 return;
-            return dialog.ttl_period || undefined;
+            return backend.model.dialog.autoDeletePeriod(dialog) || undefined;
     }
     addDeferredItems(items, totalCount) {
         this.totalCount = totalCount;

@@ -176,8 +176,9 @@ function extractUrlFromMessage(message, explicitLinkUrl) {
 }
 
 async function resolvePeerLabel(message, peerId) {
-  if(typeof message?.post_author === 'string' && message.post_author.trim()) {
-    return message.post_author.trim();
+  const postAuthor = backend.model.message.postAuthor(message);
+  if(typeof postAuthor === 'string' && postAuthor.trim()) {
+    return postAuthor.trim();
   }
   if(!peerId) {
     return '';
@@ -224,7 +225,7 @@ async function tryExtractMessageMedia(message) {
   } else if(mediaKind === MediaKind.DOCUMENT && media.document) {
     const doc = media.document;
     const size = Number(doc.size) || 0;
-    const mime = doc.mime_type || '';
+    const mime = backend.model.media.mimeType(doc) || '';
     if(size > 0 && size <= MAX_MEDIA_BYTES && (mime.startsWith('image/') || mime.startsWith('video/') || mime.startsWith('audio/'))) {
       targetMedia = doc;
       fallbackMime = mime || 'application/octet-stream';

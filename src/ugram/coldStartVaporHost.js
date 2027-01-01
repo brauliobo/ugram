@@ -19,10 +19,7 @@ function formatPeerDisplayName(peer, fallback) {
   if(!peer) {
     return fallback || '';
   }
-  if(peer.title) {
-    return String(peer.title).trim() || fallback || '';
-  }
-  const full = [peer.first_name, peer.last_name].filter(Boolean).join(' ').trim();
+  const full = backend.model.peer.title(peer);
   return full || (peer.username ? `@${peer.username}` : '') || fallback || '';
 }
 
@@ -39,7 +36,7 @@ function getPeerInitials(title) {
 }
 
 function isDialogMutedNow(dialog) {
-  const muteUntil = dialog?.notify_settings?.mute_until;
+  const muteUntil = backend.model.notification.mutedUntil(backend.model.dialog.notifySettings(dialog));
   if(!muteUntil) {
     return false;
   }
@@ -110,9 +107,9 @@ export function reconcileColdVaporRows(currentRows, liveDialogs, {
     if(!title) {
       continue;
     }
-    const unreadNum = Number(dialog.unread_count) || 0;
+    const unreadNum = Number(backend.model.dialog.unreadCount(dialog)) || 0;
     const unread = unreadNum > 0 ? String(unreadNum) : (backend.model.dialog.isUnreadMark(dialog) ? ' ' : '');
-    const isMuted = dialog.notify_settings ? isDialogMutedNow(dialog) : Boolean(prev?.isMuted);
+    const isMuted = backend.model.dialog.notifySettings(dialog) ? isDialogMutedNow(dialog) : Boolean(prev?.isMuted);
     const isPinned = backend.model.dialog.isPinned(dialog);
     const isForum = Boolean(backend.model.peer.isForum(peer) || prev?.isForum);
     const candidate = {
@@ -218,14 +215,14 @@ export function mountColdStartVaporUpdater({
         if(!row) {
           continue;
         }
-        const muted = dialog.notify_settings ? isDialogMutedNow(dialog) : row.classList.contains('is-muted');
+        const muted = backend.model.dialog.notifySettings(dialog) ? isDialogMutedNow(dialog) : row.classList.contains('is-muted');
         if(row.classList.contains('is-muted') !== muted) {
           row.classList.toggle('is-muted', muted);
           patched++;
         }
         const badgeEl = row.querySelector('.dialog-subtitle-badge-unread');
         if(badgeEl) {
-          const unreadNum = Number(dialog.unread_count) || 0;
+          const unreadNum = Number(backend.model.dialog.unreadCount(dialog)) || 0;
           const nextText = unreadNum > 0 ? String(unreadNum) : '';
           if(badgeEl.textContent !== nextText) {
             badgeEl.textContent = nextText;

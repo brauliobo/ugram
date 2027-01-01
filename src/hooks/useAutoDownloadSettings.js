@@ -18,12 +18,13 @@ export default function useAutoDownloadSettings(peer, appSettings) {
         else {
             type = 'groups';
         }
+        const limits = backend.model.privacy.autoDownloadLimits(appSettings.autoDownloadNew);
         if (appSettings.autoDownload.photo[type])
-            photoSizeMax = appSettings.autoDownloadNew.photo_size_max;
+            photoSizeMax = limits.photoSize;
         if (appSettings.autoDownload.video[type])
-            videoSizeMax = appSettings.autoDownloadNew.video_size_max;
+            videoSizeMax = limits.videoSize;
         if (appSettings.autoDownload.file[type])
-            fileSizeMax = appSettings.autoDownloadNew.file_size_max;
+            fileSizeMax = limits.fileSize;
     }
     return {
         photo: photoSizeMax,

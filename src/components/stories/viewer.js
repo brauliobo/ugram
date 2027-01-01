@@ -85,7 +85,7 @@ export async function createStoriesViewerWithPeer(props) {
         peers: [{
           peerId: props.peerId,
           stories: hydratedRing,
-          maxReadId: peerStories?.max_read_id,
+          maxReadId: backend.model.story.maxReadId(peerStories),
           index: existingIdx,
           count: hydratedRing.length
         }],
@@ -101,16 +101,17 @@ export async function createStoriesViewerWithPeer(props) {
     return;
   }
 
+  const maxReadId = backend.model.story.maxReadId(peerStories);
   const initialIndex = props.index !== undefined
     ? props.index
-    : resolveInitialStoryIndex(ringStories, peerStories?.max_read_id);
+    : resolveInitialStoryIndex(ringStories, maxReadId);
 
   return createStoriesViewer({
     ...props,
     peers: [{
       peerId: props.peerId,
       stories: ringStories,
-      maxReadId: peerStories?.max_read_id,
+      maxReadId,
       index: initialIndex,
       count: ringStories.length
     }],

@@ -17,7 +17,7 @@ function getArchivedDialogIndex(dialog) {
 }
 
 function isArchivedDialog(dialog) {
-  return dialog?.folder_id === FOLDER_ID_ARCHIVE;
+  return backend.model.dialog.folderId(dialog) === FOLDER_ID_ARCHIVE;
 }
 
 function getChangedPeerKeys(change) {
@@ -65,7 +65,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     const peers = getPeers();
     const previewKey = snapshot.dialogs.slice(0, limit).map((dialog) => {
       const peer = peers[dialog.peerId];
-      return `${dialog.peerId}:${dialog.unread_count || 0}:${peer?.first_name || peer?.title || ''}`;
+      return `${dialog.peerId}:${backend.model.dialog.unreadCount(dialog) || 0}:${backend.model.peer.title(peer)}`;
     }).join('\x01');
     const segmentsKey = (snapshot.segments || [])
       .map((item) => `${item.peerId}:${item.segment?.type || ''}:${item.segment?.length || 0}`)

@@ -53,7 +53,7 @@ export const wrapEmojiMethods = {
     const newElementsArray = Array.from(newElements);
     const stickerType = doc.sticker ?? (this.renderNonSticker ? StickerType.Static : undefined);
     const isLottie = stickerType === StickerType.Lottie;
-    const isStatic = newElementsArray[0].static || (doc.mime_type === 'video/webm' && !IS_WEBM_SUPPORTED);
+    const isStatic = newElementsArray[0].static || (backend.model.media.mimeType(doc) === 'video/webm' && !IS_WEBM_SUPPORTED);
     const willHaveSyncedPlayer = (isLottie || (stickerType === StickerType.WebM && this.isSelectable)) && !onlyThumb && !isStatic;
     if(backend.model.media.isCustomEmojiTextColor(doc)) {
       renderer.textColored.add(customEmojis);

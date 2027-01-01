@@ -525,8 +525,9 @@ export const chatSwitchingMethods = {
     // Fast synchronous lookup from main-thread peer mirror / store.
     const cachedChat = getCachedChatPeer(peerId) || getPeer(peerId);
     if(cachedChat) {
-      if(cachedChat.migrated_to && backend.model.peer.isDeactivated(cachedChat)) {
-        return backend.model.peer.peerId(cachedChat.migrated_to) || peerId;
+      const migratedPeerId = backend.model.peer.migratedToPeerId(cachedChat);
+      if(migratedPeerId && backend.model.peer.isDeactivated(cachedChat)) {
+        return migratedPeerId;
       }
       return peerId;
     }

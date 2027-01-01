@@ -24,13 +24,14 @@ export function setPeerColorToElement({ peerId, element, messageHighlighting, co
         peerBorderBackgroundValue = `var(--${property}-peer-${Math.max(1, length)}-border-background)`;
     }
     else if ((color === null || color === void 0 ? void 0 : color._) === 'peerColorCollectible') {
-        let colors = color.colors;
-        let accentColor = color.accent_color;
+        const details = backend.model.peer.colorDetails(color);
+        let colors = details.colors;
+        let accentColor = details.accentColor;
         if (themeController.isNight()) {
-            if (color.dark_accent_color)
-                accentColor = color.dark_accent_color;
-            if (color.dark_colors)
-                colors = color.dark_colors;
+            if (details.darkAccentColor)
+                accentColor = details.darkAccentColor;
+            if (details.darkColors)
+                colors = details.darkColors;
         }
         peerColorRgbValue = getRgbColorFromTelegramColor(accentColor).join(', ');
         peerBorderBackgroundValue = makeColorsGradient(colors.map(it => rgbIntToHex(it)));

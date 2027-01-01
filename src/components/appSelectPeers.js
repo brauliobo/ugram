@@ -362,10 +362,11 @@ class AppSelectPeers {
 
     if(this.channelParticipantsUpdateFilter) {
       this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, (update) => {
-        if(update.channel_id.toPeerId(true) !== (this.channelParticipantsUpdatePeerId ?? this.peerId)) {
+        const details = backend.model.participant.updateDetails(update);
+        if(details.chatPeerId !== (this.channelParticipantsUpdatePeerId ?? this.peerId)) {
           return;
         }
-        onChatParticipant(update.new_participant, update.user_id.toPeerId(false));
+        onChatParticipant(details.next, details.userPeerId);
       }));
     }
 
@@ -382,7 +383,7 @@ class AppSelectPeers {
         const participants = chatFull.participants;
         const processedPeerIds = new Set();
         for(const participant of participants.participants) {
-          const peerId = participant.user_id.toPeerId(false);
+          const peerId = backend.model.participant.peerId(participant);
           processedPeerIds.add(peerId);
           onChatParticipant(participant, peerId, undefined);
         }

@@ -36,18 +36,19 @@ export function resolveAndroidMediaFileName(media) {
   if(!media) {
     return 'file';
   }
-  if(media.file_name) {
-    return media.file_name;
+  const fileName = backend.model.media.documentName(media);
+  if(fileName) {
+    return fileName;
   }
   const isPhoto = backend.model.media.isPhoto(media);
-  const mime = media.mime_type || (isPhoto ? 'image/jpeg' : '');
+  const mime = backend.model.media.mimeType(media) || (isPhoto ? 'image/jpeg' : '');
   const ext = MIME_TYPE_EXTENSION_MAP[mime] || (isPhoto ? 'jpg' : 'bin');
   const kindPrefix = isPhoto ? 'photo' : (backend.model.media.isDocument(media) ? 'document' : 'media');
   return `${kindPrefix}_${media.id || Date.now()}.${ext}`;
 }
 
 export function resolveAndroidMediaMimeType(media, blob) {
-  return blob?.type || media?.mime_type || (backend.model.media.isPhoto(media) ? 'image/jpeg' : 'application/octet-stream');
+  return blob?.type || backend.model.media.mimeType(media) || (backend.model.media.isPhoto(media) ? 'image/jpeg' : 'application/octet-stream');
 }
 
 export async function ensureMediaSavedOnAndroid(media, {queueId, exportPublic = false} = {}) {

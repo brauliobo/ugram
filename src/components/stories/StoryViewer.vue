@@ -3,6 +3,7 @@ import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import backend from '@backend';
 
 const props = defineProps({
   controller: {type: Object, required: true}
@@ -143,7 +144,7 @@ onBeforeUnmount(() => {
           ul.story-viewer-viewers-list(v-else)
             li(v-for="reaction in snapshot.reactions" :key="reaction.peerId || reaction.title")
               span {{ reaction.title }}
-              span.story-viewer-reaction(v-if="reaction.reaction" :aria-label="t('Reactions')") {{ reaction.reaction.emoticon || reaction.reaction.document_id || '★' }}
+              span.story-viewer-reaction(v-if="reaction.reaction" :aria-label="t('Reactions')") {{ reaction.reaction.emoticon || backend.model.media.customEmojiId(reaction.reaction) || '★' }}
       button.story-viewer-navigation.story-viewer-navigation-next(
         type="button"
         :aria-label="t('KeyboardShortcuts.Action.NextStory')"

@@ -2,6 +2,7 @@
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {wrapTopicIcon} from '@components/wrappers/messageActionTextNewUnsafe';
 import {getMiddleware} from '@helpers/middleware';
+import backend from '@backend';
 
 const props = defineProps({
   middleware: {type: [Function, Object], default: null},
@@ -92,7 +93,12 @@ async function renderIcon() {
 }
 
 watch(
-  [() => props.topic?.id, () => props.topic?.icon_emoji_id, () => props.topic?.icon_color, () => props.topic?.title],
+  [
+    () => props.topic?.id,
+    () => backend.model.dialog.topicIcon(props.topic)?.emojiId,
+    () => backend.model.dialog.topicIcon(props.topic)?.color,
+    () => props.topic?.title
+  ],
   () => {
     void renderIcon();
   }
