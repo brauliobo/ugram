@@ -68,7 +68,7 @@ it('searches inside a chat by text, sender, date and hashtag and keeps search co
   await user.click('[data-testid="date-picker-popup"] .date-picker-month-date:not([disabled])');
   await user.click('[data-testid="date-picker-confirm"]');
   await user.gone('[data-testid="date-picker-popup"]');
-  expect(server.requestsOf('messages.getHistory').some((r) => r.params.offset_date > 0)).toBe(true);
+  expect(await server.request('messages.getHistory', ({offset_date}) => offset_date > 0)).toBeTruthy();
 
   // Search by hashtag across scopes (This Chat vs Public Posts)
   await user.type('.chat-search-sidebar-tab .input-search-input', '#layout');
