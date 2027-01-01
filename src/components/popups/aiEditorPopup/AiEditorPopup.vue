@@ -78,7 +78,7 @@ function close() {
 
 function apply() {
   if(!resultText.value) return;
-  options.onApply(resultText.value);
+  options.onApply(resultText.value, snapshot.value.result.richDocument);
   close();
 }
 

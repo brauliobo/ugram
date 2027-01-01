@@ -10,6 +10,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import {ChatType} from '@components/chat/chatType';
+import {flattenRichMessageSummaryText} from '@lib/richMessage';
 import detectLanguageForTranslation from '@helpers/detectLanguageForTranslation';
 import showAboutAdPopup from '@components/popups/aboutAd';
 import getPeerTitle from '@components/wrappers/getPeerTitle';
@@ -338,5 +339,6 @@ export async function getMessageLanguage(ctx) {
     }
     return detectLanguageForTranslation(text);
   }
-  return detectLanguageForTranslation(backend.model.message.text(ctx.message));
+  const document = backend.model.message.richDocument(ctx.message);
+  return detectLanguageForTranslation(document ? flattenRichMessageSummaryText(document) : backend.model.message.text(ctx.message));
 }

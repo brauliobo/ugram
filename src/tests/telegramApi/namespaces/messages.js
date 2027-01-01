@@ -407,6 +407,11 @@ export default {
 
     const text = params.media ? (params.message ?? message.message) : textOf(context, params.message ?? message.message);
     let editedMedia;
+    if(params.rich_message) {
+      const richMessage = {_: 'richMessage', pFlags: {}, blocks: params.rich_message.blocks, photos: [], documents: []};
+      const edited = world.updateMessage(me, peer, message, {message: text, richMessage, editDate: ++world.now});
+      return server.updates(me, [{_: 'updateEditMessage', message: edited.message, pts: edited.pts, pts_count: 1}]);
+    }
     if(params.media) {
       editedMedia = applyTodoMediaEdit(world, me, message, params.media);
     } else if(text === message.message && JSON.stringify(params.entities) === JSON.stringify(message.entities)) {

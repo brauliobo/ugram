@@ -1,3 +1,5 @@
+import getPhotoInput from '@appManagers/utils/photos/getPhotoInput';
+import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import deferredPromise from '@helpers/cancellablePromise';
 import assumeType from '@helpers/assumeType';
 import ctx from '@environment/ctx';
@@ -60,7 +62,13 @@ export const getInputRichMessage = (richMessage) => {
       markdown: richMessage
     };
   }
-  return richMessage;
+  return {
+    _: 'inputRichMessage',
+    rtl: richMessage.pFlags.rtl,
+    blocks: richMessage.blocks,
+    photos: richMessage.photos.length ? richMessage.photos.map(getPhotoInput) : undefined,
+    documents: richMessage.documents.length ? richMessage.documents.map(getDocumentInput) : undefined
+  };
 };
 
 export const getInputAiComposeTone = (tone) => {

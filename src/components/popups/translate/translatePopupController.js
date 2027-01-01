@@ -1,3 +1,4 @@
+import {flattenRichMessageSummary} from '@lib/richMessage';
 import {createI18nAdapter} from '@/vue/adapters';
 import getPeerTranslation from '@hooks/usePeerTranslation';
 import backend from '@backend';
@@ -16,6 +17,11 @@ export function createTranslatePopupModel(options) {
   const i18n = createI18nAdapter();
   const listeners = new Set();
   const source = getSource(options);
+  const document = backend.model.message.richDocument(options.message);
+  const original = document ? flattenRichMessageSummary(document, 0) : options.message ? {
+    text: backend.model.message.text(options.message),
+    entities: options.message.totalEntities
+  } : options.textWithEntities;
   const peerTranslation = options.peerId ? getPeerTranslation(options.peerId) : undefined;
   let language = options.language || peerTranslation?.language() || i18n.getSnapshot().normalizedLanguageCode;
   let translation;
@@ -39,10 +45,7 @@ export function createTranslatePopupModel(options) {
       language,
       loading,
       error,
-      original: options.message ? {
-        text: backend.model.message.text(options.message),
-        entities: options.message.totalEntities
-      } : options.textWithEntities,
+      original,
       translation
     };
   }
@@ -54,7 +57,10 @@ export function createTranslatePopupModel(options) {
     error = undefined;
     emit();
     try {
-      const nextTranslation = await backend.translations.translateText({...source, lang: language});
+      const params = {...source, lang: language};
+      const nextTranslation = document ?
+        flattenRichMessageSummary(await backend.translations.translateDocument(params), 0) :
+        await backend.translations.translateText(params);
       if(disposed || version !== translateVersion) return;
       translation = nextTranslation;
     } catch(reason) {
@@ -78,7 +84,7 @@ export function createTranslatePopupModel(options) {
   return {
     getSnapshot,
     getLanguageLabel: (value) => i18n.t(`Language.${value}`),
-    getSourceText: () => backend.model.message.text(options.message) || options.textWithEntities?.text || '',
+    getSourceText: () => original.text,
     translate,
     selectLanguage,
     copyTranslation: () => {

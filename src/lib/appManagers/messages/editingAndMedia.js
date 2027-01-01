@@ -8,7 +8,7 @@ import getFileNameForUpload from '@helpers/getFileNameForUpload';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import pickKeys from '@helpers/object/pickKeys';
-import {attachUploadedMediaThumb, buildUploadedInputMedia} from '@appManagers/messages/shared';
+import {attachUploadedMediaThumb, buildUploadedInputMedia, getInputRichMessage} from '@appManagers/messages/shared';
 import copy from '@helpers/object/copy';
 import {getOfflineSafeConfig, sanitizeOutboxValue} from '@/ugram/storage/offlineOutbox';
 
@@ -102,6 +102,7 @@ export class MessagesEditingAndMediaMixin {
           const originalMessage = sanitizeOutboxValue(copy(message));
           const editedMessage = copy(message);
           editedMessage.message = text;
+          if(options.richDocument) editedMessage.rich_message = options.richDocument;
           editedMessage.entities = entities;
           editedMessage.edit_date = tsNow(true) + (this.timeManager?.getServerTimeOffset?.() || 0);
           if(options.invertMedia !== undefined) {
@@ -128,6 +129,7 @@ export class MessagesEditingAndMediaMixin {
                   text,
                   entities,
                   sendEntities,
+                  richDocument: options.richDocument,
                   media: inputMediaWebPage || options.newMedia,
                   noWebPage: options.noWebPage,
                   scheduleDate: schedule_date,
@@ -137,7 +139,7 @@ export class MessagesEditingAndMediaMixin {
               }
           }).then(() => undefined);
       }
-      return this.apiManager.invokeApi('messages.editMessage', Object.assign({peer: this.appPeersManager.getInputPeerById(peerId), id: message.id, message: text, media: options.newMedia, entities: sendEntities, no_webpage: options.noWebPage, schedule_date, schedule_repeat_period: options.scheduleRepeatPeriod || undefined, invert_media: options.invertMedia}, (inputMediaWebPage ? {media: inputMediaWebPage} : {}))).then((updates) => {
+      return this.apiManager.invokeApi('messages.editMessage', Object.assign({peer: this.appPeersManager.getInputPeerById(peerId), id: message.id, message: text, rich_message: getInputRichMessage(options.richDocument), media: options.newMedia, entities: sendEntities, no_webpage: options.noWebPage, schedule_date, schedule_repeat_period: options.scheduleRepeatPeriod || undefined, invert_media: options.invertMedia}, (inputMediaWebPage ? {media: inputMediaWebPage} : {}))).then((updates) => {
           this.apiUpdatesManager.processUpdateMessage(updates);
       }, (error) => {
           this.log.error('editMessage error:', error);
@@ -151,6 +153,7 @@ export class MessagesEditingAndMediaMixin {
           const updates = await this.apiManager.invokeApi('messages.editMessage', {
               peer: this.appPeersManager.getInputPeerById(peerId),
               id,
+              rich_message: getInputRichMessage(item.payload.richDocument),
               message: text,
               media,
               entities: sendEntities,

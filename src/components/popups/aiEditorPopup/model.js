@@ -1,3 +1,4 @@
+import {flattenRichMessageSummary} from '@lib/richMessage';
 import backend from '@backend';
 
 const MAX_CACHED_COMPOSED_MESSAGES = 50;
@@ -108,6 +109,7 @@ export function createAiEditorModel(options, dependencies) {
       observable.set({composeArgs: undefined, composeError: undefined, composeStatus: 'idle', result: undefined});
       return;
     }
+    if(options.richDocument) args.richDocument = options.richDocument;
     const cached = !force && readCachedCompose(args);
     if(cached) {
       observable.set({composeArgs: args, composeError: undefined, composeStatus: 'ready', result: cached});
@@ -125,8 +127,10 @@ export function createAiEditorModel(options, dependencies) {
         });
         return;
       }
-      writeCachedCompose(args, response.data);
-      observable.set({composeError: undefined, composeStatus: 'ready', result: response.data});
+      const result = response.data.richDocument ?
+        {...response.data, resultText: flattenRichMessageSummary(response.data.richDocument, 0)} : response.data;
+      writeCachedCompose(args, result);
+      observable.set({composeError: undefined, composeStatus: 'ready', result});
     } catch(_) {
       if(!disposed && generation === composeGeneration) {
         observable.set({composeError: 'generic', composeStatus: 'error', result: undefined});

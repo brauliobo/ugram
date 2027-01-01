@@ -1,3 +1,4 @@
+import {flattenRichMessageSummary, isRichMessagePart} from '@lib/richMessage';
 import ButtonMenu from '@components/buttonMenu';
 import PopupDeleteMessages from '@components/popups/deleteMessages';
 import showForwardPopup from '@components/popups/forward';
@@ -245,6 +246,27 @@ export function onFaveStickerClick(ctx, unfave) {
     backend.gifs.save(docId, unfave);
   } else {
     backend.stickers.faveSticker(docId, unfave);
+  }
+}
+
+export async function editRichDocument(message) {
+  const {peerId} = message;
+  const messageId = backend.model.message.id(message);
+  try {
+    const {openAiEditorPopup} = await import('@components/popups/aiEditorPopup');
+    const document = backend.model.message.richDocument(message);
+    const richDocument = isRichMessagePart(document) ? await backend.messages.getRichPage(peerId, messageId) : document;
+    openAiEditorPopup({
+      peerId,
+      richDocument,
+      text: flattenRichMessageSummary(richDocument, 0),
+      onApply: ({text, entities}, result) => {
+        backend.messages.edit({peerId, messageId, text, entities, richDocument: result})
+        .catch(() => toastNew({langPackKey: 'EditMessageError'}));
+      }
+    });
+  } catch{
+    toastNew({langPackKey: 'Error.AnError'});
   }
 }
 
