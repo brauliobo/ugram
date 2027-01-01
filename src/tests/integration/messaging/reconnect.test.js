@@ -23,10 +23,13 @@ it('sends what was written offline once and shows what arrived meanwhile once', 
   await user.see('.bubble.is-out.is-sending', 'Written offline');
   server.device(bob).send(alice, 'Sent while you were away');
 
+  const delivery = server.hold('messages.sendMessage');
   server.reconnect();
   emoji.release();
-  await user.see('.bubble.is-out.is-sent', 'Written offline');
+  await delivery.next();
   await user.see('.bubble.is-in', 'Sent while you were away');
-  expect(messages().toSorted()).toEqual(['Hello Alice', 'Read this', 'Sent while you were away', 'Written offline']);
+  delivery.release();
+  await user.see('.bubbles-group-last .bubble.is-out.is-sent', 'Written offline');
+  expect(messages()).toEqual(['Hello Alice', 'Read this', 'Sent while you were away', 'Written offline']);
   expect(server.world.history(alice.id, peerUser(bob))).toHaveLength(4);
 });

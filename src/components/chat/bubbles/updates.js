@@ -247,7 +247,9 @@ export const BubblesUpdatesMixin = {
                 this.bubbles[fullMid] = bubble;
                 bubble._ugramMessage = message;
                 bubble.dataset.mid = '' + mid;
-                this.bubbleGroups.changeBubbleMessage(bubble, message);
+                if(this.chat.type === ChatType.Scheduled) {
+                    this.bubbleGroups.changeBubbleMessage(bubble, message);
+                }
                 const context = this.contexts.get(bubble);
                 if(context) {
                     if(context.releaseDice) {
