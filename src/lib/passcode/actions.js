@@ -7,20 +7,25 @@ import EncryptionKeyStore from '@lib/passcode/keyStore';
 import { createEncryptionArtifactsForPasscode, deriveEncryptionKey, hashPasscode } from '@lib/passcode/utils';
 import {events} from '@/host/events';
 import {HOST_EVENTS} from '@/host/eventNames';
-import {requireHostProxy} from '@/host/runtime';
+import {getServiceMessagePort, requireHostProxy} from '@/host/runtime';
+
+function invokeServicePort(operation, method, payload) {
+    const servicePort = getServiceMessagePort(operation);
+    return servicePort ? servicePort.invoke(method, payload) : Promise.resolve();
+}
 
 export function createPasscodeActions({ setAppSettings } = {}) {
     async function disableCacheStorages() {
         const proxy = requireHostProxy('passcode.disableCacheStorages');
         CacheStorageController.temporarilyToggle(false);
         await proxy.invoke('toggleCacheStorage', false);
-        await proxy.serviceMessagePort?.invoke('toggleCacheStorage', false);
+        await invokeServicePort('passcode.disableCacheStorages', 'toggleCacheStorage', false);
     }
     async function enableCacheStorages() {
         const proxy = requireHostProxy('passcode.enableCacheStorages');
         CacheStorageController.temporarilyToggle(true);
         await proxy.invoke('toggleCacheStorage', true);
-        await proxy.serviceMessagePort?.invoke('toggleCacheStorage', true);
+        await invokeServicePort('passcode.enableCacheStorages', 'toggleCacheStorage', true);
     }
     async function clearCacheStorages() {
         const proxy = requireHostProxy('passcode.clearCacheStorages');
@@ -28,7 +33,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
         CacheStorageController.resetOpenEncryptableCacheStorages();
         await Promise.all([
             proxy.invoke('resetEncryptableCacheStorages', void 0),
-            proxy.serviceMessagePort?.invoke('resetEncryptableCacheStorages', void 0)
+            invokeServicePort('passcode.clearCacheStorages', 'resetEncryptableCacheStorages', void 0)
         ]);
     }
     async function enablePasscode(passcode) {
@@ -50,7 +55,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
             encryptionKey
         };
         await proxy.invoke('toggleUsingPasscode', togglePayload);
-        await proxy.serviceMessagePort?.invoke('toggleUsingPasscode', Object.assign({ type: 'full' }, togglePayload));
+        await invokeServicePort('passcode.enablePasscode', 'toggleUsingPasscode', Object.assign({ type: 'full' }, togglePayload));
         events.emit(HOST_EVENTS.TOGGLE_USING_PASSCODE, true);
         // The session storage should first get encrypted in the mtproto worker, then we can use start using the encrypted proxy here
         DeferredIsUsingPasscode.resolveDeferred(true);
@@ -73,7 +78,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
         await disableCacheStorages();
         await clearCacheStorages();
         await proxy.invoke('toggleUsingPasscode', { isUsingPasscode: false });
-        await proxy.serviceMessagePort?.invoke('toggleUsingPasscode', { type: 'full', isUsingPasscode: false });
+        await invokeServicePort('passcode.disablePasscode', 'toggleUsingPasscode', { type: 'full', isUsingPasscode: false });
         EncryptionKeyStore.save(null);
         DeferredIsUsingPasscode.resolveDeferred(false);
         await enableCacheStorages();
@@ -97,7 +102,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
             toStore,
             encryptionKey
         });
-        await proxy.serviceMessagePort?.invoke('saveEncryptionKey', encryptionKey);
+        await invokeServicePort('passcode.changePasscode', 'saveEncryptionKey', encryptionKey);
         EncryptionKeyStore.save(encryptionKey);
         await enableCacheStorages();
         // Just to set local cache, not really needed)
@@ -118,7 +123,7 @@ export function createPasscodeActions({ setAppSettings } = {}) {
         EncryptionKeyStore.save(encryptionKey);
         await proxy.invoke('saveEncryptionKey', encryptionKey);
         // Make sure we resolve the DeferredIsUsingPasscode as there is no storage available in SW to get the value
-        await proxy.serviceMessagePort?.invoke('toggleUsingPasscode', { type: 'full', isUsingPasscode: true, encryptionKey });
+        await invokeServicePort('passcode.unlockWithPasscode', 'toggleUsingPasscode', { type: 'full', isUsingPasscode: true, encryptionKey });
         proxy.invokeVoid('toggleLockOthers', false);
     }
     return {

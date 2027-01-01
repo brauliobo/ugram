@@ -94,7 +94,8 @@ export function subscribeTelegramMirror(name, listener) {
 }
 
 export function subscribeTelegramServicePortEvent(name, listener) {
-  return subscribeTargetEvent(requireTelegramProxy(`servicePort.${name}`).serviceMessagePort, name, listener);
+  const servicePort = requireTelegramProxy(`servicePort.${name}`).serviceMessagePort;
+  return servicePort ? subscribeTargetEvent(servicePort, name, listener) : () => {};
 }
 
 export function addTelegramRootScopeListener(name, listener, options) {

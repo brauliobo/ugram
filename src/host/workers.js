@@ -1,5 +1,5 @@
 import Modes from '@config/modes';
-import {requireHostProxy, subscribeTargetEvent} from '@/host/runtime';
+import {getServiceMessagePort, requireHostProxy, subscribeTargetEvent} from '@/host/runtime';
 
 export const workers = Object.freeze({
   clearInterval(intervalId) {
@@ -19,26 +19,26 @@ export const workers = Object.freeze({
       }
     }
     if(!Modes.noServiceWorker) {
-      try {
-        const swLogs = await proxy.serviceMessagePort?.invoke('getLogs', undefined, undefined, undefined, undefined, timeout);
-        if(swLogs?.length) {
-          entries.push(...swLogs);
+      const servicePort = getServiceMessagePort('workers.collectLogs');
+      if(servicePort) {
+        try {
+          const swLogs = await servicePort.invoke('getLogs', undefined, undefined, undefined, undefined, timeout);
+          if(swLogs?.length) {
+            entries.push(...swLogs);
+          }
+        } catch(err) {
+          console.error('[logs] failed to collect service worker logs:', err);
         }
-      } catch(err) {
-        console.error('[logs] failed to collect service worker logs:', err);
       }
     }
     return entries;
   },
   onDownloadRegistered(listener) {
-    return subscribeTargetEvent(
-      requireHostProxy('workers.onDownloadRegistered').serviceMessagePort,
-      'downloadRegistered',
-      listener
-    );
+    const servicePort = getServiceMessagePort('workers.onDownloadRegistered');
+    return servicePort ? subscribeTargetEvent(servicePort, 'downloadRegistered', listener) : () => {};
   },
   peekHasServiceWorkerDownloads() {
-    return Boolean(requireHostProxy('workers.peekHasServiceWorkerDownloads').serviceMessagePort);
+    return Boolean(getServiceMessagePort('workers.peekHasServiceWorkerDownloads'));
   },
   peekIsServiceWorkerOnline() {
     return requireHostProxy('workers.peekIsServiceWorkerOnline').isServiceWorkerOnline();
