@@ -21,7 +21,7 @@ import noop from '@helpers/noop';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {SimulatedClickSymbol, TOPIC_ICON_SIZE, getBubbleFullMid, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {MessageActionKind, SearchFilterKind} from '@backend/model';
+import {MessageActionKind, SearchFilterKind, SpecialPeerKind} from '@backend/model';
 
 export const BubblesMediaAndLookupMixin = {
   openEmojiPackByTarget(stickerEmojiEl) {
@@ -283,11 +283,13 @@ export const BubblesMediaAndLookupMixin = {
       }
   },
   async handleRepliesClick(bubbleFullMid, additionalSetPeerProps = {}) {
-      if(this.peerId === backend.constants.repliesPeerId) {
+      if(backend.model.peer.specialKind(this.peerId) === SpecialPeerKind.REPLIES) {
           const message = this.chat.getMessage(bubbleFullMid);
-          const peerId = backend.model.peer.peerId(message.reply_to.reply_to_peer_id);
-          const threadId = message.reply_to.reply_to_top_id;
-          const lastMsgId = message.fwd_from.saved_from_msg_id;
+          const replyInfo = backend.model.message.replyInfo(message);
+          const fwdInfo = backend.model.message.forwardInfo(message);
+          const peerId = replyInfo.peerId;
+          const threadId = replyInfo.topId;
+          const lastMsgId = fwdInfo.savedMessageId;
           return Promise.resolve(this.chat.appImManager.openThread({
               peerId,
               lastMsgId,
@@ -298,11 +300,11 @@ export const BubblesMediaAndLookupMixin = {
       }
       const message1 = this.chat.getMessage(bubbleFullMid);
       const message = await backend.messages.getMessageWithReplies(message1);
-      const replies = message?.replies;
-      if(!replies) {
+      const repliesInfo = backend.model.message.repliesInfo(message);
+      if(!repliesInfo) {
           return;
       }
-      const discussionPeerId = replies.channel_id?.toPeerId(true);
+      const discussionPeerId = repliesInfo.discussionPeerId;
       if(discussionPeerId && this.chat.appImManager.isPeerForbidden?.(discussionPeerId)) {
           toastNew({langPackKey: 'Community.GroupNotAccessible'});
           return;
@@ -418,7 +420,7 @@ export const BubblesMediaAndLookupMixin = {
       if(!message) {
           return;
       }
-      const groupedId = message.grouped_id;
+      const groupedId = backend.model.message.groupedId(message);
       if(groupedId) {
           const a = await this.getGroupedBubble(peerId, groupedId);
           if(a) {
@@ -562,7 +564,7 @@ export const BubblesMediaAndLookupMixin = {
           if(entry.type === 'default')
               message = entry.message;
           else if(entry.type === 'regular')
-              return ((_a = message.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId()) !== backend.session.peekMyId();
+              return backend.model.participant.peerId(message) !== backend.session.peekMyId();
           else
               return false;
       }

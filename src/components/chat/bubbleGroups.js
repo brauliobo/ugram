@@ -14,7 +14,7 @@ import filterReplyMarkupRows from '@components/chat/bubbleParts/filterReplyMarku
 import {i18n} from '@lib/langPack';
 import {configureConversationSenderAvatar} from '@components/chat/userProfileRouting';
 import backend from '@backend';
-import {KeyboardMarkupKind, MessageKind, PeerRefKind} from '@backend/model';
+import {KeyboardMarkupKind, MessageKind, SpecialPeerKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 function insertSomething(to, what, sortKey, reverse, compare) {
     if (!sortKey) {
@@ -46,7 +46,7 @@ function compareTimelineItems(item1, item2) {
     return compareBubbleTimelineMessages(item1.message, item2.message);
 }
 function getReplyMarkupRows(message) {
-    const replyMarkup = message.reply_markup;
+    const replyMarkup = backend.model.message.replyMarkup(message);
     return backend.model.keyboard.markupKind(replyMarkup) === KeyboardMarkupKind.INLINE ? filterReplyMarkupRows(replyMarkup.rows) : [];
 }
 export class BubbleGroup {
@@ -61,23 +61,25 @@ export class BubbleGroup {
         this.middlewareHelper = chat.bubbles.getMiddleware().create();
     }
     getAvatarOptions(message) {
-        const fwdFrom = isMessage(message) ? message.fwd_from : undefined;
-        const fwdFromId = isMessage(message) ? message.fwdFromId : undefined;
-        const fwdFromName = backend.model.message.fwdFromName(fwdFrom);
-        const isForwardFromChannel = isMessage(message) && backend.model.peer.refKind(message.from_id) === PeerRefKind.CHANNEL && message.fromId === fwdFromId;
+        const msgModel = backend.model.message;
+        const peerModel = backend.model.peer;
+        const isRegularOrService = isMessage(message);
+        const isForwarded = isRegularOrService && msgModel.isForwarded(message);
+        const fwdFromId = isRegularOrService ? message.fwdFromId : undefined;
+        const fwdFromName = isForwarded ? msgModel.fwdFromName(message) : undefined;
+        const isForwardFromChannel = isRegularOrService && Boolean(message.fromId?.isAnyChat?.()) && message.fromId === fwdFromId;
         const currentPeerId = this.chat.peerId;
+        const specialKind = peerModel.specialKind(currentPeerId);
         const getPeerIdForLog = (log) => {
-            var _a;
             const entry = this.chat.bubbles.resolveAdminLogUnsafe({ log, noJsx: true });
             if ((entry === null || entry === void 0 ? void 0 : entry.type) === 'default') {
-                if (backend.model.message.isRegular(entry.message))
-                    return backend.model.peer.peerId(entry.message.from_id ||
-                        entry.message.peer_id);
+                if (msgModel.isRegular(entry.message))
+                    return msgModel.senderPeerId(entry.message);
             }
-            return (_a = log === null || log === void 0 ? void 0 : log.user_id) === null || _a === void 0 ? void 0 : _a.toPeerId();
+            return backend.model.participant.peerId(log);
         };
-        const peerId = (isMessage(message) ?
-            ((fwdFrom && ( /* currentPeerId === rootScope.myId ||  */currentPeerId === backend.constants.repliesPeerId || currentPeerId === backend.constants.verificationCodesPeerId) && !fwdFromName) || isForwardFromChannel ? fwdFromId : message.fromId) :
+        const peerId = (isRegularOrService ?
+            ((isForwarded && (specialKind === SpecialPeerKind.REPLIES || specialKind === SpecialPeerKind.VERIFICATION_CODES) && !fwdFromName) || isForwardFromChannel ? fwdFromId : message.fromId) :
             getPeerIdForLog(message)) ||
             NULL_PEER_ID;
         return {
@@ -406,7 +408,7 @@ export default class BubbleGroups {
             const message = item.message;
             if (partModel.isAdminLogEvent(message))
                 return;
-            const savedPeerId = isMonoforum ? peerModel.peerId(message === null || message === void 0 ? void 0 : message.saved_peer_id) : undefined;
+            const savedPeerId = isMonoforum ? msgModel.savedPeerId(message) : undefined;
             const threadId = isBotforum ? msgModel.threadId(message, { isBotforum: true }) : undefined;
             const key = savedPeerId || threadId;
             if (!key)
@@ -454,8 +456,9 @@ export default class BubbleGroups {
                 return;
             if (!msgModel.threadId(item.message, { isBotforum: this.chat.isBotforum }))
                 return;
+            const replyMarkup = msgModel.replyMarkup(item.message);
             bubbleAddons.continueLastTopicReplyMarkup.feedProps({
-                visible: visible && !((_a = item.message.reply_markup) === null || _a === void 0 ? void 0 : _a.rows)
+                visible: visible && !(replyMarkup && replyMarkup.rows)
             });
             visible = false;
         });
@@ -514,8 +517,8 @@ export default class BubbleGroups {
             return false;
         if (msgModel.isEphemeral(item1.message) !== msgModel.isEphemeral(item2.message))
             return false;
-        if ((msgModel.isRegular(item1.message) && item1.message.suggested_post) ||
-            (msgModel.isRegular(item2.message) && item2.message.suggested_post))
+        if ((msgModel.isRegular(item1.message) && msgModel.suggestedPost(item1.message)) ||
+            (msgModel.isRegular(item2.message) && msgModel.suggestedPost(item2.message)))
             return false;
         if(msgModel.isPost(item1.message) || msgModel.isPost(item2.message)) {
             return false;
@@ -534,7 +537,7 @@ export default class BubbleGroups {
             (!this.chat.isMonoforum || msgModel.threadId(item1.message) === msgModel.threadId(item2.message)) &&
             (!isOut1 || item1.message.fromId === backend.session.peekMyId() || this.chat.isMonoforum) && // * group anonymous sending
             item1.message.peerId === item2.message.peerId &&
-            item1.message.post_author === item2.message.post_author;
+            msgModel.postAuthor(item1.message) === msgModel.postAuthor(item2.message);
     }
     getSiblingsAtIndex(itemIndex, items) {
         return [items[itemIndex - 1], items[itemIndex + 1]];

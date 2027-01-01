@@ -22,8 +22,9 @@ function wrapExpiresIn(duration) {
 function getStatus(action, now) {
   if(backend.model.message.isActionAccepted(action)) return {key: 'StarGiftOffer.Accepted'};
   if(backend.model.message.isActionDeclined(action)) return {key: 'StarGiftOffer.Rejected'};
-  if(action.expires_at > now) {
-    return {args: [wrapExpiresIn(action.expires_at - now)], key: 'StarGiftOffer.ExpiresIn'};
+  const expiresAt = backend.model.message.actionDetails(action)?.expiresAt;
+  if(expiresAt > now) {
+    return {args: [wrapExpiresIn(expiresAt - now)], key: 'StarGiftOffer.ExpiresIn'};
   }
   return {key: 'StarGiftOffer.Expired'};
 }
@@ -85,7 +86,8 @@ export function createStarGiftOfferBubble({action, gift, middleware, modifyBubbl
 }
 
 export function showStarGiftOfferButtons(action) {
-  return !backend.model.message.isActionAccepted(action) && !backend.model.message.isActionDeclined(action) && action.expires_at > tsNow(true);
+  const expiresAt = backend.model.message.actionDetails(action)?.expiresAt;
+  return !backend.model.message.isActionAccepted(action) && !backend.model.message.isActionDeclined(action) && expiresAt > tsNow(true);
 }
 
 function createReplyButton({icon, middleware, onClick, position, text}) {

@@ -39,7 +39,7 @@ import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import wrapTextWithEntities from '@lib/richTextProcessor/wrapTextWithEntities';
 import {BIG_EMOJI_SIZES, BIG_EMOJI_SIZES_LENGTH, SERVICE_AS_REGULAR, appendBubbleTime, makeFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {EntityKind, KeyboardMarkupKind, MediaKind, MessageActionKind, MessageKind, ReplyHeaderKind} from '@backend/model';
+import {EntityKind, KeyboardMarkupKind, MediaKind, MessageActionKind, MessageKind, ReplyHeaderKind, SpecialPeerKind} from '@backend/model';
 
 export const BubblesRenderMessageMixin = {
   async renderMessage({message, originalMessage, colorOriginalMessagePeerId, fakeServiceContent, additionalPromises = [], reverse = false, logId, bubble, middleware, previewOnly = false}) {
@@ -58,7 +58,7 @@ export const BubblesRenderMessageMixin = {
       const isEphemeral = msgModel.isEphemeral(message);
       const hasReactions = !isEphemeral && (isMessage ||
           (messageKind === MessageKind.SERVICE && msgModel.areReactionsPossible(message)));
-      const groupedId = isMessage && message.grouped_id;
+      const groupedId = isMessage && msgModel.groupedId(message);
       let groupedMids, reactionsMessage;
       const groupedMessages = groupedId ? backend.messages.peekMessagesByGroupedId(groupedId) : undefined;
       const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
@@ -157,7 +157,7 @@ export const BubblesRenderMessageMixin = {
           animationGroup: this.chat.animationGroup
       };
       const isStoryMention = isMessage && backend.model.media.isViaMention(message.media);
-      const isSelfDestructingMedia = isMessage && !!((_d = message.media) === null || _d === void 0 ? void 0 : _d.ttl_seconds);
+      const isSelfDestructingMedia = isMessage && !!backend.model.media.selfDestructSeconds(message.media);
       const regularAsService = isStoryMention || (isSelfDestructingMedia && !msgModel.canSeeMedia(message));
       let returnService;
       if(this.chat.isBotforum &&
@@ -213,7 +213,7 @@ export const BubblesRenderMessageMixin = {
       const isSponsored = msgModel.isSponsored(message);
       const sponsoredMessage = message.sponsoredMessage;
       const factCheck = /* !!isSponsored === !sponsoredMessage &&  */ isMessage && message.factcheck;
-      const richMessage = isMessage ? message.rich_message : undefined;
+      const richMessage = isMessage ? msgModel.richDocument(message) : undefined;
       const richMessagePage = richMessage && richMessageToPage(richMessage);
       context.messageMedia = isMessage && message.media;
       let needToSetHTML = true;
@@ -282,9 +282,9 @@ export const BubblesRenderMessageMixin = {
       if(groupedTextMessage && needToSetHTML) {
           bubble.dataset.textMid = '' + groupedTextMessage.mid;
       }
-      const replyTo = message.reply_to;
-      if(msgModel.replyHeaderKind(replyTo) === ReplyHeaderKind.MESSAGE) {
-          const replyToPeerId = replyTo.reply_to_peer_id ? backend.model.peer.peerId(replyTo.reply_to_peer_id) : this.peerId;
+      const replyTo = msgModel.replyInfo(message);
+      if(msgModel.replyHeaderKind(message) === ReplyHeaderKind.MESSAGE) {
+          const replyToPeerId = replyTo.peerId ?? this.peerId;
           bubble.dataset.replyToPeerId = '' + replyToPeerId;
           bubble.dataset.replyToMid = '' + message.reply_to_mid;
           if(maxMediaTimestamp === undefined) {
@@ -300,8 +300,8 @@ export const BubblesRenderMessageMixin = {
           }
       }
       else if(replyTo) {
-          bubble.dataset.replyToPeerId = '' + backend.model.peer.peerId(replyTo.peer);
-          bubble.dataset.replyToStoryId = '' + replyTo.story_id;
+          bubble.dataset.replyToPeerId = '' + replyTo.storyPeerId;
+          bubble.dataset.replyToStoryId = '' + replyTo.storyId;
       }
       const getRichTextOptions = (entities) => ({
           entities,
@@ -316,9 +316,10 @@ export const BubblesRenderMessageMixin = {
           passMaskedLinks: !!message.sponsoredMessage
       });
       // * one's own messages too, once the server has them (the body asks by the message's id)
+      const summaryLanguage = isMessage ? msgModel.summaryLanguage(message) : undefined;
       const canTranslate = !bigEmojis &&
           this.chat.type !== ChatType.Search &&
-          (!our || !!(isMessage && (translatesOwnMessage(this.chat.type, message) || message.summary_from_language)));
+          (!our || !!(isMessage && (translatesOwnMessage(this.chat.type, message) || summaryLanguage)));
       context.canTranslate = canTranslate;
       const summaryController = createBooleanController();
       const summarizing = summaryController.accessor;
@@ -581,7 +582,7 @@ export const BubblesRenderMessageMixin = {
               }
           }
       }
-      if(isMessage && message.summary_from_language) {
+      if(summaryLanguage) {
           const size = 38;
           const sparkles = Sparkles({
               mode: 'button',
@@ -604,7 +605,7 @@ export const BubblesRenderMessageMixin = {
           bubbleContainer.append(summaryButton.element);
           bubble.classList.add('with-beside-button');
       }
-      const replyMarkup = isMessage ? message.reply_markup : undefined;
+      const replyMarkup = isMessage ? msgModel.replyMarkup(message) : undefined;
       if(backend.model.keyboard.markupKind(replyMarkup) === KeyboardMarkupKind.INLINE) {
           const containerDiv = createInlineReplyMarkup({
               rows: replyMarkup.rows,
@@ -633,19 +634,19 @@ export const BubblesRenderMessageMixin = {
               bubble.dataset.ignoreReactions = '1';
           }
       }
-      const canHaveCommentReplies = isMessage && (message.peerId === backend.constants.repliesPeerId ||
+      const canHaveCommentReplies = isMessage && (backend.model.peer.specialKind(message.peerId) === SpecialPeerKind.REPLIES ||
           !!message.replies ||
-          !!message.grouped_id);
+          !!groupedId);
       const messageWithReplies = canHaveCommentReplies && (await backend.messages.getMessageWithCommentReplies(message));
       const withReplies = !!messageWithReplies && message.mid > 0;
       if(withReplies) {
           bubble.classList.add('with-replies');
       }
-      const fwdFrom = isMessage ? message.fwd_from : undefined;
+      const fwdFrom = isMessage && msgModel.isForwarded(message) ? msgModel.forwardInfo(message) : undefined;
       const fwdFromId = isMessage ? message.fwdFromId : undefined;
       const _isForwardOfForward = this.chat.isForwardOfForward(message);
       const nameContainer = bubbleContainer;
-      const hasPostAuthor = isMessage && message.post_author && !this.chat.isLikeGroup;
+      const hasPostAuthor = isMessage && msgModel.postAuthor(message) && !this.chat.isLikeGroup;
       const canHideNameIfMedia = !isEphemeral &&
           !message.viaBotId &&
           (message.fromId === backend.session.peekMyId() || !isFlagOut) &&

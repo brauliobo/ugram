@@ -13,7 +13,10 @@ export function shouldRenderGotoOriginalButton({savedFrom, chatType, peerId, myI
     if(isGroup || !isSavedContext) {
         return false;
     }
-    return Boolean(backend.model.message.forwardInfo(fwdFrom)?.savedMessageId);
+    const savedMessageId = fwdFrom && 'savedMessageId' in fwdFrom ?
+        fwdFrom.savedMessageId :
+        backend.model.message.forwardInfo(fwdFrom)?.savedMessageId;
+    return Boolean(savedMessageId);
 }
 
 export function shouldRenderForwardButton(message, chatType, canForward, options = {}) {

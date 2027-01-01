@@ -25,7 +25,7 @@ import I18n, {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {USER_REACTIONS_INLINE, appendBubbleTime, createForwardedHeader, makeFullMid, shouldShowBubbleSenderName, shouldShowSenderNameAboveForward} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {PeerRefKind, ReplyHeaderKind} from '@backend/model';
+import {ReplyHeaderKind, SpecialPeerKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const BubblesRenderHeaderAndFooterMixin = {
@@ -150,13 +150,13 @@ export const BubblesRenderHeaderAndFooterMixin = {
             let noColor;
             let senderTitleElement;
             const peerIdForColor = message.fromId;
-            const isForwardFromChannel = peerModel.refKind(message.from_id) === PeerRefKind.CHANNEL && message.fromId === fwdFromId;
-            const fwdFromName = msgModel.fwdFromName(fwdFrom);
-            const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom.from_name && fwdFrom.saved_from_name;
+            const isForwardFromChannel = Boolean(message.fromId?.isAnyChat?.()) && message.fromId === fwdFromId;
+            const fwdFromName = fwdFrom?.savedSenderName || fwdFrom?.fromName;
+            const hasTwoTitles = _isForwardOfForward && !isOut && fwdFrom?.fromName && fwdFrom?.savedSenderName;
             let mustHaveName = shouldKeepSenderNameAcrossGroup(isEphemeral, isOut) ||
                 !!(message.viaBotId /*  || topicNameButtonContainer */) ||
                 storyFromPeerId;
-            const isHidden = !!(fwdFrom && (!fwdFrom.from_id || fwdFromName));
+            const isHidden = !!(fwdFrom && (!fwdFrom.fromPeerId || fwdFromName));
             if(message.viaBotId) {
                 titleVia = document.createElement('span');
                 titleVia.innerText = '@' + (await backend.peers.getPeerUsername(message.viaBotId));
@@ -169,7 +169,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             if(isHidden && !fwdFromId) {
                 title = document.createElement('span');
                 title.classList.add('peer-title');
-                setInnerHTML(title, wrapEmojiText(fwdFrom.from_name || fwdFromName));
+                setInnerHTML(title, wrapEmojiText(fwdFrom.fromName || fwdFromName));
                 bubble.classList.add('hidden-profile');
             }
             else {
@@ -178,10 +178,10 @@ export const BubblesRenderHeaderAndFooterMixin = {
             }
             let replyContainer;
             if(isMessage &&
-                (msgModel.replyHeaderKind(replyTo) === ReplyHeaderKind.STORY || (message.reply_to_mid &&
+                (msgModel.replyHeaderKind(message) === ReplyHeaderKind.STORY || (message.reply_to_mid &&
                     message.reply_to_mid !== this.chat.threadId &&
-                    message.reply_to_mid !== (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_to_top_id)) || (replyTo === null || replyTo === void 0 ? void 0 : replyTo.reply_from)) &&
-                (!this.chat.isAllMessagesForum && !this.chat.isBotforum || this.chat.type === ChatType.Logs || replyTo.reply_to_top_id)) {
+                    message.reply_to_mid !== replyTo?.topId) || replyTo?.forwardInfo) &&
+                (!this.chat.isAllMessagesForum && !this.chat.isBotforum || this.chat.type === ChatType.Logs || replyTo?.topId)) {
                 replyContainer = await MessageRender.setReply({
                     chat: this.chat,
                     bubble,
@@ -217,7 +217,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 nameDiv = document.createElement('div');
                 const titlePeerId = storyFromPeerId || fwdFromId;
                 title.dataset.peerId = '' + (titlePeerId || NULL_PEER_ID);
-                const isSimpleForwardTitle = (isRegularSaved || this.peerId === backend.constants.repliesPeerId || isForwardFromChannel) &&
+                const isSimpleForwardTitle = (isRegularSaved || peerModel.specialKind(this.peerId) === SpecialPeerKind.REPLIES || isForwardFromChannel) &&
                     !context.isStandaloneMedia &&
                     !hasTwoTitles &&
                     !_isForwardOfForward &&
@@ -252,7 +252,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         title,
                         titlePeerId,
                         savedFrom,
-                        postAuthor: fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.post_author,
+                        postAuthor: fwdFrom?.postAuthor,
                         storyFromPeerId,
                         isHidden: isHidden && !fwdFromId,
                         avatarNode
@@ -268,7 +268,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                             firstTitle.append(wrapEmojiText(fwdFromName));
                         }
                         else {
-                            const peerId = peerModel.peerId(fwdFrom.saved_from_id);
+                            const peerId = fwdFrom.savedSenderPeerId;
                             const {element, textColorProperty} = this.createTitle(peerId, wrapOptions, false);
                             if(textColorProperty) {
                                 element.style.color = `rgb(var(--${textColorProperty}))`;
@@ -400,14 +400,14 @@ export const BubblesRenderHeaderAndFooterMixin = {
             else if(context.isStandaloneMedia && replyContainer) {
                 replyContainer.classList.add('floating-part');
             }
-            const postAuthor = hasPostAuthor && message.post_author;
+            const postAuthor = hasPostAuthor && msgModel.postAuthor(message);
             if(postAuthor && senderTitleElement) {
                 this.wrapTitleAndRank(senderTitleElement, message, postAuthor);
             }
             else if(this.canShowRanks && senderTitleElement) {
                 const processRank = () => {
                     const rank = this.ranks.get(message.fromId);
-                    if(!rank && !message.from_boosts_applied) {
+                    if(!rank && !msgModel.senderBoosts(message)) {
                         return;
                     }
                     this.wrapTitleAndRank(senderTitleElement, message, rank);
@@ -656,7 +656,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       }
       title.replaceWith(container);
       let boostsElement;
-      const boosts = message.from_boosts_applied;
+      const boosts = backend.model.message.senderBoosts(message);
       if(boosts) {
           boostsElement = document.createElement('span');
           boostsElement.classList.add('bubble-name-boosts');

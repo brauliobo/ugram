@@ -30,12 +30,13 @@ export default class RepliesElement extends HTMLElement {
     }
     render() {
         const replies = this.message.replies;
+        const repliesInfo = backend.model.message.repliesInfo(this.message);
         if (this.type === 'footer') {
             let leftPart;
             if (this.firstElementChild) {
                 leftPart = this.firstElementChild;
             }
-            if(replies?.recent_repliers?.length) {
+            if(repliesInfo?.recentPeerIds?.length) {
                 if(leftPart && !leftPart.classList.contains('replies-footer-avatars')) {
                     leftPart.remove();
                     leftPart = null;
@@ -49,7 +50,7 @@ export default class RepliesElement extends HTMLElement {
                     this.stackedAvatars.container.classList.add('replies-footer-avatars');
                 }
                 leftPart = this.stackedAvatars.container;
-                this.stackedAvatars.render(replies.recent_repliers.map((peer) => backend.model.peer.peerId(peer)), this.loadPromises);
+                this.stackedAvatars.render(repliesInfo.recentPeerIds, this.loadPromises);
             }
             else {
                 if (leftPart && !leftPart.classList.contains(_tgico('comments'))) {
@@ -82,8 +83,8 @@ export default class RepliesElement extends HTMLElement {
                 // const historyStorage = appMessagesManager.getHistoryStorage(replies.channel_id.toPeerId(true));
                 let isUnread = false;
                 if (replies.replies) {
-                    if (replies.read_max_id !== undefined && replies.max_id !== undefined) {
-                        isUnread = replies.read_max_id < replies.max_id;
+                    if (repliesInfo.readMaxId !== undefined && repliesInfo.maxId !== undefined) {
+                        isUnread = repliesInfo.readMaxId < repliesInfo.maxId;
                     } /*  else {
                       isUnread = !historyStorage.readMaxId || historyStorage.readMaxId < (replies.max_id || 0);
                     } */

@@ -102,7 +102,8 @@ export const BubblesRenderWebPageMixin = {
                     const props = {};
                     const boxRefs = [];
                     const hasSafeUrl = (wrapped.onclick && !UNSAFE_ANCHOR_LINK_TYPES.has(wrapped.onclick)) || isSponsored;
-                    if(webPage.cached_page) {
+                    const webPageDetails = mediaModel.webPageDetails(webPage);
+                    if(webPageDetails.instantView) {
                         const span = document.createElement('span');
                         span.append(Icon('boost', 'inline-icon', 'inline-icon-left'), i18n('WebPage.InstantView'));
                         props.footer = {
@@ -116,7 +117,7 @@ export const BubblesRenderWebPageMixin = {
                                 cancelClickOrNextIfNotClick(e);
                                 openInstantViewInAppBrowser({
                                     webPageId: webPage.id,
-                                    cachedPage: webPage.cached_page,
+                                    cachedPage: webPageDetails.instantView,
                                     anchor: new URL(wrapped.url).hash
                                 });
                             });
@@ -130,7 +131,7 @@ export const BubblesRenderWebPageMixin = {
                             messageDiv.classList.add('margin-bigger');
                             const wrapped = wrapUrl(sponsoredMessage.url);
                             props.footer = {
-                                content: wrapEmojiText(sponsoredMessage.button_text),
+                                content: wrapEmojiText(backend.model.message.sponsoredDetails(sponsoredMessage).buttonText),
                                 link: !wrapped.onclick,
                                 ref: (viewButton) => this.observer.observe(viewButton, this.viewsObserverCallback)
                             };
@@ -237,7 +238,7 @@ export const BubblesRenderWebPageMixin = {
                             props.media.hasDocument = true;
                         }
                     }
-                    if(webPage.site_name || sponsoredMessage) {
+                    if(webPageDetails.siteName || sponsoredMessage) {
                         let smth;
                         if(sponsoredMessage) {
                             smth = i18n(backend.model.message.isSponsoredRecommended(sponsoredMessage) ? 'SponsoredMessageRecommended' : 'SponsoredMessage');
@@ -247,7 +248,7 @@ export const BubblesRenderWebPageMixin = {
                             smth = i18n(webPageTypesSiteNames[webPage.type]);
                         }
                         else {
-                            smth = wrapEmojiText(webPage.site_name);
+                            smth = wrapEmojiText(webPageDetails.siteName);
                         }
                         if(!sponsoredMessage) {
                             const html = wrapRichText(webPage.url);

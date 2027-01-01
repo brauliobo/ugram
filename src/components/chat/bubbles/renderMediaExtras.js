@@ -122,7 +122,8 @@ export const BubblesRenderMediaExtrasMixin = {
                 case MediaKind.INVOICE: {
                     const isTest = backend.model.payment.isInvoiceTest(context.messageMedia);
                     const isInvoice = mediaKind === MediaKind.INVOICE;
-                    const extendedMedia = (Array.isArray(context.messageMedia.extended_media) ? context.messageMedia.extended_media : [context.messageMedia.extended_media]).filter(Boolean);
+                    const rawExtendedMedia = mediaModel.extendedMedia(context.messageMedia);
+                    const extendedMedia = (Array.isArray(rawExtendedMedia) ? rawExtendedMedia : [rawExtendedMedia]).filter(Boolean);
                     const firstExtendedKind = mediaModel.extendedMediaKind(extendedMedia[0]);
                     const isAlreadyPaid = firstExtendedKind === ExtendedMediaKind.FULL;
                     const isNotPaid = firstExtendedKind === ExtendedMediaKind.PREVIEW;
@@ -139,14 +140,16 @@ export const BubblesRenderMediaExtrasMixin = {
                             return backend.model.message.media(media);
                         });
                     }
+                    const invoiceAmount = isInvoice ? mediaModel.invoiceAmount(context.messageMedia) : undefined;
                     const wrappedPrice = isInvoice ?
-                        paymentsWrapCurrencyAmount(context.messageMedia.total_amount, context.messageMedia.currency) :
-                        paymentsWrapCurrencyAmount(context.messageMedia.stars_amount, backend.constants.virtualCurrency);
+                        paymentsWrapCurrencyAmount(invoiceAmount?.amount, invoiceAmount?.currency) :
+                        paymentsWrapCurrencyAmount(mediaModel.paidStars(context.messageMedia), backend.constants.virtualCurrency);
                     let priceEl;
+                    const receiptMsgId = mediaModel.receiptMessageId(context.messageMedia);
                     if(!extendedMedia.length || (!isInvoice && isAlreadyPaid)) {
                         priceEl = document.createElement(innerMedia ? 'span' : 'div');
                         const f = document.createDocumentFragment();
-                        const l = i18n(context.messageMedia.receipt_msg_id ? 'PaymentReceipt' : (isTest ? 'PaymentTestInvoice' : 'PaymentInvoice'));
+                        const l = i18n(receiptMsgId ? 'PaymentReceipt' : (isTest ? 'PaymentTestInvoice' : 'PaymentInvoice'));
                         l.classList.add('text-uppercase');
                         const joiner = ' ' + NBSP;
                         const p = document.createElement('span');
@@ -160,7 +163,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         else {
                             priceEl.classList.add('other-side');
                         }
-                        if(isTest && context.messageMedia.receipt_msg_id) {
+                        if(isTest && receiptMsgId) {
                             const a = document.createElement('span');
                             a.classList.add('text-uppercase', 'pre-wrap');
                             a.append(joiner + '(Test)');
@@ -179,7 +182,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             priceEl.append(i18n('PaidMedia.Unlock', [wrappedPrice]));
                         }
                         videoTimes = extendedMedia.map((extendedMedia) => {
-                            const videoDuration = extendedMedia.video_duration;
+                            const videoDuration = mediaModel.extendedDuration(extendedMedia);
                             if(videoDuration === undefined) {
                                 return;
                             }
@@ -315,7 +318,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         wrapOptions,
                         peerId: geoMessage.fromId,
                         date: geoMessage.date,
-                        editDate: geoMessage.edit_date,
+                        editDate: backend.model.message.editDate(geoMessage),
                         onLiveExpire: (footer) => {
                             bubble.classList.add('is-message-empty');
                             timeSpan.classList.remove('hide');
@@ -339,7 +342,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             updateGeo({
                                 messageMedia: newMessage.media,
                                 date: newMessage.date,
-                                editDate: newMessage.edit_date
+                                editDate: backend.model.message.editDate(newMessage)
                             });
                         });
                         middleware.onClean(() => {
@@ -405,27 +408,27 @@ export const BubblesRenderMediaExtrasMixin = {
                 }
                 case MediaKind.DICE: {
                     wrapDice(context);
-                    const outcome = context.messageMedia.game_outcome;
+                    const outcome = mediaModel.gameOutcome(context.messageMedia);
                     if(outcome) {
                         bubble.classList.add('has-fake-service', 'is-forced-rounded');
                         const fakeServiceMessage = document.createElement('div');
                         fakeServiceMessage.classList.add('service-msg');
-                        const won = +outcome.ton_amount > 0;
+                        const won = outcome.tonAmount > 0;
                         const s = document.createElement('span');
-                        s.append(Icon('ton', 'inline-icon', 'text-text-bottom'), formatNanoton(won ? outcome.ton_amount : outcome.stake_ton_amount));
+                        s.append(Icon('ton', 'inline-icon', 'text-text-bottom'), formatNanoton(won ? outcome.tonAmount : outcome.stakeTonAmount));
                         let content;
                         let fromPeerId, fromName;
-                        const fwdFrom = message.fwd_from;
-                        if(fwdFrom) {
-                            if(fwdFrom.post_author)
-                                fromName = fwdFrom.post_author;
-                            else if(fwdFrom.from_id)
-                                fromPeerId = backend.model.peer.peerId(fwdFrom.from_id);
-                            else if(fwdFrom.from_name)
-                                fromName = fwdFrom.from_name;
+                        const fwdInfo = backend.model.message.forwardInfo(message);
+                        if(fwdInfo) {
+                            if(fwdInfo.postAuthor)
+                                fromName = fwdInfo.postAuthor;
+                            else if(fwdInfo.fromPeerId)
+                                fromPeerId = fwdInfo.fromPeerId;
+                            else if(fwdInfo.fromName)
+                                fromName = fwdInfo.fromName;
                         }
-                        else if(message.post_author) {
-                            fromName = message.post_author;
+                        else if(backend.model.message.postAuthor(message)) {
+                            fromName = backend.model.message.postAuthor(message);
                             fromPeerId = message.fromId;
                         }
                         else {

@@ -9,7 +9,7 @@ function createSnapshot(message, out) {
     completionsById,
     isFullyCompleted: checklist.todo.list.every(item => !!completionsById[item.id]),
     isGroupChecklist,
-    isReadonly: !!message.fwd_from || (!out && !isGroupChecklist),
+    isReadonly: backend.model.message.isForwarded(message) || (!out && !isGroupChecklist),
     message
   };
 }
@@ -27,7 +27,7 @@ export function createChecklistController(options) {
   async function toggleTask(taskId) {
     const {actions} = options;
     const {message} = snapshot;
-    if(message.fwd_from) {
+    if(backend.model.message.isForwarded(message)) {
       actions.toast({langPackKey: 'ChecklistReadonlyForwarded'});
       return;
     }

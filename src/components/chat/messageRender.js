@@ -83,8 +83,9 @@ const makeEffect = (props) => {
             return;
         }
         const loadPromises = [];
+        const {staticIconDocId} = backend.model.message.effectDetails(availableEffect);
         wrapSticker({
-            doc: await backend.files.getDoc(availableEffect.static_icon_id),
+            doc: await backend.files.getDoc(staticIconDocId),
             div: span,
             middleware: props.middleware,
             loadPromises,
@@ -107,8 +108,9 @@ const makeEffect = (props) => {
     return span;
 };
 const getDocForEffect = async(availableEffect) => {
-    const isPremiumEffect = !availableEffect.effect_animation_id;
-    const doc = await backend.files.getDoc(isPremiumEffect ? availableEffect.effect_sticker_id : availableEffect.effect_animation_id);
+    const {stickerDocId, animationDocId} = backend.model.message.effectDetails(availableEffect);
+    const isPremiumEffect = !animationDocId;
+    const doc = await backend.files.getDoc(isPremiumEffect ? stickerDocId : animationDocId);
     return { isPremiumEffect, doc, thumb: backend.model.media.stickerEffectThumb(doc) };
 };
 export const fireMessageEffect = ({ e, isOut, element, middleware, scrollable, effectId }) => {
@@ -152,11 +154,11 @@ export const fireMessageEffectByBubble = ({ timeEffect, bubble, e, scrollable })
         middleware: bubble.middlewareHelper.get()
     });
 };
-const buildTimeTooltipTitle = ({isMessage, message, fwdFrom}) => {
+const buildTimeTooltipTitle = ({isMessage, message, fwdInfo, editDate}) => {
     let title = getFullDate(new Date(message.date * 1000));
     if(isMessage) {
-        title += (message.edit_date && !backend.model.message.isEditHide(message) ? `\nEdited: ${getFullDate(new Date(message.edit_date * 1000))}` : '') +
-            (fwdFrom ? `\nOriginal: ${getFullDate(new Date(fwdFrom.saved_date || fwdFrom.date * 1000))}` : '');
+        title += (editDate && !backend.model.message.isEditHide(message) ? `\nEdited: ${getFullDate(new Date(editDate * 1000))}` : '') +
+            (fwdInfo ? `\nOriginal: ${getFullDate(new Date(fwdInfo.savedDate || fwdInfo.date * 1000))}` : '');
         if(message.views) {
             title += '\n' + I18n.format('ViewsTooltip', true, [numberThousandSplitter(message.views)]);
             if(message.forwards) {
@@ -174,12 +176,14 @@ export var MessageRender;
     }; */
     MessageRender.setTime = (options) => {
         const { chatType, message, groupedMessagesCount } = options;
+        const msgModel = backend.model.message;
         const isMessage = !('action' in message) /*  && !isSponsored */;
         const includeDate = message.peerId === backend.session.peekMyId() && (!options.isOut /*  || !!options.chat.threadId */);
         const args = [];
+        const fwdInfo = isMessage && msgModel.isForwarded(message) ? msgModel.forwardInfo(message) : undefined;
         let timestamp = message.date;
-        if (includeDate && isMessage && message.fwd_from) {
-            const fwdTime = message.fwd_from.saved_date || message.fwd_from.date;
+        if (includeDate && fwdInfo) {
+            const fwdTime = fwdInfo.savedDate || fwdInfo.date;
             timestamp = fwdTime || timestamp;
         }
         const date = new Date(timestamp * 1000);
@@ -189,26 +193,26 @@ export var MessageRender;
         // reactionsMessage: Message.message;
         // const isSponsored = !!(message as Message.message).pFlags.sponsored;
         // let hasReactions: boolean;
-        const fwdFrom = isMessage && message.fwd_from;
         // * when enabled by app config, an edited message shows its actual edit time in place of the
         // * sent time (and drops the separate "edited" badge) — but not when the footer is already
         // * showing a forwarded/saved date (matches tdesktop's EditedPrimary && !ForwardedDate).
-        const editDate = isMessage && message.edit_date;
+        const editDate = isMessage && msgModel.editDate(message);
         const editedPrimary = isMessage &&
             !!editDate &&
             !!useAppConfig()?.message_primary_edited_date &&
             chatType !== ChatType.Scheduled &&
-            !backend.model.message.isEditHide(message) &&
-            !(includeDate && !!fwdFrom);
+            !msgModel.isEditHide(message) &&
+            !(includeDate && !!fwdInfo);
         const time = /* isSponsored ? undefined :  */ editedPrimary ?
             makeEditedTime(date, new Date(editDate * 1000)) :
             makeTime(date, includeDate);
         if(isMessage) {
             const messageMedia = message.media;
-            if(backend.model.media.kind(messageMedia) === MediaKind.DICE && messageMedia.game_outcome) {
+            const gameOutcome = backend.model.media.kind(messageMedia) === MediaKind.DICE ? backend.model.media.gameOutcome(messageMedia) : undefined;
+            if(gameOutcome) {
                 const span = document.createElement('span');
                 span.classList.add('time-dice');
-                span.textContent = formatNanoton(messageMedia.game_outcome.stake_ton_amount);
+                span.textContent = formatNanoton(gameOutcome.stakeTonAmount);
                 const icon = Icon('ton', 'time-icon', 'time-part');
                 args.push(span, icon);
             }
@@ -227,8 +231,9 @@ export var MessageRender;
                 span.insertAdjacentHTML('beforeend', '<span class="time-post-author-comma">,' + NBSP + '</span>');
                 args.push(span);
             }
-            if (message.via_business_bot_id) {
-                const bot = backend.users.peekUser(message.via_business_bot_id);
+            const viaBusinessBotPeerId = msgModel.viaBusinessBotPeerId(message);
+            if (viaBusinessBotPeerId) {
+                const bot = backend.peers.peekPeer(viaBusinessBotPeerId);
                 const botName = getPeerDisplayName(bot, {fallback: 'Bot'});
                 const span = document.createElement('span');
                 span.classList.add('time-post-author', 'time-business-bot');
@@ -237,10 +242,10 @@ export var MessageRender;
                 span.insertAdjacentHTML('beforeend', '<span class="time-post-author-comma">,' + NBSP + '</span>');
                 args.push(span);
             }
-            if (!editedPrimary && message.edit_date && chatType !== ChatType.Scheduled && !backend.model.message.isEditHide(message)) {
+            if (!editedPrimary && editDate && chatType !== ChatType.Scheduled && !msgModel.isEditHide(message)) {
                 args.unshift(editedSpan = makeEdited());
             }
-            if (chatType !== ChatType.Pinned && backend.model.message.isPinned(message)) {
+            if (chatType !== ChatType.Pinned && msgModel.isPinned(message)) {
                 const i = Icon('pinnedchat_filled', 'time-icon', 'time-pinned', 'time-part');
                 args.unshift(i);
             }
@@ -248,10 +253,11 @@ export var MessageRender;
                 effectSpan = makeEffect({ onlyElement: true });
                 args.push(effectSpan);
             }
-            if (message.paid_message_stars && options.chat.isAnyGroup) {
+            const paidStars = msgModel.paidStars(message);
+            if (paidStars && options.chat.isAnyGroup) {
                 const inlineStars = document.createElement('span');
                 inlineStars.classList.add('inline-stars', 'bubble-meta-inline-stars');
-                inlineStars.append(numberThousandSplitterForStars(+message.paid_message_stars * Math.max(groupedMessagesCount || 0, 1)), Icon('star', 'inline-stars-icon'));
+                inlineStars.append(numberThousandSplitterForStars(+paidStars * Math.max(groupedMessagesCount || 0, 1)), Icon('star', 'inline-stars-icon'));
                 args.push(inlineStars);
             }
             // if(USER_REACTIONS_INLINE && message.peer_id._ === 'peerUser'/*  && message.reactions?.results?.length */) {
@@ -266,8 +272,9 @@ export var MessageRender;
           args.push(sponsoredSpan = makeSponsored());
         } */
         let repeatSpan;
-        if (isMessage && message.schedule_repeat_period) {
-            repeatSpan = makeScheduleRepeatPeriod(message.schedule_repeat_period);
+        const repeatPeriod = isMessage ? msgModel.scheduleRepeatPeriod(message) : undefined;
+        if (repeatPeriod) {
+            repeatSpan = makeScheduleRepeatPeriod(repeatPeriod);
             args.push(repeatSpan);
         }
         if (time) {
@@ -281,7 +288,7 @@ export var MessageRender;
         inner.classList.add('time-inner');
         inner.addEventListener('mouseenter', () => {
             if(!inner.title) {
-                inner.title = buildTimeTooltipTitle({isMessage, message, fwdFrom});
+                inner.title = buildTimeTooltipTitle({isMessage, message, fwdInfo, editDate});
             }
         }, {once: true});
         let clonedArgs = args;
@@ -297,7 +304,7 @@ export var MessageRender;
         //   _reactionsElement.render();
         // }
         if (repeatSpan) {
-            clonedArgs[clonedArgs.indexOf(repeatSpan)] = makeScheduleRepeatPeriod(message.schedule_repeat_period);
+            clonedArgs[clonedArgs.indexOf(repeatSpan)] = makeScheduleRepeatPeriod(repeatPeriod);
         }
         if (effectSpan) {
             clonedArgs[clonedArgs.indexOf(effectSpan)] = makeEffect({
@@ -344,26 +351,25 @@ export var MessageRender;
             bubbleContainer = bubble.querySelector('.bubble-content');
         }
         const currentReplyDiv = isReplacing ? bubbleContainer.querySelector('.reply') : null;
-        const replyTo = message.reply_to;
-        if (!replyTo) {
+        const msgModel = backend.model.message;
+        const replyInfo = msgModel.replyInfo(message);
+        if (!replyInfo) {
             currentReplyDiv === null || currentReplyDiv === void 0 ? void 0 : currentReplyDiv.remove();
             bubble.classList.remove('is-reply');
             return;
         }
-        const isStoryReply = backend.model.message.replyHeaderKind(replyTo) === ReplyHeaderKind.STORY;
+        const isStoryReply = msgModel.replyHeaderKind(message) === ReplyHeaderKind.STORY;
         const replyToPeerId = isStoryReply ?
-            backend.model.peer.peerId(replyTo.peer) :
-            (replyTo.reply_to_peer_id ?
-                backend.model.peer.peerId(replyTo.reply_to_peer_id) :
-                message.peerId);
+            replyInfo.storyPeerId :
+            (replyInfo.peerId ?? message.peerId);
         const originalMessage = !isStoryReply && backend.messages.peek(replyToPeerId, message.reply_to_mid);
-        const originalStory = isStoryReply && fromLocalThenFetch(getCachedStory(replyToPeerId, replyTo.story_id), () => requestStory(replyToPeerId, replyTo.story_id));
+        const originalStory = isStoryReply && fromLocalThenFetch(getCachedStory(replyToPeerId, replyInfo.storyId), () => requestStory(replyToPeerId, replyInfo.storyId));
         let originalPeerTitle;
         let isReplyFromAnotherPeer = false;
         let titlePeerId, setColorPeerId, forUpdate;
         if (!fromUpdate) {
             if (isStoryReply) {
-                needUpdate.push(forUpdate = { replyToPeerId, replyStoryId: replyTo.story_id, mid: message.mid, peerId: message.peerId, logId });
+                needUpdate.push(forUpdate = { replyToPeerId, replyStoryId: replyInfo.storyId, mid: message.mid, peerId: message.peerId, logId });
             }
             else {
                 needUpdate.push(forUpdate = { replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid, peerId: message.peerId, logId });
@@ -375,7 +381,7 @@ export var MessageRender;
         if (isStoryReply) {
             if (!originalStory.cached) {
                 backend.messages.getReplyTarget(message);
-                // needUpdate.push(forUpdate = {replyToPeerId, replyStoryId: replyTo.story_id, mid: message.mid, peerId: message.peerId});
+                // needUpdate.push(forUpdate = {replyToPeerId, replyStoryId: replyInfo.storyId, mid: message.mid, peerId: message.peerId});
                 originalPeerTitle = i18n('Loading');
             }
             else {
@@ -390,18 +396,18 @@ export var MessageRender;
         }
         else if (!originalMessage) {
             // from different peer
-            if (replyTo.reply_from) {
+            if (replyInfo.forwardInfo) {
                 isReplyFromAnotherPeer = true;
-                titlePeerId = backend.model.peer.peerId(((_b = replyTo.reply_from) === null || _b === void 0 ? void 0 : _b.from_id) || replyTo.reply_to_peer_id);
+                titlePeerId = replyInfo.forwardInfo.fromPeerId || replyInfo.peerId;
                 originalPeerTitle = new PeerTitle({
                     peerId: titlePeerId || undefined,
                     dialog: false,
                     onlyFirstName: false,
                     plainText: false,
-                    fromName: backend.model.message.fwdFromName(replyTo.reply_from)
+                    fromName: replyInfo.forwardInfo.savedSenderName || replyInfo.forwardInfo.fromName
                 }).element;
             }
-            else if (replyTo.reply_to_msg_deleted) {
+            else if (replyInfo.deleted) {
                 originalPeerTitle = i18n('DeletedMessage');
             }
             else {
@@ -411,7 +417,7 @@ export var MessageRender;
             }
         }
         else {
-            isReplyFromAnotherPeer = !!replyTo.reply_from;
+            isReplyFromAnotherPeer = !!replyInfo.forwardInfo;
             const originalMessageFwdFromId = originalMessage.fwdFromId;
             titlePeerId = message.fwdFromId && message.fwdFromId === originalMessageFwdFromId ?
                 message.fwdFromId :
@@ -424,18 +430,18 @@ export var MessageRender;
                 dialog: false,
                 onlyFirstName: false,
                 plainText: false,
-                fromName: !titlePeerId ? backend.model.message.fwdFromName(originalMessage.fwd_from) : undefined
+                fromName: !titlePeerId ? msgModel.fwdFromName(originalMessage) : undefined
             }).element;
         }
-        if (!isStoryReply && replyTo.reply_from) {
+        if (!isStoryReply && replyInfo.forwardInfo) {
             const fragment = document.createDocumentFragment();
             let icon;
-            if (replyTo.reply_from.channel_post) {
+            if (replyInfo.forwardInfo.channelPostId) {
                 fragment.append(icon = Icon('newchannel_filled', 'with-margin'), originalPeerTitle);
             }
-            else if (replyTo.reply_to_peer_id) {
+            else if (replyInfo.peerId) {
                 const groupPeerTitle = new PeerTitle({
-                    peerId: backend.model.peer.peerId(replyTo.reply_to_peer_id),
+                    peerId: replyInfo.peerId,
                     dialog: false,
                     onlyFirstName: false,
                     plainText: false
@@ -454,15 +460,15 @@ export var MessageRender;
         const { container, fillPromise } = wrapReply({
             title: originalPeerTitle,
             animationGroup: chat.animationGroup,
-            message: originalMessage || (isReplyFromAnotherPeer ? backend.model.message.createReplyMediaStub(replyTo.reply_media) : undefined),
+            message: originalMessage || (isReplyFromAnotherPeer ? msgModel.createReplyMediaStub(replyInfo.media) : undefined),
             isStoryExpired,
             storyItem: (originalStory === null || originalStory === void 0 ? void 0 : originalStory.cached) && (await originalStory.result),
             setColorPeerId: setColorPeerId || titlePeerId,
             textColor: 'primary-text-color',
-            isQuote: !isStoryReply ? (backend.model.message.isQuoteReply(replyTo) || undefined) : undefined,
+            isQuote: !isStoryReply ? (msgModel.isQuoteReply(message) || undefined) : undefined,
             middleware,
             lazyLoadQueue,
-            replyHeader: replyTo,
+            replyHeader: message,
             useHighlightingColor: isStandaloneMedia,
             colorAsOut: isOut,
             canTranslate: !!originalMessage && !isReplyFromAnotherPeer &&

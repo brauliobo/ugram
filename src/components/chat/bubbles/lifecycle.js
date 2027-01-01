@@ -803,13 +803,14 @@ export const BubblesLifecycleMixin = {
           animationGroup: this.chat.animationGroup
       } : undefined;
       const promises = args.noJsx !== true ? args.promises : undefined;
-      const isOut = log.user_id.toPeerId() === backend.session.peekMyId();
+      const logPeerId = backend.model.participant.peerId(log);
+      const isOut = logPeerId === backend.session.peekMyId();
       const entry = getResolveAdminLog()({
           channelId: this.peerId.toChatId(),
           event: log,
           isBroadcast: this.chat.isBroadcast,
           isForum: this.chat.isForum,
-          peerId: log.user_id.toPeerId(),
+          peerId: logPeerId,
           isOut,
           makePeerTitle: promises ?
               (peerId) => {

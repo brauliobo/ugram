@@ -70,6 +70,7 @@ export const BubblesRenderServiceMixin = {
             const msgModel = backend.model.message;
             const action = message.action;
             const actionKind = action ? msgModel.actionKind(action) : undefined;
+            const actionDetails = action ? msgModel.actionDetails(action) : undefined;
             if(action) {
                 const ignoreAction = IGNORE_ACTIONS.get(actionKind);
                 if(ignoreAction && (ignoreAction === true || ignoreAction(message))) {
@@ -92,7 +93,7 @@ export const BubblesRenderServiceMixin = {
                     const isPrize = actionKind === MessageActionKind.PRIZE_STARS;
                     let subtitle;
                     if(isPrize) {
-                        subtitle = i18n('Action.StarGiveawayPrize', [+action.stars, await wrapPeerTitle({peerId: backend.model.peer.peerId(action.boost_peer)})]);
+                        subtitle = i18n('Action.StarGiveawayPrize', [+action.stars, await wrapPeerTitle({peerId: actionDetails.boostPeerId})]);
                     }
                     else {
                         subtitle = i18n(isSent ? 'ActionGiftStarsSubtitle' : 'ActionGiftStarsSubtitleYou', [await wrapPeerTitle({peerId: message.peerId})]);
@@ -109,12 +110,12 @@ export const BubblesRenderServiceMixin = {
                                 noPaymentForm: true,
                                 transaction: backend.model.payment.buildGiftStarsTransaction({
                                     date: message.date,
-                                    id: action.transaction_id || (isSent ? '' : '1'),
+                                    id: actionDetails.transactionId || (isSent ? '' : '1'),
                                     isPrize,
-                                    boostPeer: action.boost_peer,
+                                    boostPeerId: actionDetails.boostPeerId,
                                     peerUserId: isSent ? message.peerId : backend.session.peekMyId(),
                                     stars: action.stars,
-                                    giveawayMsgId: action.giveaway_msg_id
+                                    giveawayMsgId: actionDetails.giveawayMessageId
                                 })
                             });
                         }
@@ -126,7 +127,7 @@ export const BubblesRenderServiceMixin = {
                     const isGiveaway = msgModel.isActionViaGiveaway(action);
                     const title = i18n(isUnclaimed ? 'BoostingUnclaimedPrize' : 'BoostingCongratulations');
                     const subtitle = document.createElement('span');
-                    subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (action.boost_peer ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), action.boost_peer ? [await wrapPeerTitle({peerId: backend.model.peer.peerId(action.boost_peer)})] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
+                    subtitle.append(i18n(isUnclaimed ? 'BoostingYouHaveUnclaimedPrize' : (isGiveaway ? 'BoostingReceivedPrizeFrom' : (actionDetails.boostPeerId ? 'BoostingReceivedGiftFrom' : 'BoostingReceivedGiftNoName')), actionDetails.boostPeerId ? [await wrapPeerTitle({peerId: actionDetails.boostPeerId})] : undefined), document.createElement('br'), document.createElement('br'), i18n(isUnclaimed ? 'BoostingUnclaimedPrizeDuration' : (isGiveaway ? 'BoostingReceivedPrizeDuration' : 'BoostingReceivedGiftDuration'), [formatDaysDuration(action.days, true)]));
                     const assetName = getGiftAssetName(action.days);
                     bubbleContainer.append(createPremiumGiftBubble({
                         middleware,
@@ -141,12 +142,12 @@ export const BubblesRenderServiceMixin = {
                 }
                 else if(actionKind === MessageActionKind.CHANNEL_MIGRATE_FROM) {
                     const peerTitle = new PeerTitle();
-                    promise = peerTitle.update({peerId: action.chat_id.toPeerId(true), wrapOptions});
+                    promise = peerTitle.update({peerId: actionDetails.chatPeerId, wrapOptions});
                     s.append(i18n('ChatMigration.From', [peerTitle.element]));
                 }
                 else if(actionKind === MessageActionKind.CHAT_MIGRATE_TO) {
                     const peerTitle = new PeerTitle();
-                    promise = peerTitle.update({peerId: action.channel_id.toPeerId(true), wrapOptions});
+                    promise = peerTitle.update({peerId: actionDetails.chatPeerId, wrapOptions});
                     s.append(i18n('ChatMigration.To', [peerTitle.element]));
                 }
                 else if(actionKind === MessageActionKind.PAID_MESSAGES_PRICE) {
@@ -159,7 +160,7 @@ export const BubblesRenderServiceMixin = {
                 }
                 else if(actionKind === MessageActionKind.PAID_MESSAGES_REFUNDED) {
                     const peerTitle = new PeerTitle();
-                    const savedPeerId = this.chat.canManageDirectMessages && backend.model.peer.peerId(message.saved_peer_id);
+                    const savedPeerId = this.chat.canManageDirectMessages && msgModel.savedPeerId(message);
                     promise = peerTitle.update({peerId: savedPeerId || this.peerId, onlyFirstName: true, wrapOptions});
                     s.append(i18n(our ? 'PaidMessages.StarsRefundedByYou' : 'PaidMessages.StarsRefundedToYou', [+action.stars, peerTitle.element]));
                 }
@@ -231,10 +232,8 @@ export const BubblesRenderServiceMixin = {
                     }
                 }
                 else if(actionKind === MessageActionKind.CHANGE_COMMUNITY &&
-                    action.community_id !== undefined &&
-                    action.community_id !== 0 &&
-                    action.community_id !== '0') {
-                    const communityId = action.community_id.toChatId();
+                    actionDetails.communityPeerId) {
+                    const communityId = actionDetails.communityPeerId.toChatId();
                     const community = await backend.chats.getChat(communityId);
                     const text = await wrapMessageActionTextNew(Object.assign(Object.assign({message}, wrapOptions), {noLinks: !!(community === null || community === void 0 ? void 0 : community.title)}));
                     createCommunityChangedServiceBubble({
@@ -342,7 +341,7 @@ export const BubblesRenderServiceMixin = {
                     content.append(createPremiumGiftBubble({
                         middleware,
                         sticker: stickers.documents[idx],
-                        title: formatNanoton(action.crypto_amount) + ' ' + action.crypto_currency,
+                        title: formatNanoton(actionDetails.cryptoAmount) + ' ' + actionDetails.cryptoCurrency,
                         subtitle: i18n('TonGiftSubtitle'),
                         buttonText: i18n('ActionGiftPremiumView'),
                         buttonCallback: () => {
@@ -441,7 +440,7 @@ export const BubblesRenderServiceMixin = {
                     const gift = await backend.payments.wrapGiftFromMessage(message);
                     container.append(createStarGiftBubble({
                         gift,
-                        fromId: backend.model.peer.peerId(gift.saved.from_id),
+                        fromId: backend.model.gift.savedDetails(gift.saved).fromPeerId,
                         asUpgrade: gift.isIncoming &&
                             !(isRegularStarGift && msgModel.isActionUpgraded(action)) &&
                             (gift.isUpgradedBySender || msgModel.isActionPrepaidUpgrade(action)),
@@ -457,8 +456,8 @@ export const BubblesRenderServiceMixin = {
                             loop: false
                         },
                         onViewClick: async() => {
-                            if(isRegularStarGift && action.upgrade_msg_id) {
-                                const upgradeMsg = await backend.messages.getMessageById(action.upgrade_msg_id);
+                            if(isRegularStarGift && actionDetails.upgradeMessageId) {
+                                const upgradeMsg = await backend.messages.getMessageById(actionDetails.upgradeMessageId);
                                 if(!upgradeMsg) {
                                     toastNew({langPackKey: 'MessageNotFound'});
                                     return;
@@ -623,7 +622,7 @@ export const BubblesRenderServiceMixin = {
           });
       }
       else if(entry.type === 'regular') {
-          const isOut = log.user_id.toPeerId() === backend.session.peekMyId();
+          const isOut = backend.model.participant.peerId(log) === backend.session.peekMyId();
           bubble.classList.add('bubble', isOut ? 'is-out' : 'is-in', ...entry.bubbleClass.split(' '));
           entry.renderContent(bubble);
       }

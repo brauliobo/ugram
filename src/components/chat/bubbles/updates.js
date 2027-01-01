@@ -286,7 +286,7 @@ export const BubblesUpdatesMixin = {
                 }
             }
             let messages, tempIds;
-            const groupedId = message.grouped_id;
+            const groupedId = backend.model.message.groupedId(message);
             if(groupedId) {
                 messages = backend.messages.peekMessagesByGroupedId(groupedId);
                 const mids = messages.map(({mid}) => mid);

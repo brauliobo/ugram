@@ -262,7 +262,8 @@ export function appendBubbleTime(bubble, element, callback) {
     callback();
 }
 export function shouldShowUnknownUserPlaceholder(peerSettings) {
-    return (peerSettings === null || peerSettings === void 0 ? void 0 : peerSettings.phone_country) || (peerSettings === null || peerSettings === void 0 ? void 0 : peerSettings.registration_month);
+    const info = backend.model.peer.unknownSenderInfo(peerSettings);
+    return info?.phoneCountry || info?.registrationMonth;
 }
 export function getResolveAdminLog() {
   return resolveAdminLog;

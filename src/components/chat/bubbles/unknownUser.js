@@ -69,7 +69,8 @@ function createCommonChats({count, middleware, peerId}) {
 
 export function createUnknownUserBubble({middleware, peerId, peerSettings, user, userFull}) {
   const fragment = document.createDocumentFragment();
-  if(!peerSettings?.phone_country && !peerSettings?.registration_month) return fragment;
+  const unknownInfo = backend.model.peer.unknownSenderInfo(peerSettings);
+  if(!unknownInfo?.phoneCountry && !unknownInfo?.registrationMonth) return fragment;
 
   const spacerTop = document.createElement('div');
   const bubble = document.createElement('div');
@@ -95,26 +96,27 @@ export function createUnknownUserBubble({middleware, peerId, peerSettings, user,
     head.append(notAContact);
   }
 
-  if(peerSettings.phone_country) {
+  if(unknownInfo.phoneCountry) {
     const country = document.createElement('div');
     country.classList.add(styles.phoneCountry);
     country.append(
-      wrapEmojiText(getCountryEmoji(peerSettings.phone_country)),
-      getUnknownUserCountryName(peerSettings.phone_country) ?? ''
+      wrapEmojiText(getCountryEmoji(unknownInfo.phoneCountry)),
+      getUnknownUserCountryName(unknownInfo.phoneCountry) ?? ''
     );
     rows.push(createTableRow('UnknownUserPhoneNumber', country));
   }
 
-  if(peerSettings.registration_month) {
+  if(unknownInfo.registrationMonth) {
     rows.push(createTableRow(
       'UnknownUserRegistrationDate',
-      document.createTextNode(formatUnknownUserRegistrationDate(peerSettings.registration_month))
+      document.createTextNode(formatUnknownUserRegistrationDate(unknownInfo.registrationMonth))
     ));
   }
 
-  if(userFull.common_chats_count) {
+  const commonChatsCount = backend.model.peer.commonChatsCount(userFull);
+  if(commonChatsCount) {
     rows.push(createTableRow('UnknownUserSharedGroups', createCommonChats({
-      count: userFull.common_chats_count,
+      count: commonChatsCount,
       middleware,
       peerId
     })));
@@ -127,20 +129,21 @@ export function createUnknownUserBubble({middleware, peerId, peerSettings, user,
   table.append(tableLeft, tableRight);
   bubble.append(head, table);
 
-  if(!backend.model.peer.isVerified(user) && !backend.model.peer.isSupport(user) && !user.bot_verification_icon) {
+  const verificationIconId = backend.model.peer.verificationIconId(user);
+  if(!backend.model.peer.isVerified(user) && !backend.model.peer.isSupport(user) && !verificationIconId) {
     bubble.append(createFooter(Icon('info2'), i18n('UnknownUserUnofficial')));
   }
 
-  if(user.bot_verification_icon) {
+  if(verificationIconId) {
     const verificationIcon = wrapAdaptiveCustomEmoji({
       as: 'span',
-      docId: user.bot_verification_icon,
+      docId: verificationIconId,
       size: 32,
       wrapOptions: {middleware, textColor: 'white'}
     });
     bubble.append(createFooter(
       verificationIcon.container,
-      wrapRichText(userFull.bot_verification.description)
+      wrapRichText(backend.model.peer.verificationDescription(userFull))
     ));
   }
 
@@ -148,18 +151,18 @@ export function createUnknownUserBubble({middleware, peerId, peerSettings, user,
   spacerBottom.classList.add(styles.spacerBottom);
   fragment.append(spacerTop, bubble, spacerBottom);
 
-  if(peerSettings.name_change_date) {
+  if(unknownInfo.nameChangedAt) {
     const text = i18n('UnknownUserName', [wrapFormattedDuration(formatDuration(
-      (Date.now() - peerSettings.name_change_date * 1000) / 1000,
+      (Date.now() - unknownInfo.nameChangedAt * 1000) / 1000,
       1
     ))]);
     text.classList.add(stylesCommon.text, styles.text);
     fragment.append(text);
   }
 
-  if(peerSettings.photo_change_date) {
+  if(unknownInfo.photoChangedAt) {
     const text = i18n('UnknownUserPhoto', [wrapFormattedDuration(formatDuration(
-      (Date.now() - peerSettings.photo_change_date * 1000) / 1000,
+      (Date.now() - unknownInfo.photoChangedAt * 1000) / 1000,
       1
     ))]);
     text.classList.add(stylesCommon.text, styles.text);

@@ -144,7 +144,7 @@ function appendAudio(target, document, block, context) {
   const wrapper = element('div', styles.Padding, styles.Audio);
   target.append(wrapper);
   const message = backend.model.richDocument.createAudioMessage({
-    id: block.audio_id,
+    id: backend.model.richDocument.mediaIds(block).audioId,
     document,
     peerId: NULL_PEER_ID
   });
@@ -270,7 +270,8 @@ function renderRelatedArticles(block, context) {
     const description = element('div', styles.RelatedArticleDescription);
     description.textContent = article.description;
     const author = element('div', styles.RelatedArticleAuthor, 'secondary');
-    author.textContent = [article.author, article.published_date && formatFullSentTime(article.published_date, true)].filter(Boolean).join(' • ');
+    const publishedAt = backend.model.richDocument.publishedAt(article);
+    author.textContent = [article.author, publishedAt && formatFullSentTime(publishedAt, true)].filter(Boolean).join(' • ');
     link.append(title, description, author);
     fragment.append(link);
   });
@@ -298,9 +299,12 @@ function renderEmbed(block, context, paddings) {
       container.classList.add(styles.EmbedHasHeight);
       container.style.setProperty('--height', height + 'px');
     });
-  } else if(block.poster_photo_id) {
-    const photo = context.page.photos.find((value) => value.id === block.poster_photo_id);
-    if(photo) appendPhoto(container, photo, context, 0);
+  } else {
+    const posterPhotoId = richDocModel.mediaIds(block).posterPhotoId;
+    if(posterPhotoId) {
+      const photo = context.page.photos.find((value) => value.id === posterPhotoId);
+      if(photo) appendPhoto(container, photo, context, 0);
+    }
   }
   fragment.append(container);
   const captionHost = document.createDocumentFragment();
@@ -413,17 +417,20 @@ function renderBlock(block, context, paddings = 0) {
       return cover;
     }
     case RichBlockKind.PHOTO: {
-      const photo = context.page.photos.find((value) => value.id === block.photo_id);
+      const photoId = richDocModel.mediaIds(block).photoId;
+      const photo = context.page.photos.find((value) => value.id === photoId);
       if(photo) appendPhoto(fragment, photo, context, paddings, block.caption);
       return fragment;
     }
     case RichBlockKind.VIDEO: {
-      const document = context.page.documents.find((value) => value.id === block.video_id);
+      const videoId = richDocModel.mediaIds(block).videoId;
+      const document = context.page.documents.find((value) => value.id === videoId);
       if(document) appendVideo(fragment, document, context, paddings, block.caption);
       return fragment;
     }
     case RichBlockKind.AUDIO: {
-      const document = context.page.documents.find((value) => value.id === block.audio_id);
+      const audioId = richDocModel.mediaIds(block).audioId;
+      const document = context.page.documents.find((value) => value.id === audioId);
       if(document) appendAudio(fragment, document, block, context);
       return fragment;
     }
@@ -444,7 +451,8 @@ function renderBlock(block, context, paddings = 0) {
         appendRichText(authorDate, block.author, context);
         authorDate.append(' • ');
       }
-      authorDate.append(block.published_date ? formatFullSentTime(block.published_date, true) : formatDate(new Date()));
+      const publishedAt = richDocModel.publishedAt(block);
+      authorDate.append(publishedAt ? formatFullSentTime(publishedAt, true) : formatDate(new Date()));
       return authorDate;
     }
     case RichBlockKind.ANCHOR: {

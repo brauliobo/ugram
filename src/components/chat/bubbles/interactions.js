@@ -127,7 +127,8 @@ export const BubblesInteractionsMixin = {
                 if(availableReaction) {
                     warmUpReactionEffect(availableReaction);
                 }
-                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await backend.stickers.getCustomEmoji(reaction.document_id);
+                const doc = backend.model.reaction.assets(availableReaction)?.selectAnimation ??
+                    await backend.stickers.getCustomEmoji(backend.model.media.customEmojiId(reaction));
                 if(!middleware()) {
                     return;
                 }
@@ -375,7 +376,7 @@ export const BubblesInteractionsMixin = {
                                 icon: 'cash_circle',
                                 title: i18n('StarsMediaPurchaseCompleted'),
                                 textElement: i18n('StarsMediaPurchaseCompletedInfo', [
-                                    paidMedia.stars_amount,
+                                    backend.model.media.paidStars(paidMedia),
                                     await wrapPeerTitle({peerId: message.fwdFromId || message.peerId})
                                 ]),
                                 duration: 5000
@@ -519,10 +520,10 @@ export const BubblesInteractionsMixin = {
                                 return;
                             }
                             const chat = this.chat.peer;
-                            const linkedChat = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
-                                backend.chats.peekChat(chat.linked_monoforum_id) :
+                            const linkedPeerId = backend.model.peer.isMonoforum(chat) ?
+                                backend.model.peer.linkedMonoforumPeerId(chat) :
                                 undefined;
-                            const shouldOpenAsMonoforum = this.chat.isMonoforum && this.chat.canManageDirectMessages && peerId !== ((_b = linkedChat === null || linkedChat === void 0 ? void 0 : linkedChat.id) === null || _b === void 0 ? void 0 : _b.toPeerId());
+                            const shouldOpenAsMonoforum = this.chat.isMonoforum && this.chat.canManageDirectMessages && peerId !== linkedPeerId;
                             this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {peerId: shouldOpenAsMonoforum ? this.peerId : peerId, monoforumThreadId: shouldOpenAsMonoforum ? peerId : undefined}));
                             this.chat.appImManager.clickIfSponsoredMessage(bubble.message);
                         }
@@ -628,47 +629,47 @@ export const BubblesInteractionsMixin = {
                 }
                 catch(err) { }
                 if(isReplyClick && bubble.classList.contains('is-reply') /*  || bubble.classList.contains('forwarded') */) {
-                    let replyTo;
+                    const msgModel = backend.model.message;
+                    let replySource;
                     let message;
                     if(this.chat.type === ChatType.Logs) {
                         const log = this.logsByBubble.get(bubble);
                         const entry = this.resolveAdminLogUnsafe({log, noJsx: true});
-                        if(entry.type !== 'default' || !backend.model.message.isRegular(entry.message))
+                        if(entry.type !== 'default' || !msgModel.isRegular(entry.message))
                             return;
                         message = entry.message;
-                        replyTo = entry.message.reply_to;
+                        replySource = entry.message;
                     }
                     else {
                         message = this.resolveBubbleMessage(bubble, bubbleFullMid);
-                        replyTo = message === null || message === void 0 ? void 0 : message.reply_to;
+                        replySource = message;
                     }
-                    if(!replyTo) {
+                    const replyInfo = msgModel.replyInfo(replySource);
+                    if(!replyInfo) {
                         return;
                     }
-                    if(backend.model.message.replyHeaderKind(replyTo) === ReplyHeaderKind.STORY) {
+                    if(msgModel.replyHeaderKind(replySource) === ReplyHeaderKind.STORY) {
                         const target = bubble.querySelector('.reply-media');
-                        const peerId = backend.model.peer.peerId(replyTo.peer);
                         createStoriesViewerWithPeer({
                             target: () => target,
-                            peerId,
-                            id: replyTo.story_id
+                            peerId: replyInfo.storyPeerId,
+                            id: replyInfo.storyId
                         });
                         return;
                     }
-                    if(replyTo.reply_to_msg_deleted) {
+                    if(replyInfo.deleted) {
                         toastNew({langPackKey: 'DeletedMessageToast'});
                         return;
                     }
-                    let replyToMid = replyTo.reply_to_msg_id;
+                    let replyToMid = replyInfo.messageId;
                     if(!replyToMid) {
-                        toastNew({langPackKey: backend.model.message.isQuoteReply(replyTo) ? 'QuotePrivate' : 'ReplyPrivate'});
+                        toastNew({langPackKey: msgModel.isQuoteReply(replySource) ? 'QuotePrivate' : 'ReplyPrivate'});
                         return;
                     }
-                    let replyToPeerId = replyTo.reply_to_peer_id ?
-                        backend.model.peer.peerId(replyTo.reply_to_peer_id) :
-                        this.chat.type === ChatType.Logs ?
+                    let replyToPeerId = replyInfo.peerId ||
+                        (this.chat.type === ChatType.Logs ?
                             this.peerId :
-                            message.peerId;
+                            message.peerId);
                     if(this.chat.type === ChatType.Discussion && !this.chat.isForum) {
                         const historyResult = await backend.messages.getHistory({
                             peerId: replyToPeerId,
@@ -678,8 +679,8 @@ export const BubblesInteractionsMixin = {
                             addOffset: -1
                         });
                         const message = this.chat.getMessageByPeer(replyToPeerId, historyResult.history[0]);
-                        const fwdFrom = message.fwd_from;
-                        if((fwdFrom === null || fwdFrom === void 0 ? void 0 : fwdFrom.channel_post) === replyToMid) {
+                        const fwdInfo = msgModel.forwardInfo(message);
+                        if(fwdInfo?.channelPostId === replyToMid) {
                             replyToMid = message.mid;
                             replyToPeerId = message.peerId;
                         }
@@ -701,12 +702,12 @@ export const BubblesInteractionsMixin = {
                             return;
                         }
                     }
-                    this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {peerId: replyToPeerId, lastMsgId: replyToMid, pollOption: replyTo.poll_option,
+                    this.chat.appImManager.setInnerPeer(Object.assign(Object.assign({}, additionalSetPeerProps), {peerId: replyToPeerId, lastMsgId: replyToMid, pollOption: replyInfo.pollOption,
                         // * only a manual quote points at a specific part of the message
-                        highlight: backend.model.message.isQuoteReply(replyTo) && replyTo.quote_text ? {
+                        highlight: msgModel.isQuoteReply(replySource) && replyInfo.quoteText ? {
                             type: 'quote',
-                            text: replyTo.quote_text,
-                            offset: replyTo.quote_offset
+                            text: replyInfo.quoteText,
+                            offset: replyInfo.quoteOffset
                         } : undefined, type: this.chat.type === ChatType.Logs ? undefined : this.chat.type, threadId: this.chat.threadId, monoforumThreadId: this.chat.monoforumThreadId}));
                     return;
                 }

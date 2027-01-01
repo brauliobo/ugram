@@ -55,12 +55,14 @@ export async function onGiveawayClick(message) {
   const isWinner = !isRefunded && isResults && backend.model.media.isGiveawayWinner(giveawayInfo);
   const isParticipating = !isResults && backend.model.media.isGiveawayParticipating(giveawayInfo);
   const onlyNewSubscribers = backend.model.media.isGiveawayOnlyNewSubscribers(giveaway);
-  const quantity = isMediaResults ? giveaway.winners_count + giveaway.unclaimed_count : giveaway.quantity;
-  const additionalPeersLength = isMediaResults ? giveaway.additional_peers_count || 0 : giveaway.channels.length - 1;
+  const details = backend.model.media.giveawayDetails(giveaway);
+  const infoStatus = backend.model.gift.giveawayStatus(giveawayInfo);
+  const quantity = isMediaResults ? details.winnersCount + details.unclaimedCount : details.quantity;
+  const additionalPeersLength = isMediaResults ? details.additionalPeersCount || 0 : giveaway.channels.length - 1;
   const formatDate = (timestamp) => formatFullSentTime(timestamp, undefined, true);
   let subtitleKey = 'Giveaway.Info';
   const subtitleArgs = [
-    formatDate(isResults ? giveawayInfo.finish_date : giveaway.until_date),
+    formatDate(isResults ? infoStatus.finishDate : details.untilDate),
     i18n('Giveaway.Info.Users', [quantity]),
     await wrapPeerTitle({peerId: giveawayPeerId})
   ];
@@ -70,7 +72,7 @@ export async function onGiveawayClick(message) {
   }
   if(onlyNewSubscribers) {
     subtitleKey += '.Date';
-    subtitleArgs.push(formatDate(giveawayInfo.start_date));
+    subtitleArgs.push(formatDate(infoStatus.startDate));
   }
   if(isResults)
     subtitleKey += '.End';
@@ -90,16 +92,16 @@ export async function onGiveawayClick(message) {
     subsubtitleKey = 'BoostingGiveawayYouNotWon';
     subsubtitleAtTop = true;
   }
-  else if(giveawayInfo.joined_too_early_date) {
+  else if(infoStatus.joinedTooEarlyDate) {
     subsubtitleKey = 'BoostingGiveawayNotEligible';
-    subsubtitleArgs = [formatDate(giveawayInfo.joined_too_early_date)];
+    subsubtitleArgs = [formatDate(infoStatus.joinedTooEarlyDate)];
   }
-  else if(giveawayInfo.disallowed_country) {
+  else if(infoStatus.disallowedCountry) {
     subsubtitleKey = 'BoostingGiveawayNotEligibleCountry';
   }
-  else if(giveawayInfo.admin_disallowed_chat_id) {
+  else if(infoStatus.disallowedChatId) {
     subsubtitleKey = 'BoostingGiveawayNotEligibleAdmin';
-    subsubtitleArgs = [await wrapPeerTitle({peerId: giveawayInfo.admin_disallowed_chat_id.toPeerId(true)})];
+    subsubtitleArgs = [await wrapPeerTitle({peerId: infoStatus.disallowedChatId.toPeerId(true)})];
   }
   else {
     subsubtitleKey = isParticipating ? 'Giveaway.Participation' : 'Giveaway.TakePart';
@@ -108,8 +110,8 @@ export async function onGiveawayClick(message) {
       subsubtitleKey += '.Multi';
       subsubtitleArgs.push(i18n('Giveaway.Info.OtherChannels', [additionalPeersLength]));
     }
-    if(!isParticipating && giveawayInfo.start_date)
-      subsubtitleArgs.push(formatDate(giveaway.until_date));
+    if(!isParticipating && infoStatus.startDate)
+      subsubtitleArgs.push(formatDate(details.untilDate));
   }
 
   const titleKey = giveaway.stars ?
@@ -132,20 +134,20 @@ export async function onGiveawayClick(message) {
     title,
     document.createElement('br'),
     document.createElement('br'),
-    ...(giveaway.prize_description ? [
+    ...(details.prizeDescription ? [
       i18n('Giveaway.AlsoPrizes', [
         await wrapPeerTitle({peerId: giveawayPeerId}),
         quantity,
-        wrapEmojiText(giveaway.prize_description),
+        wrapEmojiText(details.prizeDescription),
         i18n('Giveaway.AlsoPrizes2', [quantity])
       ]),
       document.createElement('br'),
       document.createElement('br')
     ] : []),
     subtitle,
-    ...(isResults && giveawayInfo.activated_count ? [
+    ...(isResults && infoStatus.activatedCount ? [
       ' ',
-      i18n('BoostingGiveawayUsedLinksPlural', [giveawayInfo.activated_count])
+      i18n('BoostingGiveawayUsedLinksPlural', [infoStatus.activatedCount])
     ] : []),
     ...(!subsubtitleAtTop ? [document.createElement('br'), document.createElement('br'), subsubtitle] : [])
   ].filter(Boolean));
@@ -155,7 +157,7 @@ export async function onGiveawayClick(message) {
     titleLangKey: isResults ? 'BoostingGiveawayEnd' : 'BoostingGiveAwayAbout'
   });
   if(isWinner)
-    PopupElement.createPopup(PopupGiftLink, giveawayInfo.gift_code_slug);
+    PopupElement.createPopup(PopupGiftLink, infoStatus.giftCodeSlug);
 }
 
 function createEntity(peerId, middleware) {
@@ -179,7 +181,8 @@ function createRow(titleContent, bodyContent) {
 
 export function createGiveaway({giveaway, loadPromises, middleware}) {
   const isResults = backend.model.media.kind(giveaway) === MediaKind.GIVEAWAY_RESULTS;
-  const quantity = isResults ? giveaway.stars ?? giveaway.winners_count : giveaway.stars ?? giveaway.quantity;
+  const details = backend.model.media.giveawayDetails(giveaway);
+  const quantity = isResults ? giveaway.stars ?? details.winnersCount : giveaway.stars ?? details.quantity;
   const element = document.createElement('div');
   const sticker = document.createElement('div');
   const counter = document.createElement('div');
@@ -199,18 +202,18 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
   if(isResults) {
     const anchor = document.createElement('a');
     anchor.className = 'bubble-giveaway-link';
-    anchor.dataset.savedFrom = `${giveaway.channel_id.toPeerId(true)}_${giveaway.launch_msg_id}`;
-    header.append(i18n('Giveaway.Results.Subtitle', [giveaway.winners_count, anchor]));
+    anchor.dataset.savedFrom = `${details.channelPeerId}_${details.launchMessageId}`;
+    header.append(i18n('Giveaway.Results.Subtitle', [details.winnersCount, anchor]));
   }
-  else if(giveaway.prize_description) {
+  else if(details.prizeDescription) {
     const quantityElement = document.createElement('b');
     quantityElement.textContent = `${quantity} `;
     header.append(
       quantityElement,
-      wrapEmojiText(giveaway.prize_description),
+      wrapEmojiText(details.prizeDescription),
       createDelimiter('Giveaway.With'),
       giveaway.stars ?
-        i18n('Giveaway.WithStars', [giveaway.quantity, i18n('Giveaway.WithStars.Stars', [+giveaway.stars])]) :
+        i18n('Giveaway.WithStars', [details.quantity, i18n('Giveaway.WithStars.Stars', [+giveaway.stars])]) :
         i18n(+quantity > 1 ? 'Giveaway.WithSubscriptionsPlural' : 'Giveaway.WithSubscriptionsSingle', [headerDuration])
     );
   }
@@ -218,7 +221,7 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
     header.append(
       i18n(giveaway.stars ? 'BoostingStarsGiveawayMsgInfoPlural1' : 'BoostingGiveawayMsgInfoPlural1', [quantity]),
       document.createElement('br'),
-      i18n(giveaway.stars ? 'BoostingStarsGiveawayMsgInfoPlural2' : 'BoostingGiveawayMsgInfoPlural2', [giveaway.stars ? giveaway.quantity : headerDuration])
+      i18n(giveaway.stars ? 'BoostingStarsGiveawayMsgInfoPlural2' : 'BoostingGiveawayMsgInfoPlural2', [giveaway.stars ? details.quantity : headerDuration])
     );
   }
 
@@ -227,10 +230,10 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
     channels.className = 'bubble-giveaway-channels';
     channels.append(...giveaway.winners.map((userId) => createEntity(userId.toPeerId(false), middleware)));
     middle.append(channels);
-    if(giveaway.winners_count > giveaway.winners.length) {
+    if(details.winnersCount > giveaway.winners.length) {
       const more = document.createElement('div');
       more.className = 'bubble-giveaway-and-more';
-      more.append(i18n('Giveaway.Results.AndMore', [giveaway.winners_count - giveaway.winners.length]));
+      more.append(i18n('Giveaway.Results.AndMore', [details.winnersCount - giveaway.winners.length]));
       middle.append(more);
     }
   }
@@ -242,8 +245,8 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
       i18n(backend.model.media.isGiveawayOnlyNewSubscribers(giveaway) ? 'BoostingGiveawayMsgNewSubsPlural' : 'BoostingGiveawayMsgAllSubsPlural', [giveaway.channels.length]),
       channels
     );
-    if(giveaway.countries_iso2?.length) {
-      const countries = giveaway.countries_iso2.map((iso2) => {
+    if(details.countries.length) {
+      const countries = details.countries.map((iso2) => {
         const country = I18n.countriesList.find((item) => item.iso2 === iso2);
         const item = document.createElement('span');
         item.className = 'bubble-giveaway-country';
@@ -262,10 +265,10 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
     i18n('Giveaway.Results.Stars.Winners.Single', [i18n('Giveaway.Results.Stars.Winners.Stars', [quantity])]) :
     i18n(isResults ? 'Giveaway.Results.Footer' : 'BoostingWinnersDate', [quantity, giveaway.stars]));
   if(!isResults)
-    footer.append(formatFullSentTime(giveaway.until_date));
+    footer.append(formatFullSentTime(details.untilDate));
   element.append(
-    createRow(i18n(isResults ? 'Giveaway.Results.Title' : 'BoostingGiveawayPrizes', [isResults ? giveaway.winners_count : quantity]), header),
-    createRow(i18n(isResults ? 'BoostingGiveawayResultsMsgWinners' : 'BoostingGiveawayMsgParticipants', [isResults ? giveaway.winners_count : quantity]), middle),
+    createRow(i18n(isResults ? 'Giveaway.Results.Title' : 'BoostingGiveawayPrizes', [isResults ? details.winnersCount : quantity]), header),
+    createRow(i18n(isResults ? 'BoostingGiveawayResultsMsgWinners' : 'BoostingGiveawayMsgParticipants', [isResults ? details.winnersCount : quantity]), middle),
     createRow(footer)
   );
 

@@ -128,7 +128,7 @@ export const BubblesPeerSetupMixin = {
               }
               if( /* dialog.unread_count */readMaxId &&
                   (!samePeer || (sameSearch && !this.shouldJumpToEndInsteadOfUnread(readMaxId))) &&
-                  (!dialog || (!backend.model.dialog.isSavedDialog(dialog) && dialog.unread_count !== 1))) {
+                  (!dialog || (!backend.model.dialog.isSavedDialog(dialog) && backend.model.dialog.unreadCount(dialog) !== 1))) {
                   const foundSlice = historyStorage.history.findSliceOffset(readMaxId);
                   if(foundSlice && foundSlice.slice.isEnd(SliceEnd.Bottom)) {
                       overrideAdditionMsgId = foundSlice.slice[foundSlice.offset - 25] || foundSlice.slice[0] || readMaxId;
@@ -310,7 +310,7 @@ export const BubblesPeerSetupMixin = {
                   this.ranks = new Map();
                   participants.forEach((participant) => {
                       const rank = backend.model.participant.rank(participant);
-                      this.ranks.set(participant.user_id.toPeerId(), rank);
+                      this.ranks.set(backend.model.participant.peerId(participant), rank);
                   });
                   getHeavyAnimationPromise().then(() => {
                       if(this.processRanks !== processRanks) {

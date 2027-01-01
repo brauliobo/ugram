@@ -101,7 +101,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           title = i18n('NoScheduledMessages');
       else if(type === 'restricted') {
           title = document.createElement('span');
-          const reason = getRestrictionReason(getPeer(this.peerId)?.restriction_reason || []);
+          const reason = getRestrictionReason(backend.model.peer.restrictionReasons(getPeer(this.peerId)));
           if(reason) {
               if(!reason.text && reason.reason === 'sensitive') {
                   title.replaceChildren(i18n('SensitiveChannel'));
@@ -149,7 +149,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           await promises.then(async([doc, userFull]) => {
               if(!middleware())
                   return;
-              const intro = userFull?.business_intro;
+              const intro = backend.model.peer.businessProfile(userFull)?.intro;
               if(intro) {
                   if(intro.title) {
                       const _title = document.createElement('span');
@@ -517,8 +517,9 @@ export const BubblesPlaceholdersAndLocalMixin = {
               return;
           }
           log('sponsored messages:', sponsoredMessages);
-          if(sponsoredMessages.posts_between) {
-              this.sponsoredMessageEvery = sponsoredMessages.posts_between;
+          const sponsoredInterval = backend.model.message.sponsoredInterval(sponsoredMessages);
+          if(sponsoredInterval) {
+              this.sponsoredMessageEvery = sponsoredInterval;
               Promise.all(sponsoredMessages.messages.map((it, idx) => this.generateSponsoredMessage(it, idx))).then((msgs) => {
                   this.messagesSinceLastSponsored = 0;
                   this.sponsoredMessages = this.sponsoredMessagesAvailable = msgs;
@@ -561,19 +562,18 @@ export const BubblesPlaceholdersAndLocalMixin = {
       const userFull = getCachedFullPeer(this.peerId);
       _log('getting profile, cached:', !!userFull);
       const processPromise = Promise.resolve(userFull || fullPeersStore.request(this.peerId)).then(async(userFull) => {
-          var _a;
           if(!middleware()) {
               return;
           }
-          if(!((_a = userFull.bot_info) === null || _a === void 0 ? void 0 : _a.description)) {
+          const botProfile = backend.model.peer.botProfile(backend.model.peer.botInfos(userFull)[0]);
+          if(!botProfile?.description) {
               _log.warn('no description');
               return this.checkIfEmptyPlaceholderNeeded();
           }
-          const botInfo = userFull.bot_info;
           const message = await this.generateLocalFirstMessage(false, undefined, 0, {
-              text: botInfo.description,
-              mediaDocument: botInfo.description_document,
-              mediaPhoto: botInfo.description_photo
+              text: botProfile.description,
+              mediaDocument: botProfile.descriptionDocument,
+              mediaPhoto: botProfile.descriptionPhoto
           });
           if(!middleware()) {
               return;

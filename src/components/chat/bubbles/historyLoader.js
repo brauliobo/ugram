@@ -273,7 +273,7 @@ export const BubblesHistoryLoaderMixin = {
                   continue;
               const msg = typeof mid_ === 'number' ? this.chat.getMessage(mid) : mid_;
               const msgKind = msgModel.kind(msg);
-              const groupedId = msgKind === MessageKind.REGULAR ? msg.grouped_id : undefined;
+              const groupedId = msgKind === MessageKind.REGULAR ? msgModel.groupedId(msg) : undefined;
               if(groupedId && prevGroupedId === groupedId)
                   continue;
               prevGroupedId = groupedId;
@@ -532,7 +532,7 @@ export const BubblesHistoryLoaderMixin = {
                   // * filter last album, because we don't know is it the last item
                   for(let i = additionalFullMids.length - 1; i >= 0; --i) {
                       const message = this.chat.getMessage(additionalFullMids[i]);
-                      if(message === null || message === void 0 ? void 0 : message.grouped_id)
+                      if(backend.model.message.groupedId(message))
                           additionalFullMids.splice(i, 1);
                       else
                           break;

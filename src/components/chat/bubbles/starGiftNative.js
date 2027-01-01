@@ -52,9 +52,10 @@ function createGiftMessage(options) {
   if(options.asUpgrade) {
     return i18n(options.ownerId ? 'StarGiftDefaultMessageUpgradeOut' : 'StarGiftDefaultMessageUpgrade', options.ownerId ? [new PeerTitle({peerId: options.ownerId}).element] : undefined);
   }
-  if(gift.raw.convert_stars !== undefined && !gift.isUpgraded) {
+  const details = backend.model.gift.details(gift.raw);
+  if(details?.convertStars !== undefined && !gift.isUpgraded) {
     const key = gift.isIncoming ? 'StarGiftDefaultMessageConvertable' : 'StarGiftDefaultMessageConvertableOut';
-    const args = gift.isIncoming ? [String(gift.raw.convert_stars)] : [new PeerTitle({peerId: options.ownerId}).element, String(gift.raw.convert_stars)];
+    const args = gift.isIncoming ? [String(details.convertStars)] : [new PeerTitle({peerId: options.ownerId}).element, String(details.convertStars)];
     return i18n(key, args);
   }
   const key = gift.isIncoming ? 'StarGiftDefaultMessage' : 'StarGiftDefaultMessageOut';
@@ -67,8 +68,10 @@ function createBadge(gift) {
   badge.className = classNames(badgeStyles.badge, styles.badge);
   text.className = badgeStyles.text;
   const backdrop = gift.collectibleAttributes?.backdrop;
-  if(backdrop) badge.style.background = `linear-gradient(180deg, ${rgbIntToHex(backdrop.center_color)} 0%, ${rgbIntToHex(backdrop.edge_color)} 100%)`;
-  text.append(i18n('StarGiftLimitedBadgeNum', [formatNumber(gift.raw.availability_total, 1)]));
+  const colors = backend.model.gift.backdropColors(backdrop);
+  if(colors) badge.style.background = `linear-gradient(180deg, ${rgbIntToHex(colors.center)} 0%, ${rgbIntToHex(colors.edge)} 100%)`;
+  const total = backend.model.gift.details(gift.raw)?.availability?.total;
+  text.append(i18n('StarGiftLimitedBadgeNum', [formatNumber(total, 1)]));
   badge.append(text);
   return badge;
 }
@@ -77,7 +80,7 @@ function renderStarGiftBubble(container, options) {
   const {gift, middleware} = options;
   container.className = classNames(styles.bubble, backend.model.gift.isUnique(gift.raw) && styles.bubbleIsUnique, stylesCommon.addon);
   container.replaceChildren();
-  if(gift.raw.availability_total) container.append(createBadge(gift));
+  if(backend.model.gift.details(gift.raw)?.availability?.total) container.append(createBadge(gift));
   if(gift.collectibleAttributes) {
     container.append(createStarGiftBackdrop({
       backdrop: gift.collectibleAttributes.backdrop,

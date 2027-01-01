@@ -49,7 +49,7 @@ export const BubblesObserversMixin = {
                         const msg = this.sponsoredMessages.find((msg) => msg.mid === mid);
                         const sponsoredMessage = msg === null || msg === void 0 ? void 0 : msg.sponsoredMessage;
                         if(sponsoredMessage && !sponsoredMessage.viewed) {
-                            backend.messages.viewSponsored(sponsoredMessage.random_id);
+                            backend.messages.viewSponsored(backend.model.message.sponsoredDetails(sponsoredMessage).id);
                         }
                         return;
                     }

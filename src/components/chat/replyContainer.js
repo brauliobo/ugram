@@ -27,15 +27,16 @@ const MEDIA_SIZE = 32;
 export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl, size = MEDIA_SIZE, isSensitive, middleware, lazyLoadQueue, loadPromises, animationGroup }) {
     var _b, _c;
     loadPromises !== null && loadPromises !== void 0 ? loadPromises : (loadPromises = []);
+    const replyInfo = backend.model.message.replyInfo(replyHeader);
     let messageMedia = (storyItem === null || storyItem === void 0 ? void 0 : storyItem.media) ||
         (message === null || message === void 0 ? void 0 : message.media) ||
-        (backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE ? replyHeader.reply_media : undefined);
+        (backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE ? replyInfo.media : undefined);
     if (backend.model.media.kind(messageMedia) === MediaKind.STORY) {
         storyItem = messageMedia.story;
         messageMedia = storyItem === null || storyItem === void 0 ? void 0 : storyItem.media;
     }
     let setMedia = false, isRound = false;
-    if (!messageMedia || !mediaEl || messageMedia.ttl_seconds) {
+    if (!messageMedia || !mediaEl || backend.model.media.selfDestructSeconds(messageMedia)) {
         return { setMedia, isRound };
     }
     messageMedia = messageMedia.webpage || messageMedia;
@@ -45,6 +46,7 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
     if (!photo && !(document && ((_c = document.thumbs) === null || _c === void 0 ? void 0 : _c.length))) {
         return { setMedia, isRound };
     }
+    const videoThumbs = (document === null || document === void 0 ? void 0 : document.type) === 'gif' ? backend.model.media.videoThumbs(document) : undefined;
     if ((document === null || document === void 0 ? void 0 : document.type) === 'sticker') {
         await wrapSticker({
             doc: document,
@@ -58,7 +60,7 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
         });
         setMedia = true;
     }
-    else if ((document === null || document === void 0 ? void 0 : document.type) === 'gif' && document.video_thumbs) {
+    else if (videoThumbs && videoThumbs.length) {
         setMedia = true;
         await wrapVideo({
             doc: document,
@@ -71,7 +73,7 @@ export async function wrapReplyMedia({ message, storyItem, replyHeader, mediaEl,
             middleware,
             loadPromises,
             withoutPreloader: true,
-            videoSize: document.video_thumbs[0],
+            videoSize: videoThumbs[0],
             group: animationGroup
         });
     }
@@ -132,14 +134,15 @@ export async function wrapReplyDivAndCaption(options) {
         }
     };
     const isMessageReply = backend.model.message.replyHeaderKind(replyHeader) === ReplyHeaderKind.MESSAGE;
-    if (isMessageReply && replyHeader.quote_text) {
+    const replyInfo = isMessageReply ? backend.model.message.replyInfo(replyHeader) : undefined;
+    if (replyInfo && replyInfo.quoteText) {
         quote !== null && quote !== void 0 ? quote : (quote = {
-            text: replyHeader.quote_text,
-            entities: replyHeader.quote_entities
+            text: replyInfo.quoteText,
+            entities: replyInfo.quoteEntities
         });
     }
-    if (isMessageReply && replyHeader.poll_option && backend.model.message.isRegular(message) && backend.model.media.kind(message.media) === MediaKind.POLL) {
-        const pollOption = message.media.poll.answers.find(answer => backend.model.poll.isPollAnswer(answer) && compareUint8Arrays(replyHeader.poll_option, answer.option));
+    if (replyInfo && replyInfo.pollOption && backend.model.message.isRegular(message) && backend.model.media.kind(message.media) === MediaKind.POLL) {
+        const pollOption = message.media.poll.answers.find(answer => backend.model.poll.isPollAnswer(answer) && compareUint8Arrays(replyInfo.pollOption, answer.option));
         if (pollOption) {
             quoteIcon = Icon('checkround_filled', 'inline-icon', 'inline-icon-left');
             quote !== null && quote !== void 0 ? quote : (quote = {

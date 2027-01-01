@@ -60,10 +60,10 @@ export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
   if(context.bigEmojis || context.isMessageEmpty || context.isStandaloneMedia || context.hasOriginalMessage) {
     return false;
   }
-  if(prev.grouped_id || message.grouped_id) {
+  const msgModel = backend.model.message;
+  if(msgModel.groupedId(prev) || msgModel.groupedId(message)) {
     return false;
   }
-  const msgModel = backend.model.message;
   if(
     msgModel.isSponsored(prev) || msgModel.isSponsored(message) ||
     msgModel.isScheduled(prev) || msgModel.isScheduled(message) ||
@@ -77,13 +77,13 @@ export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
     return false;
   }
   if(
-    prev.rich_message || message.rich_message ||
+    msgModel.richDocument(prev) || msgModel.richDocument(message) ||
     prev.factcheck || message.factcheck ||
-    prev.suggested_post || message.suggested_post ||
-    Boolean(prev.summary_from_language) !== Boolean(message.summary_from_language) ||
+    msgModel.suggestedPost(prev) || msgModel.suggestedPost(message) ||
+    Boolean(msgModel.summaryLanguage(prev)) !== Boolean(msgModel.summaryLanguage(message)) ||
     prev.fromId !== message.fromId ||
     prev.fwdFromId !== message.fwdFromId ||
-    prev.post_author !== message.post_author ||
+    msgModel.postAuthor(prev) !== msgModel.postAuthor(message) ||
     prev.viaBotId !== message.viaBotId
   ) {
     return false;
@@ -91,10 +91,10 @@ export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
   if(!prev.message || !message.message || isEmojiOnlyMessage(message)) {
     return false;
   }
-  if(!isSupportedInlineMarkup(prev.reply_markup) || !isSupportedInlineMarkup(message.reply_markup)) {
+  if(!isSupportedInlineMarkup(msgModel.replyMarkup(prev)) || !isSupportedInlineMarkup(msgModel.replyMarkup(message))) {
     return false;
   }
-  if(!deepEqual(prev.reply_to, message.reply_to)) {
+  if(msgModel.replyHeaderKind(prev) !== msgModel.replyHeaderKind(message) || !deepEqual(msgModel.replyInfo(prev), msgModel.replyInfo(message))) {
     return false;
   }
   if(!deepEqual(prev.media, message.media)) {
@@ -110,7 +110,9 @@ export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
 }
 
 function patchInlineReplyMarkup(bubbles, bubble, prevMessage, message, context) {
-  if(deepEqual(prevMessage.reply_markup, message.reply_markup)) {
+  const msgModel = backend.model.message;
+  const nextMarkup = msgModel.replyMarkup(message);
+  if(deepEqual(msgModel.replyMarkup(prevMessage), nextMarkup)) {
     return;
   }
   const contentWrapper = context.contentWrapper || bubble.querySelector('.bubble-content-wrapper');
@@ -118,7 +120,6 @@ function patchInlineReplyMarkup(bubbles, bubble, prevMessage, message, context) 
     return;
   }
   const existing = contentWrapper.querySelector(':scope > .reply-markup');
-  const nextMarkup = message.reply_markup;
   if(backend.model.keyboard.markupKind(nextMarkup) === KeyboardMarkupKind.INLINE && nextMarkup.rows?.length) {
     const nextEl = createInlineReplyMarkup({
       rows: nextMarkup.rows,
@@ -152,32 +153,35 @@ function canReuseBubbleTimeSpan(prevMessage, message, chatType) {
   if(prevMessage.date !== message.date) {
     return false;
   }
-  const prevEdited = Boolean(prevMessage.edit_date && !backend.model.message.isEditHide(prevMessage));
-  const nextEdited = Boolean(message.edit_date && !backend.model.message.isEditHide(message));
+  const msgModel = backend.model.message;
+  const prevEditDate = msgModel.editDate(prevMessage);
+  const nextEditDate = msgModel.editDate(message);
+  const prevEdited = Boolean(prevEditDate && !msgModel.isEditHide(prevMessage));
+  const nextEdited = Boolean(nextEditDate && !msgModel.isEditHide(message));
   const primaryEditedDate = Boolean(useAppConfig?.()?.message_primary_edited_date);
   const canPatchFirstEditInPlace = !prevEdited && nextEdited && !primaryEditedDate && chatType !== ChatType.Scheduled;
   if(prevEdited !== nextEdited && !canPatchFirstEditInPlace) {
     return false;
   }
-  if(nextEdited && primaryEditedDate && prevMessage.edit_date !== message.edit_date) {
+  if(nextEdited && primaryEditedDate && prevEditDate !== nextEditDate) {
     return false;
   }
   if(
     prevMessage.views !== message.views ||
     prevMessage.forwards !== message.forwards ||
-    prevMessage.post_author !== message.post_author ||
-    prevMessage.via_business_bot_id !== message.via_business_bot_id ||
-    backend.model.message.isPinned(prevMessage) !== backend.model.message.isPinned(message) ||
+    msgModel.postAuthor(prevMessage) !== msgModel.postAuthor(message) ||
+    msgModel.viaBusinessBotPeerId(prevMessage) !== msgModel.viaBusinessBotPeerId(message) ||
+    msgModel.isPinned(prevMessage) !== msgModel.isPinned(message) ||
     prevMessage.effect !== message.effect ||
-    prevMessage.paid_message_stars !== message.paid_message_stars ||
-    prevMessage.schedule_repeat_period !== message.schedule_repeat_period
+    msgModel.paidStars(prevMessage) !== msgModel.paidStars(message) ||
+    msgModel.scheduleRepeatPeriod(prevMessage) !== msgModel.scheduleRepeatPeriod(message)
   ) {
     return false;
   }
-  if(!deepEqual(prevMessage.fwd_from, message.fwd_from)) {
+  if(!deepEqual(msgModel.forwardInfo(prevMessage), msgModel.forwardInfo(message))) {
     return false;
   }
-  if(!deepEqual(prevMessage.media?.game_outcome, message.media?.game_outcome)) {
+  if(!deepEqual(backend.model.media.gameOutcome(prevMessage.media), backend.model.media.gameOutcome(message.media))) {
     return false;
   }
   return true;
@@ -227,13 +231,15 @@ function preserveTimeSpanPrefixNodes(prevTarget, nextTarget) {
 }
 
 function buildMessageTimeTitle(message) {
-  const fwdFrom = message.fwd_from;
+  const msgModel = backend.model.message;
+  const fwdInfo = msgModel.forwardInfo(message);
+  const editDate = msgModel.editDate(message);
   let title = getFullDate(new Date(message.date * 1000));
-  if(message.edit_date && !backend.model.message.isEditHide(message)) {
-    title += `\nEdited: ${getFullDate(new Date(message.edit_date * 1000))}`;
+  if(editDate && !msgModel.isEditHide(message)) {
+    title += `\nEdited: ${getFullDate(new Date(editDate * 1000))}`;
   }
-  if(fwdFrom) {
-    title += `\nOriginal: ${getFullDate(new Date(fwdFrom.saved_date || fwdFrom.date * 1000))}`;
+  if(fwdInfo) {
+    title += `\nOriginal: ${getFullDate(new Date(fwdInfo.savedDate || fwdInfo.date * 1000))}`;
   }
   if(message.views) {
     title += '\n' + I18n.format('ViewsTooltip', true, [numberThousandSplitter(message.views)]);
@@ -256,8 +262,8 @@ function patchBubbleTimeSpan(bubbles, bubble, prevMessage, message, context) {
   if(canReuseBubbleTimeSpan(prevMessage, message, chatType)) {
     prevTimeSpan.classList.toggle('is-block', needsBlock);
     const inner = prevTimeSpan.querySelector('.time-inner');
-    const prevEdited = Boolean(prevMessage.edit_date && !backend.model.message.isEditHide(prevMessage));
-    const nextEdited = Boolean(message.edit_date && !backend.model.message.isEditHide(message));
+    const prevEdited = Boolean(backend.model.message.editDate(prevMessage) && !backend.model.message.isEditHide(prevMessage));
+    const nextEdited = Boolean(backend.model.message.editDate(message) && !backend.model.message.isEditHide(message));
     if(!prevEdited && nextEdited && chatType !== ChatType.Scheduled) {
       insertTimeEditedInPlace(prevTimeSpan);
       insertTimeEditedInPlace(inner);

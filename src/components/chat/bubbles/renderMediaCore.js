@@ -400,27 +400,28 @@ export const BubblesRenderMediaCoreMixin = {
                     break;
                 }
                 case MediaKind.CONTACT: {
-                    const contact = context.messageMedia;
+                    const contact = mediaModel.contact(context.messageMedia);
                     const contactDiv = document.createElement('div');
                     contactDiv.classList.add('contact');
-                    contactDiv.dataset.peerId = '' + contact.user_id;
+                    const contactUserId = contact.userPeerId ? contact.userPeerId.toUserId() : 0;
+                    contactDiv.dataset.peerId = '' + contactUserId;
                     noAttachmentDivNeeded = true;
                     const contactDetails = document.createElement('div');
                     contactDetails.className = 'contact-details';
                     const contactNameDiv = document.createElement('div');
                     contactNameDiv.className = 'contact-name';
                     const fullName = [
-                        contact.first_name,
-                        contact.last_name
+                        contact.firstName,
+                        contact.lastName
                     ].filter(Boolean).join(' ');
                     contactNameDiv.append(fullName.trim() ? wrapEmojiText(fullName) : i18n('AttachContact'));
                     const contactNumberDiv = document.createElement('div');
                     contactNumberDiv.className = 'contact-number';
                     let contactNumberText = 'Unknown phone number';
-                    if(contact.phone_number) {
+                    if(contact.phoneNumber) {
                         // group the number under the viewer's country when it carries no explicit
                         // country code, prefixing '+' only when a country code is actually present
-                        const {formatted, code} = formatPhoneNumber(contact.phone_number, {defaultCountryCode: this.myCountryCode});
+                        const {formatted, code} = formatPhoneNumber(contact.phoneNumber, {defaultCountryCode: this.myCountryCode});
                         contactNumberText = (code ? '+' : '') + formatted;
                     }
                     contactNumberDiv.textContent = contactNumberText;
@@ -430,8 +431,8 @@ export const BubblesRenderMediaCoreMixin = {
                         middleware,
                         size: 54,
                         lazyLoadQueue: this.lazyLoadQueue,
-                        peerId: contact.user_id.toPeerId(),
-                        peerTitle: contact.user_id ? undefined : (fullName.trim() ? fullName : I18n.format('AttachContact', true)[0])
+                        peerId: contact.userPeerId || 0,
+                        peerTitle: contact.userPeerId ? undefined : (fullName.trim() ? fullName : I18n.format('AttachContact', true)[0])
                     });
                     contactDiv.prepend(avatarElem.node);
                     context.mediaRequiresMessageDiv = true;
