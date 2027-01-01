@@ -138,6 +138,15 @@ async function buildBundle() {
       }
     },
     {
+      name: 'eager-shared-media',
+      enforce: 'pre',
+      transform(code, id) {
+        if(!id.split('?')[0].endsWith('/src/components/sidebarRight/tabs/sharedMediaTab.js')) return null;
+        return `import initSharedMedia from './sharedMedia';\n` +
+          code.replace("import('./sharedMedia')", 'Promise.resolve({default: initSharedMedia})');
+      }
+    },
+    {
       name: 'no-hmr',
       enforce: 'pre',
       transform: (code) => code.includes('import.meta.hot') ? code.replaceAll('import.meta.hot', '(void 0)') : null
