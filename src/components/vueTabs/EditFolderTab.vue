@@ -118,20 +118,34 @@ async function createInvite() {
         void showChatlistLimit();
         return;
     }
-    const invite = await controller.createInvite();
-    if(!invite) {
-        if(snapshot.value.validationError === undefined && snapshot.value.invites.length >= snapshot.value.inviteLimit) {
+    try {
+        const invite = await controller.createInvite();
+        if(!invite) {
+            if(snapshot.value.validationError === undefined && snapshot.value.invites.length >= snapshot.value.inviteLimit) {
+                void showChatlistLimit();
+            }
+            else {
+                validationToast(snapshot.value.validationError);
+            }
+            return;
+        }
+        openSharedFolder(invite);
+    } catch(error) {
+        if(error?.type === 'CHATLISTS_TOO_MUCH' || error?.type === 'CHATLIST_INVITES_TOO_MUCH') {
             void showChatlistLimit();
+        } else {
+            toastNew({langPackKey: 'Error.AnError'});
         }
-        else {
-            validationToast(snapshot.value.validationError);
-        }
-        return;
     }
-    openSharedFolder(invite);
 }
 async function deleteInvite(invite) {
-    await controller.deleteInvite(invite);
+    try {
+        await controller.deleteInvite(invite);
+    } catch(error) {
+        if(error) {
+            toastNew({langPackKey: 'Error.AnError'});
+        }
+    }
 }
 async function initialize() {
     await controller.load();

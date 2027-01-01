@@ -9,6 +9,7 @@ import I18n, { i18n, _i18n } from '@lib/langPack';
 import AppSelectPeers from '@components/appSelectPeers';
 import wrapFolderTitle from '@components/wrappers/folderTitle';
 import showLimitPopup from '@components/popups/limit';
+import {toastNew} from '@components/toast';
 import '@components/popups/chatlistInvite.scss';
 import '@components/popups/forward.scss';
 import backend from '@backend';
@@ -194,7 +195,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 }
                 else if (chatlistInvite) {
                     promise = backend.folders.joinInvite(this.slug, peerIds).catch((error) => {
-                        if (error.type === 'DIALOG_FILTERS_TOO_MUCH') {
+                        if (error.type === 'DIALOG_FILTERS_TOO_MUCH' || error.type === 'CHATLISTS_TOO_MUCH') {
                             showLimitPopup('folders');
                             this.hide();
                         }
@@ -208,9 +209,9 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 }
                 promise.then(() => {
                     this.hide();
-                }, (error) => {
+                }, () => {
                     toggle();
-                    throw error;
+                    toastNew({langPackKey: 'Error.AnError'});
                 });
             }, { listenerSetter: this.listenerSetter });
             const totalPeerIds = alreadyPeerIds ? peerIds.concat(alreadyPeerIds) : peerIds;
