@@ -191,7 +191,7 @@ export class TelegramServer {
 
   /** The `updates` container `userId` receives, with every peer it mentions. */
   updates(userId, updates, seq = 0) {
-    const rendered = updates.map((update) => update.message && !update.message._ ?
+    const rendered = updates.map((update) => update.message && typeof update.message === 'object' && !update.message._ ?
       {...update, message: this.world.messageView(userId, update.message)} :
       update);
     const channels = rendered.filter((update) => update.channel_id)

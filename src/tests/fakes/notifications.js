@@ -1,95 +1,100 @@
 /**
- * Web Notifications and Push API fake following the W3C specifications.
- * Defaults to permission `'default'` and records every created `Notification`
- * and push subscription so integration tests can inspect and click them.
+ * Web Notifications, Push API, and App Badging fake following the W3C specifications.
+ * Defaults to permission `'default'` and records every created `Notification`,
+ * push subscription, and badge count so integration tests can inspect and click them.
  */
 
-let nextSubId = 1;
-
-function encodeKey(byteLength, fill) {
-  return new Uint8Array(byteLength).fill(fill).buffer;
-}
-
-function toBase64Url(buffer) {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  for(const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-
-export class FakePushSubscription {
-  #onUnsubscribe;
-
-  constructor(options, onUnsubscribe) {
-    this.endpoint = `https://push.example/sub/${nextSubId++}`;
-    this.expirationTime = null;
-    this.options = {
-      userVisibleOnly: !!options?.userVisibleOnly,
-      applicationServerKey: options?.applicationServerKey ? new Uint8Array(options.applicationServerKey).buffer : null
-    };
-    this.#onUnsubscribe = onUnsubscribe;
-    this._p256dh = encodeKey(65, 4);
-    this._auth = encodeKey(16, 7);
-  }
-
-  getKey(name) {
-    if(name === 'p256dh') return this._p256dh.slice(0);
-    if(name === 'auth') return this._auth.slice(0);
-    return null;
-  }
-
-  toJSON() {
-    return {
-      endpoint: this.endpoint,
-      expirationTime: this.expirationTime,
-      keys: {
-        p256dh: toBase64Url(this._p256dh),
-        auth: toBase64Url(this._auth)
-      }
-    };
-  }
-
-  unsubscribe() {
-    this.#onUnsubscribe(this);
-    return Promise.resolve(true);
-  }
-}
-
-export class FakePushManager {
-  static supportedContentEncodings = ['aes128gcm', 'aesgcm'];
-  #subscription = null;
-  #getPermission;
-
-  constructor(getPermission) {
-    this.#getPermission = getPermission;
-  }
-
-  permissionState() {
-    const p = this.#getPermission();
-    return Promise.resolve(p === 'default' ? 'prompt' : p);
-  }
-
-  getSubscription() {
-    return Promise.resolve(this.#subscription);
-  }
-
-  subscribe(options = {}) {
-    if(this.#getPermission() === 'denied') {
-      return Promise.reject(new DOMException('Registration failed - permission denied', 'NotAllowedError'));
-    }
-    this.#subscription = new FakePushSubscription(options, (sub) => {
-      if(this.#subscription === sub) {
-        this.#subscription = null;
-      }
-    });
-    return Promise.resolve(this.#subscription);
-  }
-}
-
-export function installNotifications({permission = 'default', nextPermission = 'granted'} = {}) {
+export function installNotifications({
+  permission = 'default',
+  nextPermission = 'granted',
+  keepServiceWorker = false
+} = {}) {
+  let nextSubId = 1;
   let currentPermission = permission;
   let queuedPermission = nextPermission;
   const created = [];
+  const badges = [];
+  let currentBadge = 0;
+
+  function encodeKey(byteLength, fill) {
+    return new Uint8Array(byteLength).fill(fill).buffer;
+  }
+
+  function toBase64Url(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for(const b of bytes) binary += String.fromCharCode(b);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  class FakePushSubscription {
+    #onUnsubscribe;
+
+    constructor(options, onUnsubscribe) {
+      this.endpoint = `https://push.example/sub/${nextSubId++}`;
+      this.expirationTime = null;
+      this.options = {
+        userVisibleOnly: !!options?.userVisibleOnly,
+        applicationServerKey: options?.applicationServerKey ? new Uint8Array(options.applicationServerKey).buffer : null
+      };
+      this.#onUnsubscribe = onUnsubscribe;
+      this._p256dh = encodeKey(65, 4);
+      this._auth = encodeKey(16, 7);
+    }
+
+    getKey(name) {
+      if(name === 'p256dh') return this._p256dh.slice(0);
+      if(name === 'auth') return this._auth.slice(0);
+      return null;
+    }
+
+    toJSON() {
+      return {
+        endpoint: this.endpoint,
+        expirationTime: this.expirationTime,
+        keys: {
+          p256dh: toBase64Url(this._p256dh),
+          auth: toBase64Url(this._auth)
+        }
+      };
+    }
+
+    unsubscribe() {
+      this.#onUnsubscribe(this);
+      return Promise.resolve(true);
+    }
+  }
+
+  class FakePushManager {
+    static supportedContentEncodings = ['aes128gcm', 'aesgcm'];
+    #subscription = null;
+    #getPermission;
+
+    constructor(getPermission) {
+      this.#getPermission = getPermission;
+    }
+
+    permissionState() {
+      const p = this.#getPermission();
+      return Promise.resolve(p === 'default' ? 'prompt' : p);
+    }
+
+    getSubscription() {
+      return Promise.resolve(this.#subscription);
+    }
+
+    subscribe(options = {}) {
+      if(this.#getPermission() === 'denied') {
+        return Promise.reject(new DOMException('Registration failed - permission denied', 'NotAllowedError'));
+      }
+      this.#subscription = new FakePushSubscription(options, (sub) => {
+        if(this.#subscription === sub) {
+          this.#subscription = null;
+        }
+      });
+      return Promise.resolve(this.#subscription);
+    }
+  }
 
   class FakeNotification extends EventTarget {
     static maxActions = 2;
@@ -180,15 +185,18 @@ export function installNotifications({permission = 'default', nextPermission = '
     removeEventListener() {}
   };
 
-  const serviceWorker = new EventTarget();
-  Object.assign(serviceWorker, {
-    ready: Promise.resolve(registration),
-    controller: registration.active,
-    register: () => Promise.resolve(registration),
-    getRegistration: () => Promise.resolve(registration),
-    getRegistrations: () => Promise.resolve([registration]),
-    startMessages() {}
-  });
+  if(!keepServiceWorker || !('serviceWorker' in navigator)) {
+    const serviceWorker = new EventTarget();
+    Object.assign(serviceWorker, {
+      ready: Promise.resolve(registration),
+      controller: registration.active,
+      register: () => Promise.resolve(registration),
+      getRegistration: () => Promise.resolve(registration),
+      getRegistrations: () => Promise.resolve([registration]),
+      startMessages() {}
+    });
+    Object.defineProperty(navigator, 'serviceWorker', {configurable: true, value: serviceWorker});
+  }
 
   Object.assign(globalThis, {
     Notification: FakeNotification,
@@ -200,10 +208,31 @@ export function installNotifications({permission = 'default', nextPermission = '
     PushManager: FakePushManager,
     PushSubscription: FakePushSubscription
   });
-  Object.defineProperty(navigator, 'serviceWorker', {configurable: true, value: serviceWorker});
+  Object.defineProperty(navigator, 'setAppBadge', {
+    configurable: true,
+    writable: true,
+    value(value = 0) {
+      currentBadge = Number(value) || 0;
+      badges.push(currentBadge);
+      return Promise.resolve();
+    }
+  });
+  Object.defineProperty(navigator, 'clearAppBadge', {
+    configurable: true,
+    writable: true,
+    value() {
+      currentBadge = 0;
+      badges.push(0);
+      return Promise.resolve();
+    }
+  });
 
-  return {
+  const env = {
     notifications: created,
+    badges,
+    get badge() {
+      return currentBadge;
+    },
     registration,
     pushManager,
     setPermission(value) {
@@ -216,6 +245,10 @@ export function installNotifications({permission = 'default', nextPermission = '
       currentPermission = permission;
       queuedPermission = nextPermission;
       created.length = 0;
+      badges.length = 0;
+      currentBadge = 0;
     }
   };
+  globalThis.__fakeNotifications = env;
+  return env;
 }

@@ -122,6 +122,9 @@ const INPUT_TO_PRIVACY_KEY = {
   inputPrivacyKeySavedMusic: 'privacyKeySavedMusic'
 };
 
+const DEFAULT_TYPE_NOTIFY_SETTINGS = {_: 'peerNotifySettings', pFlags: {}, show_previews: true, silent: false, mute_until: 0};
+const NOTIFY_TYPE_PEERS = new Set(['inputNotifyUsers', 'inputNotifyChats', 'inputNotifyBroadcasts']);
+
 export default {
   'users.getFullUser'(params, context) {
     const result = users['users.getFullUser'](params, context);
@@ -146,7 +149,11 @@ export default {
 
   'account.getNotifySettings'({peer}, {world, me}) {
     const key = notifyPeerKey(peer);
-    return settingsState(world, me).notifySettings.get(key) ?? {_: 'peerNotifySettings', pFlags: {}};
+    const existing = settingsState(world, me).notifySettings.get(key);
+    if(existing) {
+      return existing;
+    }
+    return NOTIFY_TYPE_PEERS.has(peer?._) ? {...DEFAULT_TYPE_NOTIFY_SETTINGS, pFlags: {}} : {_: 'peerNotifySettings', pFlags: {}};
   },
 
   'account.updateNotifySettings'({peer, settings}, {world, me, error}) {
