@@ -11,9 +11,10 @@ import {loadBackendSchema} from './backend-boundary/contract.mjs';
 import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backend-boundary/memberChecker.mjs';
 import {analyzeKindEnumsInAst, scanVueTemplateKindEnums} from './backend-boundary/kindChecker.mjs';
 import {createFieldNameVisitor, loadTlFieldNames, templateFieldNames} from './backend-boundary/fieldNames.mjs';
+import {createRequestVisitor} from './backend-boundary/requests.mjs';
 import {createRightNameVisitor, templateRightNames} from './backend-boundary/rightNames.mjs';
 import {createConstructorNameVisitor, loadTlConstructorNames, templateConstructorNames} from './backend-boundary/constructorNames.mjs';
-import {createLayerCheck, isLayerSource, moduleSpecifier, styleImports} from './backend-boundary/layers.mjs';
+import {createLayerCheck, isLayerSource, moduleSpecifier, sourceLayer, styleImports} from './backend-boundary/layers.mjs';
 import {resolveImport} from './check-worker-boundary.mjs';
 
 const LAYER_BASELINE = join(ROOT, 'scripts', 'backend-boundary', 'layer-baseline.json');
@@ -40,6 +41,8 @@ export const MANAGER_NAMES = new Set([
 ]);
 
 export const RULE_GUIDANCE = Object.freeze({
+  ui_rpc_error: 'Map RPC failures in the provider and compare backend.model.error.kind(error) with BackendErrorKind.',
+  ui_request_flag: 'Expose a neutral option in the domain contract and translate it to a request flag in the provider.',
   ui_manager_access: 'Extend the domain contract in src/backend/contract/<domain>.js and map it in src/backends/telegram/services/<domain>.js, then call backend.<domain>.<method>() via @backend.',
   ui_api_manager_proxy_import: 'Do not import apiManagerProxy in UI code. Add an explicit synchronous peek* or async method to the @backend contract instead.',
   ui_app_managers_import: 'Do not import @appManagers in UI code. Expose the needed domain operation or neutral helper through @backend instead.',
@@ -63,6 +66,8 @@ export const RULE_GUIDANCE = Object.freeze({
 });
 
 export const ZERO_BASELINE_RULES = new Set([
+  'ui_request_flag',
+  'ui_rpc_error',
   'backend_unknown_member',
   'backend_unawaited_query',
   'backend_unknown_kind',
@@ -359,6 +364,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
   const {root = ROOT, kindOnly = false} = options;
   const findings = [];
   const isUi = !kindOnly && isUiBoundaryPath(file);
+  const checkRequests = sourceLayer(file) === 'ui' && !isHarnessOrFixturePath(file);
   const isBackendContract = !kindOnly && file.startsWith('src/backend/');
   const isBackendProvider = !kindOnly && file.startsWith('src/backends/');
   const isBackendLib = !kindOnly && isBackendLibPath(file);
@@ -391,7 +397,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       }
     }
 
-    if(!options.checkLayer && !isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !isHost) {
+    if(!options.checkLayer && !checkRequests && !isUi && !isBackendContract && !isBackendProvider && !isBackendLib && !isHost) {
       continue;
     }
 
@@ -442,12 +448,13 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
       }
     };
 
+    const visitRequests = checkRequests && createRequestVisitor(root, push);
     const visitFieldNames = isUi && !isHarnessOrFixturePath(file) &&
       createFieldNameVisitor(loadTlFieldNames(root, file), (node, detail) => push('ui_tl_field_name', node, detail));
     const visitRightNames = isUi && !isHarnessOrFixturePath(file) &&
       createRightNameVisitor((node, detail) => push('ui_tl_right_name', node, detail));
     const visitConstructorNames = isUi && !isHarnessOrFixturePath(file) &&
-      createConstructorNameVisitor(loadTlConstructorNames(root), (node, detail) => push('ui_tl_constructor_name', node, detail));
+      createConstructorNameVisitor(loadTlConstructorNames(root), (node, detail) => push('ui_tl_constructor_name', node, detail), schema.capabilities);
 
     walk(ast, (node, ancestors) => {
       const spec = moduleSpecifier(node, file);
@@ -456,6 +463,7 @@ export function analyzeSource(source, file, parser = loadParser(ROOT), schema = 
         checkImportSpecifier(spec, node);
       }
 
+      if(visitRequests) visitRequests(node, ancestors);
       if(!isUi) return;
       if(visitFieldNames) visitFieldNames(node, ancestors);
       if(visitRightNames) visitRightNames(node, ancestors);

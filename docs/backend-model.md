@@ -110,6 +110,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.message.richDocument` | rich_message | rich document |
 | `backend.model.message.restrictionReasons` | restriction_reason | list |
 | `backend.model.message.autoDeletePeriod` | ttl_period | seconds |
+| `backend.model.message.paidSearchLimit` | paid search quota error | {waitSeconds, starsAmount} or undefined |
 | `backend.model.message.paidStars` | paid_message_stars | number |
 | `backend.model.message.summaryLanguage` | summary_from_language | language code |
 | `backend.model.message.viaBusinessBotPeerId` | via_business_bot_id | peer id |
@@ -378,7 +379,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `canReportBot(peerId, peer)` | `backend.model.peer.canReportBot` | `boolean` |
 | `getAddBotToChatAction(peer, fullPeer)` | `backend.model.peer.addBotToChatAction` | `object \| undefined` |
 | `userFull.disallowed_gifts.pFlags` (all disallowed) | `backend.model.peer.areAllGiftsDisallowed` | `boolean` |
-| `peerSettings.pFlags[key]` | `backend.model.peer.hasSettingFlag` | `boolean` |
+| `peer settings and PeerActionKind` | `backend.model.peer.supportsAction` | `boolean` |
 | Replies, service, verification codes, hidden author and hidden replies peer ids | `backend.model.peer.specialKind` | `SpecialPeerKind \| undefined` |
 | `t.me` subdomains that are not usernames | `backend.model.peer.isReservedLinkName` | `boolean` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |
@@ -812,7 +813,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getActivePollVoteRestriction(options)` | `backend.model.poll.activeVoteRestriction` | `string \| undefined` |
 | `isExpiringPollVoteRestriction(restriction)` | `backend.model.poll.isExpiringVoteRestriction` | `boolean` |
 | `isPollVoteRestrictionActive(state, now)` | `backend.model.poll.isVoteRestrictionActive` | `boolean` |
-| `parsePollVoteRestrictionError(errorType)` | `backend.model.poll.parseVoteRestrictionError` | `string \| undefined` |
+| `poll vote error` | `backend.model.poll.parseVoteRestrictionError` | `string \| undefined` |
 | `POLL_VOTE_RESTRICTION_EXPIRY` | `backend.model.poll.voteRestrictionExpiryMs` | `number` |
 | `notificationSoundDefault`, `notificationSoundNone`, `notificationSoundRingtone`, `notificationSoundLocal` | `backend.model.notification.soundKind` | `NotificationSoundKind` |
 | `peerNotifySettings` (`isMuted`) | `backend.model.notification.isMuted` | `boolean` |
@@ -899,7 +900,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `boost` | `backend.model.peer.boostDetails` | `{peerId, stars, multiplier, expires}` |
 | `boostsStatus` | `backend.model.peer.boostsStatusDetails` | `{level, boosts, nextLevelBoosts, boostUrl}` |
 | `statsDateRangeDays` | `backend.model.peer.statsPeriod` | `{minDate, maxDate}` |
-| `statsGraph*` | `backend.model.peer.statsGraphDetails` | `{data, token, zoomToken, error}` |
+| `statsGraph*` | `backend.model.peer.statsGraphDetails` | `{data, token, zoomToken, error, empty}` |
 | `postInteractionCounters*` | `backend.model.peer.statsInteractionDetails` | `{msgId, storyId, views, forwards, reactions}` |
 | `statsGroupTop*` | `backend.model.peer.statsTopMemberDetails` | `{peerId, messages, avgChars, deleted, banned, kicked, invitations}` |
 | `stats.*Stats` | `backend.model.peer.statsOverviewDetails` | `{period, graphs, followers, members, ..., topPosters, topAdmins, topInviters}` |

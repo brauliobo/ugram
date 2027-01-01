@@ -81,7 +81,7 @@ function isCountedByConstructorLiteral(node, ancestors) {
 }
 
 /** AST visitor reporting Telegram constructor names used as plain strings in UI code. */
-export function createConstructorNameVisitor(names, report) {
+export function createConstructorNameVisitor(names, report, capabilities) {
   return (node, ancestors) => {
     const parent = ancestors[ancestors.length - 1];
     const str = getStringValue(node, parent);
@@ -100,6 +100,8 @@ export function createConstructorNameVisitor(names, report) {
     if(parent?.type === 'BinaryExpression' && parent.operator === 'in' && parent.left === node) {
       return;
     }
+    if(parent?.type === 'CallExpression' && parent.callee?.property?.name === 'supports' &&
+      parent.arguments[0] === node && capabilities?.has(str)) return;
     if(isCountedByConstructorLiteral(node, ancestors)) return;
     report(node, `'${str}'`);
   };
