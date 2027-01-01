@@ -170,5 +170,3 @@ if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.met
     process.exit(1);
   });
 }
-
-export {findPort, getDevServerConfig};
