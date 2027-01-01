@@ -348,6 +348,20 @@ export default {
   'channels.joinChannel'({channel}, context) {
     const {world, me, server, error} = context;
     const chat = channelOf(context, channel);
+    if(chat.banned.get(me)?.rights.pFlags.view_messages) {
+      throw error('CHANNEL_PRIVATE');
+    }
+    if(chat.joinGuardBot) {
+      world.joinQueries ??= new Map();
+      const queryId = world.nextUid++;
+      world.joinQueries.set(String(queryId), {botId: chat.joinGuardBot, channelId: chat.id, userId: me});
+      return {
+        _: 'messages.chatInviteJoinResultWebView',
+        bot_id: chat.joinGuardBot,
+        query_id: String(queryId),
+        users: [world.userView(me, chat.joinGuardBot)]
+      };
+    }
     assertChannelLimit(world, me, error);
     if(chat.joinRequest) {
       addJoinRequest(world, chat, me);

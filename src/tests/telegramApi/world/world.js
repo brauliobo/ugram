@@ -59,7 +59,19 @@ export class World extends Entities {
 
   addCommunity(options) {
     const community = this.addChat('community', options);
-    for(const item of options.linkedPeers || []) {
+    community.collapsedInDialogs = options.collapsedInDialogs !== false;
+    community.linkedPeers = (options.linkedPeers || []).map((item) => {
+      if(item._ === 'communityPeer') {
+        return item;
+      }
+      return {
+        _: 'communityPeer',
+        pFlags: {...(item.canViewHistory && {can_view_history: true})},
+        ...(item.visible !== undefined && {visible: item.visible}),
+        peer: item.peer
+      };
+    });
+    for(const item of community.linkedPeers) {
       if(item.peer?._ === 'peerChannel') {
         const linked = this.chats.get(item.peer.channel_id);
         if(linked) linked.linkedCommunityId = community.id;
@@ -352,11 +364,27 @@ export class World extends Entities {
     this.chats.forEach((chat) => {
       chat.kind !== 'group' && chat.members.has(userId) && peers.set(peerKey(chat.peer), chat.peer);
     });
-    return [...peers.values()].filter((peer) => !this.dialogState(userId, peer).hidden && this.history(userId, peer).length);
+    return [...peers.values()].filter((peer) => {
+      if(this.dialogState(userId, peer).hidden) {
+        return false;
+      }
+      if(this.isChannel(peer) && this.chats.get(peer.channel_id)?.kind === 'community') {
+        return !this.chats.get(peer.channel_id).banned?.get(userId)?.rights.pFlags.view_messages;
+      }
+      return this.history(userId, peer).length;
+    });
   }
 
   dialogView(userId, peer) {
     const state = this.dialogState(userId, peer);
+    if(this.isChannel(peer) && this.chats.get(peer.channel_id)?.kind === 'community') {
+      return {
+        _: 'dialogCommunity',
+        pFlags: {...(state.pinned && {pinned: true})},
+        community_id: peer.channel_id,
+        notify_settings: state.notifySettings ?? {_: 'peerNotifySettings', pFlags: {}}
+      };
+    }
     return {
       _: 'dialog',
       pFlags: {...(state.pinned && {pinned: true}), ...(state.unreadMark && {unread_mark: true})},

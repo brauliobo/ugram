@@ -382,6 +382,7 @@ export default {
       users: []
     };
 <<<<<<< HEAD
+<<<<<<< HEAD
   },
 
   'messages.getSponsoredMessages'({peer}, context) {
@@ -524,7 +525,18 @@ export default {
       updates.push({_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1});
     }
     return server.updates(me, updates);
-=======
->>>>>>> 7846df0 (tests: telegramApi: support Saved Messages dialogs, monoforum direct messages, and suggested posts)
+  },
+
+  'messages.requestChatJoinWebView'({query_id}, {world, me, error}) {
+    const entry = world.joinQueries?.get(String(query_id));
+    if(!entry || entry.userId !== me) {
+      throw error('QUERY_ID_INVALID');
+    }
+    return {
+      _: 'webViewResultUrl',
+      pFlags: {},
+      query_id: String(query_id),
+      url: 'https://guard.example/join'
+    };
   }
 };

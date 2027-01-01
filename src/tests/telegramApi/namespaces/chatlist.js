@@ -3,6 +3,14 @@ import {dialogFilters, moveToFolder, pinnedOrder, reorderDialogFilters, reorderP
 const MAX_PINNED_DIALOGS = 5;
 
 function dialogPeer({world, me, error}, input) {
+  if(input?._ === 'inputDialogPeerCommunity') {
+    const channel = input.community;
+    return world.peerFromInput(me, {
+      _: 'inputPeerChannel',
+      channel_id: channel?.channel_id,
+      access_hash: channel?.access_hash
+    }, error);
+  }
   if(input?._ !== 'inputDialogPeer') {
     throw error('PEER_ID_INVALID');
   }
@@ -93,6 +101,11 @@ export default {
   'account.updateNotifySettings'({peer, settings}, {world, me, error}) {
     if(peer?._ === 'inputNotifyPeer') {
       const target = world.peerFromInput(me, peer.peer, error);
+      setNotifySettings(world, me, target, settings);
+      return true;
+    }
+    if(peer?._ === 'inputNotifyCommunity') {
+      const target = world.peerFromInput(me, peer.community, error);
       setNotifySettings(world, me, target, settings);
       return true;
     }

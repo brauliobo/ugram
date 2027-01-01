@@ -101,7 +101,11 @@ export default {
   'account.getNotifySettings'({peer}, {world, me, error}) {
     if(peer?._ === 'inputNotifyPeer') {
       const target = world.peerFromInput(me, peer.peer, error);
-      return world.dialogState(me, target).notifySettings ?? {_: 'peerNotifySettings'};
+      return world.dialogState(me, target).notifySettings ?? {_: 'peerNotifySettings', pFlags: {}};
+    }
+    if(peer?._ === 'inputNotifyCommunity') {
+      const target = world.peerFromInput(me, peer.community, error);
+      return world.dialogState(me, target).notifySettings ?? {_: 'peerNotifySettings', pFlags: {}};
     }
     const notifyType = {
       inputNotifyUsers: 'notifyUsers',

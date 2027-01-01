@@ -26,7 +26,11 @@ export default {
 
   'updates.getChannelDifference'({channel, pts}, {world, me, server, error}) {
     const chat = world.chats.get(world.peerFromInput(me, channel, error).channel_id);
-    if(!chat || chat.banned?.get(me)?.rights.pFlags.view_messages || (!chat.members.has(me) && !chat.username)) {
+    const community = chat?.linkedCommunityId ? world.chats.get(chat.linkedCommunityId) : undefined;
+    const communityViewable = community?.members.has(me) && community.linkedPeers?.some((entry) => {
+      return entry.peer?._ === 'peerChannel' && entry.peer.channel_id === chat.id && entry.pFlags?.can_view_history;
+    });
+    if(!chat || chat.banned?.get(me)?.rights.pFlags.view_messages || (!chat.members.has(me) && !chat.username && !communityViewable)) {
       throw error('CHANNEL_PRIVATE');
     }
     const missed = chat.log.filter((update) => update.pts > pts);

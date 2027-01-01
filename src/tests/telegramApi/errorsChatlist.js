@@ -181,5 +181,18 @@ export const CHATLIST_ERRORS = {
     MSG_ID_INVALID: 400,
     PEER_ID_INVALID: 400,
     SCHEDULE_DATE_INVALID: 400
+  },
+  'communities.toggleCommunityCollapsedInDialogs': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400
+  },
+  'communities.getParticipantJoinedChats': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    USER_ID_INVALID: 400
+  },
+  'messages.requestChatJoinWebView': {
+    QUERY_ID_INVALID: 400,
+    USER_BOT_INVALID: 400
   }
 };

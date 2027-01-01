@@ -122,11 +122,12 @@ export function setNotifySettings(world, userId, peer, settings, {notify = true}
     return notifySettings;
   }
   const state = world.dialogState(userId, peer);
+  const isCommunity = peer._ === 'peerChannel' && world.chats.get(peer.channel_id)?.kind === 'community';
   state.notifySettings = notifySettings;
   if(notify) {
     world.publish(userId, {
       _: 'updateNotifySettings',
-      peer: {_: 'notifyPeer', peer},
+      peer: isCommunity ? {_: 'notifyCommunity', community_id: peer.channel_id} : {_: 'notifyPeer', peer},
       notify_settings: state.notifySettings
     });
   }

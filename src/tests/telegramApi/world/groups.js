@@ -63,6 +63,15 @@ export function groupView(world, viewerId, chat, view) {
     };
   }
   if(isChannel(chat) && banned?.rights.pFlags.view_messages) {
+    if(chat.kind === 'community') {
+      return {
+        _: 'communityForbidden',
+        pFlags: {},
+        id: chat.id,
+        access_hash: view.access_hash,
+        title: chat.title
+      };
+    }
     const {broadcast, megagroup} = view.pFlags;
     return {
       _: 'channelForbidden',
@@ -74,6 +83,14 @@ export function groupView(world, viewerId, chat, view) {
   }
 
   const admin = adminRights(chat, viewerId);
+  if(chat.kind === 'community') {
+    return {
+      ...view,
+      photo: chatPhotoView(chat.photo),
+      ...(admin && {admin_rights: admin}),
+      default_banned_rights: chat.defaultRights
+    };
+  }
   const callActive = !!(chat.call && !chat.call.discarded);
   const callNotEmpty = !!(callActive && chat.call.participants?.size);
   if(chat.kind === 'group') {
@@ -184,15 +201,17 @@ export function fullFields(chat, viewerId) {
   }
 
   if(chat.kind === 'community') {
+    const bannedCount = [...chat.banned.values()].filter((ban) => ban.rights.pFlags.view_messages).length;
+    const adminsCount = [...chat.members].filter((userId) => adminRights(chat, userId)).length;
     return {
       _: 'communityFull',
       pFlags: {},
       id: chat.id,
       about: chat.about,
-      chat_photo: chat.photo || {_: 'photoEmpty', id: 0},
+      chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
       linked_peers: chat.linkedPeers || [],
-      admins_count: 1,
-      kicked_count: 0,
+      admins_count: adminsCount,
+      kicked_count: bannedCount,
       peer_link_requests_pending: (chat.peerLinkRequests || []).length
     };
   }

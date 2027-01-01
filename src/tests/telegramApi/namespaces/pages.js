@@ -33,7 +33,13 @@ export function dialogsPage({world, me}, peers) {
 
 /** Pinned dialogs first (in `pinnedOrders` order), then by the date of the last message or draft. */
 export function orderedDialogPeers(world, me, folderId) {
-  const indexDate = (peer) => Math.max(world.history(me, peer)[0]?.date ?? 0, world.dialogState(me, peer).draft?.date ?? 0);
+  const indexDate = (peer) => {
+    const msgDate = world.history(me, peer)[0]?.date ?? 0;
+    const draftDate = world.dialogState(me, peer).draft?.date ?? 0;
+    const chat = peer._ === 'peerChannel' ? world.chats.get(peer.channel_id) : undefined;
+    const communityDate = chat?.kind === 'community' ? chat.date ?? 0 : 0;
+    return Math.max(msgDate, draftDate, communityDate);
+  };
   const pinnedOrder = world.account(me).pinnedOrders.get(folderId) ?? [];
   const pinRank = (peer) => {
     const idx = pinnedOrder.indexOf(peerKey(peer));
