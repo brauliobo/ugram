@@ -44,12 +44,12 @@ function getCandidatePeerIds(filter, selectedPeerIds) {
   return uniquePeerIds(selectedPeerIds.concat(getIncludedPeerIds(filter)));
 }
 
-export function canSelectSharedFolderPeer(peer, hasInvite) {
+function canSelectSharedFolderPeer(peer, hasInvite) {
   if(!peer || !hasInvite || backend.model.peer.isUser(peer)) return false;
   return !!backend.model.peer.activeUsernames(peer).length || backend.model.peer.hasRights(peer, ChatRight.INVITE_LINKS);
 }
 
-export function getSharedFolderPeerRejection(peer) {
+function getSharedFolderPeerRejection(peer) {
   if(!peer) return SharedFolderRejection.unavailable;
   if(backend.model.peer.isUser(peer)) return backend.model.peer.isBot(peer) ? SharedFolderRejection.bot : SharedFolderRejection.private;
   return backend.model.peer.isBroadcast(peer) ? SharedFolderRejection.channel : SharedFolderRejection.group;

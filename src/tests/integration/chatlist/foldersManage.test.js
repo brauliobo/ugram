@@ -21,11 +21,13 @@ it('creates, edits, reorders, deletes folders, adds a suggested folder, and roll
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
   const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
   const carol = world.addUser({firstName: 'Carol', phone: '15550100003'});
+  const news = world.addChannel({title: 'Announcements', creator: bob, members: [alice]});
   const club = world.addGroup({title: 'Book club', creator: alice, members: [bob, carol]});
 
   world.addContact(alice, bob);
   world.send(bob.id, peerUser(alice), {text: 'Hi Bob'});
   world.send(carol.id, peerUser(alice), {text: 'Hi Carol'});
+  world.send(bob.id, news.peer, {text: 'Announcement'});
   world.send(bob.id, club.peer, {text: 'Club ping'});
 
   setDialogFilter(world, alice.id, 2, {
@@ -34,7 +36,7 @@ it('creates, edits, reorders, deletes folders, adds a suggested folder, and roll
   }, {notify: false});
   addSuggestedFilter(world, alice.id, 3, {
     title: 'Unread',
-    pFlags: {contacts: true, non_contacts: true, groups: true, exclude_read: true}
+    pFlags: {contacts: true, non_contacts: true, groups: true, broadcasts: true, exclude_read: true}
   }, 'All unread chats');
 
   const {user} = await boot({server, accounts: [alice]});
@@ -47,6 +49,7 @@ it('creates, edits, reorders, deletes folders, adds a suggested folder, and roll
   await user.see('[data-testid="chat-folders-tab"][data-ready="true"]');
   await user.click('input[aria-label="Folders on the Left"]');
   await user.see('#folders-sidebar [data-testid="folders-sidebar-list"]');
+  await user.see('[data-testid="chat-folder-2"] .folder-category-summary', 'All Groups');
   expect(listOrder()).toEqual([2]);
   expect(railOrder()).toEqual([0, 2]);
 
@@ -56,6 +59,9 @@ it('creates, edits, reorders, deletes folders, adds a suggested folder, and roll
   expect((await server.request('messages.updateDialogFilter', (params) => params.id === 3)).params.filter.title.text).toBe('Unread');
   await user.gone('[data-testid="chat-folder-suggested-3"]');
   await user.see('[data-testid="chat-folder-3"]', 'Unread');
+  const summary = await user.see('[data-testid="chat-folder-3"] .folder-category-summary', '2 chats');
+  expect(summary.textContent).toContain('1 channel');
+  expect(summary.textContent).toContain('1 group');
   await user.see('#folders-sidebar [data-testid="folder-item-3"]', 'Unread');
   expect(listOrder()).toEqual([3, 2]);
   expect(railOrder()).toEqual([0, 3, 2]);

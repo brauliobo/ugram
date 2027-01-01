@@ -12,7 +12,7 @@ const CATEGORY_SUMMARIES = [
 export function createEmptyFolder() {
     return backend.model.dialog.createEmptyFolder();
 }
-export function getFolderSummary(filter, counts) {
+function getFolderSummary(filter, counts) {
     if (filter.id === FOLDER_ID_ALL)
         return [];
     const enabled = CATEGORY_SUMMARIES.filter(([flag]) => backend.model.dialog.hasFolderFlag(filter, flag));
