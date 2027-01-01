@@ -1,5 +1,10 @@
 /** Documented errors of the bot and inline bot methods (core.telegram.org/method/<name>). */
 export const BOT_ERRORS = {
+  'ephemeral.sendMessage': {CHAT_WRITE_FORBIDDEN: 403},
+  'ephemeral.deleteMessage': {MESSAGE_ID_INVALID: 400},
+  'ephemeral.editMessage': {MESSAGE_ID_INVALID: 400},
+  'ephemeral.getCallbackAnswer': {MESSAGE_ID_INVALID: 400},
+  'ephemeral.reportMessage': {MESSAGE_ID_INVALID: 400},
   'messages.startBot': {
     BOT_INVALID: 400,
     CHAT_ADMIN_REQUIRED: 400,

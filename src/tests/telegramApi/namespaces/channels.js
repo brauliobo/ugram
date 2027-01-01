@@ -49,7 +49,7 @@ export default {
         unread_count: world.unread(me, chat.peer).length
       },
       chats: [world.chatView(me, chat.id)],
-      users: []
+      users: fullChat.bot_info.map((info) => world.userView(me, info.user_id))
     };
   },
 
