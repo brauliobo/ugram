@@ -141,6 +141,7 @@ export const transportLifecycleMethods = {
     const oldTransport = this.transport;
     if(oldTransport) {
       oldTransport.destroy();
+      oldTransport.networker = undefined;
       this.clearNextReq();
       this.connectionInited = false;
       if(import.meta.env.VITE_MTPROTO_HAS_HTTP) {
@@ -181,6 +182,22 @@ export const transportLifecycleMethods = {
 
   destroy() {
     this.log('destroy');
+    this.destroyed = true;
+    this.onDrain = undefined;
+    if(this.onDrainTimeout) {
+      clearTimeout(this.onDrainTimeout);
+      this.onDrainTimeout = undefined;
+    }
+    this.clearNextReq();
+    if(import.meta.env.VITE_MTPROTO_HAS_WS) {
+      this.clearPingDelayDisconnect();
+    }
+    if(import.meta.env.VITE_MTPROTO_HAS_HTTP) {
+      this.clearCheckConnectionTimeout();
+    }
+    if(this.transport) {
+      this.changeTransport();
+    }
   },
 
   forceReconnectTimeout() {
@@ -247,7 +264,7 @@ export const transportLifecycleMethods = {
   },
 
   toggleOffline(offline) {
-    if(!import.meta.env.VITE_MTPROTO_HAS_HTTP) {
+    if(!import.meta.env.VITE_MTPROTO_HAS_HTTP || this.destroyed) {
       return;
     }
     if(this.offline !== offline) {

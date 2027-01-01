@@ -20,7 +20,9 @@ export function webSocketLink(url) {
         online === undefined ? receive(msgId, bytesFromHex(body)) : connectivity(online);
       });
       send(info);
-      return (msgId, body) => send({msgId, body: bytesToHex(body)});
+      const deliver = (msgId, body) => send({msgId, body: bytesToHex(body)});
+      deliver.close = () => socket.close();
+      return deliver;
     }
   };
 }

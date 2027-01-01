@@ -17,6 +17,8 @@ import {assertRequiredParams} from './codec';
  */
 export function installTransport(link) {
   const wrapApiCall = MTPNetworker.prototype.wrapApiCall;
+  const changeTransport = MTPNetworker.prototype.changeTransport;
+  const destroy = MTPNetworker.prototype.destroy;
   Object.assign(MTPNetworker.prototype, {
     wrapApiCall(method, params = {}, options = {}) {
       try {
@@ -26,6 +28,20 @@ export function installTransport(link) {
       }
 
       return wrapApiCall.call(this, method, params, options);
+    },
+
+    changeTransport(transport) {
+      if(!transport) {
+        this.telegramSend?.close?.();
+        this.telegramSend = undefined;
+      }
+      return changeTransport.call(this, transport);
+    },
+
+    destroy() {
+      this.telegramSend?.close?.();
+      this.telegramSend = undefined;
+      return destroy.call(this);
     },
 
     sendEncryptedRequest(message) {
