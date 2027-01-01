@@ -49,7 +49,7 @@ it('shows blocked attachment feedback to a restricted group member and filters r
   await user.gone('.popup-forward-recipient-title');
 
   // Poll restriction toast in attach menu
-  await user.click('[data-testid="chat-composer-attach"]');
+  await user.click('.chat.active [data-testid="chat-composer-attach"]');
   await user.click('.btn-menu.active .btn-menu-item', 'Poll');
   await user.see('.toast', 'Sorry, sending polls is not allowed in this group.');
 }, 60_000);
