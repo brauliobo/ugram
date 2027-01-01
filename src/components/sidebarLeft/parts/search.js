@@ -36,11 +36,11 @@ import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 const ARCHIVE_SEARCH_KEY = 'archive';
 let pickedTitleUid = 0;
 
-export function filterSearchDownloads(items, options = {}) {
+function filterSearchDownloads(items, options = {}) {
   return filterDownloads(items, options);
 }
 
-export function renderSearchDownloadsList({
+function renderSearchDownloadsList({
   container,
   items,
   onOpen,
