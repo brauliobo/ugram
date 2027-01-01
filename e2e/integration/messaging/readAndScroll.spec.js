@@ -100,14 +100,20 @@ test('opens an unread chat, shows skeleton only on slow load, scrolls up two pag
   await scrollUpPage();
 
   // 4. Jump to bottom and verify incoming messages keep the chat pinned to the bottom.
+  const distanceFromBottom = () => scrollable.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight);
   const goDown = page.locator('.chat.active .bubbles-go-down');
   await expect(goDown).toBeVisible();
   await goDown.click();
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Msg 200'})).toBeVisible();
 
-  await expect.poll(async() => scrollable.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(2);
+  await expect.poll(distanceFromBottom).toBeLessThanOrEqual(2);
 
-  telegram.device(bob).send(alice, 'Live bottom message');
+  const device = telegram.device(bob);
+  const live = device.send(alice, 'Live bottom message');
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Live bottom message'})).toBeVisible();
-  await expect.poll(async() => scrollable.evaluate((el) => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThanOrEqual(2);
+  await expect.poll(distanceFromBottom).toBeLessThanOrEqual(2);
+
+  device.edit(alice, live.id, 'Progress update\n'.repeat(10) + 'Update complete');
+  await expect(page.locator('.chat.active .translatable-message', {hasText: 'Update complete'})).toBeVisible();
+  await expect.poll(distanceFromBottom).toBeLessThanOrEqual(2);
 });
