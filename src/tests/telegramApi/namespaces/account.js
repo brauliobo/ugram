@@ -130,6 +130,38 @@ export default {
     return {_: 'accountDaysTTL', days: 180};
   },
 
+  'account.getSavedMusicIds'(params, {world, me}) {
+    const user = world.users.get(me);
+    const ids = (user.savedMusicList || []).map((doc) => String(doc.id));
+    return {_: 'account.savedMusicIds', ids};
+  },
+
+  'account.saveMusic'({pFlags, id}, {world, me, error}) {
+    const user = world.users.get(me);
+    user.savedMusicList ??= [];
+    const docId = String(id?.id ?? '');
+    if(!docId) {
+      throw error('DOCUMENT_INVALID');
+    }
+    if(pFlags?.unsave) {
+      user.savedMusicList = user.savedMusicList.filter((doc) => String(doc.id) !== docId);
+    } else {
+      const existing = world.files.files.get(docId)?.document || world.files.media.documents.get(docId)?.meta;
+      if(!existing) {
+        throw error('DOCUMENT_INVALID');
+      }
+      if(!user.savedMusicList.some((doc) => String(doc.id) === docId)) {
+        user.savedMusicList.unshift(existing);
+      }
+    }
+    return true;
+  },
+
+  'account.setMainProfileTab'({tab}, {world, me}) {
+    world.users.get(me).mainTab = tab;
+    return true;
+  },
+
   'account.getTmpPassword'({password, period}, {world, me, session, error}) {
     const user = world.users.get(me);
     if(!user?.password) {

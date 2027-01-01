@@ -1,3 +1,4 @@
+import {peerUser} from '../world/entities';
 import {topPeersOf} from '../world/shell';
 
 export default {
@@ -72,6 +73,36 @@ export default {
       contacts: contacts.map((user_id) => ({_: 'contact', user_id, mutual: world.users.get(user_id).contacts.has(me)})),
       saved_count: contacts.length,
       users: contacts.map((id) => world.userView(me, id))
+    };
+  },
+
+  'contacts.updateContactNote'({id, note}, {world, me, error}) {
+    const userId = world.peerFromInput(me, id, error).user_id;
+    const viewer = world.users.get(me);
+    const existing = viewer.contactInfo.get(userId) || {};
+    if(note?.text) {
+      viewer.contactInfo.set(userId, {...existing, note});
+    } else {
+      delete existing.note;
+      viewer.contactInfo.set(userId, existing);
+    }
+    return true;
+  },
+
+  'contacts.resolvePhone'({phone}, {world, me, error}) {
+    const clean = String(phone || '').replace(/\D/g, '');
+    if(!clean) {
+      throw error('PHONE_NUMBER_INVALID');
+    }
+    const user = world.userByPhone(clean);
+    if(!user) {
+      throw error('PHONE_NOT_OCCUPIED');
+    }
+    return {
+      _: 'contacts.resolvedPeer',
+      peer: peerUser(user.id),
+      chats: [],
+      users: [world.userView(me, user.id)]
     };
   },
 

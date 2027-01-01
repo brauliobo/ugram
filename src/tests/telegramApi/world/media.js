@@ -636,6 +636,17 @@ export class MediaStore {
           document: record.meta
         };
       }
+      case 'inputMediaContact': {
+        const matchedUser = this.world.userByPhone(inputMedia.phone_number);
+        return {
+          _: 'messageMediaContact',
+          phone_number: inputMedia.phone_number,
+          first_name: inputMedia.first_name,
+          last_name: inputMedia.last_name,
+          vcard: inputMedia.vcard || '',
+          user_id: matchedUser ? matchedUser.id : 0
+        };
+      }
       default:
         throw error('MEDIA_INVALID');
     }

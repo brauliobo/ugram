@@ -120,6 +120,27 @@ const METHOD_ERRORS = {
     PHONE_NUMBER_OCCUPIED: 400,
     PHONE_NUMBER_FLOOD: 400
   },
+  'users.getSavedMusic': {
+    USER_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'bots.getBotRecommendations': {
+    BOT_INVALID: 400,
+    USER_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'fragment.getCollectibleInfo': {
+    COLLECTIBLE_INVALID: 400,
+    COLLECTIBLE_NOT_FOUND: 400
+  },
+  'channels.setMainProfileTab': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 400,
+    CHAT_ADMIN_REQUIRED: 403
+  },
+  'account.saveMusic': {
+    DOCUMENT_INVALID: 400
+  },
   'messages.getForumTopics': {
     CHANNEL_FORUM_MISSING: 400,
     CHANNEL_INVALID: 400
@@ -218,19 +239,26 @@ const METHOD_ERRORS = {
     SEARCH_QUERY_EMPTY: 400
   },
   'contacts.addContact': {
+    CONTACT_ID_INVALID: 400,
     CONTACT_NAME_EMPTY: 400,
+    PEER_ID_INVALID: 400,
     USER_ID_INVALID: 400
   },
   'contacts.deleteContacts': {
+    PEER_ID_INVALID: 400,
     USER_ID_INVALID: 400
   },
   'contacts.block': {
     PEER_ID_INVALID: 400,
     CONTACT_ID_INVALID: 400
   },
+  'contacts.updateContactNote': {
+    USER_ID_INVALID: 400
+  },
   'contacts.unblock': {
     PEER_ID_INVALID: 400,
-    CONTACT_ID_INVALID: 400
+    CONTACT_ID_INVALID: 400,
+    USER_ID_INVALID: 400
   },
   'contacts.resolveUsername': {
     USERNAME_INVALID: 400,
@@ -257,10 +285,24 @@ const METHOD_ERRORS = {
     USER_ID_INVALID: 400
   },
   'users.getUsers': {
-    USER_ID_INVALID: 400
+    USER_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
   },
   'users.getFullUser': {
-    USER_ID_INVALID: 400
+    USER_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'users.getRequirementsToContact': {
+    USER_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.getCommonChats': {
+    USER_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'contacts.resolvePhone': {
+    PHONE_NOT_OCCUPIED: 400,
+    PHONE_NUMBER_INVALID: 400
   },
   'channels.getChannels': {
     CHANNEL_INVALID: 400,
@@ -282,10 +324,6 @@ const METHOD_ERRORS = {
     TIME_INVALID: 400,
     GROUPCALL_INVALID: 400,
     GROUPCALL_JOIN_MISSING: 400
-  },
-  'contacts.resolveUsername': {
-    USERNAME_INVALID: 400,
-    USERNAME_NOT_OCCUPIED: 400
   },
   'messages.getInlineBotResults': {
     BOT_INLINE_DISABLED: 400,

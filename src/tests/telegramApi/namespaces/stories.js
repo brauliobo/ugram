@@ -57,9 +57,13 @@ export default {
 
   'stories.getPinnedStories'({peer, offset_id = 0, limit = 100}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
-    const allPinned = peerStoriesList(world, peerId(target))
+    const fromAccount = peerStoriesList(world, peerId(target))
       .filter((s) => s.pFlags?.pinned)
       .sort((a, b) => b.id - a.id);
+    const explicit = target._ === 'peerUser' ?
+      world.account(peerId(target)).pinnedStories :
+      world.chats.get(target.channel_id)?.pinnedStories;
+    const allPinned = explicit ?? fromAccount;
     const filtered = offset_id ? allPinned.filter((s) => s.id < offset_id) : allPinned;
     const stories = filtered.slice(0, limit);
     return {
@@ -68,7 +72,7 @@ export default {
       count: allPinned.length,
       stories,
       pinned_to_top: [],
-      ...world.peersIn(me, target)
+      ...world.peersIn(me, target, stories)
     };
   },
 
@@ -84,7 +88,7 @@ export default {
       pFlags: {},
       count: all.length,
       stories,
-      ...world.peersIn(me, target)
+      ...world.peersIn(me, target, stories)
     };
   },
 

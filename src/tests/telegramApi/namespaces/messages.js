@@ -408,8 +408,9 @@ export default {
 
   'messages.getCommonChats'({user_id, max_id = 0, limit = 100}, {world, me, error}) {
     const targetUserId = world.peerFromInput(me, user_id, error).user_id;
-    const chats = [...world.chats.values()]
-      .filter((chat) => chat.members?.has(me) && chat.members?.has(targetUserId) && (!max_id || chat.id < max_id))
+    const chats = world.commonChats(me, targetUserId)
+      .filter((chat) => !max_id || chat.id < max_id)
+      .sort((a, b) => b.id - a.id)
       .slice(0, limit)
       .map((chat) => world.chatView(me, chat.id));
     return {_: 'messages.chats', chats};

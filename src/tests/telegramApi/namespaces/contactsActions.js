@@ -1,9 +1,7 @@
 import {peerKey, peerUser} from '../world/entities';
 import {getBlockedEntries, getPeerSettings, setPeerBlocked, setPeerSettings} from '../world/contacts';
+import {userIdOf} from './messagesGroups';
 
-function userIdOf({world, me, error}, input) {
-  return world.peerFromInput(me, input, error).user_id;
-}
 
 function findByUsername(world, username) {
   const normalized = username.replace(/^@/, '').toLowerCase();
@@ -59,19 +57,31 @@ export default {
     const viewer = world.users.get(me);
     viewer.contacts.add(userId);
     const target = world.users.get(userId);
-    target.firstName = params.first_name;
-    if(params.last_name !== undefined) target.lastName = params.last_name;
-    if(params.phone) target.phone = params.phone;
+    viewer.contactInfo.set(userId, {
+      firstName: params.first_name,
+      lastName: params.last_name !== undefined ? params.last_name : target.lastName,
+      phone: params.phone || target.phone,
+      ...(params.note && {note: params.note})
+    });
+    if(params.pFlags?.add_phone_privacy_exception) {
+      viewer.phonePrivacyExceptions ??= new Set();
+      viewer.phonePrivacyExceptions.add(userId);
+    }
     const key = peerKey(peerUser(userId));
     const currentSettings = getPeerSettings(world, me, key);
     if(currentSettings.pFlags?.add_contact) {
       const nextFlags = {...currentSettings.pFlags};
       delete nextFlags.add_contact;
-      setPeerSettings(world, me, key, nextFlags);
+      const {_: _type, pFlags: _flags, ...extra} = currentSettings;
+      setPeerSettings(world, me, key, nextFlags, extra);
     }
     return {
       _: 'updates',
-      updates: [],
+      updates: [{
+        _: 'updatePeerSettings',
+        peer: peerUser(userId),
+        settings: getPeerSettings(world, me, key)
+      }],
       users: [world.userView(me, userId)],
       chats: [],
       date: world.now,
@@ -85,10 +95,16 @@ export default {
     const userIds = id.map((input) => userIdOf(context, input));
     for(const userId of userIds) {
       viewer.contacts.delete(userId);
+      viewer.contactInfo.delete(userId);
+      viewer.closeFriends.delete(userId);
     }
     return {
       _: 'updates',
-      updates: [],
+      updates: userIds.map((userId) => ({
+        _: 'updatePeerSettings',
+        peer: peerUser(userId),
+        settings: getPeerSettings(world, me, peerKey(peerUser(userId)))
+      })),
       users: userIds.map((userId) => world.userView(me, userId)),
       chats: [],
       date: world.now,
@@ -96,8 +112,9 @@ export default {
     };
   },
 
-  'contacts.getBlocked'({offset = 0, limit = 20}, {world, me}) {
-    const entries = getBlockedEntries(world, me);
+  'contacts.getBlocked'({pFlags, offset = 0, limit = 20}, {world, me}) {
+    const entries = getBlockedEntries(world, me)
+      .filter(([, state]) => !!pFlags?.my_stories_from ? state.myStoriesFrom : !state.myStoriesFrom);
     const slice = entries.slice(offset, limit ? offset + limit : undefined);
     const peers = slice.map(([key]) => {
       const [type, rawId] = key.split(':');
@@ -105,8 +122,16 @@ export default {
       return type === 'peerUser' ? {_: 'peerUser', user_id: numId} : {_: type, [type === 'peerChat' ? 'chat_id' : 'channel_id']: numId};
     });
     const blocked = peers.map((peer_id) => ({_: 'peerBlocked', peer_id, date: world.now}));
+    if(offset === 0 && (!limit || entries.length <= limit)) {
+      return {
+        _: 'contacts.blocked',
+        blocked,
+        ...world.peersIn(me, peers)
+      };
+    }
     return {
-      _: 'contacts.blocked',
+      _: 'contacts.blockedSlice',
+      count: entries.length,
       blocked,
       ...world.peersIn(me, peers)
     };
@@ -119,13 +144,27 @@ export default {
     return true;
   },
 
-  'account.getPrivacy'() {
+  'account.getPrivacy'({key}, {world, me}) {
+    const account = world.account(me);
+    account.privacy ??= new Map();
+    const rules = account.privacy.get(key._) ?? [{_: 'privacyValueAllowAll'}];
     return {
       _: 'account.privacyRules',
-      rules: [{_: 'privacyValueAllowAll'}],
-      chats: [],
-      users: []
+      rules,
+      ...world.peersIn(me, rules)
     };
+  },
+
+  'account.setPrivacy'({key, rules}, {world, me, error}) {
+    const account = world.account(me);
+    account.privacy ??= new Map();
+    const stored = rules.map(({_: type, users, ...params}) => ({
+      _: type.replace(/^inputPrivacy/, 'privacy'),
+      ...params,
+      ...(users && {users: users.map((input) => userIdOf({world, me, error}, input))})
+    }));
+    account.privacy.set(key._, stored);
+    return {_: 'account.privacyRules', rules: stored, ...world.peersIn(me, stored)};
   },
 
   'account.checkUsername'({username}, {world, error}) {

@@ -125,11 +125,11 @@ export function groupView(world, viewerId, chat, view) {
     },
     username: entry.username
   })) : undefined;
-  const activePrimary = usernames?.find((entry) => entry.pFlags.active)?.username ?? chat.username;
+  const editablePrimary = usernames?.find((entry) => entry.pFlags.editable && entry.pFlags.active)?.username ?? chat.username;
 
   return {
     ...view,
-    ...(activePrimary !== undefined && {username: activePrimary}),
+    ...(editablePrimary !== undefined && {username: editablePrimary}),
     ...(usernames && {usernames}),
     pFlags: {
       ...view.pFlags,
@@ -229,7 +229,8 @@ export function fullFields(chat, viewerId) {
       ...(chat.hiddenPrehistory && {hidden_prehistory: true}),
       ...(chat.antispam && {antispam: true}),
       ...(chat.paidMessageStars > 0 && {paid_messages_available: true}),
-      ...(chat.paidReactionsAvailable && {paid_reactions_available: true})
+      ...(chat.paidReactionsAvailable && {paid_reactions_available: true}),
+      ...(chat.stargiftsAvailable && {stargifts_available: true})
     },
     chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
     bot_info: [],
@@ -238,7 +239,6 @@ export function fullFields(chat, viewerId) {
     ...(chat.availableReactions && {available_reactions: chat.availableReactions}),
     ...(chat.reactionsLimit !== undefined && {reactions_limit: chat.reactionsLimit}),
     participants_count: chat.members.size,
-    ...(chat.savedGifts?.length && {stargifts_count: chat.savedGifts.length}),
     pts: chat.pts,
     ...(chat.ttlPeriod !== undefined && {ttl_period: chat.ttlPeriod}),
     ...(chat.migratedFrom && {
@@ -248,6 +248,8 @@ export function fullFields(chat, viewerId) {
     ...(chat.slowmodeSeconds && {slowmode_seconds: chat.slowmodeSeconds}),
     ...(chat.boostsUnrestrict !== undefined && {boosts_unrestrict: chat.boostsUnrestrict}),
     ...(chat.paidMessageStars !== undefined && {send_paid_messages_stars: chat.paidMessageStars}),
+    ...(chat.mainTab && {main_tab: chat.mainTab}),
+    ...(chat.savedGifts?.length && {stargifts_count: chat.savedGifts.length}),
     ...(admin && {
       admins_count: [...chat.members].filter((userId) => adminRights(chat, userId)).length,
       kicked_count: banned.filter((ban) => ban.rights.pFlags.view_messages).length,

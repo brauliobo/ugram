@@ -11,20 +11,42 @@ export class Entities {
   nextChatId = 300001;
   nextChannelId = 500001;
 
-  addUser({firstName, lastName, username, phone, bot, botMenuButton, premium, photo, status} = {}) {
+  addUser({
+    firstName, lastName, username, usernames, phone, bot, botMenuButton, premium, photo, status, support, verified,
+    deleted, about, birthday, callsPrivate, peerSettings, requirementToContact, botInfo, botRecommendations,
+    savedMusicList, mainTab, savedGifts, stargiftsAvailable, starsRating
+  } = {}) {
     const id = this.nextUserId++;
     const user = {
       id,
       firstName: firstName ?? `User ${id}`,
       lastName,
       username,
+      usernames,
       phone: phone ?? `9996620${id % 10000}`,
       bot,
       botMenuButton,
       premium,
       photo,
       status,
-      contacts: new Set()
+      support,
+      verified,
+      deleted,
+      about,
+      birthday,
+      callsPrivate,
+      peerSettings,
+      requirementToContact,
+      botInfo,
+      botRecommendations,
+      savedMusicList,
+      mainTab,
+      savedGifts,
+      stargiftsAvailable,
+      starsRating,
+      contacts: new Set(),
+      closeFriends: new Set(),
+      contactInfo: new Map()
     };
     this.users.set(id, user);
     return user;
@@ -34,13 +56,33 @@ export class Entities {
     this.users.get(owner.id).contacts.add(user.id);
   }
 
-  addChat(kind, {title, creator, members = [], forum, username, linkedPeers, peerLinkRequests, peerLinkRequestPageSize}) {
+  commonChats(me, userId) {
+    return [...this.chats.values()].filter((chat) =>
+      chat.kind !== 'community' && chat.members.has(me) && chat.members.has(userId)
+    );
+  }
+
+  userByPhone(phone) {
+    const digits = phone.replace(/\D/g, '');
+    return [...this.users.values()].find((user) => !user.deleted && user.phone.replace(/\D/g, '') === digits);
+  }
+
+  addChat(kind, {
+    title, creator, members = [], forum, username, usernames, about, mainTab, recommendations, savedGifts,
+    stargiftsAvailable, linkedPeers, peerLinkRequests, peerLinkRequestPageSize
+  }) {
     const id = kind === 'group' ? this.nextChatId++ : this.nextChannelId++;
     const chat = {
       id,
       kind,
       title: title ?? `Chat ${id}`,
       username,
+      usernames,
+      about: about ?? '',
+      mainTab,
+      recommendations,
+      savedGifts,
+      stargiftsAvailable,
       forum,
       creatorId: creator.id,
       members: new Set([creator, ...members].map((user) => user.id)),
@@ -68,7 +110,18 @@ export class Entities {
     const user = this.users.get(id);
     const viewer = this.users.get(viewerId);
     const self = id === viewerId;
+    if(user.deleted) {
+      return {
+        _: 'user',
+        pFlags: {deleted: true},
+        id,
+        access_hash: this.accessHash(viewerId, id)
+      };
+    }
     const contact = viewer?.contacts.has(id);
+    const contactInfo = contact ? viewer.contactInfo?.get(id) : undefined;
+    const firstName = contactInfo?.firstName ?? user.firstName;
+    const lastName = contactInfo ? contactInfo.lastName : user.lastName;
     return {
       _: 'user',
       pFlags: {
@@ -76,15 +129,19 @@ export class Entities {
         ...(contact && {contact: true}),
         ...(contact && user.contacts.has(viewerId) && {mutual_contact: true}),
         ...(user.bot && {bot: true}),
-        ...(user.premium && {premium: true})
+        ...(user.premium && {premium: true}),
+        ...(user.support && {support: true}),
+        ...(user.verified && {verified: true}),
+        ...(viewer?.closeFriends?.has(id) && {close_friend: true})
       },
       id,
       access_hash: this.accessHash(viewerId, id),
-      first_name: user.firstName,
-      ...(user.lastName && {last_name: user.lastName}),
+      first_name: firstName,
+      ...(lastName && {last_name: lastName}),
       ...(user.username && {username: user.username}),
       ...(user.starsPerMessage && {send_paid_messages_stars: user.starsPerMessage}),
-      ...((self || contact) && {phone: user.phone}),
+      ...(user.usernames && {usernames: user.usernames}),
+      ...((self || contact) && user.phone && {phone: contactInfo?.phone ?? user.phone}),
       ...(user.photo && {
         photo: {
           _: 'userProfilePhoto',
@@ -165,7 +222,11 @@ export class Entities {
       }
       if(value._ === 'peerUser') users.add(value.user_id);
       else if(value._ === 'updateUser' || value._ === 'updateUserName') users.add(value.user_id);
-      else if(value._ === 'peerChat') chats.add(value.chat_id);
+      else if(value._ === 'privacyValueAllowUsers' || value._ === 'privacyValueDisallowUsers') {
+        value.users.forEach((id) => users.add(id));
+      } else if(value._ === 'privacyValueAllowChatParticipants' || value._ === 'privacyValueDisallowChatParticipants') {
+        value.chats.forEach((id) => chats.add(id));
+      } else if(value._ === 'peerChat') chats.add(value.chat_id);
       else if(value._ === 'peerChannel') {
         chats.add(value.channel_id);
         const linkedId = this.chats.get(value.channel_id)?.linkedMonoforumId;
@@ -193,7 +254,7 @@ export class Entities {
         return peerUser(viewerId);
       case 'inputPeerUser':
       case 'inputUser':
-        hashed(input.user_id, this.users.has(input.user_id), 'PEER_ID_INVALID');
+        hashed(input.user_id, this.users.has(input.user_id), input._ === 'inputUser' ? 'USER_ID_INVALID' : 'PEER_ID_INVALID');
         return peerUser(input.user_id);
       case 'inputPeerChat': {
         const chat = this.chats.get(input.chat_id);

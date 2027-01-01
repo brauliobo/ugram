@@ -1,4 +1,4 @@
-import {adminRights, fullFields} from '../world/groups';
+import {adminRights, canAdminister, fullFields} from '../world/groups';
 import {channelOf} from './channelsGroups';
 
 export default {
@@ -8,10 +8,22 @@ export default {
   },
 
   'channels.getChannelRecommendations'({channel}, context) {
-    if(channel && channel._ !== 'inputChannelEmpty') {
-      channelOf(context, channel);
+    if(!channel || channel._ === 'inputChannelEmpty') {
+      return {_: 'messages.chats', chats: []};
     }
-    return {_: 'messages.chats', chats: []};
+    const chat = channelOf(context, channel);
+    const chats = (chat.recommendations || []).map((rec) => context.world.chatView(context.me, rec.id));
+    return {_: 'messages.chats', chats};
+  },
+
+  'channels.setMainProfileTab'({channel, tab}, context) {
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, context.me, 'change_info')) {
+      throw context.error('CHAT_ADMIN_REQUIRED');
+    }
+    chat.mainTab = tab;
+    ++chat.version;
+    return true;
   },
 
   'channels.getFullChannel'({channel}, context) {

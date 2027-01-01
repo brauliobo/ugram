@@ -35,7 +35,14 @@ export function getBlockedEntries(world, me) {
 }
 
 export function getPeerSettings(world, me, key) {
-  return accountMap(settingsByAccount, world, me).get(key) ?? {_: 'peerSettings', pFlags: {}};
+  const stored = accountMap(settingsByAccount, world, me).get(key);
+  if(stored) return stored;
+  if(key.startsWith('peerUser:')) {
+    const userId = Number(key.slice('peerUser:'.length));
+    const peerSettings = world.users.get(userId)?.peerSettings;
+    if(peerSettings) return peerSettings;
+  }
+  return {_: 'peerSettings', pFlags: {}};
 }
 
 export function setPeerSettings(world, me, key, pFlags, extra = {}) {
