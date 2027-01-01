@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {
-  HOME_DC, RELYING_PARTY, authorization, digits, emailCodeType, loginToken, sendCode, sentCode,
+  HOME_DC, RELYING_PARTY, authKeyIdOf, authorization, digits, emailCodeType, loginToken, sendCode, sentCode,
   sessionOfLoginToken, signIn, unixTime, userByPhone, verifyPasskey
 } from '../world/login';
 import {checkPassword} from '../world/srp';
@@ -29,17 +29,21 @@ export default {
     return {_: 'auth.passkeyLoginOptions', options: {_: 'dataJSON', data: JSON.stringify({publicKey})}};
   },
 
-  'auth.finishPasskeyLogin'({credential}, context) {
-    const {world, session, error} = context;
+  'auth.finishPasskeyLogin'({credential, from_auth_key_id}, context) {
+    const {server, world, session, error} = context;
     const user = [...world.users.values()].find((user) => user.passkey?.id === credential.id);
     if(!user) {
       throw error('PASSKEY_CREDENTIAL_NOT_FOUND');
     }
-    verifyPasskey(user, session, credential.response, error);
+    const challengeSession = from_auth_key_id ?
+      [...server.sessions.values()].find((other) => authKeyIdOf(other.authKey) === String(from_auth_key_id)) :
+      session;
+    verifyPasskey(user, challengeSession, credential.response, error);
     return signIn(user, context);
   },
 
-  'auth.sendCode'({phone_number}, {server, world, request, error}) {
+  'auth.sendCode'({phone_number}, context) {
+    const {server, world, request, error} = context;
     const phone = digits(phone_number);
     if(phone.length < 5) {
       throw error('PHONE_NUMBER_INVALID');
@@ -48,6 +52,9 @@ export default {
     const user = userByPhone(world, phone);
     if(user?.dcId && user.dcId !== request.dcId) {
       throw error(`PHONE_MIGRATE_${user.dcId}`);
+    }
+    if(user?.immediateSignIn) {
+      return {_: 'auth.sentCodeSuccess', authorization: signIn(user, context)};
     }
     if(user?.loginEmail) {
       return sendCode(server, phone, emailCodeType(user.loginEmail));
