@@ -29,7 +29,7 @@ test('steps through pins, unpins all and shows only the current topic’s pins',
   await dialog('Pinned Lounge').click();
   for(const text of ['First notice', 'Second notice']) {
     await bubble(text).click({button: 'right'});
-    await page.locator('.chat-contextmenu.active').getByText('Pin', {exact: true}).click();
+    await page.locator('.chat-contextmenu.active .btn-menu-item', {hasText: 'Pin'}).click();
     await confirm('Pin');
     await expect(subtitle).toContainText('First notice');
   }
