@@ -14,6 +14,8 @@ import {pollMediaView} from './polls';
  * it and publish the updates the affected accounts would receive.
  */
 export class World extends Entities {
+  translations = new Map();
+  transcripts = new Map();
   now = Math.floor(Date.now() / 1000) - 3600;
   effects = {_: 'messages.availableEffects', hash: 1, effects: [], documents: []};
   accounts = new Map();
