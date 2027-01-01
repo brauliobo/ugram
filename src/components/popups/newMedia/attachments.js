@@ -34,6 +34,8 @@ import {
   PHOTO_COMPRESSED_QUALITY,
   PHOTO_HEAVY_BYTES
 } from '@components/popups/newMedia/constants';
+import {animateValue} from '@helpers/animateValue';
+import {lerp} from '@helpers/lerp';
 import {THUMB_TYPE_FULL} from '@backend/constants';
 
 export async function applyMediaSpoilerItem(popup, item, noAnimation) {
@@ -187,7 +189,7 @@ export async function convertMovMedia(popup, params) {
 function attachMediaHoverActions(popup, params, file, isVideo) {
   const {itemDiv} = params;
   const showActions = async() => {
-    if(popup.activeActionsMenuItemDiv === itemDiv || !popup.canShowActions || popup.destroyed) {
+    if(popup.activeActionsMenuItemDiv === itemDiv || popup.destroyed) {
       return;
     }
     const bcr = itemDiv.getBoundingClientRect();
@@ -292,8 +294,11 @@ function attachMediaHoverActions(popup, params, file, isVideo) {
       popup.actionsMenuListenerSetter.add(document)('pointerdown', listener);
     }
   };
-  itemDiv.addEventListener('pointermove', showActions);
-  itemDiv.addEventListener('pointerup', showActions);
+  params.activateActions = () => {
+    itemDiv.addEventListener('pointermove', showActions);
+    itemDiv.addEventListener('pointerup', showActions);
+    if(itemDiv.matches(':hover')) showActions();
+  };
 }
 
 export async function attachMediaItem(popup, params) {
@@ -591,4 +596,40 @@ export async function attachGifDocumentItem(popup, params) {
   gifLabel.classList.add('video-time');
   itemDiv.append(gifLabel);
   return params;
+}
+
+export async function runAfterRenderAnimations(popup) {
+  const details = popup.willAttach.sendFileDetails.slice();
+  const previewAnimations = [];
+  details.forEach((params) => {
+    const editResult = params.editResult;
+    if(editResult?.animatedPreview) {
+      const deferred = deferredPromise();
+      previewAnimations.push(deferred);
+      const img = editResult.animatedPreview;
+      const bcr = img.getBoundingClientRect();
+      const left = bcr.left + bcr.width / 2;
+      const top = bcr.top + bcr.height / 2;
+      const width = bcr.width;
+      const height = bcr.height;
+      const targetBcr = params.itemDiv.getBoundingClientRect();
+      const leftDiff = (targetBcr.left + targetBcr.width / 2) - left;
+      const topDiff = (targetBcr.top + targetBcr.height / 2) - top;
+      animateValue(0, 1, 200, (progress) => {
+        img.style.transform = `translate(calc(${progress * leftDiff}px - 50%), calc(${progress * topDiff}px - 50%))`;
+        img.style.width = lerp(width, targetBcr.width, progress) + 'px';
+        img.style.height = lerp(height, targetBcr.height, progress) + 'px';
+      }, {
+        onEnd: () => {
+          img.remove();
+          editResult.animatedPreview = undefined;
+          deferred.resolve();
+        }
+      });
+    }
+  });
+  await Promise.all([popup.openAnimationDeferred, ...previewAnimations]);
+  for(const detail of details) {
+    if(detail.itemDiv.isConnected) detail.activateActions?.();
+  }
 }

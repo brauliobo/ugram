@@ -16,7 +16,7 @@ import noop from '@helpers/noop';
 import replaceContent from '@helpers/dom/replaceContent';
 import prepareAlbum from '@components/prepareAlbum';
 import animationIntersector from '@components/animationIntersector';
-import {doubleRaf, fastRafPromise} from '@helpers/schedulers';
+import {fastRafPromise} from '@helpers/schedulers';
 import defineNotNumerableProperties from '@helpers/object/defineNotNumerableProperties';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import InputFieldMessage from '@components/inputFieldMessage';
@@ -32,8 +32,6 @@ import {mountMediaEditorProgress} from '@components/mediaEditor/renderProgress';
 import {delay} from '@components/mediaEditor/utils';
 import ListenerSetter from '@helpers/listenerSetter';
 import {MAX_EDITABLE_VIDEO_SIZE} from '@components/mediaEditor/support';
-import {animateValue} from '@helpers/animateValue';
-import {lerp} from '@helpers/lerp';
 import {attachContextMenuListener} from '@helpers/dom/attachContextMenuListener';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import ButtonMenu from '@components/buttonMenu';
@@ -58,7 +56,8 @@ import {
   convertGifMedia,
   convertMovMedia,
   getMediaConversion,
-  removeMediaSpoilerItem
+  removeMediaSpoilerItem,
+  runAfterRenderAnimations
 } from '@components/popups/newMedia/attachments';
 import '@components/popups/mediaAttacher.scss';
 import backend from '@backend';
@@ -83,7 +82,6 @@ export default class PopupNewMedia extends PopupElement {
     });
     this.chat = chat;
     this.ignoreInputValue = ignoreInputValue;
-    this.canShowActions = false;
     this.cachedMediaEditorFiles = new WeakMap();
     this.actionsMenuListenerSetter = new ListenerSetter();
     this.isMediaEditorOpen = false;
@@ -133,7 +131,7 @@ export default class PopupNewMedia extends PopupElement {
       const itemDiv = document.createElement('div');
       itemDiv.classList.add('popup-item');
       const params = Object.assign({file}, oldParams || {});
-      defineNotNumerableProperties(params, ['scaledBlob', 'middlewareHelper', 'objectURLs', 'itemDiv', 'mediaSpoiler']);
+      defineNotNumerableProperties(params, ['scaledBlob', 'middlewareHelper', 'objectURLs', 'itemDiv', 'mediaSpoiler', 'activateActions']);
       params.middlewareHelper = this.lateMiddlewareHelper.get().create();
       params.objectURLs = new ObjectURLScope();
       params.itemDiv = itemDiv;
@@ -715,9 +713,8 @@ export default class PopupNewMedia extends PopupElement {
       }
     });
     this.show();
-    const resolveOpenAnimation = () => this.openAnimationDeferred.resolve();
-    this.listenerSetter.add(this.element)('transitionend', resolveOpenAnimation, {once: true});
-    pause(400).then(resolveOpenAnimation);
+    const opening = [...this.element.getAnimations(), ...this.container.getAnimations()];
+    this.openAnimationDeferred.resolve(Promise.allSettled(opening.map((animation) => animation.finished)));
   }
 
   setStarsAmount(starsAmount) {
@@ -852,7 +849,6 @@ export default class PopupNewMedia extends PopupElement {
       const editResult = oldParams?.editResult || getPendingEditResult(file);
       return this.attachFile(file, editResult ? {editResult} : undefined);
     });
-    this.canShowActions = false;
     Promise.all(promises).then(() => {
       mediaContainer.replaceChildren();
       oldSendFileDetails.forEach((params) => {
@@ -907,7 +903,7 @@ export default class PopupNewMedia extends PopupElement {
     }).then(() => {
       this.onRender();
       this.onScroll();
-      doubleRaf().then(() => this.afterRender());
+      runAfterRenderAnimations(this);
     });
   }
 
@@ -934,36 +930,6 @@ export default class PopupNewMedia extends PopupElement {
     const scrollableBcr = this.scrollable.container.getBoundingClientRect();
     const approximateCenterY = bcr.bottom - 20;
     return approximateCenterY >= scrollableBcr.top && approximateCenterY <= scrollableBcr.bottom;
-  }
-
-  afterRender() {
-    setTimeout(() => {
-      this.canShowActions = true;
-    }, 200);
-    this.willAttach.sendFileDetails.forEach((params) => {
-      const editResult = params.editResult;
-      if(editResult?.animatedPreview) {
-        const img = editResult.animatedPreview;
-        const bcr = img.getBoundingClientRect();
-        const left = bcr.left + bcr.width / 2;
-        const top = bcr.top + bcr.height / 2;
-        const width = bcr.width;
-        const height = bcr.height;
-        const targetBcr = params.itemDiv.getBoundingClientRect();
-        const leftDiff = (targetBcr.left + targetBcr.width / 2) - left;
-        const topDiff = (targetBcr.top + targetBcr.height / 2) - top;
-        animateValue(0, 1, 200, (progress) => {
-          img.style.transform = `translate(calc(${progress * leftDiff}px - 50%), calc(${progress * topDiff}px - 50%))`;
-          img.style.width = lerp(width, targetBcr.width, progress) + 'px';
-          img.style.height = lerp(height, targetBcr.height, progress) + 'px';
-        }, {
-          onEnd: () => {
-            img.remove();
-            editResult.animatedPreview = undefined;
-          }
-        });
-      }
-    });
   }
 
   destroy() {

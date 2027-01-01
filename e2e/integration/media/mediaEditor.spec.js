@@ -23,6 +23,8 @@ test('V06: edit a photo before sending (crop, rotate, flip, adjust, draw, text, 
   await page.getByRole('button', {name: 'Attach'}).click();
   await page.locator('.btn-menu.active .btn-menu-item', {hasText: /Photo or Video/i}).click();
   const fileChooser = await fileChooserPromise;
+  const {width, height} = page.viewportSize();
+  await page.mouse.move(width / 2, height / 2);
   await fileChooser.setFiles({
     name: 'source.jpg',
     mimeType: 'image/jpeg',
@@ -34,8 +36,7 @@ test('V06: edit a photo before sending (crop, rotate, flip, adjust, draw, text, 
   const mediaItem = newMediaPopup.locator('.popup-item-media').first();
   await expect(mediaItem).toBeVisible();
 
-  // Hover preview item and click the Edit (equalizer) action button.
-  await mediaItem.hover();
+  await expect(newMediaPopup.locator('.popup-item-media:hover')).toBeVisible();
   const actionMenu = page.locator('.popup-item-media-action-menu');
   await expect(actionMenu).toBeVisible();
   await actionMenu.locator('.popup-item-media-action').first().click();
