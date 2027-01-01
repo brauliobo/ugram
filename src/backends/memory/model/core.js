@@ -123,7 +123,7 @@ export const memoryPeerModel = Object.freeze({
     SEND_CHAT_RIGHTS.has(action) ? canSend(peer) : !!peer?.flags?.creator,
   canViewParticipants: (full) => Boolean(full?.flags?.canViewParticipants),
   canClearHistory: (peer) => Boolean(peer && !isForbidden(peer)),
-  hasSettingFlag: (settings, key) => Boolean(settings?.flags?.[key]),
+  supportsAction: (settings, key) => Boolean(settings?.flags?.[key]),
   title: (peer) => {
     if(!peer) return '';
     if(peer.entityType !== MEMORY_ENTITY_TYPES.USER) return peer.title;

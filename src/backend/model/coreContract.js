@@ -5,7 +5,7 @@ export const CORE_MODEL = {
     'kind', 'refKind', 'fullKind', 'id', 'peerId', 'isEmpty', 'isUser', 'isChat', 'isChannel', 'isBroadcast', 'isBroadcastChannel', 'isForum',
     'isAnyGroup', 'isSelf', 'isDeleted', 'isForbidden', 'isUnavailable', 'isRegularUser', 'canSend', 'title', 'firstName', 'lastName',
     'activeUsernames', 'hasPhoto', 'photo', 'avatarColor', 'participantsCount', 'hasRights', 'canViewParticipants',
-    'canClearHistory', 'isLikeGroup', 'isLeft', 'isKicked', 'hasSettingFlag', 'colorIndex', 'defaultColorIndex',
+    'canClearHistory', 'isLikeGroup', 'isLeft', 'isKicked', 'supportsAction', 'colorIndex', 'defaultColorIndex',
     'reportedParticipantsCount', 'notifySettings', 'photoId'
   ],
   message: [

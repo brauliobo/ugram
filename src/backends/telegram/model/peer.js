@@ -23,6 +23,7 @@ import {
   ChatRight,
   EmojiGroupKind,
   EmojiStatusKind,
+  PeerActionKind,
   PeerFullKind,
   PeerKind,
   PeerRefKind,
@@ -605,6 +606,13 @@ function isBoostUnclaimed(boost) {
   return !!boost?.pFlags?.unclaimed;
 }
 
+const peerActionFlags = {
+  [PeerActionKind.UNARCHIVE]: 'autoarchived',
+  [PeerActionKind.BLOCK]: 'block_contact',
+  [PeerActionKind.ADD_CONTACT]: 'add_contact',
+  [PeerActionKind.REPORT_SPAM]: 'report_spam'
+};
+
 function peerId(peerRef, myId) {
   if(peerRef?._ === 'inputPeerSelf' && myId !== undefined) {
     return myId;
@@ -823,7 +831,7 @@ export default Object.freeze({
       default: return ProfileTabKind.UNKNOWN;
     }
   },
-  hasSettingFlag: (settings, key) => !!(settings?.pFlags && key && settings.pFlags[key]),
+  supportsAction: (settings, action) => !!settings?.pFlags?.[peerActionFlags[action]],
   hasRightsFlag: (rights, flag) => !!rights?.flags[flag],
   hasBusinessBotRight: (rights, flag) => {
     const tlFlag = flag && toTelegramBusinessBotRight(flag);

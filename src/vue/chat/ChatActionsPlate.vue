@@ -1,14 +1,15 @@
 <script setup>
+import {PeerActionKind} from '@backend/model';
 import {onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import Icon from '@/vue/common/display/Icon.vue';
 import ripple from '@components/ripple';
 
 const LANG_KEY_MAP = {
-  add_contact: 'AddContact',
-  autoarchived: 'Unarchive',
-  block_contact: 'BlockUser',
-  report_spam: 'DeleteReportSpam'
+  [PeerActionKind.ADD_CONTACT]: 'AddContact',
+  [PeerActionKind.UNARCHIVE]: 'Unarchive',
+  [PeerActionKind.BLOCK]: 'BlockUser',
+  [PeerActionKind.REPORT_SPAM]: 'DeleteReportSpam'
 };
 
 const props = defineProps({

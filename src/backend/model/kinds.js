@@ -1,3 +1,15 @@
+export const TopPeerCategory = Object.freeze({
+  APPS: 'apps',
+  PEOPLE: 'people'
+});
+
+export const PeerActionKind = Object.freeze({
+  UNARCHIVE: 'unarchive',
+  ADD_CONTACT: 'addContact',
+  BLOCK: 'block',
+  REPORT_SPAM: 'reportSpam'
+});
+
 export const PeerKind = Object.freeze({
   USER: 'user',
   GROUP: 'group',

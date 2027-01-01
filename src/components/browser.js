@@ -18,7 +18,7 @@ import {appendContent} from '@components/sharedMedia/dom';
 import showForwardPopup from '@components/popups/forward';
 import internalLinkProcessor from '@lib/internalLinkProcessor';
 import backend from '@backend';
-import {RichBlockKind} from '@backend/model';
+import {TopPeerCategory, RichBlockKind} from '@backend/model';
 
 let lastContext;
 
@@ -315,8 +315,8 @@ function createCataloguePage() {
   });
   inputSearch.container.classList.add(styles.BrowserCatalogueSearch);
   content.append(inputSearch.container, list);
-  void Promise.resolve(backend.contacts.getTopPeers('bots_app')).then((result) => {
-    peers = (result || []).map((user) => user.id?.toPeerId?.(false) || user.id).filter(Boolean);
+  void Promise.resolve(backend.contacts.getTopPeers(TopPeerCategory.APPS)).then((result) => {
+    peers = result.map((peer) => peer.id);
     render(inputSearch.value);
   });
   return {title: 'Open App', icon: Icon('plus'), content, isCatalogue: true, dispose: () => inputSearch.remove()};

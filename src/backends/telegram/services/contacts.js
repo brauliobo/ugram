@@ -1,4 +1,15 @@
+import {TopPeerCategory} from '@backend/model/kinds';
 import {createManagerService} from '../transport';
+
+const topPeerFlags = new Map([
+  [TopPeerCategory.APPS, 'bots_app'],
+  [TopPeerCategory.PEOPLE, 'correspondents']
+]);
+
+function topPeerArgs(category) {
+  if(!topPeerFlags.has(category)) throw new TypeError('Unknown top peer category');
+  return [topPeerFlags.get(category)];
+}
 
 export const contactsBindings = Object.freeze({
   getMentions: ['appProfileManager', 'getMentions', ({peerId, query, threadId, global, includeGuestBots}) => [
@@ -8,7 +19,7 @@ export const contactsBindings = Object.freeze({
   clearRecentSearch: ['appUsersManager', 'clearRecentSearch'],
   exportToken: ['appUsersManager', 'exportContactToken'],
   getCommonChats: ['appUsersManager', 'getCommonChats', ({peerId, limit, cursor}) => [peerId.toUserId(), limit, cursor]],
-  getTopPeers: ['appUsersManager', 'getTopPeers'],
+  getTopPeers: ['appUsersManager', 'getTopPeers', topPeerArgs],
   import: ['appUsersManager', 'importContact', ({firstName, lastName, phone}) => [firstName, lastName, phone]],
   list: ['appUsersManager', 'listContacts'],
   listIds: ['appUsersManager', 'getContactsPeerIds', ({query, includeSaved, sortBy, limit} = {}) => [query, includeSaved, sortBy, limit]],

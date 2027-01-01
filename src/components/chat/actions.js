@@ -1,3 +1,4 @@
+import {PeerActionKind} from '@backend/model';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import ChatActionsPlate from '@/vue/chat/ChatActionsPlate.vue';
 import fromLocalThenFetch from '@helpers/fromLocalThenFetch';
@@ -40,21 +41,21 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
   };
 
   const actions = [{
-    key: 'autoarchived',
+    key: PeerActionKind.UNARCHIVE,
     onClick: () => freeze(backend.folders.movePeers([currentPeerId], 0))
   }, {
-    key: 'block_contact',
-    onClick: () => topbar.blockUser(activeActions.some((action) => action.key === 'report_spam'), true, (promise) => freeze(promise)),
+    key: PeerActionKind.BLOCK,
+    onClick: () => topbar.blockUser(activeActions.some((action) => action.key === PeerActionKind.REPORT_SPAM), true, (promise) => freeze(promise)),
     danger: true
   }, {
-    key: 'add_contact',
+    key: PeerActionKind.ADD_CONTACT,
     onClick: () => topbar.addContact()
   }, {
-    key: 'report_spam',
+    key: PeerActionKind.REPORT_SPAM,
     onClick: async() => {
       const peerId = currentPeerId;
       if(peerId.isUser()) {
-        actions.find((action) => action.key === 'block_contact').onClick();
+        actions.find((action) => action.key === PeerActionKind.BLOCK).onClick();
         return;
       }
       await confirmationPopup({
@@ -111,7 +112,7 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
 
   const set = (peerId, settings) => {
     const peerSettingsCallback = peerSettingsConsumer?.set(peerId, settings);
-    const supportedActions = settings ? actions.filter((action) => backend.model.peer.hasSettingFlag(settings, action.key)) : [];
+    const supportedActions = settings ? actions.filter((action) => backend.model.peer.supportsAction(settings, action.key)) : [];
     if(!supportedActions.length) {
       return () => {
         unsetOwn(peerId);

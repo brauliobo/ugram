@@ -12,7 +12,7 @@ export const contactsContract = defineDomainContract({
       params: ['{peerId, cursor?, limit}'],
       returns: '{items: PeerId[], total, nextCursor?, isEnd}'
     }),
-    getTopPeers: query({feature: 'contacts'}),
+    getTopPeers: query({feature: 'contacts', params: ['category: TopPeerCategory'], returns: '{id: PeerId, rating: number}[]'}),
     import: command({feature: 'contacts'}),
     list: query({feature: 'contacts'}),
     listIds: query({feature: 'contacts'}),

@@ -35,7 +35,7 @@ import {wrapGlobalPostsSearch} from '@components/sidebarLeft/globalPostsSearch';
 import createTopPeersList from '@components/topPeersList';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {SearchFilterKind} from '@backend/model';
+import {TopPeerCategory, SearchFilterKind} from '@backend/model';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 export function loadChats(searchSuper) {
@@ -705,7 +705,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     searchSuper.loaded[mediaTab.type] = true;
     return;
   }
-  const myTopApps = await backend.contacts.getTopPeers('bots_app').catch(() => []);
+  const myTopApps = backend.supports('contacts') ? await backend.contacts.getTopPeers(TopPeerCategory.APPS) : [];
   if(!middleware()) return;
   if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
     mediaTab.itemsTab.replaceChildren();
@@ -717,7 +717,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     if(myTopApps.length > 5) {
       group.needShowMoreButton();
     }
-    void searchSuper.renderPeerDialogs(myTopApps.map((app) => app.id.toPeerId(false)), group, middleware, 'bots');
+    void searchSuper.renderPeerDialogs(myTopApps.map((app) => app.id), group, middleware, 'bots');
   }
   if(offline) {
     searchSuper.loaded[mediaTab.type] = true;

@@ -1,3 +1,4 @@
+import {TopPeerCategory} from '@backend/model';
 import appImManager from '@lib/appImManager';
 import {setAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import InputSearch from '@components/inputSearch';
@@ -226,7 +227,7 @@ export class AppSidebarLeft extends SidebarSlider {
 
     setupHeaderWidgets(this, sidebarHeader);
 
-    if(backend.supports('contacts')) backend.contacts.getTopPeers('correspondents');
+    if(backend.supports('contacts')) backend.contacts.getTopPeers(TopPeerCategory.PEOPLE);
     this.initNavigation();
 
     this.updateController = createUgramUpdateController({

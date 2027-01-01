@@ -1,3 +1,4 @@
+import {TopPeerCategory} from '@backend/model';
 import appDialogsManager from '@lib/appDialogsManager';
 import { createSearchGroup } from '@components/searchGroup';
 import backend from '@backend';
@@ -13,7 +14,7 @@ export default function createTopPeersList({ middleware, onFound, group, modifyP
         scrollableX: true,
         clickable: !!onFound
     }));
-    const promise = backend.contacts.getTopPeers('correspondents').then((peers) => {
+    const promise = backend.contacts.getTopPeers(TopPeerCategory.PEOPLE).then((peers) => {
         if (!middleware())
             return;
         if (modifyPeers) {

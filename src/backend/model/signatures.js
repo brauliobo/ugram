@@ -149,7 +149,7 @@ export const MODEL_SIGNATURES = {
     linkedCommunityId: ['peer?'],
     communityLinkedPeerKind: ['peer?', null, 'dialog?'],
     isCommunityRequestVisible: ['communityRequest?'],
-    hasSettingFlag: ['peerSettings?'],
+    supportsAction: ['peerSettings?'],
     profileTabKind: ['profileTab?'],
     hasRightsFlag: ['chatRights?'],
     combineBannedRights: ['peer', 'chatRights?'],
