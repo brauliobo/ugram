@@ -52,6 +52,7 @@ export default Object.freeze({
     return next;
   },
   notifyPeerInputKey: (peer) => (peer?._ ? convertKeyToInputKey(peer._) : ''),
+  notifySettings: (update) => update?.notify_settings,
   mutedUntil: (settings) => settings?.mute_until,
   details: (settings) => settings && {
     showPreviews: settings.show_previews,

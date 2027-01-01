@@ -29,7 +29,8 @@ export const CORE_MODEL = {
   entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes', 'mentionPeerId'],
   auth: ['stateKind', 'createState'],
   notification: [
-    'isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyPeerInputKey', 'mutedUntil'
+    'isMuted', 'isNotifyPeer', 'toPeerNotifySettings', 'toInputNotifySettings', 'notifyPeerInputKey', 'mutedUntil',
+    'notifySettings'
   ],
   input: [
     'textWithEntities', 'typingAction', 'dialogPlaceholder', 'participantsFilter', 'draft', 'media', 'searchFilter',

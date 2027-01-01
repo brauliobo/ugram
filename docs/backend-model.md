@@ -199,6 +199,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.chatInvite.importerPeerId` | user_id | peer id |
 | `backend.model.gift.checkedCodeDetails` | from_id, to_id, used_date | {fromPeerId, toPeerId, usedAt} |
 | `backend.model.call.messageSenderPeerId` | from_id | peer id |
+| `backend.model.notification.notifySettings` | notify_settings | settings for the notification functions |
 | `backend.model.notification.mutedUntil` | mute_until | timestamp |
 | `backend.model.notification.details` | show_previews, stories_muted, stories_hide_sender, other_sound | {showPreviews, storiesMuted, storiesHideSender, otherSound} |
 | `backend.model.notification.reactionDetails` | \*_notify_from, show_previews | {messagesFrom, storiesFrom, pollVotesFrom, showPreviews} |
