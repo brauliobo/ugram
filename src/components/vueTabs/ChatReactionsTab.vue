@@ -13,6 +13,7 @@ import {
 } from '@components/vueTabs/chatReactionsModel';
 import {createStagedStickerPool} from '@components/vueTabs/stagedStickerRenderer';
 import backend from '@backend';
+import {ChatReactionsKind} from '@backend/model';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -29,7 +30,7 @@ const availableReactions = shallowRef([]);
 const reactionsListRef = ref(null);
 const artworkPool = createStagedStickerPool();
 const snapshot = shallowRef({
-  mode: 'chatReactionsNone',
+  mode: ChatReactionsKind.NONE,
   selectedEmoticons: new Set(),
   customReactionIds: [],
   allowCustom: false,
@@ -154,7 +155,7 @@ async function load() {
 }
 
 watch([loaded, () => snapshot.value.mode, availableReactions], () => {
-  if(loaded.value && snapshot.value.mode === 'chatReactionsSome') {
+  if(loaded.value && snapshot.value.mode === ChatReactionsKind.SOME) {
     void hydrateReactionArtwork();
   }
 });
@@ -202,7 +203,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
               .row-title {{ t('EnableReactions') }}
               .row-title.row-title-right
                 Switch(
-                  :checked="snapshot.mode === 'chatReactionsSome'"
+                  :checked="snapshot.mode === ChatReactionsKind.SOME"
                   :aria-label="t('EnableReactions')"
                   test-id="chat-reactions-enabled-switch"
                   @change="onBroadcastChange"
@@ -211,7 +212,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
             label.row.row-clickable.hover-effect.row-with-padding(
               v-for="option in CHAT_REACTION_MODE_OPTIONS"
               :key="option.value"
-              :data-testid="`chat-reactions-mode-${option.value.replace('chatReactions', '').toLowerCase()}`"
+              :data-testid="`chat-reactions-mode-${option.value}`"
             )
               .row-title-row.row-row
                 .row-title
@@ -224,7 +225,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
                       @change="onModeChange(option.value)"
                     )
                     .radio-field-main {{ t(option.key) }}
-    .sidebar-left-section-container(v-if="!isBroadcast && snapshot.mode === 'chatReactionsAll'")
+    .sidebar-left-section-container(v-if="!isBroadcast && snapshot.mode === ChatReactionsKind.ALL")
       .sidebar-left-section
         .sidebar-left-section-content
           .row.row-with-padding.row-with-toggle(data-testid="chat-reactions-allow-custom-row")
@@ -239,7 +240,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
                 )
             .row-subtitle-row.row-row(v-if="snapshot.boostsApplied > 0")
               .row-subtitle {{ t('BoostsLevel', [snapshot.boostsApplied]) }}
-    .sidebar-left-section-container(v-if="snapshot.mode !== 'chatReactionsNone'")
+    .sidebar-left-section-container(v-if="snapshot.mode !== ChatReactionsKind.NONE")
       .sidebar-left-section
         .sidebar-left-section-content
           .chat-reactions-limit-header
@@ -266,7 +267,7 @@ div.chat-reactions-tab(data-testid="chat-reactions-tab" :data-ready="loaded")
                   test-id="chat-reactions-paid"
                   @change="onPaidChange"
                 )
-    .sidebar-left-section-container(:class="{hide: snapshot.mode !== 'chatReactionsSome'}")
+    .sidebar-left-section-container(:class="{hide: snapshot.mode !== ChatReactionsKind.SOME}")
       .sidebar-left-section
         .sidebar-left-section-content(ref="reactionsListRef")
           .sidebar-left-section-name {{ t('OnlyAllowThisReactions') }}

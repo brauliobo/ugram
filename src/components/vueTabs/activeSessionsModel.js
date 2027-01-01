@@ -27,7 +27,7 @@ export function createConnectedBotRow(connectedBot) {
     details: [connectedBot.device, connectedBot.location].filter(Boolean).join(', '),
     id: `business-bot-${String(botId)}`,
     interactive: true,
-    kind: 'connectedBot',
+    kind: 'connected_bot',
     peerId,
     subtitleLangKey: 'ChatAutomation.Session'
   };

@@ -1,6 +1,6 @@
 import {PrivacyKeyKind, PrivacyRuleInputKind} from '@backend/model/input.js';
 
-const PRIVACY_KEY_MAP = Object.freeze({
+export const PRIVACY_KEY_MAP = Object.freeze({
   [PrivacyKeyKind.STATUS_TIMESTAMP]: 'inputPrivacyKeyStatusTimestamp',
   [PrivacyKeyKind.CHAT_INVITE]: 'inputPrivacyKeyChatInvite',
   [PrivacyKeyKind.PHONE_CALL]: 'inputPrivacyKeyPhoneCall',
@@ -30,12 +30,15 @@ const PRIVACY_RULE_MAP = Object.freeze({
   [PrivacyRuleInputKind.DISALLOW_BOTS]: 'inputPrivacyValueDisallowBots'
 });
 
-export function privacyKey(kind) {
-  const _ = PRIVACY_KEY_MAP[kind];
-  if(!_) {
-    throw new Error(`Unknown privacy key kind: ${kind}`);
+export function toTelegramPrivacyKey(kind) {
+  if(!Object.hasOwn(PRIVACY_KEY_MAP, kind)) {
+    throw new Error(`Unknown privacy key kind: ${String(kind)}`);
   }
-  return {_};
+  return PRIVACY_KEY_MAP[kind];
+}
+
+export function privacyKey(kind) {
+  return {_: toTelegramPrivacyKey(kind)};
 }
 
 export function privacyRule(spec) {

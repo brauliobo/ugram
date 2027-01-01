@@ -6,7 +6,7 @@ import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
 import {createAppSettingsContract} from '@lib/appSettingsContract';
 import host, {HOST_EVENTS} from '@/host';
 import backend from '@backend';
-import {BaseThemeKind, PrivacyRuleKind} from '@backend/model';
+import {BaseThemeKind, PrivacyKeyKind, PrivacyRuleKind} from '@backend/model';
 
 export const QR_SIZE = 220;
 export const AVATAR_SIZE = 100;
@@ -157,7 +157,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
     if(options.peerId !== myId || username)
       return;
     try {
-      const rules = await backend.privacy.getRule('inputPrivacyKeyAddedByPhone');
+      const rules = await backend.privacy.getRule(PrivacyKeyKind.ADDED_BY_PHONE);
       if(rules.some((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.ALLOW_ALL))
         return;
       const token = await backend.contacts.exportToken();

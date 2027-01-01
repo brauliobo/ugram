@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import telegramModel from './index.js';
-import {ChatReactionsKind, ChatRight, NotificationSoundKind, NotifyScopeKind, ParticipantsFilterKind} from '@backend/model';
+import {ChatReactionsKind, ChatRight, NotificationSoundKind, NotifyScopeKind, ParticipantsFilterKind, PrivacyKeyKind} from '@backend/model';
 
 describe('telegram model (W5a additions)', () => {
   it('reads and updates globalPrivacySettings immutably with exact pFlags', () => {
@@ -20,7 +20,7 @@ describe('telegram model (W5a additions)', () => {
 
     expect(telegramModel.privacy.isGiftDisallowed(base, 'disallow_unique_stargifts')).toBe(true);
     expect(telegramModel.privacy.isGiftDisallowed(base, 'disallow_limited_stargifts')).toBe(false);
-    expect(telegramModel.privacy.privacyKeyInputName({_: 'privacyKeyPhoneNumber'})).toBe('inputPrivacyKeyPhoneNumber');
+    expect(telegramModel.privacy.privacyKeyKind({_: 'privacyKeyPhoneNumber'})).toBe(PrivacyKeyKind.PHONE_NUMBER);
 
     const next = telegramModel.privacy.applyGlobalSettings(base, {
       keepArchivedUnmuted: false,

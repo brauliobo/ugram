@@ -174,6 +174,7 @@ export const memoryMessageModel = Object.freeze({
   text: (msg) => msg?.body || '',
   media: (msg, onlyInner) => msg?.attachment?.asset || (onlyInner ? undefined : msg?.attachment || undefined),
   mediaDuration: (msg) => msg?.attachment?.asset?.duration,
+  peerId: (msg) => msg?.peerId,
   senderPeerId,
   senderPeerIdOrName: (msg) => msg && {peerId: senderPeerId(msg)},
   buildLocal,

@@ -61,7 +61,7 @@ describe('active sessions controller', () => {
     const session = state.controller.getSnapshot().rows.find((row) => row.kind === 'authorization');
     expect(await state.controller.terminateAuthorization(session)).toBe(true);
     expect(state.resetAuthorization).toHaveBeenCalledWith('11');
-    expect(state.controller.getSnapshot().rows.map((row) => row.kind)).toEqual(['connectedBot']);
+    expect(state.controller.getSnapshot().rows.map((row) => row.kind)).toEqual(['connected_bot']);
 
     expect(await state.controller.terminateAll(true)).toBe(true);
     expect(state.resetAuthorizations).toHaveBeenCalledOnce();

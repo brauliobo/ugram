@@ -14,27 +14,27 @@ import { BaseThemeKind } from '@backend/model/kinds.js';
 import { baseThemeTlForKind } from '@helpers/localSettings/wallPaper';
 // dayClassic — tweb's `day` AppTheme. iOS dayClassicColorPresets, indices 101..107.
 const dayClassicAccentPresets = [
-    { id: 106, accent_color: 0xf55783, message_colors: [0xd6f5ff, 0xc9fdfe], wallpaper: { intensity: 50, background_color: 0x8dc0eb, second_background_color: 0xb9d1ea, third_background_color: 0xc6b1ef, fourth_background_color: 0xebd7ef } },
-    { id: 102, accent_color: 0xff5fa9, message_colors: [0xfff4d7], wallpaper: { intensity: 50, background_color: 0xeaa36e, second_background_color: 0xf0e486, third_background_color: 0xf29ebf, fourth_background_color: 0xe8c06e } },
-    { id: 104, accent_color: 0x5a9e29, message_colors: [0xfff8df], wallpaper: { intensity: 50, background_color: 0x7fc289, second_background_color: 0xe4d573, third_background_color: 0xafd677, fourth_background_color: 0xf0c07a } },
-    { id: 101, accent_color: 0x7e5fe5, message_colors: [0xf5e2ff], wallpaper: { intensity: 50, background_color: 0xe4b2ea, second_background_color: 0x8376c2, third_background_color: 0xeab9d9, fourth_background_color: 0xb493e6 } },
-    { id: 107, accent_color: 0x2cb9ed, message_colors: [0xadf7b5, 0xfcff8b], wallpaper: { intensity: 50, background_color: 0x1a2e1a, second_background_color: 0x47623c, third_background_color: 0x222e24, fourth_background_color: 0x314429 } },
-    { id: 103, accent_color: 0x199972, message_colors: [0xfffec7], wallpaper: { intensity: 50, background_color: 0xdceb92, second_background_color: 0x8fe1d6, third_background_color: 0x67a3f2, fourth_background_color: 0x85d685 } },
-    { id: 105, accent_color: 0xda90d9, message_colors: [0x94fff9, 0xccffc7], wallpaper: { intensity: 50, background_color: 0xffc3b2, second_background_color: 0xe2c0ff, third_background_color: 0xffe7b2 } }
+    { id: 106, accentColor: 0xf55783, messageColors: [0xd6f5ff, 0xc9fdfe], wallpaper: { intensity: 50, background_color: 0x8dc0eb, second_background_color: 0xb9d1ea, third_background_color: 0xc6b1ef, fourth_background_color: 0xebd7ef } },
+    { id: 102, accentColor: 0xff5fa9, messageColors: [0xfff4d7], wallpaper: { intensity: 50, background_color: 0xeaa36e, second_background_color: 0xf0e486, third_background_color: 0xf29ebf, fourth_background_color: 0xe8c06e } },
+    { id: 104, accentColor: 0x5a9e29, messageColors: [0xfff8df], wallpaper: { intensity: 50, background_color: 0x7fc289, second_background_color: 0xe4d573, third_background_color: 0xafd677, fourth_background_color: 0xf0c07a } },
+    { id: 101, accentColor: 0x7e5fe5, messageColors: [0xf5e2ff], wallpaper: { intensity: 50, background_color: 0xe4b2ea, second_background_color: 0x8376c2, third_background_color: 0xeab9d9, fourth_background_color: 0xb493e6 } },
+    { id: 107, accentColor: 0x2cb9ed, messageColors: [0xadf7b5, 0xfcff8b], wallpaper: { intensity: 50, background_color: 0x1a2e1a, second_background_color: 0x47623c, third_background_color: 0x222e24, fourth_background_color: 0x314429 } },
+    { id: 103, accentColor: 0x199972, messageColors: [0xfffec7], wallpaper: { intensity: 50, background_color: 0xdceb92, second_background_color: 0x8fe1d6, third_background_color: 0x67a3f2, fourth_background_color: 0x85d685 } },
+    { id: 105, accentColor: 0xda90d9, messageColors: [0x94fff9, 0xccffc7], wallpaper: { intensity: 50, background_color: 0xffc3b2, second_background_color: 0xe2c0ff, third_background_color: 0xffe7b2 } }
 ];
 // `light` AppTheme = baseThemeDay. iOS dayColorPresets — no wallpaper, gradient bubbles only.
 const dayAccentPresets = [
-    { id: 101, accent_color: 0x0088ff, message_colors: [0x0088ff, 0xff53f4] },
-    { id: 102, accent_color: 0x00b09b, message_colors: [0xaee946, 0x00b09b] },
-    { id: 103, accent_color: 0xd33213, message_colors: [0xf9db00, 0xd33213] },
-    { id: 104, accent_color: 0xea8ced, message_colors: [0xea8ced, 0x00c2ed] }
+    { id: 101, accentColor: 0x0088ff, messageColors: [0x0088ff, 0xff53f4] },
+    { id: 102, accentColor: 0x00b09b, messageColors: [0xaee946, 0x00b09b] },
+    { id: 103, accentColor: 0xd33213, messageColors: [0xf9db00, 0xd33213] },
+    { id: 104, accentColor: 0xea8ced, messageColors: [0xea8ced, 0x00c2ed] }
 ];
 // `night` AppTheme. iOS nightColorPresets — index 101 is commented out upstream,
 // presets carry dark pattern wallpapers (intensity stored positive; sign is applied via `dark: true`).
 const nightAccentPresets = [
-    { id: 102, accent_color: 0x00b09b, message_colors: [0xaee946, 0x00b09b], wallpaper: { dark: true, intensity: 35, background_color: 0xe4b2ea, second_background_color: 0x8376c2, third_background_color: 0xeab9d9, fourth_background_color: 0xb493e6 } },
-    { id: 103, accent_color: 0xd33213, message_colors: [0xf9db00, 0xd33213], wallpaper: { dark: true, intensity: 40, background_color: 0xfec496, second_background_color: 0xdd6cb9, third_background_color: 0x962fbf, fourth_background_color: 0x4f5bd5 } },
-    { id: 104, accent_color: 0xea8ced, message_colors: [0xea8ced, 0x00c2ed], wallpaper: { dark: true, intensity: 30, background_color: 0x8adbf2, second_background_color: 0x888dec, third_background_color: 0xe39fea, fourth_background_color: 0x679ced } }
+    { id: 102, accentColor: 0x00b09b, messageColors: [0xaee946, 0x00b09b], wallpaper: { dark: true, intensity: 35, background_color: 0xe4b2ea, second_background_color: 0x8376c2, third_background_color: 0xeab9d9, fourth_background_color: 0xb493e6 } },
+    { id: 103, accentColor: 0xd33213, messageColors: [0xf9db00, 0xd33213], wallpaper: { dark: true, intensity: 40, background_color: 0xfec496, second_background_color: 0xdd6cb9, third_background_color: 0x962fbf, fourth_background_color: 0x4f5bd5 } },
+    { id: 104, accentColor: 0xea8ced, messageColors: [0xea8ced, 0x00c2ed], wallpaper: { dark: true, intensity: 30, background_color: 0x8adbf2, second_background_color: 0x888dec, third_background_color: 0xe39fea, fourth_background_color: 0x679ced } }
 ];
 const BASE_COLOR_RGB = {
     blue: 0x0088ff,
@@ -153,8 +153,8 @@ function baseColorPreset(name, base) {
     const isDarkBase = base === BaseThemeKind.TINTED || base === BaseThemeKind.NIGHT;
     return {
         id: BASE_COLOR_INDEX[name],
-        accent_color: accent,
-        message_colors: isDarkBase ? darkBubbleColors(accent) : [accent],
+        accentColor: accent,
+        messageColors: isDarkBase ? darkBubbleColors(accent) : [accent],
         // For nightAccent (Dark) iOS pairs each base color with a dedicated dark-muted wallpaper —
         // see DefaultDarkTintedPresentationTheme.swift `colorWallpaper`. Other bases skip the
         // wallpaper override so the picker only swaps accent + bubbles (matches iOS behavior:
@@ -218,8 +218,8 @@ export function presetToThemeSettings(preset, base) {
         _: 'themeSettings',
         pFlags: {},
         base_theme: { _: baseThemeTlForKind(base) },
-        accent_color: preset.accent_color,
-        message_colors: preset.message_colors,
+        accent_color: preset.accentColor,
+        message_colors: preset.messageColors,
         wallpaper: buildPresetWallpaper(preset)
     };
 }

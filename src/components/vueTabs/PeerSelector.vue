@@ -84,10 +84,10 @@ function updateLoadingIndicator(isLoading) {
 
 function getSubscribedEvents(peerTypes = ['contacts']) {
   const events = [];
-  if(peerTypes.includes('channelParticipants') || peerTypes.includes('channelParticipantsContacts')) {
+  if(peerTypes.includes('channelParticipants') || peerTypes.includes('channel_participants_contacts')) {
     events.push(BACKEND_EVENTS.CHAT_PARTICIPANT, BACKEND_EVENTS.CHAT_FULL_UPDATE);
   }
-  if(peerTypes.includes('contacts') || peerTypes.includes('channelParticipantsContacts')) {
+  if(peerTypes.includes('contacts') || peerTypes.includes('channel_participants_contacts')) {
     events.push(BACKEND_EVENTS.CONTACTS_UPDATE);
   }
   if(peerTypes.includes('dialogs')) {

@@ -121,9 +121,9 @@ export function getAccentPickerState(theme, baseTheme) {
 }
 
 export function getAccentCircleStyle(preset) {
-  const accent = rgbIntToHex(preset.accent_color);
-  const fill1 = rgbIntToHex(preset.message_colors[0] ?? preset.accent_color);
-  const fill2 = preset.message_colors[1] !== undefined ? rgbIntToHex(preset.message_colors[1]) : fill1;
+  const accent = rgbIntToHex(preset.accentColor);
+  const fill1 = rgbIntToHex(preset.messageColors[0] ?? preset.accentColor);
+  const fill2 = preset.messageColors[1] !== undefined ? rgbIntToHex(preset.messageColors[1]) : fill1;
   return {
     '--accent-circle-ring': accent,
     '--accent-circle-fill-1': fill1,

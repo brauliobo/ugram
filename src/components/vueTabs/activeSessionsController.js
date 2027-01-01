@@ -143,7 +143,7 @@ export function createActiveSessionsController(options) {
   }
 
   async function terminateConnectedBot(row) {
-    if(row.kind !== 'connectedBot' || !row.connectedBot || !beginRowMutation(row)) return false;
+    if(row.kind !== 'connected_bot' || !row.connectedBot || !beginRowMutation(row)) return false;
     try {
       await backend.business.updateConnectedBot({previousBotId: backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()});
       if(lifecycle.disposed) return false;

@@ -1,5 +1,10 @@
 import {ContactRequirementKind, PrivacyRuleKind} from '@backend/model/kinds.js';
+import {PRIVACY_KEY_MAP} from './input/privacy.js';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
+
+const REVERSE_PRIVACY_KEY_MAP = Object.freeze(
+  Object.fromEntries(Object.entries(PRIVACY_KEY_MAP).map(([kind, tl]) => [tl, kind]))
+);
 import autoDownload from '@helpers/localSettings/autoDownload';
 import getPrivacyRulesDetails from '@appManagers/utils/privacy/getPrivacyRulesDetails';
 
@@ -102,7 +107,12 @@ export default Object.freeze({
   rulesDetails: (rules) => getPrivacyRulesDetails(rules),
   applyGlobalSettings,
   ...autoDownload,
-  privacyKeyInputName: (key) => (key?._ ? convertKeyToInputKey(key._) : ''),
+  privacyKeyKind: (key) => {
+    const raw = key?._;
+    if(!raw) return undefined;
+    const inputName = Object.hasOwn(REVERSE_PRIVACY_KEY_MAP, raw) ? raw : convertKeyToInputKey(raw);
+    return Object.hasOwn(REVERSE_PRIVACY_KEY_MAP, inputName) ? REVERSE_PRIVACY_KEY_MAP[inputName] : undefined;
+  },
   nonContactPaidStars: (settings) => settings?.noncontact_peers_paid_stars,
   autoDownloadLimits: (settings) => settings && {
     photoSize: settings.photo_size_max,

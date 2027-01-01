@@ -105,8 +105,7 @@ function createChildMiddlewareHelper(middleware) {
 }
 
 export function createSessionAvatarController(options, dependencies = {}) {
-  const {chats, events, peers, profile, session} = dependencies.backend || backend;
-  const myId = session.peekMyId();
+  const myId = backend.session.peekMyId();
   const pin = dependencies.pinObjectURL || pinObjectURL;
   const retryDelayMs = dependencies.retryDelayMs ?? LOAD_RETRY_BASE_DELAY_MS;
   const middlewareHelper = createChildMiddlewareHelper(options.middleware);
@@ -128,7 +127,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   // Synchronously seed from already-cached peer + mirrored avatar URL (exact size or
   // photo_small fallback while photo_big loads) so Frame 0 renders with zero flash.
   {
-    const initialPeer = options.peer || peers.peekPeer(options.peerId);
+    const initialPeer = options.peer || backend.peers.peekPeer(options.peerId);
     const initialDeleted = !!options.deleted ||
       (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(initialPeer));
     const initialSpecialKind = backend.model.peer.specialKind(options.peerId);
@@ -143,7 +142,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       const initialPhoto = backend.model.peer.photo(initialPeer);
       if(initialPhoto) {
         const photoSize = resolvePhotoSize(options);
-        const {exactUrl, fallbackUrl} = getCachedAvatarUrls(profile, options.peerId, initialPhoto, photoSize);
+        const {exactUrl, fallbackUrl} = getCachedAvatarUrls(backend.profile, options.peerId, initialPhoto, photoSize);
         const seededUrl = exactUrl || fallbackUrl;
         if(seededUrl) {
           currentPhoto = initialPhoto;
@@ -195,7 +194,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function resolvePeer(preferLive = false) {
-    const livePeer = peers.peekPeer(options.peerId);
+    const livePeer = backend.peers.peekPeer(options.peerId);
     if(preferLive && peerMatchesPeerId(livePeer, options.peerId)) {
       return livePeer;
     }
@@ -208,7 +207,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function listen(name, listener) {
-    rootListeners.push(events.on(name, listener));
+    rootListeners.push(backend.events.on(name, listener));
   }
 
   function scheduleLoadRetry(token) {
@@ -233,7 +232,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     try {
       const [url, startTs] = await Promise.all([
         Promise.resolve(host.caches.loadAvatar(options.peerId, photo, 'photo_video')),
-        profile.getAvatarVideoStartTs(options.peerId, photo, false)
+        backend.profile.getAvatarVideoStartTs(options.peerId, photo, false)
       ]);
       if(token !== generation || !middleware())
         return;
@@ -309,7 +308,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const monoforumPeerId = backend.model.peer.isMonoforum(peer) ? backend.model.peer.linkedMonoforumPeerId(peer) : undefined;
     if(monoforumPeerId) {
       try {
-        photoPeer = await chats.getChat(monoforumPeerId.toChatId());
+        photoPeer = await backend.chats.getChat(monoforumPeerId.toChatId());
       } catch{
         photoPeer = peer;
       }
@@ -338,7 +337,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     const photoSize = resolvePhotoSize(options);
-    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedAvatarUrls(profile, options.peerId, photo, photoSize);
+    const {exactUrl: cachedExactUrl, fallbackUrl: cachedFallbackUrl} = getCachedAvatarUrls(backend.profile, options.peerId, photo, photoSize);
     const seededImageUrl = snapshot.imageUrl && !snapshot.imageError && isSamePeer ?
       snapshot.imageUrl :
       (cachedExactUrl || cachedFallbackUrl);
@@ -539,7 +538,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const peer = resolvePeer(true);
     const linkedMonoforumPeerId = backend.model.peer.isMonoforum(peer) ? backend.model.peer.linkedMonoforumPeerId(peer) : undefined;
     const photoPeer = linkedMonoforumPeerId ?
-      (peers.peekPeer(linkedMonoforumPeerId) || peer) :
+      (backend.peers.peekPeer(linkedMonoforumPeerId) || peer) :
       peer;
     const nextPhoto = backend.model.peer.photo(photoPeer);
     const nextPhotoId = backend.model.peer.photoId(nextPhoto);

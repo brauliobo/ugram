@@ -3,7 +3,7 @@ import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import I18n, {join} from '@lib/langPack';
 import {pickLanguage} from '@components/chat/translation';
 import PopupPremium from '@components/popups/premium';
-import {filterAndSortSpellcheckLanguages, rendererSpellcheckManager} from '@appManagers/appSpellcheckManager';
+import {filterAndSortSpellcheckLanguages, rendererSpellcheckManager} from '@/ugram/spellcheck/rendererSpellcheck';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';

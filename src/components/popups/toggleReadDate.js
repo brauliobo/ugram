@@ -7,7 +7,7 @@ import wrapLocalSticker from '@components/wrappers/localSticker';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import liteMode from '@helpers/liteMode';
 import backend from '@backend';
-import {PrivacyRuleInputKind} from '@backend/model';
+import {PrivacyKeyKind, PrivacyRuleInputKind} from '@backend/model';
 
 export default class PopupToggleReadDate extends PopupElement {
   constructor(peerId, type) {
@@ -29,7 +29,7 @@ export default class PopupToggleReadDate extends PopupElement {
         lockedText: 'PremiumLastSeenText1Locked',
         buttonText1: 'PremiumLastSeenButton1',
         onClick: async() => {
-          await backend.privacy.setRule('inputPrivacyKeyStatusTimestamp', [backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)]);
+          await backend.privacy.setRule(PrivacyKeyKind.STATUS_TIMESTAMP, [backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)]);
           this.hide();
           toastNew({langPackKey: 'PremiumLastSeenSet'});
         },

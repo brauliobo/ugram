@@ -59,7 +59,7 @@ Row.session-row(
   :test-id="rowTestId()"
   :data-session-id="row.id"
   :data-hash="row.kind === 'web' ? row.id : row.hash"
-  :data-business-bot="row.kind === 'connectedBot' ? String(backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()) : undefined"
+  :data-business-bot="row.kind === 'connected_bot' ? String(backend.model.peer.connectedBot(row.connectedBot)?.peerId?.toUserId()) : undefined"
   :data-peer-id="row.peerId"
   @click="handleClick"
   @contextmenu="handleContextMenu"
@@ -68,7 +68,7 @@ Row.session-row(
     SessionAvatar(:peer-id="row.peerId" :size="avatarSize || (row.kind === 'web' ? 48 : 40)" :middleware="middleware")
   .session-row__title-row
     .session-row__title
-      SessionPeerTitle(v-if="row.peerId" :peer-id="row.peerId" :username="row.kind === 'connectedBot'")
+      SessionPeerTitle(v-if="row.peerId" :peer-id="row.peerId" :username="row.kind === 'connected_bot'")
       template(v-else) {{ row.title }}
     span.session-row__date(v-if="row.dateTimestamp") {{ dateText(row.dateTimestamp) }}
   .session-row__details(v-if="row.details") {{ row.details }}

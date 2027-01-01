@@ -134,7 +134,7 @@ describe('peer selector controller', () => {
       });
     const selector = createPeerSelectorController({
       channelPeerId: (-42).toPeerId(),
-      peerTypes: ['channelParticipantsContacts', 'channelParticipants']
+      peerTypes: ['channel_participants_contacts', 'channelParticipants']
     });
     await selector.loadMore();
 

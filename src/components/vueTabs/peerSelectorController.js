@@ -195,7 +195,7 @@ export function createPeerSelectorController(options) {
     const raw = result.participants || [];
     const participants = raw.filter((participant) => options.participantFilterResult?.(participant) ?? true);
     targetState.participantOffset += raw.length;
-    const hasContactsSection = peerTypes.includes('channelParticipantsContacts');
+    const hasContactsSection = peerTypes.includes('channel_participants_contacts');
     return {
       isEnd: targetState.participantOffset >= (result.count ?? targetState.participantOffset) || raw.length < PAGE_SIZE,
       rows: participants.map((participant) => ({
@@ -216,7 +216,7 @@ export function createPeerSelectorController(options) {
   async function loadSource(type, requestRevision, targetState = state) {
     if(type === 'contacts') return loadContacts(requestRevision, targetState);
     if(type === 'dialogs') return loadDialogs(requestRevision, targetState);
-    if(type === 'channelParticipantsContacts') return loadParticipantsContacts(requestRevision, targetState);
+    if(type === 'channel_participants_contacts') return loadParticipantsContacts(requestRevision, targetState);
     if(type === 'channelParticipants') return loadParticipants(requestRevision, targetState);
     if(type === 'custom') return loadCustom(requestRevision);
     throw new Error(`Unsupported peer selector source: ${type}`);
@@ -248,7 +248,7 @@ export function createPeerSelectorController(options) {
       if(query && addedCount < PAGE_SIZE) {
         continue;
       }
-      if(currentSource === 'channelParticipantsContacts' && addedCount < PAGE_SIZE) {
+      if(currentSource === 'channel_participants_contacts' && addedCount < PAGE_SIZE) {
         continue;
       }
       if(page.rows.length) break;

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
+import {ChatReactionsKind} from '@backend/model';
 import {compileScript, compileTemplate, parse} from '@vue/compiler-sfc';
 import {
   DEFAULT_MAX_REACTIONS_LIMIT,
@@ -109,7 +110,7 @@ describe('chatReactionsModel', () => {
       ]
     });
 
-    controller.setMode('chatReactionsAll');
+    controller.setMode(ChatReactionsKind.ALL);
     expect(controller.isAllowCustom()).toBe(true);
     controller.setAllowCustom(false);
     expect(controller.isAllowCustom()).toBe(false);
@@ -144,7 +145,7 @@ describe('chatReactionsModel', () => {
     // Enabling paid reactions on a channel automatically enables reactions if currently off
     controller.setPaidEnabled(true);
     controller.setReactionsLimit(8);
-    expect(controller.getSnapshot().mode).toBe('chatReactionsSome');
+    expect(controller.getSnapshot().mode).toBe(ChatReactionsKind.SOME);
     expect(controller.getSnapshot().paidEnabled).toBe(true);
     expect(controller.getSnapshot().reactionsLimit).toBe(8);
     expect(await controller.save()).toBe(true);
@@ -178,12 +179,12 @@ describe('chatReactionsModel', () => {
       {autoSaveMs: 300}
     );
 
-    controller.setMode('chatReactionsAll');
+    controller.setMode(ChatReactionsKind.ALL);
     controller.scheduleSave();
     await vi.advanceTimersByTimeAsync(300);
     expect(saveReactions).toHaveBeenCalledTimes(1);
 
-    controller.setMode('chatReactionsNone');
+    controller.setMode(ChatReactionsKind.NONE);
     controller.scheduleSave();
     expect(await controller.save()).toBe(true);
     await vi.advanceTimersByTimeAsync(500);

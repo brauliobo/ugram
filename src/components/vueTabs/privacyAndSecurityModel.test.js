@@ -9,6 +9,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 import { describe, expect, it, vi } from 'vitest';
 import { createPrivacyAndSecurityController, describeMessagesPrivacy, describePrivacyRules, getPrivacyRowText, isPremiumFeaturesHidden } from '@components/vueTabs/privacyAndSecurityModel';
+import { PrivacyKeyKind } from '@backend/model';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 const availability = {
     autoArchive: true,
@@ -130,7 +131,7 @@ describe('privacy and security model', () => {
             sensitiveEnabled: false,
             newChatsEnabled: true
         });
-        expect(controller.getSnapshot().privacyRows.inputPrivacyKeyPhoneCall).toEqual({
+        expect(controller.getSnapshot().privacyRows[PrivacyKeyKind.PHONE_CALL]).toEqual({
             langKey: 'PrivacySettingsController.MyContacts',
             disallowCount: 1,
             allowCount: 0

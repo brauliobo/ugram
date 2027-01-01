@@ -4,9 +4,9 @@ import {ChatReactionsKind, PeerFullKind, ReactionKind} from '@backend/model';
 export const DEFAULT_MAX_REACTIONS_LIMIT = 11;
 
 export const CHAT_REACTION_MODE_OPTIONS = [
-  {value: 'chatReactionsAll', key: 'AllReactions'},
-  {value: 'chatReactionsSome', key: 'SomeReactions'},
-  {value: 'chatReactionsNone', key: 'NoReactions'}
+  {value: ChatReactionsKind.ALL, key: 'AllReactions'},
+  {value: ChatReactionsKind.SOME, key: 'SomeReactions'},
+  {value: ChatReactionsKind.NONE, key: 'NoReactions'}
 ];
 
 export function clampReactionsLimit(value, max = DEFAULT_MAX_REACTIONS_LIMIT) {
@@ -120,9 +120,8 @@ export function getInitialReactionSettings(chatFull, isBroadcast) {
 
 export function getReactionMode(reactions) {
   const kind = backend.model.reaction.chatReactionsKind(reactions);
-  if(kind === ChatReactionsKind.ALL) return 'chatReactionsAll';
-  if(kind === ChatReactionsKind.SOME) return 'chatReactionsSome';
-  return 'chatReactionsNone';
+  if(kind === ChatReactionsKind.ALL || kind === ChatReactionsKind.SOME) return kind;
+  return ChatReactionsKind.NONE;
 }
 
 export function getReactionArtworkDoc(availableReaction) {
@@ -137,10 +136,10 @@ export function getReactionsToggleCaptionKey(mode, isBroadcast) {
   if(isBroadcast) {
     return 'EnableReactionsChannelInfo';
   }
-  if(mode === 'chatReactionsAll') {
+  if(mode === ChatReactionsKind.ALL) {
     return 'EnableAllReactionsInfo';
   }
-  if(mode === 'chatReactionsNone') {
+  if(mode === ChatReactionsKind.NONE) {
     return 'DisableReactionsInfo';
   }
   return 'EnableSomeReactionsInfo';
@@ -187,7 +186,7 @@ export function createChatReactionsController(initial, availableReactions, isBro
       mode,
       selectedEmoticons: getEmoticons(current),
       customReactionIds,
-      allowCustom: mode === 'chatReactionsAll' ? backend.model.reaction.isAllowCustom(current) : customReactionIds.length > 0,
+      allowCustom: mode === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(current) : customReactionIds.length > 0,
       paidEnabled,
       reactionsLimit,
       maxReactionsLimit,
@@ -289,10 +288,10 @@ export function createChatReactionsController(initial, availableReactions, isBro
       if(disposed || isBroadcast) {
         return;
       }
-      if(mode === 'chatReactionsAll') {
+      if(mode === ChatReactionsKind.ALL) {
         const allowCustom = backend.model.reaction.chatReactionsKind(current) === ChatReactionsKind.ALL ? backend.model.reaction.isAllowCustom(current) : true;
         current = backend.model.reaction.createChatReactions({kind: ChatReactionsKind.ALL, allowCustom});
-      } else if(mode === 'chatReactionsNone') {
+      } else if(mode === ChatReactionsKind.NONE) {
         current = backend.model.reaction.createChatReactions({kind: ChatReactionsKind.NONE});
       } else {
         const selected = getEmoticons(current);

@@ -11,12 +11,12 @@ import {wrapEmailPattern} from '@components/vueTabs/emailPattern';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {findExistingOrCreateCustomOption} from '@components/sidebarLeft/tabs/autoDeleteMessages/options';
 import {joinDeepPath} from '@helpers/object/setDeepProperty';
-import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import {createPrivacyAndSecurityController, getPrivacyRowText, isPremiumFeaturesHidden, PRIVACY_AND_SECURITY_ROWS} from '@components/vueTabs/privacyAndSecurityModel';
 import {createPasskeysController} from '@components/vueTabs/passkeysController';
 import {createPrivacyAndSecurityNavigationController} from '@components/vueTabs/privacyAndSecurityNavigation';
 import usePasskeys from '@/vue/composables/usePasskeys';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {PrivacyKeyKind} from '@backend/model';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
@@ -127,35 +127,35 @@ function getChecked(event) {
 }
 function privacyRowTestId(key) {
     const ids = {
-        inputPrivacyKeyPhoneNumber: 'phone-number',
-        inputPrivacyKeyStatusTimestamp: 'last-seen',
-        inputPrivacyKeyProfilePhoto: 'profile-photo',
-        inputPrivacyKeyAbout: 'about',
-        inputPrivacyKeyPhoneCall: 'calls',
-        inputPrivacyKeyForwards: 'forward-messages',
-        inputPrivacyKeyChatInvite: 'add-to-groups',
-        inputPrivacyKeyVoiceMessages: 'voice-messages',
+        [PrivacyKeyKind.PHONE_NUMBER]: 'phone-number',
+        [PrivacyKeyKind.STATUS_TIMESTAMP]: 'last-seen',
+        [PrivacyKeyKind.PROFILE_PHOTO]: 'profile-photo',
+        [PrivacyKeyKind.ABOUT]: 'about',
+        [PrivacyKeyKind.PHONE_CALL]: 'calls',
+        [PrivacyKeyKind.FORWARDS]: 'forward-messages',
+        [PrivacyKeyKind.CHAT_INVITE]: 'add-to-groups',
+        [PrivacyKeyKind.VOICE_MESSAGES]: 'voice-messages',
         new_noncontact_peers_require_premium: 'messages',
-        inputPrivacyKeyBirthday: 'birthday',
-        inputPrivacyKeyStarGiftsAutoSave: 'gifts',
-        inputPrivacyKeySavedMusic: 'saved-music'
+        [PrivacyKeyKind.BIRTHDAY]: 'birthday',
+        [PrivacyKeyKind.STAR_GIFTS_AUTO_SAVE]: 'gifts',
+        [PrivacyKeyKind.SAVED_MUSIC]: 'saved-music'
     };
     return ids[key] || key;
 }
 function privacyTabId(row) {
     const ids = {
-        inputPrivacyKeyPhoneNumber: 'phoneNumber',
-        inputPrivacyKeyStatusTimestamp: 'lastSeen',
-        inputPrivacyKeyProfilePhoto: 'profilePhoto',
-        inputPrivacyKeyAbout: 'about',
-        inputPrivacyKeyPhoneCall: 'calls',
-        inputPrivacyKeyForwards: 'forwardMessages',
-        inputPrivacyKeyChatInvite: 'addToGroups',
-        inputPrivacyKeyVoiceMessages: 'voices',
+        [PrivacyKeyKind.PHONE_NUMBER]: 'phoneNumber',
+        [PrivacyKeyKind.STATUS_TIMESTAMP]: 'lastSeen',
+        [PrivacyKeyKind.PROFILE_PHOTO]: 'profilePhoto',
+        [PrivacyKeyKind.ABOUT]: 'about',
+        [PrivacyKeyKind.PHONE_CALL]: 'calls',
+        [PrivacyKeyKind.FORWARDS]: 'forwardMessages',
+        [PrivacyKeyKind.CHAT_INVITE]: 'addToGroups',
+        [PrivacyKeyKind.VOICE_MESSAGES]: 'voices',
         new_noncontact_peers_require_premium: 'messages',
-        inputPrivacyKeyBirthday: 'birthday',
-        inputPrivacyKeyStarGiftsAutoSave: 'gifts',
-        inputPrivacyKeySavedMusic: 'savedMusic'
+        [PrivacyKeyKind.BIRTHDAY]: 'birthday',
+        [PrivacyKeyKind.STAR_GIFTS_AUTO_SAVE]: 'gifts',
+        [PrivacyKeyKind.SAVED_MUSIC]: 'savedMusic'
     };
     return ids[row.key];
 }
@@ -315,8 +315,10 @@ onMounted(() => {
         void controller.refreshBlocked();
     }, lifecycle, props.eventSource);
     subscribeToRootScopeEvent(BACKEND_EVENTS.PRIVACY_UPDATE, (update) => {
-        const key = backend.model.privacy.privacyKeyInputName(update.key);
-        void controller.refreshPrivacyRow(key);
+        const key = backend.model.privacy.privacyKeyKind(update.key);
+        if(key) {
+            void controller.refreshPrivacyRow(key);
+        }
     }, lifecycle, props.eventSource);
     subscribeToRootScopeEvent(BACKEND_EVENTS.SETTINGS_UPDATED, ({key, value}) => {
         if(key === joinDeepPath('settings', 'passcode', 'enabled'))

@@ -5,7 +5,7 @@ import {toastNew} from '@components/toast';
 import {createVuePopup} from './vuePopupLifecycle';
 import BirthdayPopup from './BirthdayPopup.vue';
 import backend from '@backend';
-import {PrivacyRuleKind} from '@backend/model';
+import {PrivacyKeyKind, PrivacyRuleKind} from '@backend/model';
 
 export async function saveMyBirthday(date) {
   try {
@@ -30,7 +30,7 @@ export async function suggestUserBirthday(userId, date) {
 }
 
 export default async function showBirthdayPopup(props) {
-  const privacy = props.suggestForPeer ? null : await backend.privacy.getRule('inputPrivacyKeyBirthday');
+  const privacy = props.suggestForPeer ? null : await backend.privacy.getRule(PrivacyKeyKind.BIRTHDAY);
   const isContactsOnly = !privacy || (privacy.length === 2 &&
     backend.model.privacy.ruleKind(privacy[0]) === PrivacyRuleKind.ALLOW_CONTACTS &&
     backend.model.privacy.ruleKind(privacy[1]) === PrivacyRuleKind.DISALLOW_ALL);

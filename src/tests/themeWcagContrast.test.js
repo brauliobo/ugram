@@ -228,7 +228,7 @@ describe('WCAG 2.1 AA validation across all applied theme variants', () => {
         const vars = readThemeVars(el);
         assertFullThemeWcagAA(vars, {
           themeName,
-          label: `preset #${preset.id} (0x${preset.accent_color.toString(16)})`,
+          label: `preset #${preset.id} (0x${preset.accentColor.toString(16)})`,
           isNight
         });
       }

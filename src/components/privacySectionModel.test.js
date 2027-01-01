@@ -10,6 +10,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PrivacySectionController from '@components/privacySectionModel';
 import PrivacyType from '@appManagers/utils/privacy/privacyType';
+import { PrivacyKeyKind } from '@backend/model';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 function createManager(rules = [{ _: 'privacyValueAllowContacts' }]) {
     const getPrivacy = vi.fn(() => __awaiter(this, void 0, void 0, function* () { return rules; }));
@@ -51,7 +52,7 @@ describe('PrivacySectionController', () => {
         const managers = createManager();
         const controller = new PrivacySectionController({
             title: 'Privacy.Bio',
-            inputKey: 'inputPrivacyKeyAbout',
+            inputKey: PrivacyKeyKind.ABOUT,
             captions: ['Nobody caption', 'Contacts caption', 'Everybody caption'],
             managers,
             allowMiniApps: true
@@ -72,7 +73,7 @@ describe('PrivacySectionController', () => {
         yield controller.destroy();
         yield controller.destroy();
         expect(managers.setPrivacy).toHaveBeenCalledOnce();
-        expect(managers.setPrivacy).toHaveBeenCalledWith('inputPrivacyKeyAbout', expect.arrayContaining([
+        expect(managers.setPrivacy).toHaveBeenCalledWith(PrivacyKeyKind.ABOUT, expect.arrayContaining([
             { _: 'inputPrivacyValueAllowContacts' },
             { _: 'inputPrivacyValueAllowChatParticipants', chats: [20] },
             { _: 'inputPrivacyValueAllowBots' },
@@ -84,7 +85,7 @@ describe('PrivacySectionController', () => {
         const premium = createPremiumSource();
         const controller = new PrivacySectionController({
             title: 'PrivacyVoiceMessagesTitle',
-            inputKey: 'inputPrivacyKeyVoiceMessages',
+            inputKey: PrivacyKeyKind.VOICE_MESSAGES,
             captions: ['Nobody caption', 'Contacts caption', 'Everybody caption'],
             premiumOnly: true,
             premiumCaption: 'Premium caption',
@@ -141,7 +142,7 @@ describe('PrivacySectionController', () => {
         });
         const controller = new PrivacySectionController({
             title: 'Privacy.Bio',
-            inputKey: 'inputPrivacyKeyAbout',
+            inputKey: PrivacyKeyKind.ABOUT,
             allowMiniApps: true
         });
         yield controller.ready;
@@ -150,7 +151,7 @@ describe('PrivacySectionController', () => {
         controller.setExceptionSelection('allow', [createPeerId(false, 10), createPeerId(true, 20)], new Set(['miniapps']));
         controller.setExceptionSelection('disallow', [createPeerId(false, 11), createPeerId(true, 21)], new Set(['miniapps']));
         yield controller.destroy();
-        expect(setPrivacy).toHaveBeenCalledWith('inputPrivacyKeyAbout', [
+        expect(setPrivacy).toHaveBeenCalledWith(PrivacyKeyKind.ABOUT, [
             { _: 'inputPrivacyValueDisallowAll' },
             { _: 'inputPrivacyValueAllowChatParticipants', chats: [20] },
             { _: 'inputPrivacyValueAllowUsers', users: [userRefA] },
@@ -159,14 +160,14 @@ describe('PrivacySectionController', () => {
         setPrivacy.mockClear();
         const everybodyController = new PrivacySectionController({
             title: 'Privacy.Bio',
-            inputKey: 'inputPrivacyKeyAbout',
+            inputKey: PrivacyKeyKind.ABOUT,
             allowMiniApps: true
         });
         yield everybodyController.ready;
         everybodyController.setType(PrivacyType.Everybody);
         everybodyController.setExceptionSelection('disallow', [createPeerId(false, 11), createPeerId(true, 21)], new Set(['miniapps']));
         yield everybodyController.destroy();
-        expect(setPrivacy).toHaveBeenCalledWith('inputPrivacyKeyAbout', [
+        expect(setPrivacy).toHaveBeenCalledWith(PrivacyKeyKind.ABOUT, [
             { _: 'inputPrivacyValueAllowAll' },
             { _: 'inputPrivacyValueDisallowChatParticipants', chats: [21] },
             { _: 'inputPrivacyValueDisallowUsers', users: [userRefB] },

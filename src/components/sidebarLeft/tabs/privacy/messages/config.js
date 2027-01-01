@@ -1,5 +1,5 @@
 import backend from '@backend';
-import {PrivacyRuleInputKind} from '@backend/model';
+import {PrivacyKeyKind, PrivacyRuleInputKind} from '@backend/model';
 
 export var MessagesPrivacyOption;
 (function(MessagesPrivacyOption) {
@@ -7,7 +7,7 @@ export var MessagesPrivacyOption;
   MessagesPrivacyOption[MessagesPrivacyOption['ContactsAndPremium'] = 2] = 'ContactsAndPremium';
   MessagesPrivacyOption[MessagesPrivacyOption['Paid'] = 3] = 'Paid';
 })(MessagesPrivacyOption || (MessagesPrivacyOption = {}));
-export const privacyRulesInputKey = 'inputPrivacyKeyNoPaidMessages';
+export const privacyRulesInputKey = PrivacyKeyKind.NO_PAID_MESSAGES;
 export function getDefaultPrivacyRules() {
   // DisallowAll is set by default on the server; sending it explicitly returns an error.
   return [

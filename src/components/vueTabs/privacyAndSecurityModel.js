@@ -1,19 +1,20 @@
 import {PrivacyType} from '@components/privacySectionModel';
 import backend from '@backend';
 import host from '@/host';
+import {PrivacyKeyKind} from '@backend/model';
 export const PRIVACY_AND_SECURITY_ROWS = [
-    { key: 'inputPrivacyKeyPhoneNumber', title: 'PrivacyPhoneTitle', icon: 'phone' },
-    { key: 'inputPrivacyKeyStatusTimestamp', title: 'LastSeenTitle', icon: 'clock' },
-    { key: 'inputPrivacyKeyProfilePhoto', title: 'PrivacyProfilePhotoTitle', icon: 'user' },
-    { key: 'inputPrivacyKeyAbout', title: 'Privacy.BioRow', icon: 'info' },
-    { key: 'inputPrivacyKeyPhoneCall', title: 'WhoCanCallMe', icon: 'phone' },
-    { key: 'inputPrivacyKeyForwards', title: 'PrivacyForwardsTitle', icon: 'forward' },
-    { key: 'inputPrivacyKeyChatInvite', title: 'WhoCanAddMe', icon: 'adduser' },
-    { key: 'inputPrivacyKeyVoiceMessages', title: 'PrivacyVoiceMessagesTitle', icon: 'message', premiumOnly: true },
+    { key: PrivacyKeyKind.PHONE_NUMBER, title: 'PrivacyPhoneTitle', icon: 'phone' },
+    { key: PrivacyKeyKind.STATUS_TIMESTAMP, title: 'LastSeenTitle', icon: 'clock' },
+    { key: PrivacyKeyKind.PROFILE_PHOTO, title: 'PrivacyProfilePhotoTitle', icon: 'user' },
+    { key: PrivacyKeyKind.ABOUT, title: 'Privacy.BioRow', icon: 'info' },
+    { key: PrivacyKeyKind.PHONE_CALL, title: 'WhoCanCallMe', icon: 'phone' },
+    { key: PrivacyKeyKind.FORWARDS, title: 'PrivacyForwardsTitle', icon: 'forward' },
+    { key: PrivacyKeyKind.CHAT_INVITE, title: 'WhoCanAddMe', icon: 'adduser' },
+    { key: PrivacyKeyKind.VOICE_MESSAGES, title: 'PrivacyVoiceMessagesTitle', icon: 'message', premiumOnly: true },
     { key: 'new_noncontact_peers_require_premium', title: 'PrivacyMessagesTitle', icon: 'message', premiumOnly: true, global: true },
-    { key: 'inputPrivacyKeyBirthday', title: 'Privacy.BirthdayRow', icon: 'calendar' },
-    { key: 'inputPrivacyKeyStarGiftsAutoSave', title: 'Privacy.GiftsRow', icon: 'gift', global: true },
-    { key: 'inputPrivacyKeySavedMusic', title: 'Privacy.SavedMusicRow', icon: 'music'
+    { key: PrivacyKeyKind.BIRTHDAY, title: 'Privacy.BirthdayRow', icon: 'calendar' },
+    { key: PrivacyKeyKind.STAR_GIFTS_AUTO_SAVE, title: 'Privacy.GiftsRow', icon: 'gift', global: true },
+    { key: PrivacyKeyKind.SAVED_MUSIC, title: 'Privacy.SavedMusicRow', icon: 'music'
     }
 ];
 const PRIVACY_LABELS = {

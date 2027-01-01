@@ -96,7 +96,7 @@ export const FEATURE_MODEL = {
         'isBusinessRecipientsNonContacts', 'isBusinessRecipientsExistingChats', 'isBusinessRecipientsNewChats',
         'isBusinessRecipientsExcludeSelected', 'isBoolFalse', 'hasBusinessBotRight'
       ],
-      undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot', 'businessScheduleDetails'],
+      undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot', 'businessScheduleDetails', 'businessRecipientsDetails'],
       build: ['createBusinessBotRights']
     },
     input: {build: ['businessBotRecipients']},
@@ -168,7 +168,7 @@ export const FEATURE_MODEL = {
   'chats.boosts': {
     peer: {
       false: ['isBoostMine', 'isBoostUnclaimed'],
-      undefined: ['appliedBoosts', 'boostsToUnrestrict', 'prepaidGiveaways']
+      undefined: ['appliedBoosts', 'boostsToUnrestrict', 'prepaidGiveaways', 'boostDetails', 'boostsStatusDetails']
     },
     message: {undefined: ['senderBoosts']}
   },
@@ -412,7 +412,7 @@ export const FEATURE_MODEL = {
         'isActionStars', 'isActionUpgrade', 'isActionUpgraded', 'isActionUpgradeSeparate', 'isActionPrepaidUpgrade',
         'isActionViaGiveaway', 'isActionUnclaimed', 'isActionRecurringInit', 'isActionRecurringUsed'
       ],
-      undefined: ['paidStars']
+      undefined: ['paidStars', 'searchPostsFloodDetails']
     },
     media: {
       false: ['isGiveawayOnlyNewSubscribers', 'isGiveawayParticipating', 'isGiveawayRefunded', 'isGiveawayWinner'],
@@ -496,8 +496,8 @@ export const FEATURE_MODEL = {
         'isArchiveAndMuteNonContacts', 'isKeepArchivedUnmuted', 'isKeepArchivedFolders', 'isHideReadMarks',
         'isNewNonContactsRequirePremium'
       ],
-      undefined: ['ruleKind', 'contactRequirementKind', 'rulesDetails'],
-      build: ['toGlobalPrivacyDraft', 'applyGlobalSettings', 'privacyKeyInputName']
+      undefined: ['ruleKind', 'contactRequirementKind', 'rulesDetails', 'privacyKeyKind'],
+      build: ['toGlobalPrivacyDraft', 'applyGlobalSettings']
     },
     input: {build: ['privacyKey', 'privacyRule', 'globalPrivacySettings']}
   },
@@ -553,7 +553,7 @@ export const FEATURE_MODEL = {
     privacy: {false: ['isPremiumRequiredForPm', 'isPremiumWouldAllowInvite']}
   },
   statistics: {
-    peer: {false: ['canViewStats', 'isStatsValueAverage'], undefined: ['statsKind'], build: ['createAbsStats']}
+    peer: {false: ['canViewStats', 'isStatsValueAverage'], undefined: ['statsKind', 'statsDetails'], build: ['createAbsStats']}
   },
   stickers: {
     peer: {undefined: ['emojiGroupKind', 'groupStickerSet']},

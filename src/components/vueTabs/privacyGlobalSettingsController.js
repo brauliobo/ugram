@@ -2,6 +2,7 @@ import PrivacySectionController from '@components/privacySectionModel';
 
 import { applyGiftsSettings, applyLastSeenSettings, canHideReadTime, createGiftsSettingsDraft, createLastSeenSettingsDraft, giftsSettingsEqual, lastSeenSettingsEqual } from '@components/vueTabs/privacyGlobalSettingsModel';
 import backend from '@backend';
+import {PrivacyKeyKind} from '@backend/model';
 function finishController(section, saveGlobal, onPrivacySaved) {
     const sectionPromise = section.destroy();
     const globalPromise = saveGlobal();
@@ -16,7 +17,7 @@ export class LastSeenPrivacyController {
         this.onPrivacySaved = options.onPrivacySaved;
         this.section = new PrivacySectionController({
             title: 'LastSeenTitle',
-            inputKey: 'inputPrivacyKeyStatusTimestamp',
+            inputKey: PrivacyKeyKind.STATUS_TIMESTAMP,
             captions: [
                 'PrivacySettingsController.LastSeenDescription',
                 'PrivacySettingsController.LastSeenDescription',
@@ -51,7 +52,7 @@ export class GiftsPrivacyController {
         this.isPremium = options.premium;
         this.section = new PrivacySectionController({
             title: 'Privacy.Gifts',
-            inputKey: 'inputPrivacyKeyStarGiftsAutoSave',
+            inputKey: PrivacyKeyKind.STAR_GIFTS_AUTO_SAVE,
             captions: ['Privacy.GiftsCaption', 'Privacy.GiftsCaption', 'Privacy.GiftsCaption'],
             exceptionTexts: [
                 'PrivacySettingsController.NeverAllow',

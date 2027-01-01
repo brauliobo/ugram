@@ -1,4 +1,5 @@
 import {PrivacyType} from '@components/privacySectionModel';
+import {PrivacyKeyKind} from '@backend/model';
 const exceptionTexts = [
     'PrivacySettingsController.NeverAllow',
     'PrivacySettingsController.AlwaysAllow'
@@ -9,7 +10,7 @@ const privacySections = {
         sections: [{
                 id: 'about',
                 title: 'Privacy.Bio',
-                inputKey: 'inputPrivacyKeyAbout',
+                inputKey: PrivacyKeyKind.ABOUT,
                 captions: ['Privacy.BioCaption', 'Privacy.BioCaption', 'Privacy.BioCaption'],
                 exceptionTexts
             }]
@@ -19,7 +20,7 @@ const privacySections = {
         sections: [{
                 id: 'phone-call',
                 title: 'WhoCanCallMe',
-                inputKey: 'inputPrivacyKeyPhoneCall',
+                inputKey: PrivacyKeyKind.PHONE_CALL,
                 captions: [
                     'PrivacySettingsController.PhoneCallDescription',
                     'PrivacySettingsController.PhoneCallDescription',
@@ -29,7 +30,7 @@ const privacySections = {
             }, {
                 id: 'peer-to-peer',
                 title: 'PrivacyP2PHeader',
-                inputKey: 'inputPrivacyKeyPhoneP2P',
+                inputKey: PrivacyKeyKind.PHONE_P2P,
                 captions: [
                     'PrivacySettingsController.P2p.Desc',
                     'PrivacySettingsController.P2p.Desc',
@@ -43,7 +44,7 @@ const privacySections = {
         sections: [{
                 id: 'voice-messages',
                 title: 'PrivacyVoiceMessagesTitle',
-                inputKey: 'inputPrivacyKeyVoiceMessages',
+                inputKey: PrivacyKeyKind.VOICE_MESSAGES,
                 captions: ['PrivacyVoiceMessagesInfo', 'PrivacyVoiceMessagesInfo', 'PrivacyVoiceMessagesInfo'],
                 exceptionTexts,
                 premiumOnly: true,
@@ -56,7 +57,7 @@ const privacySections = {
         sections: [{
                 id: 'add-to-groups',
                 title: 'WhoCanAddMe',
-                inputKey: 'inputPrivacyKeyChatInvite',
+                inputKey: PrivacyKeyKind.CHAT_INVITE,
                 captions: [
                     'PrivacySettingsController.GroupDescription',
                     'PrivacySettingsController.GroupDescription',
@@ -70,7 +71,7 @@ const privacySections = {
         sections: [{
                 id: 'birthday',
                 title: 'Privacy.Birthday',
-                inputKey: 'inputPrivacyKeyBirthday',
+                inputKey: PrivacyKeyKind.BIRTHDAY,
                 captions: ['Privacy.BirthdayCaption', 'Privacy.BirthdayCaption', 'Privacy.BirthdayCaption'],
                 exceptionTexts
             }]
@@ -80,7 +81,7 @@ const privacySections = {
         sections: [{
                 id: 'forward-messages',
                 title: 'PrivacyForwardsTitle',
-                inputKey: 'inputPrivacyKeyForwards',
+                inputKey: PrivacyKeyKind.FORWARDS,
                 captions: [
                     'PrivacySettingsController.Forwards.CustomHelp',
                     'PrivacySettingsController.Forwards.CustomHelp',
@@ -94,7 +95,7 @@ const privacySections = {
         sections: [{
                 id: 'profile-photo',
                 title: 'PrivacyProfilePhotoTitle',
-                inputKey: 'inputPrivacyKeyProfilePhoto',
+                inputKey: PrivacyKeyKind.PROFILE_PHOTO,
                 captions: [
                     'PrivacySettingsController.ProfilePhoto.CustomHelp',
                     'PrivacySettingsController.ProfilePhoto.CustomHelp',
@@ -108,7 +109,7 @@ const privacySections = {
         sections: [{
                 id: 'phone-number',
                 title: 'PrivacyPhoneTitle',
-                inputKey: 'inputPrivacyKeyPhoneNumber',
+                inputKey: PrivacyKeyKind.PHONE_NUMBER,
                 captions: ['', '', ''],
                 exceptionTexts: [
                     'PrivacySettingsController.NeverShare',
@@ -117,7 +118,7 @@ const privacySections = {
             }, {
                 id: 'added-by-phone',
                 title: 'PrivacyPhoneTitle2',
-                inputKey: 'inputPrivacyKeyAddedByPhone',
+                inputKey: PrivacyKeyKind.ADDED_BY_PHONE,
                 captions: ['PrivacyPhoneInfo3', 'PrivacyPhoneInfo3', ''],
                 exceptionTexts,
                 noExceptions: true,
@@ -129,7 +130,7 @@ const privacySections = {
         sections: [{
                 id: 'saved-music',
                 title: 'Privacy.SavedMusic',
-                inputKey: 'inputPrivacyKeySavedMusic',
+                inputKey: PrivacyKeyKind.SAVED_MUSIC,
                 captions: ['Privacy.SavedMusicCaption', 'Privacy.SavedMusicCaption', 'Privacy.SavedMusicCaption'],
                 exceptionTexts
             }]

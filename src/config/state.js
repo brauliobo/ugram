@@ -91,8 +91,8 @@ export const DEFAULT_THEME = {
             //   case .blue: return (.variant7, 40, [0x1e3557, 0x182036, 0x1c4352, 0x16263a])
             // accent + bubble gradient come from the blue base-color preset so factory state matches what
             // the accent picker offers as its first swatch (the "default" swatch is hidden on tinted).
-            accent_color: TINTED_DEFAULT_PRESET.accent_color,
-            message_colors: TINTED_DEFAULT_PRESET.message_colors,
+            accent_color: TINTED_DEFAULT_PRESET.accentColor,
+            message_colors: TINTED_DEFAULT_PRESET.messageColors,
             wallpaper: {
                 _: 'wallPaper',
                 pFlags: {

@@ -1,4 +1,5 @@
 import {createManagerService} from '../transport';
+import {toTelegramPrivacyKey} from '../model/input/privacy';
 
 export const privacyBindings = Object.freeze({
   buildPasswordCheck: ['passwordManager', 'getInputCheckPassword'],
@@ -12,7 +13,7 @@ export const privacyBindings = Object.freeze({
   getDefaultAutoDeletePeriod: ['appPrivacyManager', 'getDefaultAutoDeletePeriod'],
   getGlobalSettings: ['appPrivacyManager', 'getGlobalPrivacySettings'],
   getTwoFactorState: ['passwordManager', 'getState'],
-  getRule: ['appPrivacyManager', 'getPrivacy'],
+  getRule: ['appPrivacyManager', 'getPrivacy', (key) => [toTelegramPrivacyKey(key)]],
   getTemporaryPassword: ['passwordManager', 'getTmpPassword'],
   requestPasswordRecovery: ['passwordManager', 'requestRecovery'],
   resendRecoveryEmail: ['passwordManager', 'resendPasswordEmail'],
@@ -22,7 +23,7 @@ export const privacyBindings = Object.freeze({
   setContentSettings: ['appPrivacyManager', 'setContentSettings', ({sensitiveEnabled}) => [{sensitive_enabled: sensitiveEnabled}]],
   setDefaultAutoDeletePeriod: ['appPrivacyManager', 'setDefaultAutoDeletePeriod'],
   setGlobalSettings: ['appPrivacyManager', 'setGlobalPrivacySettings'],
-  setRule: ['appPrivacyManager', 'setPrivacy'],
+  setRule: ['appPrivacyManager', 'setPrivacy', (key, rules) => [toTelegramPrivacyKey(key), rules]],
   updateTwoFactorSettings: ['passwordManager', 'updateSettings']
 });
 

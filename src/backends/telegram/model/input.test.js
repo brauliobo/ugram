@@ -18,6 +18,7 @@ import {
 } from '@backend/model/input.js';
 import {CurrencyAmountKind, TypingActionKind} from '@backend/model/kinds.js';
 import {toTelegramSearchFilter} from './input/search.js';
+import {toTelegramPrivacyKey} from './input/privacy.js';
 import model from './index.js';
 
 describe('telegram model: input builders', () => {
@@ -102,6 +103,9 @@ describe('telegram model: input builders', () => {
 
   it('builds privacy keys and rules', () => {
     expect(model.input.privacyKey(PrivacyKeyKind.PHONE_NUMBER)).toEqual({_: 'inputPrivacyKeyPhoneNumber'});
+    expect(toTelegramPrivacyKey(PrivacyKeyKind.PHONE_NUMBER)).toBe('inputPrivacyKeyPhoneNumber');
+    expect(() => toTelegramPrivacyKey('bogus')).toThrow();
+    expect(() => toTelegramPrivacyKey('toString')).toThrow();
     expect(model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)).toEqual({_: 'inputPrivacyValueAllowAll'});
     expect(model.input.privacyRule({kind: PrivacyRuleInputKind.ALLOW_USERS, peerIds: [101]})).toEqual({
       _: 'inputPrivacyValueAllowUsers',

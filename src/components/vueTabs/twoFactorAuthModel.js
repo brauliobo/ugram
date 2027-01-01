@@ -194,7 +194,7 @@ export function createForgotPasswordController(options) {
                 const result = await backend.privacy.requestPasswordRecovery();
                 await options.navigation.openEmailConfirmation({
                     state,
-                    email: result.email_pattern,
+                    email: backend.model.auth.sentCodeDetails(result)?.emailPattern,
                     length: 6,
                     forPasswordReset: true
                 });

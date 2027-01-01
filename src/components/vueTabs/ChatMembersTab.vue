@@ -60,7 +60,7 @@ function t(key, args) {
 const selectorOptions = computed(() => ({
   channelPeerId: props.chatId.toPeerId(true),
   participantFilterResult: (participant) => !!participant,
-  peerTypes: isChannel.value ? ['channelParticipantsContacts', 'channelParticipants'] : ['channelParticipants']
+  peerTypes: isChannel.value ? ['channel_participants_contacts', 'channelParticipants'] : ['channelParticipants']
 }));
 
 const sectionTitles = computed(() => (isChannel.value ? {

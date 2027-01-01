@@ -81,7 +81,7 @@ async function confirmTermination(terminateConnectedBot) {
   const currentDialog = dialog.value;
   if(currentDialog.mode === 'all') {
     await controller.terminateAll(terminateConnectedBot);
-  } else if(currentDialog.row?.kind === 'connectedBot') {
+  } else if(currentDialog.row?.kind === 'connected_bot') {
     await controller.terminateConnectedBot(currentDialog.row);
   } else if(currentDialog.row) {
     await controller.terminateAuthorization(currentDialog.row);
@@ -92,7 +92,7 @@ async function confirmTermination(terminateConnectedBot) {
 
 function activateRow(row) {
   if(!row.interactive || row.disabled) return;
-  if(row.kind === 'connectedBot') {
+  if(row.kind === 'connected_bot') {
     if(row.connectedBot) props.tab.openConnectedBot(row.connectedBot);
     return;
   }
