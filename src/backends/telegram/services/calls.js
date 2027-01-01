@@ -1,6 +1,5 @@
 import {createManagerService} from '../transport';
 import {createTelegramGroupCallTransport} from '../calls/groupCallTransport';
-import {createTelegramLivestreamTransport} from '../calls/livestreamTransport';
 
 export const callsBindings = Object.freeze({
   deleteGroupCallMessages: ['appGroupCallsManager', 'deleteGroupCallMessages'],
@@ -27,10 +26,9 @@ export const callsBindings = Object.freeze({
   toggleGroupCallStartSubscription: ['appGroupCallsManager', 'toggleGroupCallStartSubscription']
 });
 
-export function createCallsService(context, privateTransport, e2eManager, livestreamTransport) {
+export function createCallsService(context, privateTransport, e2eSessions, livestreamTransport) {
   const service = createManagerService(callsBindings, context);
-  const groupTransport = createTelegramGroupCallTransport(context, e2eManager);
-  const livestream = livestreamTransport || createTelegramLivestreamTransport();
+  const groupTransport = createTelegramGroupCallTransport(context, e2eSessions);
   return Object.assign(service, {
     start: (options) => privateTransport.start(options),
     accept: (options) => privateTransport.accept(options),
@@ -51,10 +49,10 @@ export function createCallsService(context, privateTransport, e2eManager, livest
     updateParticipant: (options) => groupTransport.updateParticipant(options),
     leavePresentation: (options) => groupTransport.leavePresentation(options),
     watchGroupLiveness: (options) => groupTransport.watchGroupLiveness(options),
-    joinLivestream: (options) => livestream.joinLivestream(options, context),
-    leaveLivestream: (options) => livestream.leaveLivestream(options, context),
-    getLivestreamState: (options) => livestream.getLivestreamState(options, context),
-    getLivestreamCredentials: (options) => livestream.getLivestreamCredentials(options, context),
-    getLivestreamUrl: (options) => livestream.getLivestreamUrl(options)
+    joinLivestream: (options) => livestreamTransport.joinLivestream(options, context),
+    leaveLivestream: (options) => livestreamTransport.leaveLivestream(options, context),
+    getLivestreamState: (options) => livestreamTransport.getLivestreamState(options, context),
+    getLivestreamCredentials: (options) => livestreamTransport.getLivestreamCredentials(options, context),
+    getLivestreamUrl: (options) => livestreamTransport.getLivestreamUrl(options)
   });
 }

@@ -50,8 +50,8 @@ function projectChannels(channels) {
   }));
 }
 
-export function createTelegramLivestreamTransport(defaultContext = {}) {
-  const invoke = (manager, method, args = [], context = defaultContext) => invokeTelegramManager(manager, method, args, context);
+export function createTelegramLivestreamTransport() {
+  const invoke = (manager, method, args, context) => invokeTelegramManager(manager, method, args, context);
   const sessions = new Map();
   let pendingJoins = 0;
   let unsubscribeEvents = null;
@@ -82,7 +82,7 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     }
   }
 
-  async function joinLivestreamInner({peerId, callId: requestedCallId, rejoin = false}, context = defaultContext) {
+  async function joinLivestreamInner({peerId, callId: requestedCallId, rejoin = false}, context) {
     if(rejoin) {
       const existing = sessions.get(String(requestedCallId));
       if(!existing || existing.leaving) {
@@ -98,7 +98,7 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
           existing.call.id,
           createRtmpJoinDataJson(nextSsrc),
           {type: 'main'}
-        ], context ?? existing.context);
+        ], context);
         existing.ssrc = nextSsrc;
         return {
           callId: existing.call.id,
@@ -148,7 +148,6 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
       peerId,
       isAdmin,
       ssrc,
-      context,
       lastKnownTime: '0'
     });
     return {
@@ -160,7 +159,7 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     };
   }
 
-  async function joinLivestream(options, context = defaultContext) {
+  async function joinLivestream(options, context) {
     if(options.rejoin) {
       return joinLivestreamInner(options, context);
     }
@@ -174,7 +173,7 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     }
   }
 
-  async function leaveLivestream({callId, discard = false, streamOnly = false}, context = defaultContext) {
+  async function leaveLivestream({callId, discard = false, streamOnly = false}, context) {
     const key = String(callId);
     const entry = sessions.get(key);
     if(!streamOnly && entry) {
@@ -189,7 +188,7 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     }
     sessions.delete(key);
     releaseSubscriptionsIfIdle();
-    await invoke('appGroupCallsManager', 'hangUp', [callId, discard ? true : entry?.ssrc], context ?? entry?.context);
+    await invoke('appGroupCallsManager', 'hangUp', [callId, discard ? true : entry?.ssrc], context);
   }
 
   async function fetchRtmpStateSafe(entry, callContext, triedRejoin = false) {
@@ -252,16 +251,15 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     }
   }
 
-  async function getLivestreamState({callId, checkJoined = false}, context = defaultContext) {
+  async function getLivestreamState({callId, checkJoined = false}, context) {
     const entry = sessions.get(String(callId));
     if(!entry || entry.leaving) {
       return {status: 'dead', channels: []};
     }
-    const callContext = context ?? entry.context;
     if(checkJoined) {
-      return fetchJoinedStreamState(entry, callContext);
+      return fetchJoinedStreamState(entry, context);
     }
-    const state = await fetchRtmpStateSafe(entry, callContext);
+    const state = await fetchRtmpStateSafe(entry, context);
     if(state.dead) {
       return {status: 'dead', channels: []};
     }
@@ -275,7 +273,7 @@ export function createTelegramLivestreamTransport(defaultContext = {}) {
     };
   }
 
-  function getLivestreamCredentials({peerId, revoke = false}, context = defaultContext) {
+  function getLivestreamCredentials({peerId, revoke = false}, context) {
     return invoke('appGroupCallsManager', 'fetchRtmpUrl', [peerId, revoke], context);
   }
 

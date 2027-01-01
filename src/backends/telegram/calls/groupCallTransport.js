@@ -3,7 +3,6 @@ import {BACKEND_EVENTS} from '@/backend/contract/events';
 import {emitTelegramEvent} from '../events';
 import {invokeTelegramManager} from '../transport';
 import {
-  createTelegramE2eManager,
   findInputGroupCallFromUpdates,
   isDirectGroupCallInput
 } from './e2eSession';
@@ -36,11 +35,8 @@ function toDataJson(transport) {
   };
 }
 
-export function createTelegramGroupCallTransport(context, sharedE2e) {
+export function createTelegramGroupCallTransport(context, e2e) {
   const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
-  const e2e = sharedE2e || createTelegramE2eManager(
-    (manager, method, args = [], callContext = context) => invokeTelegramManager(manager, method, args, callContext)
-  );
 
   async function createGroup({e2e: isE2e = false, peerId, scheduleDate, title, rtmp = false} = {}) {
     if(isE2e) {
