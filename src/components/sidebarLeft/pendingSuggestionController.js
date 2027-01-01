@@ -159,7 +159,7 @@ export function createPendingSuggestionController(options = {}) {
   if(options.createEmailSetupSuggestion) {
     cleanups.push(options.createEmailSetupSuggestion({pendingSuggestions}));
   }
-  else {
+  else if(backend.supports('account.loginEmail')) {
     void import('@components/sidebarLeft/emailSetupSuggestion').then(({default: createEmailSetupSuggestion}) => {
       if(!disposed) cleanups.push(createEmailSetupSuggestion({pendingSuggestions}));
     }).catch(() => {});

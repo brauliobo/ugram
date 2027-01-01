@@ -10,7 +10,7 @@ export default function createEmailSetupSuggestion(options = {}) {
   let request = 0;
 
   async function check(nextSuggestions) {
-    if(disposed || (!nextSuggestions.has(EMAIL_SETUP_KEY) && !nextSuggestions.has(EMAIL_SETUP_KEY_NOSKIP))) return;
+    if(disposed || !backend.supports('account.loginEmail') || (!nextSuggestions.has(EMAIL_SETUP_KEY) && !nextSuggestions.has(EMAIL_SETUP_KEY_NOSKIP))) return;
     const currentRequest = ++request;
     const [data, passwordState] = await Promise.all([
       backend.account.getPromoData(true),

@@ -48,7 +48,7 @@ export const accountContract = defineDomainContract({
     terminateAllWebSessions: command({feature: 'account.webAuth'}),
     setRingtoneSaved: command({feature: 'account.notificationsExtra'}),
     sendSignInCode: command({feature: 'core'}),
-    sendVerifyEmailCode: command({feature: 'core'}),
+    sendVerifyEmailCode: command({feature: 'account.loginEmail'}),
     setSessionTtlDays: command({feature: 'account.sessions'}),
     setContactSignUpNotification: command({feature: 'account.notificationsExtra'}),
     setPasskeyLoginBaseDcId: command({feature: 'core'}),
@@ -59,7 +59,7 @@ export const accountContract = defineDomainContract({
     updateAccentColor: command({feature: 'account.appearance'}),
     updateNotifySettings: command({feature: 'core'}),
     uploadRingtone: command({feature: 'account.appearance'}),
-    verifyEmail: command({feature: 'core'}),
+    verifyEmail: command({feature: 'account.loginEmail'}),
     getPeerColors: query({feature: 'account.appearance'}),
     setThemeParams: command({feature: 'account.appearance'})
   }

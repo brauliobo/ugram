@@ -206,7 +206,9 @@ function openAutoDelete() {
         controller.setAutoDeletePeriod(nextPeriod);
     });
 }
-const loginEmailPattern = computed(() => backend.model.auth.passwordDetails(snapshot.value.passwordState)?.loginEmailPattern);
+const loginEmailPattern = computed(() => backend.supports('account.loginEmail') ?
+    backend.model.auth.passwordDetails(snapshot.value.passwordState)?.loginEmailPattern :
+    undefined);
 function openLoginEmail() {
     const pattern = loginEmailPattern.value;
     if(pattern)
