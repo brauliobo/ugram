@@ -1,6 +1,7 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import appNavigationController from '@components/appNavigationController';
 import useAppSettings from '@/vue/composables/useAppSettings';
 import MicrophoneLevelMeter from '@/vue/call/MicrophoneLevelMeter.vue';
 import applyDeviceToActiveCall from '@lib/calls/applyDeviceToActiveCall';
@@ -113,10 +114,12 @@ function onPttDelayChange(value) {
   applyPttSettingsToState(state, next);
 }
 
+let unregisterPttEscape;
+
 function onPttCaptureKeydown(event) {
   if(!state.pttCapturing) return;
   event.preventDefault();
-  event.stopPropagation();
+  event.stopImmediatePropagation();
   if(event.key === 'Escape' && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
     stopPttCapture();
     return;
@@ -131,6 +134,8 @@ function onPttCaptureKeydown(event) {
 function stopPttCapture() {
   if(!state.pttCapturing) return;
   state.pttCapturing = false;
+  unregisterPttEscape();
+  unregisterPttEscape = undefined;
   if(typeof window !== 'undefined') {
     window.removeEventListener('keydown', onPttCaptureKeydown, true);
     window.removeEventListener('blur', stopPttCapture);
@@ -143,6 +148,10 @@ function togglePttCapture() {
     return;
   }
   state.pttCapturing = true;
+  unregisterPttEscape = appNavigationController.registerEscapeHandler(() => {
+    stopPttCapture();
+    return false;
+  });
   if(typeof window !== 'undefined') {
     window.addEventListener('keydown', onPttCaptureKeydown, true);
     window.addEventListener('blur', stopPttCapture);
