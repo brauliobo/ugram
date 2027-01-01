@@ -501,7 +501,8 @@ export const BubblesMediaAndLookupMixin = {
       let modifiedGroups;
       if(this.chat.type === ChatType.Scheduled) {
           modifiedGroups = new Set();
-          items.forEach(({bubble, message}) => {
+          items.forEach(({bubble}) => {
+              const message = bubble._ugramMessage;
               const item = this.bubbleGroups.getItemByBubble(bubble);
               const group = item === null || item === void 0 ? void 0 : item.group;
               if(group && item.message.date !== message.date) {
@@ -510,8 +511,8 @@ export const BubblesMediaAndLookupMixin = {
               }
           });
       }
-      items.forEach(({bubble, message, reverse}) => {
-          this.bubbleGroups.prepareForGrouping(bubble, message, reverse);
+      items.forEach(({bubble, reverse}) => {
+          this.bubbleGroups.prepareForGrouping(bubble, bubble._ugramMessage, reverse);
       });
       const groups = this.bubbleGroups.groupUngrouped();
       const avatarPromises = Array.from(groups).map((group) => {
@@ -791,6 +792,7 @@ export const BubblesMediaAndLookupMixin = {
               this.skippedMids.delete(fullMid);
               this.bubblesToReplace.set(newBubble, prevBubble);
           }
+          newBubble._ugramMessage = message;
           bubble = this.bubbles[fullMid] = newBubble;
           let originalPromise;
           if(isMessage(message)) {
@@ -806,11 +808,7 @@ export const BubblesMediaAndLookupMixin = {
           if(processResult) {
               originalPromise = processResult(originalPromise, bubble);
           }
-          const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), {
-            message: r.bubble._ugramMessage || r.message,
-            updatePosition,
-            canAnimateLadder
-          }) : undefined));
+          const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), {updatePosition, canAnimateLadder}) : undefined));
           this.renderMessagesQueue(promise.catch(() => undefined)).catch((err) => {
               if(err !== PEER_CHANGED_ERROR) {
                   throw err;

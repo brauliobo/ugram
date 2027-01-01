@@ -25,19 +25,17 @@ export const BubblesHistoryLoaderMixin = {
         this.processBatch = async(...args) => {
             var _a, _b;
             let [loadQueue, m, log] = args;
-            const prevLoadQueue = this.activeLoadQueue;
-            this.activeLoadQueue = loadQueue;
-            try {
             const filterQueue = (queue) => {
                 return queue.filter((details) => {
+                    const message = details?.bubble?._ugramMessage;
                     // message can be deleted during rendering
                     return details &&
-                        this.getBubble(this.makeFullMid(details.message)) === details.bubble &&
-                        !this.changedMids.has(getMid(details.message));
+                        message &&
+                        this.getBubble(this.makeFullMid(message)) === details.bubble &&
+                        !this.changedMids.has(getMid(message));
                 });
             };
             loadQueue = filterQueue(loadQueue);
-            this.activeLoadQueue = loadQueue;
             log('messages rendered');
             const {firstGroup, lastGroup} = this.bubbleGroups;
             const firstMid = firstGroup === null || firstGroup === void 0 ? void 0 : firstGroup.firstMid;
@@ -49,9 +47,9 @@ export const BubblesHistoryLoaderMixin = {
             const newFirstMid = newFirstGroup === null || newFirstGroup === void 0 ? void 0 : newFirstGroup.firstMid;
             let newLastMid = newLastGroup === null || newLastGroup === void 0 ? void 0 : newLastGroup.lastMid;
             // * fix slicing sponsored before render
-            const sponsoredItem = loadQueue.find(({message}) => backend.model.message.isRegular(message) && backend.model.message.isSponsored(message));
+            const sponsoredItem = loadQueue.find(({bubble}) => backend.model.message.isRegular(bubble._ugramMessage) && backend.model.message.isSponsored(bubble._ugramMessage));
             if(sponsoredItem) {
-                newLastMid = getMid(sponsoredItem.message);
+                newLastMid = getMid(sponsoredItem.bubble._ugramMessage);
             }
             const changedTop = firstMid !== newFirstMid;
             const changedBottom = !!lastGroup && lastMid !== newLastMid; // if has no groups then save bottom scroll position
@@ -98,7 +96,6 @@ export const BubblesHistoryLoaderMixin = {
             }
             log('media promises end');
             loadQueue = filterQueue(loadQueue);
-            this.activeLoadQueue = loadQueue;
             const {restoreScroll, scrollSaver} = this.prepareToSaveScroll(reverse, firstMid === newFirstMid, lastMid === newLastMid);
             // if(this.messagesQueueOnRender) {
             // this.messagesQueueOnRender();
@@ -127,7 +124,7 @@ export const BubblesHistoryLoaderMixin = {
                     }
                 }
                 else {
-                    item.message = details.message;
+                    item.message = details.bubble._ugramMessage;
                     if(oldBubble.isConnected) {
                         oldBubble.replaceWith(bubble);
                         item.mounted = true;
@@ -148,7 +145,8 @@ export const BubblesHistoryLoaderMixin = {
                 });
             }
             const msgModel = backend.model.message;
-            loadQueue.forEach(({message, bubble, updatePosition}) => {
+            loadQueue.forEach(({bubble, updatePosition}) => {
+                const message = bubble._ugramMessage;
                 if(isMessage(message) && msgModel.isClientOnly(message) && updatePosition) {
                     this.chatInner[msgModel.isSponsored(message) ? 'append' : 'prepend'](bubble);
                     return;
@@ -174,9 +172,6 @@ export const BubblesHistoryLoaderMixin = {
                 this.lazyLoadQueue.setAllSeen();
             }).catch(noop);
             // this.setStickyDateManually();
-            } finally {
-                this.activeLoadQueue = prevLoadQueue;
-            }
         };
   },
   async performHistoryResult(historyResult, reverse, includeEphemeralHistory = false) {
