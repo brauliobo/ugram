@@ -24,8 +24,8 @@ test('V02: play video, change speed, hold for 2x, storyboard preview, frame step
     caption: 'Tutorial clip',
     width: 64,
     height: 64,
-    duration: 4,
-    frames: 4,
+    duration: 60,
+    frames: 60,
     minBytes: 600_000
   });
   clip.message.media.alt_documents = [storyboardImgDoc, storyboardMapDoc];
