@@ -82,7 +82,7 @@ export default async function renderDialogSubtitleParts(options) {
         let fragment;
         let wrapResult;
         if (draftMessage) {
-            wrapResult = wrapMessageForReply(Object.assign(Object.assign({}, wrapOptions), { message: draftMessage }));
+            wrapResult = wrapMessageForReply({...wrapOptions, message: draftMessage, text: draftMessage.message});
         }
         else if (lastMessage) {
             wrapResult = wrapMessageForReply(Object.assign(Object.assign({}, wrapOptions), { message: lastMessage, withoutMediaType: options.withoutMediaType }));
