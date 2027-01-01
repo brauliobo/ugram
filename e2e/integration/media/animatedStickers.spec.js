@@ -85,7 +85,7 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
 
   // Two free message effects for composer selection + swap + bubble playback.
   enableEffects(world, ['🎉', '☠️'], [cakeBytes, jollyBytes]);
-  const secondEffect = world.effects.effects[1].id;
+  const [firstEffect, secondEffect] = world.effects.effects;
 
   // Bob sends:
   // 1) plain text target for reactions
@@ -197,7 +197,7 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
   await expect.poll(() => telegram.requestsOf('messages.sendReaction').length).toBe(2);
   await expect(reactBubble.locator('.reaction')).toHaveCount(1);
 
-  // Composer message effect: pick effect 1 -> swap to effect 2 (atomic single canvas) -> send -> replay on bubble.
+  // Composer message effect: pick effect 1 -> swap to effect 2 -> send -> replay on bubble.
   await composerInput.fill('Message with animated effect');
   await sendBtn.click({button: 'right'});
   const sendMenuEffects = page.locator('.menu-send.active .btn-menu-reactions-reaction');
@@ -206,25 +206,24 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
 
   const selectedEffect = page.locator('.chat.active [data-testid="chat-composer-selected-effect"]');
   await expect(selectedEffect).toHaveClass(/is-visible/);
-  await expect(selectedEffect.locator('.btn-send-effect canvas.lottie')).toHaveCount(1);
+  await expect(selectedEffect.locator(`.btn-send-effect[data-doc-id="${firstEffect.static_icon_id}"] img`)).toBeVisible();
 
-  // Swap to the second effect atomically and confirm single player inside SelectedEffect.
   await sendBtn.click({button: 'right'});
   await expect(sendMenuEffects.nth(1)).toBeVisible();
   await sendMenuEffects.nth(1).click();
   await expect(selectedEffect.locator('.btn-send-effect')).toHaveCount(1);
-  await expect(selectedEffect.locator('.btn-send-effect canvas.lottie')).toHaveCount(1);
+  await expect(selectedEffect.locator(`.btn-send-effect[data-doc-id="${secondEffect.static_icon_id}"] img`)).toBeVisible();
 
   await sendBtn.click();
   const effectOutBubble = page.locator('.chat.active .bubble.is-out', {hasText: 'Message with animated effect'});
   await expect(effectOutBubble).toBeVisible();
-  await expect(effectOutBubble.locator('.time-effect canvas.lottie')).toHaveCount(1);
-  const sentWithEffect = telegram.requestsOf('messages.sendMessage').find((r) => String(r.params.effect) === secondEffect);
+  await expect(effectOutBubble.locator(`.time-effect[data-doc-id="${secondEffect.static_icon_id}"] img`)).toBeVisible();
+  const sentWithEffect = telegram.requestsOf('messages.sendMessage').find((r) => String(r.params.effect) === secondEffect.id);
   expect(sentWithEffect).toBeTruthy();
 
   // Wait for any send-time effect animation to finish, then clicking the effect badge replays it cleanly.
   await expect(page.locator('.emoji-animation-container .emoji-animation')).toHaveCount(0);
-  await effectOutBubble.locator(`.time-effect[data-effect-id="${secondEffect}"]`).click();
+  await effectOutBubble.locator(`.time-effect[data-effect-id="${secondEffect.id}"]`).click();
   await expect(page.locator('.emoji-animation-container .emoji-animation canvas.lottie')).toBeVisible();
 
   // Emoticons -> Stickers panel renders the animated pack cleanly (1 canvas per animated item, zero rejections).
