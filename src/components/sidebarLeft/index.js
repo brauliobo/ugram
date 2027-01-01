@@ -421,9 +421,7 @@ export class AppSidebarLeft extends SidebarSlider {
       this.openDesktopNavigationTab(AppCallsTab);
     });
     addButton('chats', 'message', DESKTOP_BOTTOM_BAR_LABELS[2], () => {
-      this.closeTabsBeforeToken++;
-      this.closeEverythingInside();
-      this.setDesktopBottomBarSelection('chats');
+      this.openChats();
     });
     addButton('settings', 'settings', DESKTOP_BOTTOM_BAR_LABELS[3], () => {
       this.openDesktopNavigationTab(AppSettingsTab);
@@ -560,6 +558,12 @@ export class AppSidebarLeft extends SidebarSlider {
       return;
     }
     clb();
+  }
+
+  openChats() {
+    this.closeTabsBeforeToken++;
+    this.closeEverythingInside();
+    this.setDesktopBottomBarSelection('chats');
   }
 
   openArchiveTab() {

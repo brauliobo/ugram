@@ -124,11 +124,7 @@ export const AppDownloadsTab = scaffoldVueTab({
             return;
           }
           const sidebar = await getAppSidebarLeft();
-          if(sidebar) {
-            sidebar.closeTabsBeforeToken++;
-            sidebar.closeEverythingInside();
-            sidebar.setDesktopBottomBarSelection('chats');
-          }
+          sidebar.openChats();
           void appImManager.setInnerPeer({peerId, lastMsgId});
         }
       }

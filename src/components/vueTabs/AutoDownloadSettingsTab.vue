@@ -50,13 +50,11 @@ function setFileSizeProgress(event) {
     void debouncedSaveFileSize(sizeMax);
 }
 onBeforeUnmount(() => {
-    if(debouncedSaveFileSize.isDebounced()) {
-        debouncedSaveFileSize.clearTimeout();
-        if(pendingFileSizeMax !== undefined) {
-            void settingsAdapter.setPath(['autoDownloadNew', 'file_size_max'], pendingFileSizeMax);
-        }
+    debouncedSaveFileSize.clearTimeout();
+    if(pendingFileSizeMax !== undefined) {
+        void settingsAdapter.setPath(['autoDownloadNew', 'file_size_max'], pendingFileSizeMax);
+        pendingFileSizeMax = undefined;
     }
-    pendingFileSizeMax = undefined;
     lifecycle.dispose();
 });
 </script>

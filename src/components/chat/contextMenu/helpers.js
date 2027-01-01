@@ -165,8 +165,8 @@ export function downloadMessageMedia(messages, noForwards, container) {
   }
   return appDownloadManager.downloadToDisc({
     media: backend.model.message.media(messages, true),
-    ...(messages?.peerId !== undefined ? {peerId: messages.peerId} : {}),
-    ...(messages?.mid !== undefined ? {mid: messages.mid} : {})
+    peerId: messages.peerId,
+    mid: messages.mid
   });
 }
 
