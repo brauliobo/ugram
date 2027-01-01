@@ -919,7 +919,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getPrivacyRulesDetails(rules)` | `backend.model.privacy.rulesDetails` | `PrivacyRulesDetails` |
 | clone + update `globalPrivacySettings` | `backend.model.privacy.applyGlobalSettings` | TL `GlobalPrivacySettings` |
 | `passwordState.current_algo._` comparison | `backend.model.auth.samePasswordAlgo` | `boolean` |
-| `{_: 'account.sentEmailCode', email_pattern, length}` | `backend.model.auth.createSentEmailCode` | TL `account.sentEmailCode` |
 | `emailVerifyPurposeLoginChange` / `LoginSetup` | `backend.model.input.emailVerifyPurpose` | TL `EmailVerifyPurpose` |
 | `getInputPasskeyCredential(credential)` | `backend.model.input.passkeyCredential` | TL `InputPasskeyCredential` |
 | `rights.pFlags.<flag>` | `backend.model.peer.hasRightsFlag` | `boolean` |

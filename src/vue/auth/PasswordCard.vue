@@ -130,7 +130,7 @@ async function submit() {
     if(next?.kind === AuthStepKind.PASSWORD && next.error) {
       if(next.error.kind === AuthErrorKind.INVALID_PASSWORD) {
         passwordInvalid.value = true;
-        nextKey.value = 'PASSWORD_HASH_INVALID';
+        nextKey.value = 'Login.InvalidPassword';
         await nextTick();
         passwordInput.value?.select();
       } else if(next.error.kind === AuthErrorKind.FLOOD_WAIT) {

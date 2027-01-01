@@ -2,9 +2,8 @@ import {createManagerService} from '../transport';
 import {toTelegramPrivacyKey} from '../model/input/privacy';
 
 export const privacyBindings = Object.freeze({
-  verifyTwoFactorPassword: ['passwordManager', 'getInputCheckPassword', ({password, state}) => [password, state]],
+  verifyTwoFactorPassword: ['passwordManager', 'check', ({password, state}) => [password, state]],
   cancelRecoveryEmail: ['passwordManager', 'cancelPasswordEmail'],
-  checkPassword: ['passwordManager', 'check'],
   confirmRecoveryEmail: ['passwordManager', 'confirmPasswordEmail'],
   confirmPasswordResetEmail: ['passwordManager', 'confirmPasswordResetEmail'],
   declinePasswordReset: ['passwordManager', 'declinePasswordReset'],
@@ -28,5 +27,17 @@ export const privacyBindings = Object.freeze({
 });
 
 export function createPrivacyService(context) {
-  return createManagerService(privacyBindings, context);
+  const service = createManagerService(privacyBindings, context);
+  const update = service.updateTwoFactorSettings;
+  service.updateTwoFactorSettings = async(settings) => {
+    try {
+      await update(settings);
+      return {status: 'saved'};
+    } catch(error) {
+      const confirmation = /^EMAIL_UNCONFIRMED_(\d+)$/.exec(error.type);
+      if(!confirmation) throw error;
+      return {status: 'confirmation', length: Number(confirmation[1])};
+    }
+  };
+  return service;
 }

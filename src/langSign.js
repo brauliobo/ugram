@@ -67,8 +67,11 @@ const lang = {
     'Login.QR.Login': 'Log in by QR Code >',
     'Login.QR.Subtitle': 'Scan with Telegram app on your phone',
     'PhoneNumber.Code.Fragment.Info': 'Get the code in the Numbers section on [Fragment](%1$@)',
-    'PHONE_CODE_INVALID': 'Invalid code',
-    'PHONE_CODE_EXPIRED': 'Code expired',
-    'PASSWORD_HASH_INVALID': 'Incorrect password'
+    'Login.InvalidFirstName': 'Invalid first name',
+    'Login.InvalidLastName': 'Invalid last name',
+    'Login.IdentifierTaken': 'This account already exists',
+    'Login.InvalidCode': 'Invalid code',
+    'Login.CodeExpired': 'Code expired',
+    'Login.InvalidPassword': 'Incorrect password'
 };
 export default lang;

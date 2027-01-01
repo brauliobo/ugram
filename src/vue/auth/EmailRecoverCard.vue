@@ -51,7 +51,7 @@ async function submitCode(code) {
     if(next?.kind === AuthStepKind.CODE && next.error) {
       codeInput.value?.clear();
       errorText.value = next.error.kind === AuthErrorKind.INVALID_CODE ?
-        I18n.format('PHONE_CODE_INVALID', true) : I18n.format('Error.AnError', true);
+        I18n.format('Login.InvalidCode', true) : I18n.format('Error.AnError', true);
       await nextTick();
       codeInput.value?.focus();
     }

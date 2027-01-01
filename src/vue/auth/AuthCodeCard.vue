@@ -262,8 +262,8 @@ async function submitCode(code) {
     const next = await backend.auth.submit({stepId: props.step.stepId, payload: {code}});
     if(disposed.value) return;
     if(next?.kind === AuthStepKind.CODE && next.error) {
-      codeError.value = next.error.kind === AuthErrorKind.CODE_EXPIRED ? t('PHONE_CODE_EXPIRED') :
-        next.error.kind === AuthErrorKind.INVALID_CODE ? t('PHONE_CODE_INVALID') : t('Error.AnError');
+      codeError.value = next.error.kind === AuthErrorKind.CODE_EXPIRED ? t('Login.CodeExpired') :
+        next.error.kind === AuthErrorKind.INVALID_CODE ? t('Login.InvalidCode') : t('Error.AnError');
       codeInput.value?.clear();
       codeValueLength.value = 0;
       fastRaf(() => {

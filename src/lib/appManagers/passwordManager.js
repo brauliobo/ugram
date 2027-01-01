@@ -58,12 +58,11 @@ export class PasswordManager extends AppManager {
             });
         });
     }
-    getInputCheckPassword(password, state) {
+    getInputCheckPassword({password, state}) {
         return this.cryptoWorker.invokeCrypto('computeSRP', password, state, false);
     }
     check(password, state, options = {}) {
-        return this.getInputCheckPassword(password, state).then((inputCheckPassword) => {
-            // console.log('SRP', inputCheckPassword);
+        return this.getInputCheckPassword({password, state}).then((inputCheckPassword) => {
             return this.apiManager.invokeApi('auth.checkPassword', {
                 password: inputCheckPassword
             }, options).then((auth) => {
@@ -99,7 +98,8 @@ export class PasswordManager extends AppManager {
     declinePasswordReset() {
         return this.apiManager.invokeApi('account.declinePasswordReset');
     }
-    getTmpPassword(srp, period) {
+    async getTmpPassword(credentials, period) {
+        const srp = await this.getInputCheckPassword(credentials);
         return this.apiManager.invokeApi('account.getTmpPassword', { password: srp, period });
     }
 }

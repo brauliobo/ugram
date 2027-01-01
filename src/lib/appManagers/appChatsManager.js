@@ -534,14 +534,14 @@ export class AppChatsManager extends AppManager {
             }
         });
     }
-    async transferOwnership(id, userId, password, leave) {
+    async transferOwnership(id, userId, credentials, leave) {
         if(!this.canTransferOwnership(id)) {
             throw makeError('CHAT_CREATOR_REQUIRED');
         }
         const updates = await this.apiManager.invokeApi('messages.editChatCreator', {
             peer: this.getInputPeer(id),
             user_id: this.appUsersManager.getUserInput(userId),
-            password
+            password: await this.passwordManager.getInputCheckPassword(credentials)
         });
         this.onChatUpdated(id, updates);
         if(leave) await this.leave(id);

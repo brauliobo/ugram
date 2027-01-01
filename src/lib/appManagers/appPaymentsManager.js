@@ -387,10 +387,10 @@ export default class AppPaymentsManager extends AppManager {
     getStarsGiveawayOptions() {
         return this.apiManager.invokeApi('payments.getStarsGiveawayOptions');
     }
-    getStarGiftWithdrawalUrl(stargift, password) {
+    async getStarGiftWithdrawalUrl(stargift, credentials) {
         return this.apiManager.invokeApi('payments.getStarGiftWithdrawalUrl', {
             stargift,
-            password
+            password: await this.passwordManager.getInputCheckPassword(credentials)
         });
     }
     // Revenue and affiliate calls stay here so UI code consumes one entitlement/error surface.

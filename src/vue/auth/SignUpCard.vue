@@ -65,22 +65,22 @@ async function submit() {
     if(next?.kind === AuthStepKind.SIGNUP && next.error) {
       switch(next.error.kind) {
         case AuthErrorKind.INVALID_FIRST_NAME:
-          signUpKey.value = 'FIRSTNAME_INVALID';
+          signUpKey.value = 'Login.InvalidFirstName';
           break;
         case AuthErrorKind.INVALID_LAST_NAME:
-          signUpKey.value = 'LASTNAME_INVALID';
+          signUpKey.value = 'Login.InvalidLastName';
           break;
         case AuthErrorKind.PHONE_FLOOD:
-          signUpKey.value = 'PHONE_NUMBER_FLOOD';
+          signUpKey.value = 'PasscodeLock.TooManyAttempts';
           break;
         case AuthErrorKind.CODE_EXPIRED:
-          signUpKey.value = 'PHONE_CODE_EXPIRED';
+          signUpKey.value = 'Login.CodeExpired';
           break;
         case AuthErrorKind.INVALID_CODE:
-          signUpKey.value = 'PHONE_CODE_INVALID';
+          signUpKey.value = 'Login.InvalidCode';
           break;
         case AuthErrorKind.IDENTIFIER_OCCUPIED:
-          signUpKey.value = 'PHONE_NUMBER_OCCUPIED';
+          signUpKey.value = 'Login.IdentifierTaken';
           break;
         default:
           signUpKey.value = 'Error.AnError';

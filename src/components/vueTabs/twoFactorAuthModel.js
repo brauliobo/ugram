@@ -1,6 +1,6 @@
 import matchEmail from '@lib/richTextProcessor/matchEmail';
 import backend from '@backend';
-import {AuthResultKind, ResetPasswordResultKind} from '@backend/model';
+import {AuthResultKind, BackendErrorKind, ResetPasswordResultKind} from '@backend/model';
 export function isTwoFactorPasswordNew(state, plainPassword) {
     return !backend.model.auth.hasPassword(state) || !!plainPassword;
 }
@@ -21,13 +21,6 @@ function validateTwoFactorEmail(email) {
 function validateTwoFactorCode(code, length) {
     return code.length === length && /^\d+$/.test(code);
 }
-function getTwoFactorErrorType(error) {
-    return typeof error === 'object' && error && 'type' in error ? String(error.type) : '';
-}
-function getTwoFactorConfirmationLength(error) {
-    const match = getTwoFactorErrorType(error).match(/^EMAIL_UNCONFIRMED_(\d+)$/);
-    return match ? Number(match[1]) : undefined;
-}
 export function mountTwoFactorTab(tab, variant) {
     const classes = ['two-step-verification', ...variant.split(/\s+/).filter(Boolean)];
     tab.container.classList.add(...classes);
@@ -39,7 +32,7 @@ export function createTwoFactorPasswordController(options) {
                 var _a, _b;
                 if (!validateTwoFactorPassword(value))
                     return { status: 'invalid' };
-                const auth = await backend.privacy.checkPassword(value, state);
+                const auth = await backend.privacy.verifyTwoFactorPassword({password: value, state});
                 if(backend.model.auth.resultKind(auth) === AuthResultKind.AUTHORIZED) {
                     await options.navigation.openMain({ state, plainPassword: value });
                     await ((_b = (_a = options.navigation).removeFromHistory) === null || _b === void 0 ? void 0 : _b.call(_a, options.tab));
@@ -61,49 +54,33 @@ export function createTwoFactorPasswordController(options) {
 }
 export function createTwoFactorEmailController(options) {
     const { payload } = options;
-    const save = async(email) => {
-        if (!validateTwoFactorEmail(email))
-            return { status: 'invalid' };
+    const update = async(email) => {
         try {
-            await backend.privacy.updateTwoFactorSettings({
+            const result = await backend.privacy.updateTwoFactorSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
                 email
             });
-            await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
-            return { status: 'saved' };
-        }
-        catch (error) {
-            const length = getTwoFactorConfirmationLength(error);
-            if (length) {
+            if(result.status === 'confirmation') {
                 await options.navigation.openEmailConfirmation({
                     state: payload.state,
                     email,
-                    length,
+                    length: result.length,
                     justSetPasssword: payload.justSetPasssword
                 });
-                return { status: 'confirmation', length };
+            } else {
+                await options.navigation.openSet({messageFor: payload.justSetPasssword ? 'password' : 'email'});
             }
-            return { status: 'error', error };
+            return result;
+        } catch(error) {
+            return {status: 'error', error};
         }
     };
-    const skip = async() => {
-        try {
-            await backend.privacy.updateTwoFactorSettings({
-                hint: payload.hint,
-                currentPassword: payload.plainPassword,
-                newPassword: payload.newPassword,
-                email: ''
-            });
-            await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
-            return { status: 'saved' };
-        }
-        catch (error) {
-            return { status: 'error', error };
-        }
+    return {
+        save: (email) => validateTwoFactorEmail(email) ? update(email) : {status: 'invalid'},
+        skip: () => update('')
     };
-    return { save, skip };
 }
 export function createTwoFactorEmailConfirmationController(options) {
     const { payload } = options;
@@ -123,10 +100,10 @@ export function createTwoFactorEmailConfirmationController(options) {
             return { status: 'confirmed' };
         }
         catch (error) {
-            const type = getTwoFactorErrorType(error);
-            if (type === 'CODE_INVALID')
+            const kind = backend.model.error.kind(error);
+            if(kind === BackendErrorKind.INVALID_CODE)
                 return { status: 'invalid', error };
-            if (type === 'EMAIL_HASH_EXPIRED')
+            if(kind === BackendErrorKind.CODE_EXPIRED)
                 return { status: 'expired', error };
             return { status: 'error', error };
         }

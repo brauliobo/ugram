@@ -2,7 +2,6 @@ import confirmationPopup from '@components/confirmationPopup';
 import showPickUserPopup from '@components/popups/pickUser';
 import {passwordPopup} from '@components/popups/password';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import makeError from '@helpers/makeError';
 import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
 
@@ -34,7 +33,7 @@ function pickOwner(chatId, futureOwner) {
 
 export async function transferChatOwnership({chatId, userId, leave = false}) {
   if(!await backend.chats.canTransferOwnership(chatId.toPeerId(true))) {
-    throw makeError('CHAT_CREATOR_REQUIRED');
+    return false;
   }
   if(!userId) {
     let futureOwner;

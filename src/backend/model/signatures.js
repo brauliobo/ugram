@@ -865,7 +865,6 @@ export const MODEL_SIGNATURES = {
     isLanguageRtl: ['langPackLanguage?'],
     isCountryHidden: ['country?'],
     samePasswordAlgo: ['passwordState?', 'passwordState?'],
-    createSentEmailCode: [],
     createState: [],
     createSentCode: [],
     sentCodeTypeName: ['sentCodeType?'],

@@ -520,7 +520,7 @@ export const FEATURE_MODEL = {
     auth: {
       false: ['hasPassword', 'hasRecovery', 'samePasswordAlgo'],
       undefined: ['resetPasswordResultKind', 'passwordDetails', 'resetPasswordDetails'],
-      build: ['createSentEmailCode', 'withPendingPasswordReset']
+      build: ['withPendingPasswordReset']
     },
     input: {build: ['emailVerificationCode', 'emailVerifyPurpose']}
   },

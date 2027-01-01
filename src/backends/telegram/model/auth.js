@@ -99,11 +99,6 @@ export default Object.freeze({
   isLanguageRtl: (lang) => !!lang?.pFlags?.rtl,
   isCountryHidden: (country) => !!country?.pFlags?.hidden,
   samePasswordAlgo: (a, b) => a?.current_algo?._ === b?.current_algo?._,
-  createSentEmailCode: ({emailPattern, length = 6} = {}) => ({
-    _: 'account.sentEmailCode',
-    email_pattern: emailPattern,
-    length
-  }),
   createState,
   createSentCode,
   sentCodeTypeName: (type) => type?._ || 'unknown',

@@ -1,7 +1,7 @@
 import PasswordPopupContent from '@components/popups/PasswordPopup.vue';
 import {createVuePopup, withCancelButton} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
-import {passwordErrorKey} from '@components/popups/popupBatch2Model';
+import passwordErrorKey from '@components/passwordErrorKey';
 import deferredPromise from '@helpers/cancellablePromise';
 import I18n from '@lib/langPack';
 import '@components/popups/confirmation.scss';
@@ -31,8 +31,7 @@ export async function passwordPopup(options) {
       testId: options.testId ? `${options.testId}-confirm` : 'password-popup-confirm',
       callback: async() => {
         try {
-          const inputCheckPassword = await backend.privacy.verifyTwoFactorPassword({password, state});
-          const result = await options.callback(inputCheckPassword);
+          const result = await options.callback({password, state});
           resolved = true;
           deferred.resolve(result);
           return true;

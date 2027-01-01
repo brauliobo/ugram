@@ -83,15 +83,6 @@ export function validateCreateContact({firstName, lastName, phone}) {
   };
 }
 
-export function passwordErrorKey(error) {
-  const type = error?.type || '';
-  if(type === 'PASSWORD_HASH_INVALID' || type === 'SRP_PASSWORD_CHANGED') return 'PASSWORD_HASH_INVALID';
-  if(type.startsWith('FLOOD_WAIT_')) return 'PasscodeLock.TooManyAttempts';
-  if(type === 'CHAT_CREATOR_REQUIRED' || type === 'CHANNEL_INVALID' || type === 'PARTICIPANT_MISSING') return 'ChatOwnershipNotAvailable';
-  if(type === 'CHANNELS_ADMIN_PUBLIC_TOO_MUCH' || type === 'CHANNELS_ADMIN_LOCATED_TOO_MUCH' || type === 'ADMINS_TOO_MUCH') return 'ChatOwnershipTransferError';
-  return 'Error.AnError';
-}
-
 export function moveCountrySelection(current, key, length, pageSize = 8) {
   if(!length) return -1;
   if(key === 'Home') return 0;

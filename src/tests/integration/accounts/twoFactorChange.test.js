@@ -6,6 +6,9 @@ it('changes an existing two-step password after checking the current one', async
     alice.password = twoStepPassword('green hills', {email: 'alice@example.com'});
   });
   await user.click('[data-testid=privacy-row-two-factor]', 'On');
+  server.failNext('auth.checkPassword', 'FLOOD_WAIT_3600');
+  await submitFactor(user, 'enter-password', 'green hills');
+  await user.see('[data-testid=two-factor-enter-password-error]', 'Too many attempts');
   await submitFactor(user, 'enter-password', 'green hills');
   await user.click('[data-testid=two-factor-main-change]');
   await submitFactor(user, 'enter-password', 'blue ocean');

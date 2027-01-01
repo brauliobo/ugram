@@ -4,8 +4,7 @@ export const privacyContract = defineDomainContract({
   domain: 'privacy',
   methods: {
     verifyTwoFactorPassword: command({feature: 'privacy.twoFactor'}),
-    cancelRecoveryEmail: query({feature: 'privacy.twoFactor'}),
-    checkPassword: query({feature: 'privacy.twoFactor'}),
+    cancelRecoveryEmail: command({feature: 'privacy.twoFactor'}),
     confirmRecoveryEmail: command({feature: 'privacy.twoFactor'}),
     confirmPasswordResetEmail: command({feature: 'privacy.twoFactor'}),
     declinePasswordReset: command({feature: 'privacy.twoFactor'}),

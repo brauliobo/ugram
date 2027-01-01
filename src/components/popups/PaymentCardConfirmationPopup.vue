@@ -1,4 +1,5 @@
 <script setup>
+import passwordErrorKey from '@components/passwordErrorKey';
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -29,7 +30,7 @@ async function submit() {
   try {
     await props.popupProps.onSubmit(password.value);
   } catch(err) {
-    error.value = err?.type || 'Error.AnError';
+    error.value = passwordErrorKey(err);
     input.value?.select();
   } finally {
     submitting.value = false;

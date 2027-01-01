@@ -1,4 +1,6 @@
-<script setup>import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
+<script setup>
+import passwordErrorKey from '@components/passwordErrorKey';
+import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {canFocus} from '@helpers/dom/canFocus';
 import {createI18nAdapter} from '@/vue/adapters';
 import {createTwoFactorPasswordController, isTwoFactorPasswordNew, validateTwoFactorPassword} from '@components/vueTabs/twoFactorAuthModel';
@@ -81,12 +83,12 @@ async function submit() {
         await refreshing;
         const result = await controller.checkCurrentPassword(password.value, latestState);
         if(result.status === 'rejected') {
-            error.value = 'PASSWORD_HASH_INVALID';
+            error.value = 'Login.InvalidPassword';
             (_a = input.value) === null || _a === void 0 ? void 0 : _a.select();
         }
     }
-    catch(_c) {
-        error.value = 'PASSWORD_HASH_INVALID';
+    catch(reason) {
+        error.value = passwordErrorKey(reason);
         (_b = input.value) === null || _b === void 0 ? void 0 : _b.select();
         void refreshState();
     }

@@ -1,6 +1,19 @@
 import {BackendErrorKind} from '@backend/model/kinds.js';
 
 const kinds = new Map([
+  ['PASSWORD_HASH_INVALID', BackendErrorKind.INVALID_PASSWORD],
+  ['SRP_PASSWORD_CHANGED', BackendErrorKind.INVALID_PASSWORD],
+  ['CODE_INVALID', BackendErrorKind.INVALID_CODE],
+  ['EMAIL_HASH_EXPIRED', BackendErrorKind.CODE_EXPIRED],
+  ['EMAIL_VERIFY_EXPIRED', BackendErrorKind.CODE_EXPIRED],
+  ['EMAIL_INVALID', BackendErrorKind.INVALID_EMAIL],
+  ['EMAIL_NOT_ALLOWED', BackendErrorKind.EMAIL_RESTRICTED],
+  ['CHAT_CREATOR_REQUIRED', BackendErrorKind.OWNERSHIP_UNAVAILABLE],
+  ['CHANNEL_INVALID', BackendErrorKind.OWNERSHIP_UNAVAILABLE],
+  ['PARTICIPANT_MISSING', BackendErrorKind.OWNERSHIP_UNAVAILABLE],
+  ['CHANNELS_ADMIN_PUBLIC_TOO_MUCH', BackendErrorKind.ADMIN_LIMIT],
+  ['CHANNELS_ADMIN_LOCATED_TOO_MUCH', BackendErrorKind.ADMIN_LIMIT],
+  ['ADMINS_TOO_MUCH', BackendErrorKind.ADMIN_LIMIT],
   ['INVITE_REQUEST_SENT', BackendErrorKind.INVITE_PENDING],
   ['USERS_TOO_MUCH', BackendErrorKind.MEMBER_LIMIT],
   ['GROUP_FULL', BackendErrorKind.MEMBER_LIMIT],

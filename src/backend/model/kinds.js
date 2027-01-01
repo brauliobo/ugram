@@ -856,6 +856,13 @@ export const ConnectionState = Object.freeze({
 });
 
 export const BackendErrorKind = Object.freeze({
+  INVALID_PASSWORD: 'invalidPassword',
+  INVALID_CODE: 'invalidCode',
+  CODE_EXPIRED: 'codeExpired',
+  INVALID_EMAIL: 'invalidEmail',
+  EMAIL_RESTRICTED: 'emailRestricted',
+  OWNERSHIP_UNAVAILABLE: 'ownershipUnavailable',
+  ADMIN_LIMIT: 'adminLimit',
   INVITE_PENDING: 'invitePending',
   MEMBER_LIMIT: 'memberLimit',
   INACCESSIBLE: 'inaccessible',

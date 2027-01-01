@@ -15,7 +15,7 @@ it('signs up a new number, after a missing name and a refused one, into an empty
   await user.see('[data-testid=auth-sign-up-title]', 'Carol Smith');
   server.failNext('auth.signUp', 'FIRSTNAME_INVALID');
   await user.click('[data-testid=auth-sign-up-submit]');
-  await user.see('[data-testid=auth-sign-up-submit]', 'FIRSTNAME_INVALID');
+  await user.see('[data-testid=auth-sign-up-submit]', 'Invalid first name');
 
   await user.type('[data-testid=auth-sign-up-first-name]', 'Caroline');
   await user.click('[data-testid=auth-sign-up-submit]', 'Start Messaging');
