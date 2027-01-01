@@ -152,13 +152,6 @@ export default {
     return server.updates(me, toggleParticipantsHidden(world, chat, enabled));
   },
 
-  'channels.getChannelRecommendations'({channel}, context) {
-    if(channel && channel._ !== 'inputChannelEmpty') {
-      channelOf(context, channel);
-    }
-    return {_: 'messages.chats', chats: []};
-  },
-
   'channels.editAdmin'({channel, user_id, admin_rights, rank}, context) {
     const {world, me, server, error} = context;
     const chat = channelOf(context, channel);

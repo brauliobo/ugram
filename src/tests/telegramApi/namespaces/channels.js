@@ -8,7 +8,9 @@ export default {
   },
 
   'channels.getChannelRecommendations'({channel}, context) {
-    channelOf(context, channel);
+    if(channel && channel._ !== 'inputChannelEmpty') {
+      channelOf(context, channel);
+    }
     return {_: 'messages.chats', chats: []};
   },
 

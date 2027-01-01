@@ -109,17 +109,8 @@ export default {
     return messagesResult(context, peerOf(context, peer), [], 0);
   },
 
-  'messages.getSavedHistory'({peer}, context) {
-    return messagesResult(context, peerOf(context, peer), [], 0);
-  },
-
   'messages.getSavedDialogs'() {
     return {_: 'messages.savedDialogs', dialogs: [], messages: [], chats: [], users: []};
-  },
-
-  'messages.getSponsoredMessages'({peer}, context) {
-    peerOf(context, peer);
-    return {_: 'messages.sponsoredMessagesEmpty', pFlags: {}};
   },
 
   'messages.getPeerSettings'({peer}, context) {
