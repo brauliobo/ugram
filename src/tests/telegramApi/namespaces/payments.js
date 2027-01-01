@@ -1,4 +1,5 @@
 import {checkPassword} from '../world/srp';
+import {unixTime} from '../world/login';
 import {paymentsWorld, peerUser, peerUsersFor, starGiftView, starsAmount, tonAmount, transactionView} from '../world/payments';
 import {getGiftPaymentForm, payGiftForm} from './gifts';
 
@@ -599,7 +600,7 @@ export default {
     }
     if(credentials._ === 'inputPaymentCredentialsSaved') {
       const valid = session.tmpPasswords?.some((item) => {
-        return item.validUntil >= world.now && Buffer.from(item.bytes).equals(Buffer.from(credentials.tmp_password));
+        return item.validUntil > unixTime() && Buffer.from(item.bytes).equals(Buffer.from(credentials.tmp_password));
       });
       if(!valid) {
         throw error('TMP_PASSWORD_INVALID');

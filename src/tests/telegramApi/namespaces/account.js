@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {unixTime} from '../world/login';
 import {checkPassword, passwordChallenge} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 import {extrasFor} from '../world/extras';
@@ -169,7 +170,7 @@ export default {
     }
     checkPassword(session, user.password, password, error);
     const bytes = new Uint8Array(randomBytes(32));
-    const validUntil = world.now + (period || 60);
+    const validUntil = unixTime() + period;
     session.tmpPasswords ??= [];
     session.tmpPasswords.push({bytes, validUntil});
     return {_: 'account.tmpPassword', tmp_password: bytes, valid_until: validUntil};
