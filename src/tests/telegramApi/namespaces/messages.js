@@ -97,7 +97,7 @@ export default {
       const offset = world.peerFromInput(me, offset_peer, error);
       peers = peers.slice(peers.findIndex((peer) => samePeer(peer, offset)) + 1);
     } else if(offset_date) {
-      peers = peers.filter((peer) => world.history(me, peer)[0].date < offset_date);
+      peers = peers.filter((peer) => !world.dialogState(me, peer).pinned && Math.max(world.history(me, peer)[0]?.date ?? 0, world.dialogState(me, peer).draft?.date ?? 0) < offset_date);
     }
 
     const page = dialogsPage(context, peers.slice(0, limit));

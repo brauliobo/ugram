@@ -31,9 +31,9 @@ export function dialogsPage({world, me}, peers) {
   return {dialogs, messages, ...world.peersIn(me, peers, messages)};
 }
 
-/** Pinned dialogs first (in `pinnedOrders` order), then by the date of the last message. */
+/** Pinned dialogs first (in `pinnedOrders` order), then by the date of the last message or draft. */
 export function orderedDialogPeers(world, me, folderId) {
-  const top = (peer) => world.history(me, peer)[0];
+  const indexDate = (peer) => Math.max(world.history(me, peer)[0]?.date ?? 0, world.dialogState(me, peer).draft?.date ?? 0);
   const pinnedOrder = world.account(me).pinnedOrders.get(folderId) ?? [];
   const pinRank = (peer) => {
     const idx = pinnedOrder.indexOf(peerKey(peer));
@@ -45,7 +45,7 @@ export function orderedDialogPeers(world, me, folderId) {
     const pinDiff = world.dialogState(me, b).pinned - world.dialogState(me, a).pinned;
     if(pinDiff) return pinDiff;
     if(world.dialogState(me, a).pinned) return pinRank(a) - pinRank(b);
-    return top(b).date - top(a).date;
+    return indexDate(b) - indexDate(a);
   });
 }
 

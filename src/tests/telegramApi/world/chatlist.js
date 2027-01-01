@@ -309,3 +309,15 @@ export function reorderDialogFilters(world, userId, order, {notify = true, notif
   }
   return list;
 }
+
+export function setPromoData(world, userId, {peer, psaType, psaMessage, pendingSuggestions = [], dismissedSuggestions = []} = {}) {
+  const account = world.account(userId);
+  account.promoData = {
+    peer,
+    psaType,
+    psaMessage,
+    pendingSuggestions: [...pendingSuggestions],
+    dismissedSuggestions: [...dismissedSuggestions]
+  };
+  return account.promoData;
+}

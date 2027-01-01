@@ -65,22 +65,34 @@ export default {
   },
 
   'help.getPromoData'(params, {world, me}) {
-    const account = world.account(me);
-    const pending = world.promoSuggestions || [];
-    const dismissed = [...(account.dismissedSuggestions || [])];
-    if(!pending.length && !dismissed.length) {
+    const account = me ? world.account(me) : undefined;
+    const promo = account?.promoData;
+    const pending = world.promoSuggestions || promo?.pendingSuggestions || [];
+    const dismissed = [...(account?.dismissedSuggestions || promo?.dismissedSuggestions || [])];
+    if(!promo && !pending.length && !dismissed.length) {
       return {_: 'help.promoDataEmpty', expires: world.now + 7200};
     }
     return {
       _: 'help.promoData',
       pFlags: {},
       expires: world.now + 7200,
-      peer: {_: 'peerUser', user_id: me},
-      chats: [],
-      users: [],
+      ...(promo?.peer ? {peer: promo.peer, ...world.peersIn(me, promo.peer)} : {peer: {_: 'peerUser', user_id: me}, chats: [], users: []}),
+      ...(promo?.psaType && {psa_type: promo.psaType}),
+      ...(promo?.psaMessage && {psa_message: promo.psaMessage}),
       pending_suggestions: pending.filter((s) => !dismissed.includes(s)),
       dismissed_suggestions: dismissed
     };
+  },
+
+  'help.hidePromoData'({peer}, {world, me, error}) {
+    world.peerFromInput(me, peer, error);
+    const promo = world.account(me).promoData;
+    if(promo) {
+      promo.peer = undefined;
+      promo.psaType = undefined;
+      promo.psaMessage = undefined;
+    }
+    return true;
   },
 
   'help.getAppConfig'(params, {world}) {

@@ -121,7 +121,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, date} = {}) {
+  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, mentioned = false, date} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -137,7 +137,8 @@ export class World extends Entities {
       ...(groupedId && {groupedId}),
       ...(action && {action}),
       ...(fwdFrom && {fwdFrom}),
-      ...(replyMarkup && {replyMarkup})
+      ...(replyMarkup && {replyMarkup}),
+      ...(mentioned && {mentioned: true})
     };
     const reply = replyTo && this.replyHeader(fromId, peer, replyTo);
 
@@ -362,7 +363,7 @@ export class World extends Entities {
       read_inbox_max_id: state.readInbox,
       read_outbox_max_id: state.readOutbox,
       unread_count: this.unread(userId, peer).length,
-      unread_mentions_count: 0,
+      unread_mentions_count: this.unread(userId, peer).filter((message) => message.mentioned).length,
       unread_reactions_count: unreadReactionsCount(this, userId, peer),
       unread_poll_votes_count: 0,
       notify_settings: state.notifySettings ?? {_: 'peerNotifySettings', pFlags: {}},
@@ -379,7 +380,7 @@ export class World extends Entities {
     const reactions = reactionsView(this, viewerId, message);
     const out = fromId === viewerId && !post;
     const base = {
-      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true}), ...(message.pinned && {pinned: true})},
+      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true}), ...(message.pinned && {pinned: true}), ...(message.mentioned && {mentioned: true})},
       id,
       ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
       peer_id: peer,
