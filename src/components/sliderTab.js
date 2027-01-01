@@ -13,6 +13,7 @@ export default class SliderSuperTab {
         var _a;
         this.slider = slider;
         this.middlewareHelper = slider ? slider.getMiddleware().create() : getMiddleware();
+        this.middleware = this.middlewareHelper.get();
         this.destroyable = destroyable;
         this.container = document.createElement('div');
         this.container.classList.add('tabs-tab', 'sidebar-slider-item');
