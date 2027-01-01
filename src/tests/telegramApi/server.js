@@ -142,7 +142,7 @@ export class TelegramServer {
     const error = (type) => createRpcError(method, type);
     let answer;
     try {
-      const injected = this.failQueue.findIndex((failure) => failure.method === method);
+      const injected = this.failQueue.findIndex((failure) => failure.method === method && failure.predicate(params));
       if(injected !== -1) {
         throw this.failQueue.splice(injected, 1)[0].error;
       }
@@ -293,9 +293,9 @@ export class TelegramServer {
     return hold;
   }
 
-  /** The next request of `method` gets this documented error. */
-  failNext(method, type) {
-    this.failQueue.push({method, error: createRpcError(method, type)});
+  /** The next matching request of `method` gets this documented error. */
+  failNext(method, type, predicate = () => true) {
+    this.failQueue.push({method, predicate, error: createRpcError(method, type)});
   }
 
   disconnect() {
