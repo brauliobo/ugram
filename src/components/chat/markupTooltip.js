@@ -517,6 +517,14 @@ class MarkupTooltip {
         if (this.container.classList.contains('is-visible')) {
             return;
         }
+        if (!this.input) {
+            const activeElement = getAppWindow().document.activeElement;
+            if (!activeElement || !this.canFormatInput(activeElement)) {
+                this.hide();
+                return;
+            }
+            this.input = activeElement;
+        }
         this.container.classList.toggle('night', overlayCounter.isDarkOverlayActive);
         this.setActiveMarkupButton();
         const canFormat = this.input.getAttribute('can-format');
