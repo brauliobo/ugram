@@ -182,6 +182,7 @@ export default class ReactionsElement extends HTMLElement {
         return available;
     }
     render(changedResults, waitPromise) {
+        changedResults = changedResults?.slice();
         const reactions = getShownReactions(this.context);
         const hasReactions = !!(reactions && reactions.results.length);
         this.classList.toggle('has-no-reactions', !hasReactions);
