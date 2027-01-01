@@ -1,4 +1,4 @@
-import {albumMessageIds} from '@helpers/messageAlbum';
+import {albumMessageIds} from '@/ui/messages/album';
 import EventListenerBase from '@helpers/eventListenerBase';
 import {logger, LogTypes} from '@lib/logger';
 import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';

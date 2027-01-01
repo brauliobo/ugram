@@ -1,4 +1,4 @@
-import {mainAlbumMessage} from '@helpers/messageAlbum';
+import {mainAlbumMessage} from '@/ui/messages/album';
 import {ChatType} from '@components/chat/chatType';
 import Icon from '@components/icon';
 import SetTransition from '@components/singleTransition';

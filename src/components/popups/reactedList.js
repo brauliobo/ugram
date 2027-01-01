@@ -1,4 +1,4 @@
-import {mainAlbumMessage} from '@helpers/messageAlbum';
+import {mainAlbumMessage} from '@/ui/messages/album';
 import ReactedListPopup from '@components/popups/ReactedListPopup.vue';
 import {VuePopupLifecycle} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';

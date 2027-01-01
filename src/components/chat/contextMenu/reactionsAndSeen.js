@@ -1,4 +1,4 @@
-import {mainAlbumMessage} from '@helpers/messageAlbum';
+import {mainAlbumMessage} from '@/ui/messages/album';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {IS_APPLE, IS_MOBILE} from '@environment/userAgent';
 import I18n, {i18n} from '@lib/langPack';

@@ -1,4 +1,4 @@
-import {peekMainAlbumMessage} from '@helpers/messageAlbum';
+import {peekMainAlbumMessage} from '@/ui/messages/album';
 import animationIntersector from '@components/animationIntersector';
 import {ChatType} from '@components/chat/chatType';
 import {attachHistorySkeleton, detachHistorySkeleton} from '@components/chat/historySkeleton';

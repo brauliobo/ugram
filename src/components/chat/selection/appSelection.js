@@ -1,4 +1,4 @@
-import {canDeleteMessage, canForwardMessage} from '@helpers/messagePermissions';
+import {canDeleteMessage, canForwardMessage} from '@/ui/messages/permissions';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import CheckboxField from '@components/checkboxField';
 import SetTransition from '@components/singleTransition';

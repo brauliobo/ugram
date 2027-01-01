@@ -1,4 +1,4 @@
-import {canDeleteMessage} from '@helpers/messagePermissions';
+import {canDeleteMessage} from '@/ui/messages/permissions';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
 import {i18n} from '@lib/langPack';

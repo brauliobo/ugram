@@ -1,4 +1,4 @@
-import {canForwardMessage} from '@helpers/messagePermissions';
+import {canForwardMessage} from '@/ui/messages/permissions';
 import animationIntersector from '@components/animationIntersector';
 import appSidebarLeft from '@components/sidebarLeft';
 import mediaSizes, {ScreenSize} from '@helpers/mediaSizes';

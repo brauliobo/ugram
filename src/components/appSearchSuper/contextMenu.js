@@ -1,4 +1,4 @@
-import {canDeleteMessage, canForwardMessage} from '@helpers/messagePermissions';
+import {canDeleteMessage, canForwardMessage} from '@/ui/messages/permissions';
 import {getOverlayRoot} from '@helpers/appWindow';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import appImManager from '@lib/appImManager';

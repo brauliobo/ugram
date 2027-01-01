@@ -1,4 +1,4 @@
-import {peekMainAlbumMessage} from '@helpers/messageAlbum';
+import {peekMainAlbumMessage} from '@/ui/messages/album';
 import AudioElement from '@components/audio';
 import {canHaveSuggestedPostReplyMarkup} from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
 import {ChatType} from '@components/chat/chatType';

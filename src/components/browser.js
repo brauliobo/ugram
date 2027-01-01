@@ -1,4 +1,4 @@
-import {albumMessageIds} from '@helpers/messageAlbum';
+import {albumMessageIds} from '@/ui/messages/album';
 import styles from '@components/browser.module.scss';
 import ButtonIcon from '@components/buttonIcon';
 import Icon from '@components/icon';

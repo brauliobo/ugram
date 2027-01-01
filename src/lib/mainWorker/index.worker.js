@@ -1,7 +1,7 @@
 // just to include
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
-import '@/startup/register';
+import '@/backends/telegram/register';
 import {startWorker} from '@provider/worker';
 startWorker();
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';

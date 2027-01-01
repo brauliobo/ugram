@@ -1,4 +1,4 @@
-import {albumMessageIds, mainAlbumMessage} from '@helpers/messageAlbum';
+import {albumMessageIds, mainAlbumMessage} from '@/ui/messages/album';
 import {findUpAvatar} from '@components/avatarNew';
 import showChatToast from '@components/chat/chatToast';
 import {ChatType} from '@components/chat/chatType';

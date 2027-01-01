@@ -1,4 +1,4 @@
-import {canForwardMessage} from '@helpers/messagePermissions';
+import {canForwardMessage} from '@/ui/messages/permissions';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import ButtonMenu from '@components/buttonMenu';
 import {toastNew} from '@components/toast';

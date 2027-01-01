@@ -1,4 +1,4 @@
-import {albumMessageIds} from '@helpers/messageAlbum';
+import {albumMessageIds} from '@/ui/messages/album';
 import {getTargetActionPrefs} from '@helpers/perTargetActionPrefs';
 import {getForwardFlags} from '@/ugram/features/messageTools';
 import PopupNewMedia from '@components/popups/newMedia';

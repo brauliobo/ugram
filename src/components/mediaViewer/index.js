@@ -1,4 +1,4 @@
-import {canDeleteMessage, canForwardMessage} from '@helpers/messagePermissions';
+import {canDeleteMessage, canForwardMessage} from '@/ui/messages/permissions';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import { attachClickEvent } from '@helpers/dom/clickEvent';

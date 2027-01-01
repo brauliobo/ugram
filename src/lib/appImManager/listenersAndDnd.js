@@ -1,5 +1,5 @@
 import {SliceEnd} from '@helpers/slicedArray';
-import {peekMainAlbumMessage} from '@helpers/messageAlbum';
+import {peekMainAlbumMessage} from '@/ui/messages/album';
 import mediaSizes from '@helpers/mediaSizes';
 import {bindActiveWindowListener, getOverlayRoot} from '@helpers/appWindow';
 import {ChatType} from '@components/chat/chatType';
