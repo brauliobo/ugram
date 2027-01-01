@@ -726,7 +726,6 @@ export class AppDialogsManager {
         this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
       }, noop);
     }
-    if(backend.supports('dialogs.preload')) backend.messages.fillConversations();
   }
 }
 

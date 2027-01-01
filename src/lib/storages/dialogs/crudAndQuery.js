@@ -1,3 +1,4 @@
+import callbackify from '@helpers/callbackify';
 import {SliceEnd} from '@helpers/slicedArray';
 import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE, REAL_FOLDERS, TEST_NO_SAVED} from '@appManagers/constants';
 import forEachReverse from '@helpers/array/forEachReverse';
@@ -585,7 +586,14 @@ export const crudAndQueryMethods = {
     if(query && filterId === FOLDER_ID_ARCHIVE && !cachedOnly && !cursor) {
       return this.searchFolderDialogs(query, filterId, limit);
     }
-    return this.getDialogs({query, offsetIndex: cursor, limit, filterId, skipMigrated, forceLocal: cachedOnly});
+    const page = this.getDialogs({query, offsetIndex: cursor, limit, filterId, skipMigrated, forceLocal: cachedOnly});
+    if(filterId === FOLDER_ID_ALL && !query && !cursor && !cachedOnly) {
+      return callbackify(page, (result) => {
+        void this.appMessagesManager.fillConversations();
+        return result;
+      });
+    }
+    return page;
   },
 
   getDialogs(options) {

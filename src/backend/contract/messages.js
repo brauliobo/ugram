@@ -22,7 +22,6 @@ export const messagesContract = defineDomainContract({
     editMessageMedia: command({feature: 'messages.editMedia'}),
     exportLink: command({feature: 'messages.links'}),
     getReplyTarget: query({feature: 'core'}),
-    fillConversations: command({feature: 'dialogs.preload'}),
     filterCachedMessages: query({feature: 'messages.search'}),
     flushHistory: command({feature: 'core'}),
     forward: command({feature: 'messages.forward'}),

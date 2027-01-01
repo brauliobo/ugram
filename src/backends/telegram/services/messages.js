@@ -22,7 +22,6 @@ export const messagesBindings = Object.freeze({
   editMessageMedia: ['appMessagesManager', 'editMessageMedia'],
   exportLink: ['appMessagesManager', 'exportMessageLink', ({messageId, ...rest}) => [{...rest, mid: messageId}]],
   getReplyTarget: ['appMessagesManager', 'fetchMessageReplyTo'],
-  fillConversations: ['appMessagesManager', 'fillConversations'],
   filterCachedMessages: ['appMessagesManager', 'filterMessagesByInputFilterFromStorage', (kind, history, storage, limit) => [toTelegramSearchFilter(kind), history, storage, limit]],
   flushHistory: ['appMessagesManager', 'flushHistory'],
   forward: ['appMessagesManager', 'forwardMessages'],
