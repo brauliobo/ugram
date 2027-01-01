@@ -421,12 +421,13 @@ export class ApiFileManager extends AppManager {
             this.requestFilePartReferences.set(reference, set = new Set());
         }
         set.add(deferred);
-        deferred.finally(() => {
+        const cleanup = () => {
             set.delete(deferred);
             if (!set.size) {
                 this.requestFilePartReferences.delete(reference);
             }
-        }).catch(noop);
+        };
+        deferred.then(cleanup, cleanup);
         return deferred;
     }
     // do not remove async, because checkCancel will throw an error
@@ -941,11 +942,12 @@ export class ApiFileManager extends AppManager {
         deferred.notify = (progress) => {
             this.rootScope.dispatchEvent('download_progress', progress);
         };
-        deferred.finally(() => {
+        const cleanup = () => {
             if (this.uploadPromises[fileName] === deferred) {
                 delete this.uploadPromises[fileName];
             }
-        }).catch(noop);
+        };
+        deferred.then(cleanup, cleanup);
         this.uploadPromises[fileName] = deferred;
         const it = generator();
         const process = () => {

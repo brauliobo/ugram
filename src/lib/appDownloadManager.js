@@ -87,9 +87,10 @@ export class AppDownloadManager {
     getNewDeferredForUpload(fileName, promise) {
         const deferred = this.getNewDeferred(fileName);
         promise.then(deferred.resolve.bind(deferred), deferred.reject.bind(deferred));
-        deferred.finally(() => {
+        const cleanup = () => {
             this.clearDownload(fileName);
-        }).catch(noop);
+        };
+        deferred.then(cleanup, cleanup);
         return deferred;
     }
     clearDownload(fileName, type) {
