@@ -231,9 +231,8 @@ export const BubblesHistoryLoaderMixin = {
       if(ephemeralMessages.length) {
           ++this.pendingEphemeralHistory;
       }
-      const messages = /* await Promise.all */ (history.map((mid) => {
-          return typeof (mid) === 'number' || typeof (mid) === 'string' ? this.chat.getMessage(mid) : mid;
-      }));
+      const toMessage = (entry) => typeof (entry) === 'number' || typeof (entry) === 'string' ? this.chat.getMessage(entry) : entry;
+      const messages = /* await Promise.all */ (history.map(toMessage));
       const setLoadedPromises = [];
       const hasMessagesToRender = messages.length > 0;
       if(isEnd === null || isEnd === void 0 ? void 0 : isEnd.top) {
@@ -265,13 +264,12 @@ export const BubblesHistoryLoaderMixin = {
           let prevGroupedId;
           const partModel = backend.model.participant;
           const msgModel = backend.model.message;
-          for(const mid_ of history) {
-              if(typeof mid_ === 'object' && partModel.isAdminLogEvent(mid_))
+          for(const msg of messages) {
+              if(!msg || partModel.isAdminLogEvent(msg))
                   continue;
-              const mid = typeof (mid_) === 'number' ? mid_ : (typeof (mid_) === 'string' ? splitFullMid(mid_).mid : mid_.mid);
+              const mid = msg.mid;
               if(mid <= readMaxId)
                   continue;
-              const msg = typeof (mid_) === 'number' || typeof (mid_) === 'string' ? this.chat.getMessage(mid_) : mid_;
               const msgKind = msgModel.kind(msg);
               const groupedId = msgKind === MessageKind.REGULAR ? msgModel.groupedId(msg) : undefined;
               if(groupedId && prevGroupedId === groupedId)

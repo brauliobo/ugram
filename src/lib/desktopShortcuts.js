@@ -429,9 +429,6 @@ function defaultOpenQuickSwitcher() {
 
 async function defaultOpenGlobalSearch() {
   const sidebar = await getAppSidebarLeft();
-  if(!sidebar) {
-    return;
-  }
   if(typeof sidebar.openGlobalSearch === 'function') {
     sidebar.openGlobalSearch();
     return;
@@ -441,23 +438,16 @@ async function defaultOpenGlobalSearch() {
 
 async function defaultOpenSettings() {
   const sidebar = await getAppSidebarLeft();
-  if(sidebar) {
-    sidebar.openSettingsTab();
-  }
+  sidebar.openSettingsTab();
 }
 
 async function defaultOpenContacts() {
   const sidebar = await getAppSidebarLeft();
-  if(sidebar) {
-    sidebar.openContactsTab();
-  }
+  sidebar.openContactsTab();
 }
 
 async function defaultOpenShortcuts() {
   const sidebar = await getAppSidebarLeft();
-  if(!sidebar) {
-    return;
-  }
   const {AppKeyboardShortcutsTab} = await import('@components/solidJsTabs/tabs');
   if(sidebar.hasTab(AppKeyboardShortcutsTab)) {
     return;

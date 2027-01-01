@@ -16,9 +16,6 @@ let activePopup = null;
 
 async function runDefaultAction(actionId) {
   const sidebar = await getAppSidebarLeft();
-  if(!sidebar) {
-    return;
-  }
   if(actionId === 'settings') {
     sidebar.createTab(AppSettingsTab).open();
     return;

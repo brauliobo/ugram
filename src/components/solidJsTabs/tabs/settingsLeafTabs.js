@@ -133,9 +133,6 @@ AppDownloadsTab.noSame = true;
 
 export async function openDownloadsTab(sliderPromise = getAppSidebarLeft()) {
   const slider = await sliderPromise;
-  if(!slider) {
-    return null;
-  }
   const tab = slider.createTab(AppDownloadsTab);
   tab.open();
   return tab;

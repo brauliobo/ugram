@@ -63,9 +63,7 @@
         }
         var row = target && target.closest ? target.closest('[data-cold-peer-id], .chatlist-chat[data-peer-id]') : null;
         if(row) {
-          if(event.preventDefault) {
-            event.preventDefault();
-          }
+          event.preventDefault();
           var rawPeer = row.getAttribute('data-cold-peer-id') || row.getAttribute('data-peer-id');
           var peerId = Number(rawPeer);
           if(Number.isFinite(peerId) && peerId !== 0) {
@@ -80,9 +78,7 @@
         }
         var folder = target && target.closest ? target.closest('[data-cold-folder-id], [data-filter-id]') : null;
         if(folder) {
-          if(event.preventDefault) {
-            event.preventDefault();
-          }
+          event.preventDefault();
           var rawFolder = folder.getAttribute('data-cold-folder-id') || folder.getAttribute('data-filter-id');
           var folderId = Number(rawFolder);
           if(Number.isFinite(folderId)) {
