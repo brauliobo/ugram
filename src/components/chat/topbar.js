@@ -488,6 +488,7 @@ export default class ChatTopbar {
     let appliedRemoveFeeCb;
     let lastVerifyPeer;
     let lastVerifyFullPeer;
+    let chromeChanged = false;
     const apply = () => {
       if(generation !== this.peerChangeGeneration || identity !== getTopbarIdentity(this.chat)) {
         return;
@@ -519,10 +520,14 @@ export default class ChatTopbar {
         this.container.classList.toggle('has-avatar', !!newAvatar);
       }
       this.avatar?.setAutoDeletePeriod(this.chat.type === ChatType.Chat ? snapshot.autoDeletePeriod : undefined);
-      if(isInitialApply || snapshot.peer !== lastVerifyPeer || snapshot.fullPeer !== lastVerifyFullPeer) {
+      if(isInitialApply || chromeChanged || snapshot.peer !== lastVerifyPeer || snapshot.fullPeer !== lastVerifyFullPeer) {
         lastVerifyPeer = snapshot.peer;
         lastVerifyFullPeer = snapshot.fullPeer;
         this.verifyButtons();
+      }
+      if(!isInitialApply && chromeChanged) {
+        chromeChanged = false;
+        status?.prepare(false)?.then((callback) => middleware() && callback?.());
       }
       const canHaveMore = canHaveSomeButtons || this.chat.type === ChatType.Logs;
       if(this.btnMore) {
@@ -621,6 +626,7 @@ export default class ChatTopbar {
         if(generation !== this.peerChangeGeneration || !middleware()) {
           return;
         }
+        chromeChanged = true;
         scheduleApply();
       }, {withScheduled: false});
       applyPlate(this.plates.requests.setPeerId(peerId), () => this.plates.requests.unset(peerId), (callback) => extras.setRequestsCallback = callback);
