@@ -1,5 +1,6 @@
 import {boot} from '../app';
 import {TelegramServer} from '../../telegramApi/server';
+import {twoStepPassword} from '../../telegramApi/world/srp';
 
 export const PHONE = '+1 555 010 0001';
 
@@ -34,3 +35,20 @@ export async function seeChats(user) {
 }
 
 export const paramsOf = (server, method) => server.requestsOf(method).map((request) => request.params);
+
+/** Alice protects her account with a two-step password; signs in up to the password card. */
+export async function passwordCard(options) {
+  const app = await loggedOut((server, alice) => {
+    alice.password = twoStepPassword('correct horse', options);
+  });
+  await choosePhone(app.user);
+  await submitPhone(app.user, PHONE);
+  await typeCode(app.user, '12345');
+  await app.user.see('[data-testid=auth-password-card]');
+  return app;
+}
+
+export async function submitPassword(user, password) {
+  await user.type('[data-testid=auth-password-input]', password);
+  await user.click('[data-testid=auth-password-submit]:not([disabled])');
+}
