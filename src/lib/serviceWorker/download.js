@@ -47,17 +47,18 @@ const events = {
         //   onEnd();
         // });
         // const downloadPromise = writer.closed.catch(() => {throw DOWNLOAD_ERROR;});
-        const item = Object.assign(Object.assign({}, payload), { 
+        const registeredPromise = invokeVoidAll('downloadRegistered', id).catch(() => {});
+        const item = Object.assign(Object.assign({}, payload), {
             // transformStream,
-            readableStream: readable, 
+            readableStream: readable,
             // writableStream: writable,
             // writer,
             // downloadPromise,
             promise,
+            registeredPromise,
             controller,
             log });
         downloadMap.set(id, item);
-        invokeVoidAll('downloadRegistered', id);
         // return downloadPromise;
         return promise.catch(() => { throw DOWNLOAD_ERROR; });
     },
@@ -72,12 +73,13 @@ const events = {
         // @ts-ignore
         return item.controller.enqueue(chunk);
     },
-    downloadFinalize: (id) => {
+    downloadFinalize: async(id) => {
         const item = downloadMap.get(id);
         if (!item) {
             return Promise.reject();
         }
         item.log('finalize');
+        await item.registeredPromise;
         item.promise.resolve();
         // return item.controller.terminate();
         // return item.writer.close();

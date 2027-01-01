@@ -268,7 +268,7 @@ export class AppDownloadManager {
         // }
         // const {downloadOptions, fileName} = getDownloadMediaDetails(options);
         // if(downloadOptions.size && downloadOptions.size > MAX_FILE_SAVE_SIZE) {
-        let url, pingPromise, iframe, openIframe, unsubscribeRegistered;
+        let url, pingPromise, iframe, unsubscribeRegistered;
         if (USE_SW) {
             const id = '' + (Math.random() * 0x7FFFFFFF | 0);
             url = `d/${id}`;
@@ -277,19 +277,11 @@ export class AppDownloadManager {
             if (!justAttach) {
                 const { iframe: _iframe, onSuccess, onError } = this.createDownloadIframe(url);
                 iframe = _iframe;
-                let opened = false;
-                openIframe = () => {
-                    if (opened) {
-                        return;
-                    }
-                    opened = true;
-                    unsubscribeRegistered?.();
-                    unsubscribeRegistered = undefined;
-                    onSuccess();
-                };
                 unsubscribeRegistered = host.workers.onDownloadRegistered((downloadId) => {
                     if (downloadId === id) {
-                        openIframe();
+                        unsubscribeRegistered?.();
+                        unsubscribeRegistered = undefined;
+                        onSuccess();
                     }
                 });
                 pingPromise = pingPromise.catch((err) => {
@@ -337,7 +329,6 @@ export class AppDownloadManager {
         promise.addNotifyListener(onProgress);
         promise.then(async(blob) => {
             if (!blob) {
-                openIframe?.();
                 if (trackId) {
                     downloadsRegistry.complete(trackId, {size: media?.size || 0, displayName});
                 }
