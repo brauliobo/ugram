@@ -1,3 +1,4 @@
+import {albumMessageIds} from '@helpers/messageAlbum';
 import styles from '@components/browser.module.scss';
 import ButtonIcon from '@components/buttonIcon';
 import Icon from '@components/icon';
@@ -253,7 +254,7 @@ export async function openGameInAppBrowser(options) {
     return existing;
   }
   const share = async() => {
-    const mids = await backend.messages.getMidsByMessage(message);
+    const mids = await albumMessageIds(message);
     showForwardPopup({[message.peerId]: mids});
   };
   const body = document.createElement('div');
@@ -333,7 +334,7 @@ export function openCatalogueInAppBrowser() {
 
 export async function openInstantViewInAppBrowser({webPageId, cachedPage: page, siteName, anchor, url = page?.url}) {
   if(!page && url) {
-    const result = await backend.messages.getWebPage(url);
+    const result = await backend.messages.getWebPage({url});
     if(!result) return;
     webPageId = result.id;
     ({instantView: page, siteName} = backend.model.media.webPageDetails(result));

@@ -1,3 +1,4 @@
+import {mainAlbumMessage} from '@helpers/messageAlbum';
 import ReactedListPopup from '@components/popups/ReactedListPopup.vue';
 import {VuePopupLifecycle} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
@@ -122,7 +123,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
     this.pageRequests.clear();
     this.updateReactedList({status: 'loading', tabs: []});
     try {
-      const message = await backend.messages.getGroupsFirstMessage(this.message);
+      const message = await mainAlbumMessage(this.message);
       if(!this.isCurrent(initializeId)) return;
       const [canViewReadParticipants, canDeleteReactions] = await Promise.all([
         backend.messages.canViewReadParticipants(message),

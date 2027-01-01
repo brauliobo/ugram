@@ -72,7 +72,6 @@ export function createMemoryMessagesService(store, events, context) {
       return {cantForward: true, cantDelete: !mids.length || mids.some((mid) => !messages.has(mid))};
     },
     canDeleteMessage: (msg) => Boolean(msg),
-    isMessageUnread: (msg) => Boolean(msg?.flags?.unread),
     sendText: ({peerId, text = '', entities = [], replyTo} = {}) => {
       const id = store.allocateMessageId();
       const msg = makeMemoryMessage({
@@ -184,9 +183,6 @@ export function createMemoryMessagesService(store, events, context) {
     },
     getTypings: (peerId) => store.typingsByPeer.get(peerId) ?? []
   }, {
-    peek: getMessageByPeer,
-    peekGroupsFirstMessage: (msg) => msg,
-    peekMessagesByGroupedId: () => [],
-    peekMidsByGroupedId: () => []
+    peek: getMessageByPeer
   });
 }

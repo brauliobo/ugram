@@ -1,3 +1,4 @@
+import {albumMessageIds, mainAlbumMessage} from '@helpers/messageAlbum';
 import {findUpAvatar} from '@components/avatarNew';
 import showChatToast from '@components/chat/chatToast';
 import {ChatType} from '@components/chat/chatType';
@@ -110,7 +111,7 @@ export const BubblesInteractionsMixin = {
             stickerWrapper.classList.add('bubble-hover-reaction-sticker');
             hoverReaction.append(stickerWrapper);
             content.append(hoverReaction);
-            message = await backend.messages.getGroupsFirstMessage(message);
+            message = await mainAlbumMessage(message);
             // tdesktop parity (history_view_reactions_button.cpp): kButtonShowDelay = 300ms
             Promise.all([
                 backend.reactions.getAvailableReactionsByMessage(message, true),
@@ -454,7 +455,7 @@ export const BubblesInteractionsMixin = {
                 if(target === el || findUpAsChild(target, el)) {
                     if(this.chat.input.canSendPlain()) {
                         const message = el.innerText + ' ';
-                        backend.messages.setDraft(this.peerId, this.chat.threadId, message);
+                        backend.drafts.set({peerId: this.peerId, threadId: this.chat.threadId, text: message});
                     }
                     cancelEvent(e);
                     return;
@@ -608,7 +609,7 @@ export const BubblesInteractionsMixin = {
                         return;
                     }
                     showForwardPopup({
-                        [this.peerId]: await backend.messages.getMidsByMessage(message)
+                        [this.peerId]: await albumMessageIds(message)
                     });
                     // appSidebarRight.forwardTab.open([mid]);
                     return;

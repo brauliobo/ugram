@@ -443,7 +443,8 @@ export class UiNotificationsManager {
         notification.message = notificationMessage;
         notification.key = `msg_${accountNumber}_${message.peerId}_${message.mid}`;
         if (!peerReaction) { // ! WARNING, message can be already read
-            const isUnread = await account.backend.messages.isMessageUnread(message.peerId, message.mid);
+            const current = await account.backend.messages.get({peerId: message.peerId, messageId: message.mid});
+            const isUnread = account.backend.model.message.isUnread(current);
             if (!isUnread)
                 return;
         }

@@ -1,3 +1,4 @@
+import {albumMessageIds} from '@helpers/messageAlbum';
 import {getTargetActionPrefs} from '@helpers/perTargetActionPrefs';
 import {getForwardFlags} from '@/ugram/features/messageTools';
 import PopupNewMedia from '@components/popups/newMedia';
@@ -193,7 +194,7 @@ export const helperAndEditingMethods = {
         firstMessage = await backend.messages.get({peerId: fromPeerId, messageId: mids[0]});
         usingFullGrouped = !!backend.model.message.groupedId(firstMessage);
         if(usingFullGrouped) {
-          const groupedMids = await backend.messages.getMidsByMessage(firstMessage);
+          const groupedMids = await albumMessageIds(firstMessage);
           if(groupedMids.length !== length || groupedMids.find((mid) => !mids.includes(mid))) {
             usingFullGrouped = false;
           }
@@ -574,7 +575,7 @@ export const helperAndEditingMethods = {
 
   async tryGetEditMediaElementFromChat() {
     const groupedId = backend.model.message.groupedId(this.editMessage);
-    const groupedMessages = groupedId ? await backend.messages.getMessagesByGroupedId(groupedId) : undefined;
+    const groupedMessages = groupedId ? await backend.messages.getAlbum(groupedId) : undefined;
     const mainMessage = groupedId ? backend.model.message.mainGrouped(groupedMessages) : this.editMessage;
     const mainMessageMid = mainMessage?.mid;
     if(!mainMessage) {

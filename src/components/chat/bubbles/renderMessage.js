@@ -60,7 +60,7 @@ export const BubblesRenderMessageMixin = {
           (messageKind === MessageKind.SERVICE && msgModel.areReactionsPossible(message)));
       const groupedId = isMessage && msgModel.groupedId(message);
       let groupedMids, reactionsMessage;
-      const groupedMessages = groupedId ? backend.messages.peekMessagesByGroupedId(groupedId) : undefined;
+      const groupedMessages = groupedId ? backend.messages.peekAlbum(groupedId) : undefined;
       const groupedMustBeRenderedFull = this.chat.type !== ChatType.Pinned;
       if(groupedId && groupedMustBeRenderedFull) { // will render only first album's message
           groupedMids = groupedMessages.map((message) => message.mid);
@@ -639,7 +639,7 @@ export const BubblesRenderMessageMixin = {
       const canHaveCommentReplies = isMessage && (backend.model.peer.specialKind(message.peerId) === SpecialPeerKind.REPLIES ||
           !!message.replies ||
           !!groupedId);
-      const messageWithReplies = canHaveCommentReplies && (await backend.messages.getMessageWithCommentReplies(message));
+      const messageWithReplies = canHaveCommentReplies && (await backend.threads.getMessageWithReplies({message, comments: true}));
       const withReplies = !!messageWithReplies && message.mid > 0;
       if(withReplies) {
           bubble.classList.add('with-replies');

@@ -297,11 +297,11 @@ export const draftAndStateMethods = {
       return;
     }
     const draft = this.getCurrentInputAsDraft();
-    backend.messages.syncDraft({
+    backend.drafts.set({
       peerId: this.chat.peerId,
       threadId: this.chat.threadId,
       monoforumThreadId: this.chat.monoforumThreadId,
-      localDraft: draft
+      draft
     });
   },
 
@@ -674,7 +674,7 @@ export const draftAndStateMethods = {
       this.restoreInputLock = undefined;
       messageInput.contentEditable = 'true';
       if(text) {
-        backend.messages.setDraft(this.chat.peerId, undefined, text, entities);
+        backend.drafts.set({peerId: this.chat.peerId, text, entities});
       }
       this.setDraft(undefined, false);
       if(!messageInput.innerHTML) {

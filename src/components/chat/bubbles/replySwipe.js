@@ -1,3 +1,4 @@
+import {mainAlbumMessage} from '@helpers/messageAlbum';
 import {ChatType} from '@components/chat/chatType';
 import Icon from '@components/icon';
 import SetTransition from '@components/singleTransition';
@@ -399,7 +400,7 @@ export const BubblesReplySwipeMixin = {
       if(!message) {
           return;
       }
-      const targetMessage = (await backend.messages.getGroupsFirstMessage(message)) || message;
+      const targetMessage = (await mainAlbumMessage(message)) || message;
       if(!targetMessage || targetMessage.peerId !== this.peerId) {
           return;
       }

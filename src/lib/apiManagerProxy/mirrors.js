@@ -716,20 +716,6 @@ export const mirrorMethods = {
     return cache?.[mid];
   },
 
-  getGroupsFirstMessage(message) {
-    if(!message?.grouped_id) {
-      return message;
-    }
-    const storage = this.mirrors.groupedMessages[message.grouped_id];
-    let minMid = Number.MAX_SAFE_INTEGER;
-    for(const [, msg] of storage) {
-      if(msg.mid < minMid) {
-        minMid = msg.mid;
-      }
-    }
-    return storage.get(minMid);
-  },
-
   getMidsByGroupedId(groupedId, sort = 'asc') {
     return getObjectKeysAndSort(this.mirrors.groupedMessages[groupedId], sort);
   },

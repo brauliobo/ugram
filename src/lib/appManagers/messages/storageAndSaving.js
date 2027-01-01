@@ -2,7 +2,6 @@ import {SliceEnd} from '@helpers/slicedArray';
 import {NULL_PEER_ID, HIDDEN_PEER_ID} from '@appManagers/constants';
 import getObjectKeysAndSort from '@helpers/object/getObjectKeysAndSort';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
-import getGroupedText from '@appManagers/utils/messages/getGroupedText';
 import getMessageThreadId from '@appManagers/utils/messages/getMessageThreadId';
 import wrapMessageEntities from '@lib/richTextProcessor/wrapMessageEntities';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
@@ -416,11 +415,6 @@ export class MessagesStorageAndSavingMixin {
   getMessagePeer(message) {
       const toId = (message === null || message === void 0 ? void 0 : message.peer_id) && this.appPeersManager.getPeerId(message.peer_id) || NULL_PEER_ID;
       return toId;
-  }
-
-  getGroupedText(grouped_id) {
-      const group = this.groupedMessagesStorage[grouped_id];
-      return getGroupedText(Array.from(group.values()));
   }
 
   getGroupsFirstMessage(message) {

@@ -1,0 +1,17 @@
+import backend from '@backend';
+
+export async function albumMessageIds(message) {
+  if(!message) return [];
+  const id = backend.model.message.groupedId(message);
+  return id ? (await backend.messages.getAlbum(id)).map((item) => item.mid) : [message.mid];
+}
+
+export async function mainAlbumMessage(message) {
+  const id = backend.model.message.groupedId(message);
+  return id ? backend.model.message.mainGrouped(await backend.messages.getAlbum(id)) : message;
+}
+
+export function peekMainAlbumMessage(message) {
+  const id = backend.model.message.groupedId(message);
+  return id ? backend.model.message.mainGrouped(backend.messages.peekAlbum(id)) : message;
+}

@@ -30,18 +30,12 @@ export const messagesBindings = Object.freeze({
   getExtendedMedia: ['appMessagesManager', 'getExtendedMedia'],
   getFactCheck: ['appMessagesManager', 'getFactCheck'],
   getFirstMessageToEdit: ['appMessagesManager', 'getFirstMessageToEdit'],
-  getGroupedText: ['appMessagesManager', 'getGroupedText'],
-  getGroupsFirstMessage: ['appMessagesManager', 'getGroupsFirstMessage'],
   getAuthor: ['appMessagesManager', 'getMessageAuthor', (peerId, messageId) => [peerId.toChatId(), messageId]],
   getReactionsAndReadParticipants: ['appMessagesManager', 'getMessageReactionsListAndReadParticipants', ({message, limit, reaction, cursor, skipReadParticipants, skipReactions}) => [message, limit, reaction, cursor, skipReadParticipants, skipReactions]],
   getReadState: ['appMessagesManager', 'getReadState'],
   markRead: ['appMessagesManager', 'markRead'],
   getReadParticipants: ['appMessagesManager', 'getMessageReadParticipants'],
-  getMessageWithCommentReplies: ['appMessagesManager', 'getMessageWithCommentReplies'],
-  getMessageWithReplies: ['appMessagesManager', 'getMessageWithReplies'],
-  getMessagesByGroupedId: ['appMessagesManager', 'getMessagesByGroupedId'],
-  getMidsByGroupedId: ['appMessagesManager', 'getMidsByGroupedId'],
-  getMidsByMessage: ['appMessagesManager', 'getMidsByMessage'],
+  getAlbum: ['appMessagesManager', 'getMessagesByGroupedId'],
   getOutboxReadDate: ['appMessagesManager', 'getOutboxReadDate'],
   getPinned: ['appMessagesManager', 'getPinnedMessage'],
   getPinnedCount: ['appMessagesManager', 'getPinnedMessagesCount'],
@@ -52,10 +46,8 @@ export const messagesBindings = Object.freeze({
   getSponsored: ['appMessagesManager', 'getSponsoredMessage'],
   getTranscriptionState: ['appMessagesManager', 'getTranscriptionState'],
   getUploadPromise: ['appMessagesManager', 'getUploadPromise'],
-  getWebPagePreview: ['appWebPagesManager', 'getWebPagePreview'],
   hidePinnedBar: ['appMessagesManager', 'hidePinnedMessages'],
   recordViews: ['appMessagesManager', 'incrementMessageViews'],
-  isMessageUnread: ['appMessagesManager', 'isMessageUnread'],
   rateTranscription: ['appMessagesManager', 'rateTranscribedAudio'],
   report: ['appMessagesManager', 'reportMessages', ({peerId, messageIds, option, comment}) => [peerId, messageIds, option, comment]],
   reportMusicListen: ['appMessagesManager', 'reportMusicListen'],
@@ -75,9 +67,7 @@ export const messagesBindings = Object.freeze({
   sendStory: ['appMessagesManager', 'sendOther'],
   sendScheduledNow: ['appMessagesManager', 'sendScheduledMessages'],
   sendText: ['appMessagesManager', 'sendText'],
-  setDraft: ['appDraftsManager', 'setDraft'],
   setTyping: ['appMessagesManager', 'setTyping', ({peerId, action, force, threadId}) => [peerId, action, force, threadId]],
-  syncDraft: ['appDraftsManager', 'syncDraft'],
   transcribeAudio: ['appMessagesManager', 'transcribeAudio'],
   unpinAll: ['appMessagesManager', 'unpinAllMessages'],
   updateFactCheck: ['appMessagesManager', 'updateFactCheck', ({peerId, messageId, text}) => [peerId, messageId, text]],
@@ -106,9 +96,9 @@ export function createMessagesService(context) {
       const method = options.participantPeerId === undefined ? 'flushHistory' : 'doFlushHistory';
       return invokeTelegramManager('appMessagesManager', method, [options], context);
     },
-    async getWebPage(url) {
+    async getWebPage({url, preview}) {
       try {
-        return await invokeTelegramManager('appWebPagesManager', 'getWebPage', [url], context);
+        return await invokeTelegramManager('appWebPagesManager', preview ? 'getWebPagePreview' : 'getWebPage', [url], context);
       } catch(error) {
         if(error.type !== 'WEBPAGE_NOT_FOUND') throw error;
         return undefined;
@@ -122,13 +112,9 @@ export function createMessagesService(context) {
       const method = fresh ? 'reloadMessage' : 'getMessageByPeer';
       return invokeTelegramManager('appMessagesManager', method, [peerId, messageId], context);
     },
-    peekGroupsFirstMessage: (message) =>
-      requireTelegramProxy('messages.peekGroupsFirstMessage').getGroupsFirstMessage(message),
     peek: (peerId, messageId) =>
       requireTelegramProxy('messages.peek').getMessageByPeer(peerId, messageId),
-    peekMessagesByGroupedId: (groupedId) =>
-      requireTelegramProxy('messages.peekMessagesByGroupedId').getMessagesByGroupedId(groupedId),
-    peekMidsByGroupedId: (groupedId, sort = 'asc') =>
-      requireTelegramProxy('messages.peekMidsByGroupedId').getMidsByGroupedId(groupedId, sort)
+    peekAlbum: (groupedId) =>
+      requireTelegramProxy('messages.peekAlbum').getMessagesByGroupedId(groupedId)
   });
 }

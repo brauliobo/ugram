@@ -1,3 +1,4 @@
+import {peekMainAlbumMessage} from '@helpers/messageAlbum';
 import AudioElement from '@components/audio';
 import {canHaveSuggestedPostReplyMarkup} from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
 import {ChatType} from '@components/chat/chatType';
@@ -292,7 +293,7 @@ export const BubblesUpdatesMixin = {
             let messages, tempIds;
             const groupedId = backend.model.message.groupedId(message);
             if(groupedId) {
-                messages = backend.messages.peekMessagesByGroupedId(groupedId);
+                messages = backend.messages.peekAlbum(groupedId);
                 const mids = messages.map(({mid}) => mid);
                 const lastMid = mids[mids.length - 1];
                 if(lastMid !== mid) {
@@ -317,7 +318,7 @@ export const BubblesUpdatesMixin = {
             }
             const reactionsElements = Array.from(_bubble.querySelectorAll('reactions-element'));
             if(reactionsElements.length) {
-                const mainMessage = backend.messages.peekGroupsFirstMessage(message);
+                const mainMessage = peekMainAlbumMessage(message);
                 reactionsElements.forEach((reactionsElement) => {
                     reactionsElement.changeContext(mainMessage);
                 });

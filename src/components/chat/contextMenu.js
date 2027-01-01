@@ -216,7 +216,7 @@ export default class ChatContextMenu {
         this.message = avatar ? undefined : (liveMessage || bubble._ugramContext?.message || bubble._ugramMessage);
         const groupedId = backend.model.message.groupedId(this.message);
         this.groupedMessages = groupedId ?
-          (await backend.messages.getMessagesByGroupedId(groupedId)) || bubble._ugramGroupedMessages :
+          (await backend.messages.getAlbum(groupedId)) || bubble._ugramGroupedMessages :
           undefined;
         if(!groupedItem && this.groupedMessages?.length) {
           this.message = backend.model.message.mainGrouped(this.groupedMessages);

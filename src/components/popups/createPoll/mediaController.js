@@ -119,7 +119,7 @@ export class PollMediaController {
     if(!trimmed) return;
     const token = ++this.operation;
     this.attach({type: 'link', url: trimmed});
-    const preview = await backend.messages.getWebPagePreview(trimmed).catch(() => undefined);
+    const preview = await backend.messages.getWebPage({url: trimmed, preview: true}).catch(() => undefined);
     if(!preview || !this.current(token) || this.options.getAttachment()?.url !== trimmed) return;
     const canonicalUrl = backend.model.media.isWebPage(preview.webpage) && preview.webpage.url ? preview.webpage.url : trimmed;
     this.attach({type: 'link', url: canonicalUrl, preview});

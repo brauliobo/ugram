@@ -299,7 +299,7 @@ export const BubblesMediaAndLookupMixin = {
           });
       }
       const message1 = this.chat.getMessage(bubbleFullMid);
-      const message = await backend.messages.getMessageWithReplies(message1);
+      const message = await backend.threads.getMessageWithReplies({message: message1});
       const repliesInfo = backend.model.message.repliesInfo(message);
       if(!repliesInfo) {
           return;
@@ -385,8 +385,8 @@ export const BubblesMediaAndLookupMixin = {
       return item === null || item === void 0 ? void 0 : item.element;
   },
   async getGroupedBubble(peerId, groupId) {
-      const mids = await backend.messages.getMidsByGroupedId(groupId);
-      for(const mid of mids) {
+      const album = await backend.messages.getAlbum(groupId);
+      for(const {mid} of album) {
           const fullMid = makeFullMid(peerId, mid);
           const bubble = this.getBubble(fullMid);
           if(bubble && !this.skippedMids.has(fullMid)) {

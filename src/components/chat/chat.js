@@ -1,3 +1,4 @@
+import {albumMessageIds} from '@helpers/messageAlbum';
 import EventListenerBase from '@helpers/eventListenerBase';
 import {logger, LogTypes} from '@lib/logger';
 import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
@@ -485,7 +486,7 @@ export default class Chat extends EventListenerBase {
   }
 
   async getMidsByMid(peerId, mid) {
-    return backend.messages.getMidsByMessage(this.getMessageByPeer(peerId, mid));
+    return albumMessageIds(this.getMessageByPeer(peerId, mid));
   }
 
   getHistoryStorage(ignoreThreadId) {

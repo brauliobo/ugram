@@ -1,3 +1,4 @@
+import {peekMainAlbumMessage} from '@helpers/messageAlbum';
 import animationIntersector from '@components/animationIntersector';
 import {ChatType} from '@components/chat/chatType';
 import {attachHistorySkeleton, detachHistorySkeleton} from '@components/chat/historySkeleton';
@@ -202,7 +203,7 @@ export const BubblesPeerSetupMixin = {
               }
               // * set draft if already in this peer
               if(options.text) {
-                  backend.messages.setDraft(this.peerId, this.chat.threadId, options.text);
+                  backend.drafts.set({peerId: this.peerId, threadId: this.chat.threadId, text: options.text});
               }
               return null;
           }
@@ -609,7 +610,7 @@ export const BubblesPeerSetupMixin = {
               if(!message)
                   continue;
               if(backend.model.message.isRegular(message)) {
-                  message = backend.messages.peekGroupsFirstMessage(message);
+                  message = peekMainAlbumMessage(message);
               }
               if(!message)
                   continue;

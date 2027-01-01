@@ -1,4 +1,4 @@
-import {createManagerService} from '../transport';
+import {createManagerService, invokeTelegramManager} from '../transport';
 
 export const threadsBindings = Object.freeze({
   getDiscussion: ['appMessagesManager', 'getDiscussionMessage'],
@@ -8,5 +8,10 @@ export const threadsBindings = Object.freeze({
 });
 
 export function createThreadsService(context) {
-  return createManagerService(threadsBindings, context);
+  return Object.assign(createManagerService(threadsBindings, context), {
+    getMessageWithReplies({message, comments}) {
+      const method = comments ? 'getMessageWithCommentReplies' : 'getMessageWithReplies';
+      return invokeTelegramManager('appMessagesManager', method, [message], context);
+    }
+  });
 }

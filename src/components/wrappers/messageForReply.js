@@ -67,8 +67,9 @@ export default async function wrapMessageForReply(options) {
             let usingFullGrouped = true;
             const groupedId = backend.model.message.groupedId(message);
             if (groupedId) {
+                const album = await accountBackend.messages.getAlbum(groupedId);
                 if (usingMids) {
-                    const mids = await accountBackend.messages.getMidsByMessage(message);
+                    const mids = album.map((item) => item.mid);
                     if (usingMids.length === mids.length) {
                         for (const mid of mids) {
                             if (!usingMids.includes(mid)) {
@@ -82,7 +83,7 @@ export default async function wrapMessageForReply(options) {
                     }
                 }
                 if (usingFullGrouped) {
-                    const groupedText = await accountBackend.messages.getGroupedText(groupedId);
+                    const groupedText = accountBackend.model.message.groupedText(album);
                     textMessage = groupedText;
                     options.text = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.message) || '';
                     entities = (groupedText === null || groupedText === void 0 ? void 0 : groupedText.totalEntities) || [];

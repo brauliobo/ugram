@@ -1,3 +1,4 @@
+import {mainAlbumMessage} from '@helpers/messageAlbum';
 import IS_TOUCH_SUPPORTED from '@environment/touchSupport';
 import {IS_APPLE, IS_MOBILE} from '@environment/userAgent';
 import I18n, {i18n} from '@lib/langPack';
@@ -234,7 +235,7 @@ export async function initReactionsMenu(ctx) {
   const reactions = ctx.message.reactions;
   const tags = ctx.message.peerId === backend.session.peekMyId() && (!reactions || backend.model.reaction.areReactionsAsTags(reactions));
   const reactionsMessage = backend.model.message.isRegular(ctx.message) ?
-    await backend.messages.getGroupsFirstMessage(ctx.message) :
+    await mainAlbumMessage(ctx.message) :
     ctx.message;
   const reactionsMenuPosition = (IS_APPLE || IS_TOUCH_SUPPORTED || true) ? 'horizontal' : 'vertical';
   const reactionsMenu = ctx.reactionsMenu = new ChatReactionsMenu({

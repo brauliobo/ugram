@@ -152,7 +152,7 @@ describe('backend contract & Telegram provider', () => {
       expect(backend.dialogs.peek(999999999)).toBeUndefined();
       expect(backend.profile.peekFull(999999999)).toBeUndefined();
       expect(backend.messages.peek(999999999, 1)).toBeUndefined();
-      expect(() => backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'missing-group'})).toThrow();
+      expect(backend.messages.peekAlbum('missing-group')).toEqual([]);
       expect(host.tabs.peekAllStates()).toEqual([]);
       expect(host.tabs.peekOpenCount()).toBe(0);
       expect(backend.session.peekMyId()).toBe(NULL_PEER_ID);
