@@ -2,19 +2,10 @@
   "e2e/activeSessionsVue.spec.js": {
     "location": 1
   },
-  "e2e/adminRecentActionsVue.spec.js": {
-    "location": 1
-  },
   "e2e/aiEditorVue.spec.js": {
     "location": 1
   },
   "e2e/authenticatedUgramSettings.spec.js": {
-    "location": 1
-  },
-  "e2e/chatDiscussionVue.spec.js": {
-    "location": 1
-  },
-  "e2e/chatReactionsVue.spec.js": {
     "location": 1
   },
   "e2e/chatTranslationVue.spec.js": {
@@ -23,22 +14,10 @@
   "e2e/contactsBlockedUsersVue.spec.js": {
     "location": 1
   },
-  "e2e/directMessagesGifsVue.spec.js": {
-    "location": 1
-  },
   "e2e/editContactVue.spec.js": {
     "location": 1
   },
-  "e2e/groupStickersVue.spec.js": {
-    "location": 1
-  },
   "e2e/inputFieldMessageAiVue.spec.js": {
-    "location": 1
-  },
-  "e2e/newChannelVue.spec.js": {
-    "location": 1
-  },
-  "e2e/newGroupVue.spec.js": {
     "location": 1
   },
   "e2e/passcodeLockVue.spec.js": {
@@ -132,13 +111,6 @@
   "src/components/sidebarLeft/tabs/contactsController.test.js": {
     "location": 1
   },
-  "src/components/sidebarRight/tabs/adminRecentActions/logEntryModel.test.js": {
-    "location": 1,
-    "sourceText": 6
-  },
-  "src/components/vueTabs/CreationAvatarEditor.test.js": {
-    "location": 1
-  },
   "src/components/vueTabs/SessionAvatar.test.js": {
     "location": 1,
     "moduleMock": 3
@@ -154,49 +126,11 @@
     "location": 1,
     "fakeService": 2
   },
-  "src/components/vueTabs/adminRecentActionsModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/adminRecentActionsPresentation.test.js": {
-    "location": 1,
-    "sourceText": 3
-  },
-  "src/components/vueTabs/chatDiscussionModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/chatReactionsModel.test.js": {
-    "location": 1,
-    "sourceText": 1
-  },
-  "src/components/vueTabs/directMessagesModel.test.js": {
-    "location": 1
-  },
-  "src/components/vueTabs/editChatLocationModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
   "src/components/vueTabs/editContactModel.test.js": {
     "location": 1,
     "fakeService": 2
   },
   "src/components/vueTabs/emailSetupModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/groupStickersModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/groupStickersNavigation.test.js": {
-    "location": 1
-  },
-  "src/components/vueTabs/newChannelModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/newGroupModel.test.js": {
     "location": 1,
     "fakeService": 2
   },
@@ -260,10 +194,6 @@
     "location": 1,
     "fakeService": 3
   },
-  "src/tests/appAccountManagerGroupFeatures.test.js": {
-    "location": 1,
-    "fakeService": 3
-  },
   "src/tests/appAccountManagerSecurity.test.js": {
     "location": 1,
     "fakeService": 3
@@ -271,25 +201,13 @@
   "src/tests/appAttachMenuBotsManagerToggle.test.js": {
     "location": 1
   },
-  "src/tests/appChatsManagerGroupFeatures.test.js": {
-    "location": 1,
-    "fakeService": 5
-  },
   "src/tests/appExportManager.test.js": {
     "location": 1,
     "fakeService": 3
   },
-  "src/tests/appMessagesManagerGroupFeatures.test.js": {
-    "location": 1,
-    "fakeService": 4
-  },
   "src/tests/appMessagesManagerTranscription.test.js": {
     "location": 1,
     "fakeService": 3
-  },
-  "src/tests/appReactionsManagerParticipantDeletion.test.js": {
-    "location": 1,
-    "fakeService": 10
   },
   "src/tests/appUsersManagerDiscovery.test.js": {
     "location": 1,
@@ -324,11 +242,6 @@
     "moduleMock": 1,
     "fakeService": 2,
     "sourceText": 1
-  },
-  "src/tests/deleteMegagroupMessages.test.js": {
-    "location": 1,
-    "moduleMock": 17,
-    "fakeService": 12
   },
   "src/tests/deletedContentAndSelectionHover.test.js": {
     "location": 1,
