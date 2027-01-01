@@ -35,6 +35,7 @@ function wireWorkers({connectInProcessTab, cryptoPort, lottiePort, handleLocalCa
  * already logged in on this device; without them the app starts logged out.
  */
 export async function boot({server = new TelegramServer(), accounts = []} = {}) {
+  waiting.clear();
   if(!process.env.UGRAM_INT_BUNDLE_DIR) {
     throw new Error('UGRAM_INT_BUNDLE_DIR is not set; run integration tests via vitest.integration.config.mjs');
   }

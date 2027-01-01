@@ -23,7 +23,6 @@ export function until(server, what, read) {
     const unreg = onClosePage(() => {
       observer.disconnect();
       server.watchers.delete(check);
-      waiting.delete(what);
     });
     done = () => {
       unreg();

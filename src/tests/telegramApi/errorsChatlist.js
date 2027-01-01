@@ -152,5 +152,34 @@ export const CHATLIST_ERRORS = {
   'chatlists.leaveChatlist': {
     FILTER_ID_INVALID: 400,
     FILTER_NOT_SUPPORTED: 400
+  },
+  'messages.getSavedDialogs': {
+    SAVED_ID_EMPTY: 400
+  },
+  'messages.getSavedDialogsByID': {
+    PEER_ID_INVALID: 400,
+    SAVED_ID_EMPTY: 400
+  },
+  'messages.getSavedHistory': {
+    PEER_ID_INVALID: 400,
+    SAVED_ID_EMPTY: 400
+  },
+  'messages.readSavedHistory': {
+    PEER_ID_INVALID: 400,
+    SAVED_ID_EMPTY: 400
+  },
+  'messages.toggleSavedDialogPin': {
+    PEER_ID_INVALID: 400,
+    PINNED_DIALOGS_TOO_MUCH: 400
+  },
+  'messages.reorderPinnedSavedDialogs': {
+    PEER_ID_INVALID: 400
+  },
+  'messages.toggleSuggestedPostApproval': {
+    BALANCE_TOO_LOW: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    MSG_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    SCHEDULE_DATE_INVALID: 400
   }
 };

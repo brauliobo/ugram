@@ -121,7 +121,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, mentioned = false, date} = {}) {
+  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, savedPeerId, suggestedPost, mentioned = false, date} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -138,6 +138,8 @@ export class World extends Entities {
       ...(action && {action}),
       ...(fwdFrom && {fwdFrom}),
       ...(replyMarkup && {replyMarkup}),
+      ...(savedPeerId && {savedPeerId}),
+      ...(suggestedPost && {suggestedPost}),
       ...(mentioned && {mentioned: true})
     };
     const reply = replyTo && this.replyHeader(fromId, peer, replyTo);
@@ -374,8 +376,12 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
+<<<<<<< HEAD
     const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage} = message;
     const media = pollMediaView(this, viewerId, message);
+=======
+    const {id, peer, fromId, date, post, action, media, entities, editDate, groupedId, fwdFrom, replyMarkup, savedPeerId, suggestedPost} = message;
+>>>>>>> 7846df0 (tests: telegramApi: support Saved Messages dialogs, monoforum direct messages, and suggested posts)
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
     const out = fromId === viewerId && !post;
@@ -385,6 +391,7 @@ export class World extends Entities {
       ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
       peer_id: peer,
       date,
+      ...(savedPeerId && {saved_peer_id: savedPeerId}),
       ...(replyTo && {reply_to: replyTo}),
       ...(fwdFrom && {fwd_from: fwdFrom}),
       ...(richMessage && {rich_message: richMessage}),
@@ -406,6 +413,7 @@ export class World extends Entities {
       ...(editDate && {edit_date: editDate}),
       ...(groupedId && {grouped_id: groupedId}),
       ...(replyMarkup && {reply_markup: replyMarkup}),
+      ...(suggestedPost && {suggested_post: suggestedPost}),
       ...(post && {views: 1, forwards: 0})
     };
   }

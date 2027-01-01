@@ -131,7 +131,11 @@ export const topicHistory = (world, viewerId, forum, topicId) => world.history(v
 
 /** Where an `InputReplyTo` puts a new message: the topic, and the message it answers. */
 export function destination(world, viewerId, peer, input) {
+  if(input?._ === 'inputReplyToMonoForum') {
+    return {savedPeerId: world.peerFromInput(viewerId, input.monoforum_peer_id)};
+  }
   const replyTo = input?.reply_to_msg_id;
+  const monoforumPeer = input?.monoforum_peer_id ? world.peerFromInput(viewerId, input.monoforum_peer_id) : undefined;
   const quote = input?.quote_text !== undefined ? {
     quoteText: input.quote_text,
     ...(input.quote_entities?.length && {quoteEntities: input.quote_entities}),
@@ -139,7 +143,7 @@ export function destination(world, viewerId, peer, input) {
   } : undefined;
   const forum = world.isChannel(peer) && world.chats.get(peer.channel_id);
   if(!forum?.forum) {
-    return {replyTo, ...quote};
+    return {replyTo, ...(monoforumPeer && {savedPeerId: monoforumPeer}), ...quote};
   }
 
   const answered = replyTo && world.message(viewerId, peer, replyTo);

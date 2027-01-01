@@ -4,6 +4,7 @@ import {destination, topicOf} from '../world/topics';
 import {getPeerSettings} from '../world/contacts';
 import {chargeStars} from '../world/reactions';
 import {applyTodoMediaEdit} from '../world/polls';
+import {paymentsWorld} from '../world/payments';
 
 const MAX_LENGTH = 4096;
 
@@ -269,10 +270,27 @@ export default {
         chargeStars(world, me, requiredStars, error);
       }
     }
+    if(params.suggested_post?.price?._ === 'starsAmount' && BigInt(params.suggested_post.price.amount || 0) > 0n) {
+      const ledger = paymentsWorld(world).ledger(me);
+      if(ledger.starsBalance < BigInt(params.suggested_post.price.amount)) {
+        throw error('BALANCE_TOO_LOW');
+      }
+    }
+    const chat = world.isChannel(peer) ? world.chats.get(peer.channel_id) : undefined;
+    const dest = destination(world, me, peer, params.reply_to);
+    const savedPeerId = dest.savedPeerId || (chat?.kind === 'monoforum' ? world.peerFromInput(me, {_: 'inputPeerSelf'}, error) : undefined);
+    const suggestedPost = params.suggested_post ? {
+      _: 'suggestedPost',
+      pFlags: {},
+      ...(params.suggested_post.price && {price: params.suggested_post.price}),
+      ...(params.suggested_post.schedule_date && {schedule_date: params.suggested_post.schedule_date})
+    } : undefined;
     const sent = world.send(me, peer, {
       text: textOf(context, params.message),
       entities: params.entities,
-      ...destination(world, me, peer, params.reply_to)
+      ...dest,
+      ...(savedPeerId && {savedPeerId}),
+      ...(suggestedPost && {suggestedPost})
     });
     params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
     const message = world.messageView(me, sent.message);
@@ -363,6 +381,7 @@ export default {
       cache_time: 60,
       users: []
     };
+<<<<<<< HEAD
   },
 
   'messages.getSponsoredMessages'({peer}, context) {
@@ -505,5 +524,7 @@ export default {
       updates.push({_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1});
     }
     return server.updates(me, updates);
+=======
+>>>>>>> 7846df0 (tests: telegramApi: support Saved Messages dialogs, monoforum direct messages, and suggested posts)
   }
 };

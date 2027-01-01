@@ -131,12 +131,15 @@ export class Entities {
       };
     }
 
+    const isMonoforum = chat.kind === 'monoforum';
     return {
       _: 'channel',
       pFlags: {
         ...(creator && {creator: true}),
         ...(left && {left: true}),
-        ...(chat.kind === 'channel' ? {broadcast: true} : {megagroup: true}),
+        ...(!isMonoforum && (chat.kind === 'channel' ? {broadcast: true} : {megagroup: true})),
+        ...(isMonoforum && {monoforum: true}),
+        ...(chat.broadcastMessagesAllowed && {broadcast_messages_allowed: true}),
         ...(chat.forum && {forum: true})
       },
       id,
@@ -144,6 +147,7 @@ export class Entities {
       title: chat.title,
       ...(chat.username && {username: chat.username}),
       ...(chat.linkedCommunityId && {linked_community_id: chat.linkedCommunityId}),
+      ...(chat.linkedMonoforumId && {linked_monoforum_id: chat.linkedMonoforumId}),
       photo,
       date: chat.date,
       participants_count: chat.members.size
@@ -161,8 +165,11 @@ export class Entities {
       if(value._ === 'peerUser') users.add(value.user_id);
       else if(value._ === 'updateUser' || value._ === 'updateUserName') users.add(value.user_id);
       else if(value._ === 'peerChat') chats.add(value.chat_id);
-      else if(value._ === 'peerChannel') chats.add(value.channel_id);
-      else if(value._ === 'messageActionChangeCommunity' && value.community_id) chats.add(Number(value.community_id));
+      else if(value._ === 'peerChannel') {
+        chats.add(value.channel_id);
+        const linkedId = this.chats.get(value.channel_id)?.linkedMonoforumId;
+        if(linkedId) chats.add(linkedId);
+      }
       else Object.values(value).forEach(visit);
     };
     values.forEach(visit);

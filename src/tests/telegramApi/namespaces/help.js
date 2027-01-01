@@ -126,6 +126,11 @@ export default {
       giveaway_countries_max: 10,
       giveaway_period_max: 604800,
       premium_promo_order: ['double_limits', 'stories', 'voice_to_text', 'faster_download', 'translations'],
+      stars_suggested_post_amount_min: 5,
+      stars_suggested_post_amount_max: 10000,
+      stars_suggested_post_commission_permille: 850,
+      stars_suggested_post_age_min: 86400,
+      stars_usd_withdraw_rate_x1000: 1300,
       ...(world.appConfig || {})
     };
     return {
