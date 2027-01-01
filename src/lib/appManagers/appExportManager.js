@@ -67,6 +67,22 @@ export class AppExportManager extends AppManager {
             }
         }
     }
+    async getChatsByIds(chatIds) {
+        const chats = [];
+        for(let start = 0; start < chatIds.length; start += 100) {
+            const id = chatIds.slice(start, start + 100);
+            const result = await this.invokeWithTakeout('messages.getChats', {id});
+            this.appChatsManager.saveApiChats(result.chats);
+            chats.push(...result.chats);
+        }
+        return {chats};
+    }
+    async getLeftChannels(offset) {
+      const result = await this.invokeWithTakeout('channels.getLeftChannels', {offset});
+      this.appChatsManager.saveApiChats(result.chats);
+      return result;
+    }
+
     getSplitRanges({overwrite = false} = {}) {
         if (!overwrite && this.splitRanges) return Promise.resolve(this.splitRanges);
         if (!overwrite && this.splitRangesPromise) return this.splitRangesPromise;
@@ -90,18 +106,21 @@ export class AppExportManager extends AppManager {
             takeout_id: session.id
         }, options);
     }
-    getTakeoutHistory({addOffset = 0, maxId = 0, minId = 0, offsetDate = 0, offsetId = 0, limit = 100, peerId} = {}, options = {}) {
+    getTakeoutHistory({addOffset = 0, maxId = 0, minId = 0, offsetDate = 0, offsetId = 0, limit = 100, peerId, ownOnly} = {}, options = {}) {
         const peer = this.appPeersManager.getInputPeerById(peerId);
-        return this.invokeWithTakeout('messages.getHistory', {
-            add_offset: addOffset,
-            hash: 0,
-            limit,
-            max_id: maxId,
-            min_id: minId,
-            offset_date: offsetDate,
-            offset_id: offsetId,
-            peer
-        }, options).then((result) => {
+        const page = {add_offset: addOffset, hash: 0, limit, max_id: maxId, min_id: minId, offset_id: offsetId, peer};
+        const request = ownOnly ? this.invokeWithTakeout('messages.search', {
+            ...page,
+            from_id: {_: 'inputPeerSelf'},
+            filter: {_: 'inputMessagesFilterEmpty'},
+            q: '',
+            min_date: 0,
+            max_date: offsetDate
+        }, options) : this.invokeWithTakeout('messages.getHistory', {
+            ...page,
+            offset_date: offsetDate
+        }, options);
+        return request.then((result) => {
             if (result?.chats || result?.users) this.appPeersManager.saveApiPeers(result);
             if (Array.isArray(result?.messages)) this.appMessagesManager.saveMessages(result.messages);
             return result;

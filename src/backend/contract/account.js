@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const accountContract = defineDomainContract({
   domain: 'account',
   methods: {
+    getFormerChats: query({feature: 'account.export', params: ['offset'], returns: '{items: Peer[], done: boolean}'}),
+    getExportGroups: query({feature: 'account.export', params: ['peerIds'], returns: 'Peer[]'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),

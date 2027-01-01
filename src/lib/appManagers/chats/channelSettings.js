@@ -16,18 +16,6 @@ export class ChatsChannelSettingsMixin {
     });
   }
 
-  // Load channels the account has left so account management can offer recovery.
-  getLeftChannels(offset = 0) {
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'channels.getLeftChannels',
-      params: {offset},
-      processResult: (result) => {
-        this.saveApiChats(result.chats);
-        return result;
-      }
-    });
-  }
-
   updateUsername(id, username, doNotRefresh) {
     const promise = this.apiManager.invokeApi('channels.updateUsername', {
       channel: this.getChannelInput(id),

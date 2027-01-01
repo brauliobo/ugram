@@ -266,34 +266,6 @@ export class AppChatsManager extends AppManager {
     getChats() {
         return this.chats;
     }
-    getChatsByIds(chatIds = [], {chunkSize = 100, overwrite = false} = {}) {
-        const ids = [...new Set((Array.isArray(chatIds) ? chatIds : [chatIds]).filter((id) => id !== undefined && id !== null).map((id) => String(id)))];
-        if (!ids.length) {
-            return Promise.resolve({
-                _: 'messages.chats',
-                chats: []
-            });
-        }
-        const chunks = [];
-        for (let i = 0; i < ids.length; i += chunkSize) {
-            chunks.push(ids.slice(i, i + chunkSize));
-        }
-        return Promise.all(chunks.map((id) => this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getChats',
-            params: {id},
-            options: {
-                cacheKey: JSON.stringify(id),
-                overwrite
-            },
-            processResult: (result) => {
-                this.saveApiChats(result.chats);
-                return result;
-            }
-        }))).then((results) => ({
-            _: 'messages.chats',
-            chats: results.flatMap((result) => result.chats || [])
-        }));
-    }
     setLinkedCommunityId(chatId, communityId) {
         var _a;
         const chat = this.chats[chatId];

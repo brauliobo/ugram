@@ -1,6 +1,11 @@
 import {createManagerService, invokeTelegramManager} from '../transport';
 
 export const accountBindings = Object.freeze({
+  getFormerChats: [
+    'appExportManager', 'getLeftChannels', undefined,
+    ({chats, count}) => ({items: chats, done: count === undefined || !chats.length})
+  ],
+  getExportGroups: ['appExportManager', 'getChatsByIds', (ids) => [ids.map((id) => id.toChatId())], (result) => result.chats],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],
