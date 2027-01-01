@@ -157,7 +157,7 @@ export const fireMessageEffectByBubble = ({ timeEffect, bubble, e, scrollable })
     });
 };
 const buildTimeTooltipTitle = ({isMessage, message, fwdInfo, editDate}) => {
-    let title = getFullDate(new Date(message.date * 1000));
+    let title = getFullDate(new Date(backend.model.message.date(message) * 1000));
     if(isMessage) {
         title += (editDate && !backend.model.message.isEditHide(message) ? `\nEdited: ${getFullDate(new Date(editDate * 1000))}` : '') +
             (fwdInfo ? `\nOriginal: ${getFullDate(new Date(fwdInfo.savedDate || fwdInfo.date * 1000))}` : '');
@@ -183,7 +183,7 @@ export var MessageRender;
         const includeDate = message.peerId === backend.session.peekMyId() && (!options.isOut /*  || !!options.chat.threadId */);
         const args = [];
         const fwdInfo = isMessage && msgModel.isForwarded(message) ? msgModel.forwardInfo(message) : undefined;
-        let timestamp = message.date;
+        let timestamp = backend.model.message.date(message);
         if (includeDate && fwdInfo) {
             const fwdTime = fwdInfo.savedDate || fwdInfo.date;
             timestamp = fwdTime || timestamp;

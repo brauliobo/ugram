@@ -1,4 +1,5 @@
 import backend from '@backend';
+import {getTimelineDate} from '@components/chat/utils';
 function getMessageId(message) {
     return backend.model.participant.isAdminLogEvent(message) ? +message.id : message.mid;
 }
@@ -8,7 +9,7 @@ export default function compareBubbleTimelineMessages(message1, message2) {
     if (!isEphemeral1 && !isEphemeral2) {
         return getMessageId(message1) - getMessageId(message2);
     }
-    const timestampDiff = message1.date - message2.date;
+    const timestampDiff = getTimelineDate(message1) - getTimelineDate(message2);
     if (timestampDiff) {
         return timestampDiff;
     }

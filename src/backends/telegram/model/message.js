@@ -375,6 +375,7 @@ export default Object.freeze({
     return msg.peerId ?? (msg.peer_id ? getPeerId(msg.peer_id) : undefined);
   },
   unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
+  date: (msg) => msg?.date,
   text: (msg) => msg?.message || '',
   contentDetails: (msg) => ({
     mid: msg.mid,

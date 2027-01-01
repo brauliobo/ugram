@@ -280,8 +280,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       if(summaryText) {
         row.title.textContent = summaryText;
       }
-      if(message.date) {
-        row.subtitle.replaceChildren(formatFullSentTime(message.date));
+      if(backend.model.message.date(message)) {
+        row.subtitle.replaceChildren(formatFullSentTime(backend.model.message.date(message)));
       }
     }
 

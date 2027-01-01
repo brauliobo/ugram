@@ -466,7 +466,7 @@ export const BubblesRenderWebPageMixin = {
       bubble.middlewareHelper = middlewareHelper;
       bubble.dataset.mid = '' + message.mid;
       bubble.dataset.peerId = '' + message.peerId;
-      bubble.dataset.timestamp = '' + message.date;
+      bubble.dataset.timestamp = '' + backend.model.message.date(message);
       const previewMessage = backend.model.message.buildWebPagePreview(message, media);
       await this.renderMessage({
           message: previewMessage,

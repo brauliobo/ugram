@@ -56,7 +56,7 @@ function createResultRow(message, options) {
   const savedThreadId = backend.model.message.savedPeerId(message);
   return {
     id: `${message.peerId || options.peerId}:${message.mid}`,
-    date: message.date || 0,
+    date: backend.model.message.date(message) || 0,
     fromName: sender.fromName,
     message,
     mid: message.mid,

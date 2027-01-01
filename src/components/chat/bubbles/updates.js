@@ -285,7 +285,7 @@ export const BubblesUpdatesMixin = {
             // * check timing of scheduled message
             if(this.chat.type === ChatType.Scheduled) {
                 const timestamp = Date.now() / 1000 | 0;
-                const maxTimestamp = tempMessage.date - 10;
+                const maxTimestamp = backend.model.message.date(tempMessage) - 10;
                 if(timestamp >= maxTimestamp) {
                     this.deleteMessagesByIds([fullMid]);
                 }

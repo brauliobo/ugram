@@ -90,6 +90,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.peer.chatThemeEmoji` | theme_emoticon | string |
 | `backend.model.peer.primaryInviteLink` | exported_invite | link |
 | `backend.model.peer.lastSeenAt` | status.was_online | timestamp |
+| `backend.model.message.date` | date | Unix time in seconds |
 | `backend.model.message.text` | message | string |
 | `backend.model.message.contentDetails` | message | `{mid, date, media, document, previewUrl, entities}` |
 | `backend.model.message.actionDetails` | fields of messageAction\* | the action's facts by meaning, peers as peer ids |

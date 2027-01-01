@@ -324,7 +324,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         middleware,
                         wrapOptions,
                         peerId: geoMessage.fromId,
-                        date: geoMessage.date,
+                        date: backend.model.message.date(geoMessage),
                         editDate: backend.model.message.editDate(geoMessage),
                         onLiveExpire: (footer) => {
                             bubble.classList.add('is-message-empty');
@@ -348,7 +348,7 @@ export const BubblesRenderMediaExtrasMixin = {
                         this.updateLocalOnEdit.set(bubble, (newMessage) => {
                             updateGeo({
                                 messageMedia: newMessage.media,
-                                date: newMessage.date,
+                                date: backend.model.message.date(newMessage),
                                 editDate: backend.model.message.editDate(newMessage)
                             });
                         });

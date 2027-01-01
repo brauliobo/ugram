@@ -19,6 +19,9 @@ export function isGuestChatMessage(message) {
 export function getGuestChatViaFromId(message) {
     return backend.model.message.isRegular(message) ? backend.model.message.guestChatViaPeerId(message) : undefined;
 }
+export function getTimelineDate(message) {
+    return backend.model.participant.isAdminLogEvent(message) ? message.date : backend.model.message.date(message);
+}
 export function getMid(message) {
     if (backend.model.participant.isAdminLogEvent(message))
         return +message.id;

@@ -342,7 +342,7 @@ export function createSearchController(props, inputSearch, results) {
       }
       if(extra.length) {
         localAdded = extra.length;
-        messages = [...messages, ...extra].sort((a, b) => ((b.date || 0) - (a.date || 0)) || (Number(b.mid ?? b.id ?? 0) - Number(a.mid ?? a.id ?? 0)));
+        messages = [...messages, ...extra].sort((a, b) => ((backend.model.message.date(b) || 0) - (backend.model.message.date(a) || 0)) || (Number(b.mid ?? b.id ?? 0) - Number(a.mid ?? a.id ?? 0)));
       }
     }
 

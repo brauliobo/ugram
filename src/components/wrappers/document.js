@@ -155,7 +155,7 @@ export default async function wrapDocument({ message, middleware, withTime, font
         const bytesJoiner = ' / ';
         const descriptionParts = [bytesEl];
         if (withTime) {
-            descriptionParts.push(formatFullSentTime(message.date));
+            descriptionParts.push(formatFullSentTime(backend.model.message.date(message)));
         }
         if (showSender) {
             descriptionParts.push(await wrapSenderToPeer(message));

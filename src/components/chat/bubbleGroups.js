@@ -6,7 +6,7 @@ import forEachReverse from '@helpers/array/forEachReverse';
 import partition from '@helpers/array/partition';
 import { avatarNew } from '@components/avatarNew';
 import { ChatType } from './chatType';
-import { getGuestChatViaFromId, getMid, isMessage, isMessageForVerificationBot } from '@components/chat/utils';
+import { getGuestChatViaFromId, getMid, getTimelineDate, isMessage, isMessageForVerificationBot } from '@components/chat/utils';
 import { canHaveSuggestedPostReplyMarkup } from '@components/chat/bubbleParts/suggestedPostReplyMarkup';
 import ChatThreadSeparator from '@components/chat/bubbleParts/chatThreadSeparator';
 import compareBubbleTimelineMessages from '@components/chat/compareBubbleTimelineMessages';
@@ -614,14 +614,14 @@ export default class BubbleGroups {
         return resolveBubbleSenderId(message, this.chat.peerId);
     }
     generateGroupMid(message, dateTimestamp) {
-        const { date: timestamp } = message;
+        const timestamp = getTimelineDate(message);
         const mid = getMid(message);
         return this.chat.type === ChatType.Scheduled ? +`${(timestamp * 1000 - dateTimestamp) / 1000}.${+('' + mid).replace('.', '')}` : mid;
     }
     createItem(bubble, message, reverse) {
         const messageKind = backend.model.message.kind(message);
         const single = !(messageKind === MessageKind.REGULAR || (messageKind === MessageKind.SERVICE && message.action && SERVICE_AS_REGULAR.has(backend.model.message.actionKind(message.action))));
-        const { date: timestamp } = message;
+        const timestamp = getTimelineDate(message);
         const mid = getMid(message);
         const { dateTimestamp } = this.chat.bubbles.getDateForDateContainer(timestamp);
         const item = {

@@ -202,7 +202,7 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
       () => {
         popup.send(true);
       },
-      popup.chat.input.editMessage?.date ? makeDateFromTimestamp(popup.chat.input.editMessage.date) : undefined
+      backend.model.message.date(popup.chat.input.editMessage) ? makeDateFromTimestamp(backend.model.message.date(popup.chat.input.editMessage)) : undefined
     );
     return;
   }

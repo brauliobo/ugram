@@ -115,7 +115,7 @@ export const dialogRenderingMethods = {
       lastMessage && backend.model.message.kind(lastMessage),
       lastMessage?.peerId,
       lastMessage?.mid,
-      lastMessage?.date,
+      backend.model.message.date(lastMessage),
       backend.model.message.editDate(message),
       message?.fromId,
       message?.fwdFromId,
@@ -142,7 +142,7 @@ export const dialogRenderingMethods = {
     const {dialogs} = await backend.dialogs.list({folderId: peerId, cachedOnly: true, skipMigrated: true});
     const topics = dialogs.filter((d) => backend.model.dialog.isForumTopic(d));
     return projectRecentForumTopics(topics, (topic) => {
-      return backend.messages.peek(peerId, backend.model.dialog.topMessageId(topic))?.date || topic.date;
+      return backend.model.message.date(backend.messages.peek(peerId, backend.model.dialog.topMessageId(topic))) || topic.date;
     });
   },
 
@@ -339,7 +339,7 @@ export const dialogRenderingMethods = {
       // * the label is relative to the current day, so it is refreshed even when
       // * the subtitle itself was left alone
       if(lastMessage || draftMessage) {
-        const date = draftMessage ? Math.max(draftMessage.date, lastMessage?.date || 0) : lastMessage.date;
+        const date = draftMessage ? Math.max(draftMessage.date, backend.model.message.date(lastMessage) || 0) : backend.model.message.date(lastMessage);
         const dayKey = Math.floor(Date.now() / 60000);
         if(
           dom.lastTimeTimestamp !== date ||

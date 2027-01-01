@@ -1,7 +1,7 @@
 import {computeMessageForwardability} from '@components/chat/bubbleStateControllers';
 import {ChatType} from '@components/chat/chatType';
 import {clearCollapsedBubbleBar, ensureCollapsedBubbleBar} from '@components/chat/ugramHistory';
-import {isGuestChatMessage, isMessage, isMessageForVerificationBot} from '@components/chat/utils';
+import {getTimelineDate, isGuestChatMessage, isMessage, isMessageForVerificationBot} from '@components/chat/utils';
 import Icon from '@components/icon';
 import AppMediaViewer from '@components/mediaViewer';
 import showStickersPopup from '@components/popups/stickers';
@@ -505,7 +505,7 @@ export const BubblesMediaAndLookupMixin = {
               const message = bubble._ugramMessage;
               const item = this.bubbleGroups.getItemByBubble(bubble);
               const group = item === null || item === void 0 ? void 0 : item.group;
-              if(group && item.message.date !== message.date) {
+              if(group && backend.model.message.date(item.message) !== backend.model.message.date(message)) {
                   this.bubbleGroups.removeItem(item);
                   modifiedGroups.add(group);
               }
@@ -783,7 +783,7 @@ export const BubblesMediaAndLookupMixin = {
           newBubble.middlewareHelper = middlewareHelper;
           newBubble.dataset.mid = '' + (isMessage(message) ? message.mid : message.id);
           newBubble.dataset.peerId = '' + (isMessage(message) ? message.peerId : this.chat.peerId);
-          newBubble.dataset.timestamp = '' + message.date;
+          newBubble.dataset.timestamp = '' + getTimelineDate(message);
           if(prevBubble) {
               // Keep prevBubble & its Vue shell mounted and intact until processBatch swaps
               // newBubble into the DOM atomically, avoiding blank-frame flicker during async render.

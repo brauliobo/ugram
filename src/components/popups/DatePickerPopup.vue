@@ -258,8 +258,8 @@ async function fetchMonthMedia(month) {
     });
     const next = new Map(mediaByDay.value);
     for(const message of result.messages || []) {
-      if(backend.model.message.isRegular(message) && message.media && !next.has(dateKey(new Date(message.date * 1000)))) {
-        next.set(dateKey(new Date(message.date * 1000)), message);
+      if(backend.model.message.isRegular(message) && message.media && !next.has(dateKey(new Date(backend.model.message.date(message) * 1000)))) {
+        next.set(dateKey(new Date(backend.model.message.date(message) * 1000)), message);
       }
     }
     mediaByDay.value = next;

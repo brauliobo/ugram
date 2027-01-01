@@ -364,7 +364,7 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
       element.classList.add('search-super-item');
       element.dataset.mid = '' + message.mid;
       element.dataset.peerId = '' + message.peerId;
-      element.dataset.timestamp = '' + message.date;
+      element.dataset.timestamp = '' + backend.model.message.date(message);
       threadId && (element.dataset.threadId = '' + threadId);
       container[method](element);
       if(searchSuper.selection?.isSelecting) {

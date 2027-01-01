@@ -191,7 +191,7 @@ function renderMedia(state, media, target, middleware, targets, compact = false)
   } else if(sticker) {
     track(state, wrapSticker({doc: sticker.document, div: target, width: size, height: size, middleware, lazyLoadQueue: state.lazyLoadQueue, loadPromises: state.loadPromises}));
   } else if(geo) {
-    wrapGeo({messageMedia: geo, attachmentDiv: target, middleware, loadPromises: state.loadPromises || [], date: state.message.date, wrapOptions: {middleware, lazyLoadQueue: state.lazyLoadQueue, animationGroup: state.animationGroup}});
+    wrapGeo({messageMedia: geo, attachmentDiv: target, middleware, loadPromises: state.loadPromises || [], date: backend.model.message.date(state.message), wrapOptions: {middleware, lazyLoadQueue: state.lazyLoadQueue, animationGroup: state.animationGroup}});
   } else if(webpage) {
     target.append(Icon('link', styles.pollOptionMediaLinkIcon));
     if(webpage.photo) track(state, wrapPhoto({photo: webpage.photo, container: target, boxWidth: size, boxHeight: size, middleware}));
@@ -872,7 +872,7 @@ export function createPollMessageContent(options) {
         media: target.media,
         element: target.element.querySelector('.media-video, .media-photo'),
         fromId: state.message.fromId,
-        timestamp: state.message.date,
+        timestamp: backend.model.message.date(state.message),
         peerId: state.message.peerId,
         mid: state.message.mid
       };

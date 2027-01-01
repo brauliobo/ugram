@@ -182,6 +182,7 @@ export const memoryMessageModel = Object.freeze({
   canDelete: (msg) => Boolean(msg),
   isUnread: (msg) => Boolean(msg?.flags?.unread),
   isOwn: (msg, myId) => isOutgoing(msg) || senderPeerId(msg) === myId,
+  date: (msg) => msg?.sentAt,
   text: (msg) => msg?.body || '',
   contentDetails: (msg) => ({
     mid: msg.id,

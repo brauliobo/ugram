@@ -150,7 +150,7 @@ function canReuseBubbleTimeSpan(prevMessage, message, chatType) {
   if(!prevMessage || !message) {
     return false;
   }
-  if(prevMessage.date !== message.date) {
+  if(backend.model.message.date(prevMessage) !== backend.model.message.date(message)) {
     return false;
   }
   const msgModel = backend.model.message;
@@ -234,7 +234,7 @@ function buildMessageTimeTitle(message) {
   const msgModel = backend.model.message;
   const fwdInfo = msgModel.forwardInfo(message);
   const editDate = msgModel.editDate(message);
-  let title = getFullDate(new Date(message.date * 1000));
+  let title = getFullDate(new Date(backend.model.message.date(message) * 1000));
   if(editDate && !msgModel.isEditHide(message)) {
     title += `\nEdited: ${getFullDate(new Date(editDate * 1000))}`;
   }

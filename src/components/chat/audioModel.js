@@ -182,7 +182,7 @@ export function createChatAudioModel(options) {
                     update({ titleHtml: title.element.outerHTML });
                 }
             });
-            subtitleHtml = serializeContent(formatFullSentTime(message.date));
+            subtitleHtml = serializeContent(formatFullSentTime(backend.model.message.date(message)));
         }
         else {
             const audioAttribute = getDocumentAudioAttribute(doc);

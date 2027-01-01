@@ -313,7 +313,7 @@ async function wrapAudio(audioEl) {
                 parts.push(wrapEmojiText(audioAttribute.performer));
             }
             if (withTime) {
-                parts.push(formatFullSentTime(message.date));
+                parts.push(formatFullSentTime(backend.model.message.date(message)));
             }
             else if (!parts.length) {
                 parts.push(formatBytes(doc.size));

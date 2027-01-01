@@ -277,7 +277,7 @@ export function buildMessageButtons(ctx) {
             entities: ctx.message.entities
           });
           ctx.chat.input.onMessageSent(false, false);
-        }, new Date(ctx.message.date * 1000), backend.model.message.scheduleRepeatPeriod(ctx.message));
+        }, new Date(backend.model.message.date(ctx.message) * 1000), backend.model.message.scheduleRepeatPeriod(ctx.message));
       },
       verify: () => ctx.chat.type === ChatType.Scheduled
     },
@@ -697,7 +697,7 @@ export function buildMessageButtons(ctx) {
       get regularText() {
         const content = new ContextMenuDeleteOptionText();
         content.feedProps({
-          dateTimestamp: ctx.message.date,
+          dateTimestamp: backend.model.message.date(ctx.message),
           ttlPeriod: backend.model.message.autoDeletePeriod(ctx.message) || 0
         });
         return content;

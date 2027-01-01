@@ -94,7 +94,7 @@ function parseDateInputToUnix(value, endOfDay = false) {
 function filterMessagesByDateRange(messages, fromUnix = 0, toUnix = 0) {
   if(!Array.isArray(messages)) return [];
   return messages.filter((message) => {
-    const date = Number(message?.date || 0);
+    const date = Number(backend.model.message.date(message) || 0);
     if(fromUnix && date && date < fromUnix) return false;
     if(toUnix && date && date > toUnix) return false;
     return true;
@@ -136,7 +136,7 @@ function extractMediaMetadata(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
 }
 
 function normalizeExportMessage(message, mediaOptions = DEFAULT_MEDIA_OPTIONS) {
-  const date = Number(message?.date || 0);
+  const date = Number(backend.model.message.date(message) || 0);
   const fromId = backend.model.message.senderPeerId(message);
   const media = extractMediaMetadata(message, mediaOptions);
   const entry = {

@@ -235,13 +235,13 @@ export async function getSelectedMessagesText(ctx) {
   }
   const messages = rawMessages
     .filter((message) => message?.message)
-    .sort((a, b) => a.date - b.date || a.mid - b.mid);
+    .sort((a, b) => backend.model.message.date(a) - backend.model.message.date(b) || a.mid - b.mid);
   const meta = messages.length > 1 ? await Promise.all(messages.map(async(message) => {
     const peerTitle = await getPeerTitle({
       peerId: message.fromId,
       plainText: true
     });
-    const date = getFullDate(new Date(message.date * 1000), {
+    const date = getFullDate(new Date(backend.model.message.date(message) * 1000), {
       noSeconds: true,
       monthAsNumber: true,
       timeJoiner: ' ',

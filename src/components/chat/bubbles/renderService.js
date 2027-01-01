@@ -109,7 +109,7 @@ export const BubblesRenderServiceMixin = {
                                 message: message,
                                 noPaymentForm: true,
                                 transaction: backend.model.payment.buildGiftStarsTransaction({
-                                    date: message.date,
+                                    date: backend.model.message.date(message),
                                     id: actionDetails.transactionId || (isSent ? '' : '1'),
                                     isPrize,
                                     boostPeerId: actionDetails.boostPeerId,
@@ -218,7 +218,7 @@ export const BubblesRenderServiceMixin = {
                     s.append(createNoForwardsRequestContent(peerTitle));
                     s.style.maxWidth = '20rem';
                     bubble.classList.add('has-service-description');
-                    const isExpired = tsNow(true) >= message.date + backend.session.peekLimits().noForwardsRequestPeriod;
+                    const isExpired = tsNow(true) >= backend.model.message.date(message) + backend.session.peekLimits().noForwardsRequestPeriod;
                     if(!isOutMsg && !isExpired) {
                         bubble.classList.add('with-reply-markup');
                         const buttons = createNoForwardsRequestReplyMarkup({

@@ -601,7 +601,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         );
         const promise = super._openMedia({
             media: media,
-            timestamp: message.date,
+            timestamp: backend.model.message.date(message),
             fromId,
             fromRight,
             target,

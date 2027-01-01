@@ -305,7 +305,7 @@ export default class PopupNewMedia extends PopupElement {
                 const editMessage = this.chat.input.editMessage;
                 this.chat.input.scheduleSending(
                   () => this.send(true),
-                  editMessage?.date ? makeDateFromTimestamp(editMessage.date) : undefined,
+                  backend.model.message.date(editMessage) ? makeDateFromTimestamp(backend.model.message.date(editMessage)) : undefined,
                   backend.model.message.scheduleRepeatPeriod(editMessage)
                 );
               }

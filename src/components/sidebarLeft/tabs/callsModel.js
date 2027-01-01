@@ -45,12 +45,14 @@ export function getCallStatusIcon(message) {
     return getCallStatus(message) === 'Outgoing' ? 'arrow_next' : 'arrow_prev';
 }
 export function getCallDateText(message) {
-    if (!('date' in message))
+    const date = backend.model.message.date(message);
+    if(date === undefined)
         return '';
-    return formatDateAccordingToTodayNew(new Date(message.date * 1000)).textContent || '';
+    return formatDateAccordingToTodayNew(new Date(date * 1000)).textContent || '';
 }
 export function getCallDateTime(message) {
-    return 'date' in message ? new Date(message.date * 1000).toISOString() : '';
+    const date = backend.model.message.date(message);
+    return date !== undefined ? new Date(date * 1000).toISOString() : '';
 }
 export function getCallDurationText(message) {
     const duration = getCallAction(message)?.duration;

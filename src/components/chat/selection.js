@@ -331,7 +331,7 @@ export default class ChatSelection extends AppSelection {
     }
     const messages = rawMessages
       .filter((message) => Boolean(message?.message) && !backend.model.message.isNoForwards(message))
-      .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
+      .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (a.mid || 0) - (b.mid || 0));
     if(!messages.length) {
       return false;
     }
@@ -353,7 +353,7 @@ export default class ChatSelection extends AppSelection {
         peerId: message.fromId,
         plainText: true
       }).catch(() => '') : '';
-      const date = message.date ? getFullDate(new Date(message.date * 1000), {
+      const date = backend.model.message.date(message) ? getFullDate(new Date(backend.model.message.date(message) * 1000), {
         noSeconds: true,
         monthAsNumber: true,
         timeJoiner: ' ',
@@ -379,7 +379,7 @@ export default class ChatSelection extends AppSelection {
     const noForwards = this.isSelectionNoForwards(rawMessages);
     const downloadable = rawMessages
       .filter((message) => isDownloadableSelectionMessage(message, noForwards))
-      .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
+      .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (a.mid || 0) - (b.mid || 0));
     if(!downloadable.length) {
       return 0;
     }
@@ -413,7 +413,7 @@ export default class ChatSelection extends AppSelection {
     }
     const sorted = rawMessages
       .slice()
-      .sort((a, b) => (a.date || 0) - (b.date || 0) || (a.mid || 0) - (b.mid || 0));
+      .sort((a, b) => (backend.model.message.date(a) || 0) - (backend.model.message.date(b) || 0) || (a.mid || 0) - (b.mid || 0));
     const ok = await shareMessagesWithAndroidSystem(sorted, {
       queueId: this.bubbles?.lazyLoadQueue?.queueId
     });
