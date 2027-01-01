@@ -3,7 +3,7 @@ import namedPromises from '@helpers/namedPromises';
 import asyncThrottle from '@helpers/schedulers/asyncThrottle';
 import appDialogsManager from '@lib/appDialogsManager';
 import { i18n } from '@lib/langPack';
-import { AutonomousBotforumTopicList } from '@components/autonomousDialogList/botforumTopics';
+import { AutonomousTopicList } from '@components/autonomousDialogList/forumTopics';
 import SortedDialogList from '@components/sortedDialogList';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { ForumTab } from '@components/forumTab/forumTab';
@@ -24,7 +24,7 @@ export class BotforumTab extends ForumTab {
             this.updateDialogsCount.clear();
         });
         this.container.classList.add('topic-dialogs-override');
-        const autonomousList = new AutonomousBotforumTopicList({ peerId: this.peerId, appDialogsManager });
+        const autonomousList = new AutonomousTopicList({ peerId: this.peerId, appDialogsManager });
         autonomousList.scrollable = this.scrollable;
         const sortedList = autonomousList.sortedList = new SortedDialogList({
             itemSize: 64,

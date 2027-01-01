@@ -1,14 +1,3 @@
-var __rest = (this && this.__rest) || function (s, e) {
-    var t = {};
-    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
-        t[p] = s[p];
-    if (s != null && typeof Object.getOwnPropertySymbols === "function")
-        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
-            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
-                t[p[i]] = s[p[i]];
-        }
-    return t;
-};
 import ArchiveDialog, { createArchiveDialogState } from '@components/archiveDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import { BADGE_TRANSITION_TIME, DIALOG_LIST_ROW_HEIGHT } from '@components/autonomousDialogList/constants';
@@ -54,8 +43,7 @@ export function getCommunityProjectionFolderCountDelta(previousPeerFolderIds, ne
     return delta;
 }
 export class AutonomousDialogList extends AutonomousDialogListBase {
-    constructor(_a) {
-        var { filterId } = _a, args = __rest(_a, ["filterId"]);
+    constructor({filterId, ...args}) {
         super(args);
         this.communityProjectionRows = new Map();
         this.communityProjectionSnapshot = [];
