@@ -5,6 +5,25 @@ function userIdOf({world, me, error}, input) {
   return world.peerFromInput(me, input, error).user_id;
 }
 
+function findByUsername(world, username) {
+  const normalized = username.replace(/^@/, '').toLowerCase();
+  for(const user of world.users.values()) {
+    if(user.username?.toLowerCase() === normalized) {
+      return {kind: 'user', entity: user};
+    }
+  }
+  for(const chat of world.chats.values()) {
+    if(chat.username?.toLowerCase() === normalized) {
+      return {kind: 'chat', entity: chat};
+    }
+  }
+  return undefined;
+}
+
+function isValidUsernameFormat(username) {
+  return typeof username === 'string' && /^[a-zA-Z][\w]{4,31}$/.test(username);
+}
+
 export default {
   'contacts.block'(params, context) {
     const {world, me, error} = context;
@@ -169,5 +188,52 @@ export default {
       chats: [],
       users: []
     };
+  },
+
+  'contacts.resolveUsername'({username}, {world, me, error}) {
+    const clean = (username || '').replace(/^@/, '');
+    if(!isValidUsernameFormat(clean)) {
+      throw error('USERNAME_INVALID');
+    }
+    const found = findByUsername(world, clean);
+    if(!found) {
+      throw error('USERNAME_NOT_OCCUPIED');
+    }
+    const peer = found.kind === 'user' ? peerUser(found.entity.id) : found.entity.peer;
+    return {
+      _: 'contacts.resolvedPeer',
+      peer,
+      ...world.peersIn(me, peer)
+    };
+  },
+
+  'account.checkUsername'({username}, {world, error}) {
+    if(!isValidUsernameFormat(username)) {
+      throw error('USERNAME_INVALID');
+    }
+    return !findByUsername(world, username);
+  },
+
+  'account.updateUsername'({username}, {world, me, error}) {
+    const clean = username || '';
+    if(clean && !isValidUsernameFormat(clean)) {
+      throw error('USERNAME_INVALID');
+    }
+    if(clean) {
+      const existing = findByUsername(world, clean);
+      if(existing && !(existing.kind === 'user' && existing.entity.id === me)) {
+        throw error('USERNAME_OCCUPIED');
+      }
+    }
+    world.users.get(me).username = clean || undefined;
+    return world.userView(me, me);
+  },
+
+  'account.updateProfile'({first_name, last_name, about}, {world, me}) {
+    const user = world.users.get(me);
+    if(first_name !== undefined) user.firstName = first_name;
+    if(last_name !== undefined) user.lastName = last_name;
+    if(about !== undefined) user.about = about;
+    return world.userView(me, me);
   }
 };

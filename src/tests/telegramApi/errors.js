@@ -218,6 +218,24 @@ const METHOD_ERRORS = {
     PEER_ID_INVALID: 400,
     CONTACT_ID_INVALID: 400
   },
+  'contacts.resolveUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_NOT_OCCUPIED: 400
+  },
+  'account.checkUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_OCCUPIED: 400,
+    USERNAME_PURCHASE_AVAILABLE: 400
+  },
+  'account.updateUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_OCCUPIED: 400,
+    USERNAME_NOT_MODIFIED: 400
+  },
+  'account.updateProfile': {
+    FIRSTNAME_INVALID: 400,
+    ABOUT_TOO_LONG: 400
+  },
   'users.getUsers': {
     USER_ID_INVALID: 400
   },
