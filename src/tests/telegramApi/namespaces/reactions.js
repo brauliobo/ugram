@@ -166,25 +166,6 @@ export default {
     return true;
   },
 
-  'channels.exportMessageLink'({channel, id}, {world, me, error}) {
-    const target = world.peerFromInput(me, channel, error);
-    return {
-      _: 'exportedMessageLink',
-      link: `https://t.me/c/${target.channel_id}/${id}`,
-      html: `<a href="https://t.me/c/${target.channel_id}/${id}">link</a>`
-    };
-  },
-
-  'channels.getSendAs'({peer}, {world, me, error}) {
-    world.peerFromInput(me, peer, error);
-    return {
-      _: 'channels.sendAsPeers',
-      peers: [{_: 'sendAsPeer', pFlags: {}, peer: peerUser(me)}],
-      chats: [],
-      users: [world.userView(me, me)]
-    };
-  },
-
   'messages.getPaidReactionPrivacy'(params, {world, me}) {
     const privacy = reactionsOf(world).paidPrivacy.get(me) ?? {_: 'paidReactionPrivacyDefault'};
     return {

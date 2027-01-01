@@ -1,4 +1,4 @@
-import {deepLinksOf, webPagesOf} from '../world/richText';
+import {webPagesOf} from '../world/richText';
 import {messagesResult} from './pages';
 
 export default {
@@ -21,18 +21,5 @@ export default {
       throw error('MESSAGE_ID_INVALID');
     }
     return messagesResult({world, me}, target, [message], 1);
-  },
-
-  'help.getDeepLinkInfo'({path}, {world}) {
-    const info = deepLinksOf(world).get(path);
-    if(!info) {
-      return {_: 'help.deepLinkInfoEmpty'};
-    }
-    return {
-      _: 'help.deepLinkInfo',
-      pFlags: {},
-      message: info.message,
-      entities: info.entities
-    };
   }
 };
