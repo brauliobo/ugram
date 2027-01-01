@@ -5,7 +5,7 @@ import Modes from '@config/modes';
 // * period: a tab may still hold the string (mid-delivery or mid-render).
 export const OBJECT_URL_GRACE_TTL = 30e3;
 export const OBJECT_URL_GRACE_BYTES_LIMIT = 128 * 1024 * 1024;
-export const OBJECT_URL_GRACE_LIMIT = 1024;
+const OBJECT_URL_GRACE_LIMIT = 1024;
 export class ObjectUrlRegistry {
     constructor(urlApi = URL, graceTTL = OBJECT_URL_GRACE_TTL) {
         this.urlApi = urlApi;

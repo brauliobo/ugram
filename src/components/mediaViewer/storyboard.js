@@ -1,7 +1,7 @@
 import {renderImageFromUrlPromise} from '@helpers/dom/renderImageFromUrl';
 import readBlobAsText from '@helpers/blob/readBlobAsText';
 
-export function parseStoryboardText(text) {
+function parseStoryboardText(text) {
   const lines = text.split('\n');
   lines.shift();
   const frameWidth = +lines.shift().split('=').pop();

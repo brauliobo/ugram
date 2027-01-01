@@ -57,7 +57,7 @@ function detectImageMime(bytes) {
   return 'image/jpeg';
 }
 
-export function extractId3CoverArt(bytes) {
+function extractId3CoverArt(bytes) {
   if(!bytes || bytes.length < 10) {
     return null;
   }
@@ -163,7 +163,7 @@ function findMp4Box(bytes, start, end, targetType) {
   return null;
 }
 
-export function extractMp4CoverArt(bytes) {
+function extractMp4CoverArt(bytes) {
   if(!bytes || bytes.length < 16) {
     return null;
   }
@@ -209,7 +209,7 @@ export function extractMp4CoverArt(bytes) {
   return {imageBytes, mimeType};
 }
 
-export function extractFlacCoverArt(bytes) {
+function extractFlacCoverArt(bytes) {
   if(!bytes || bytes.length < 8) {
     return null;
   }

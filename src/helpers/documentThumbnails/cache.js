@@ -149,10 +149,6 @@ export function deleteInFlightThumb(key) {
   inFlightMap.delete(key);
 }
 
-export function getMemoryCacheSize() {
-  return memoryCache.size;
-}
-
 export function clearDocumentThumbnailCache() {
   memoryCache.clear();
   inFlightMap.clear();

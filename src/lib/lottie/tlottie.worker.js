@@ -23,7 +23,7 @@ import SuperMessagePort from '@lib/superMessagePort';
 const framesCacheByName = new Map();
 const compositorPorts = new Map(); // tab source port -> compositor decode port
 const suspendedPorts = new Set(); // tabs that are hidden - their free-run clocks are stopped
-export class TLottieItem {
+class TLottieItem {
     constructor(reqId, width, height, wasmUrl, raw /* ,
     private canvas: OffscreenCanvas */) {
         this.reqId = reqId;

@@ -41,8 +41,7 @@ const PADDING = 6;
 export const REACTION_CONTAINER_SIZE = REACTION_SIZE + PADDING * 2;
 // tdesktop parity (history_view_reactions_strip.cpp):
 // kHoverScale = 1.24, kHoverScaleDuration = 200ms
-export const REACTION_STRIP_HOVER_SCALE = 1.24;
-export const REACTION_STRIP_HOVER_SCALE_DURATION = 200;
+const REACTION_STRIP_HOVER_SCALE = 1.24;
 const CAN_USE_TRANSFORM = !IS_SAFARI;
 const SCALE_ON_HOVER = CAN_USE_TRANSFORM;
 export class ChatReactionsMenu {

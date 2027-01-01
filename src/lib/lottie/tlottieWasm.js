@@ -36,7 +36,7 @@ const instantiate = async(wasmUrl) => {
     }
     return (await WebAssembly.instantiate(await response.arrayBuffer(), {})).instance;
 };
-export class TLottieWasm {
+class TLottieWasm {
     constructor(exports) {
         this.encoder = new TextEncoder();
         this.staticAnimations = new Set();
