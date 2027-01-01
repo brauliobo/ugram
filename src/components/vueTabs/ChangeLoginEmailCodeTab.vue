@@ -9,8 +9,7 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  navigation: {type: Object, required: true},
-  staticVisuals: {type: Boolean, required: false}
+  navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -64,8 +63,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 .email-setup-page(data-testid="login-email-code-step" :aria-busy="loading")
-  PasscodeLottie(v-if="!props.staticVisuals" name="LoveLetter" :size="120")
-  .email-setup-placeholder(v-else aria-hidden="true") 💌
+  PasscodeLottie(name="LoveLetter" :size="120")
   h2.email-setup-title {{ t('EmailSetup.CheckEmail') }}
   p.email-setup-subtitle {{ t('EmailSetup.CheckEmailSubtitle', [backend.model.auth.sentCodeDetails(props.payload.sentCode)?.emailPattern]) }}
   TwoFactorCodeInput(

@@ -2,12 +2,6 @@
   "e2e/activeSessionsVue.spec.js": {
     "location": 1
   },
-  "e2e/passkeysVue.spec.js": {
-    "location": 1
-  },
-  "e2e/privacyFeatureFlowsVue.spec.js": {
-    "location": 1
-  },
   "e2e/sessionAvatarVue.spec.js": {
     "location": 1
   },
@@ -45,14 +39,6 @@
   "src/components/vueTabs/activeWebSessionsController.test.js": {
     "location": 1,
     "fakeService": 2
-  },
-  "src/components/vueTabs/emailSetupModel.test.js": {
-    "location": 1,
-    "fakeService": 2
-  },
-  "src/components/vueTabs/passkeysController.test.js": {
-    "location": 1,
-    "fakeService": 4
   },
   "src/tests/api/_burstSend.test.js": {
     "timer": 1

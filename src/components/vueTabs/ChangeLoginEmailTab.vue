@@ -9,8 +9,7 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  navigation: {type: Object, required: true},
-  staticVisuals: {type: Boolean, required: false}
+  navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -67,8 +66,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @submit.prevent="submit")
-  PasscodeLottie(v-if="!props.staticVisuals" name="Mailbox" :size="120")
-  .email-setup-placeholder(v-else aria-hidden="true") 📬
+  PasscodeLottie(name="Mailbox" :size="120")
   h2.email-setup-title {{ t(props.payload.isInitialSetup ? 'EmailSetup.Title' : 'EmailSetup.ChangeTitle') }}
   p.email-setup-subtitle {{ t(props.payload.isInitialSetup ? 'EmailSetup.Subtitle' : 'EmailSetup.ChangeSubtitle') }}
   .input-field.email-setup-input
@@ -111,10 +109,6 @@ form.email-setup-page(data-testid="login-email-setup" :aria-busy="loading" @subm
   flex-direction: column;
   align-items: center;
   justify-content: center;
-}
-
-.email-setup-placeholder {
-  font-size: var(--ds-text-5xl);
 }
 
 .email-setup-title {

@@ -10,14 +10,12 @@ import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import PasscodeLottie from '@components/vueTabs/PasscodeLottie.vue';
 import backend from '@backend';
 const props = defineProps({
-    controller: {type: Object, required: false},
-    payload: {type: Object, required: false},
-    confirmDelete: {type: Function, required: false},
+    payload: {type: Object, required: true},
     openPasskeyDetails: {type: Function, required: false}
 });
 const i18nAdapter = createI18nAdapter();
 const lifecycle = createAdapterLifecycle();
-const passkeysController = props.controller || props.payload;
+const passkeysController = props.payload;
 const {snapshot} = usePasskeys(passkeysController);
 const languageVersion = ref(0);
 const captionHost = ref();
@@ -44,7 +42,7 @@ function subtitle(passkey) {
 }
 async function remove(passkey) {
     try {
-        const confirmDelete = props.confirmDelete || (await import('@components/confirmationPopup')).default;
+        const confirmDelete = (await import('@components/confirmationPopup')).default;
         await confirmDelete({
             titleLangKey: 'Passkey.Deletion.Title',
             descriptionLangKey: 'Passkey.Deletion.Text',

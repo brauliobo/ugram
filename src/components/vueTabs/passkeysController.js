@@ -86,7 +86,7 @@ export function createPasskeysController(options) {
       update({creating: true});
       try {
         const registrationOptions = await backend.account.beginPasskeyRegistration();
-        const credential = await (options.createCredential || createBrowserCredential)(registrationOptions);
+        const credential = await createBrowserCredential(registrationOptions);
         const passkey = await backend.account.finishPasskeyRegistration(backend.model.input.passkeyCredential(credential));
         if(!disposed) {
           ++mutationVersion;
