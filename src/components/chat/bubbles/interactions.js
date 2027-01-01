@@ -260,7 +260,7 @@ export const BubblesInteractionsMixin = {
                                         ],
                                         button: {langKey: 'Delete', isDanger: true}
                                     });
-                                    backend.messages.flushHistory({
+                                    backend.messages.clearHistory({
                                         peerId,
                                         justClear: true,
                                         revoke: true,

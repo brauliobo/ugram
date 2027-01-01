@@ -278,9 +278,9 @@ export default class ChatRecording {
         totalDurationSec
       }).catch(reportTrimFailure);
       if(!sendAudio) return;
-      backend.messages.sendFile({
+      backend.messages.sendMedia({
         ...sendingParams,
-        file: sendAudio.file,
+        files: [{file: sendAudio.file}],
         isVoiceMessage: true,
         isMedia: true,
         duration: sendAudio.duration,
@@ -323,9 +323,9 @@ export default class ChatRecording {
           {file: blob, duration: Math.floor(totalDurationMs / 1000), thumb: await poster};
         if(!recording) return;
         const {file, duration, thumb} = recording;
-        backend.messages.sendFile({
+        backend.messages.sendMedia({
           ...sendingParams,
-          file,
+          files: [{file}],
           duration,
           isRoundMessage: true,
           isMedia: true,

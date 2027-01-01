@@ -266,7 +266,11 @@ export function buildMessageButtons(ctx) {
       onClick: () => {
         ctx.chat.input.scheduleSending(() => {
           assumeType(ctx.message);
-          backend.messages.editMessage(ctx.message, ctx.message.message, {
+          backend.messages.edit({
+            peerId: ctx.message.peerId,
+            messageId: ctx.message.mid,
+            scheduled: true,
+            text: ctx.message.message,
             scheduleDate: ctx.chat.input.scheduleDate,
             scheduleRepeatPeriod: ctx.chat.input.scheduleRepeatPeriod,
             entities: ctx.message.entities

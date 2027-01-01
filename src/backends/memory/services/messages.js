@@ -32,7 +32,7 @@ export function createMemoryMessagesService(store, events, context) {
       const candidates = !mid || up ? messages.slice(index + 1) : messages.slice(0, index).reverse();
       return candidates.find((message) => forReply || canEdit(message));
     },
-    flushHistory: ({peerId, justClear}) => {
+    clearHistory: ({peerId, justClear}) => {
       const msgs = new Set(store.getMessagesMap(peerId).keys());
       store.messagesByPeer.delete(peerId);
       const dialog = store.ensureDialog(peerId, {topMessageId: 0, unreadCount: 0});
@@ -89,7 +89,7 @@ export function createMemoryMessagesService(store, events, context) {
       });
       return msg;
     },
-    sendFile: ({peerId, caption = '', photo = {}} = {}) => {
+    sendMedia: ({peerId, caption = '', files: [photo]}) => {
       const id = store.allocateMessageId();
       const asset = photo.entityType === MEMORY_ENTITY_TYPES.PHOTO ?
         photo :
@@ -123,9 +123,7 @@ export function createMemoryMessagesService(store, events, context) {
       });
       return msg;
     },
-    editMessage: (messageOrPeerId, text, options = {}) => {
-      const peerId = typeof messageOrPeerId === 'object' ? messageOrPeerId.peerId : messageOrPeerId;
-      const mid = typeof messageOrPeerId === 'object' ? messageOrPeerId.id : options.mid;
+    edit: ({peerId, messageId: mid, text, entities}) => {
       const existing = getMessageByPeer(peerId, mid);
       if(!existing) {
         throw new Error(`Memory message ${peerId}:${mid} not found`);
@@ -138,7 +136,7 @@ export function createMemoryMessagesService(store, events, context) {
         replyTo: existing.replyTo,
         editedAt: Math.floor(Date.now() / 1000),
         body: text,
-        formatRuns: options.entities ?? existing.formatRuns,
+        formatRuns: entities ?? existing.formatRuns,
         attachment: existing.attachment,
         flags: existing.flags
       });

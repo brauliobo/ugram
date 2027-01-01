@@ -77,7 +77,13 @@ async function submit({popup, chat, editMessage, appending, payload}) {
         }))
       });
       if(editMessage) {
-        await backend.messages.editMessage(editMessage, editMessage.message, {newMedia: inputMedia});
+        await backend.messages.edit({
+          peerId: editMessage.peerId,
+          messageId: editMessage.mid,
+          scheduled: backend.model.message.isScheduled(editMessage),
+          text: editMessage.message,
+          media: inputMedia
+        });
       } else {
         const sendingParams = chat.getMessageSendingParams();
         const confirmedPaymentResult = await chat.input.paidMessageInterceptor.prepareStarsForPayment(1);

@@ -44,6 +44,13 @@ export class MessagesEditingAndMediaMixin {
       });
   }
 
+  editById({peerId, messageId, scheduled, text, media, attachment, ...options}) {
+      const message = scheduled ? this.getScheduledMessageByPeer(peerId, messageId) : this.getMessageByPeer(peerId, messageId);
+      if(!message) throw new Error('Message to edit is no longer available');
+      if(attachment) return this.editMessageMedia({message, text, sendFileDetails: attachment, options});
+      return this.editMessage(message, text, {...options, newMedia: media});
+  }
+
   editMessage(message, text, options = {}) {
       /* if(!this.canEditMessage(messageId)) {
         return Promise.reject({type: 'MESSAGE_EDIT_FORBIDDEN'});

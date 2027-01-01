@@ -17,13 +17,13 @@ export const messagesBindings = Object.freeze({
   deleteMessageFromHistoryStorage: ['appMessagesManager', 'deleteMessageFromHistoryStorage'],
   delete: ['appMessagesManager', 'deleteMessages', ({peerId, messageIds, forEveryone}) => [peerId, messageIds, forEveryone]],
   deleteScheduled: ['appMessagesManager', 'deleteScheduledMessages'],
-  doFlushHistory: ['appMessagesManager', 'doFlushHistory'],
-  editMessage: ['appMessagesManager', 'editMessage'],
-  editMessageMedia: ['appMessagesManager', 'editMessageMedia'],
+  edit: ['appMessagesManager', 'editById'],
+  sendMedia: ['appMessagesManager', 'sendGrouped', ({files, ...options}) => [{...options, sendFileDetails: files}]],
+  setPinned: ['appMessagesManager', 'updatePinnedMessage',
+    ({peerId, messageId, pinned, silent, oneSide}) => [peerId, messageId, !pinned, silent, oneSide]],
   exportLink: ['appMessagesManager', 'exportMessageLink', ({messageId, ...rest}) => [{...rest, mid: messageId}]],
   getReplyTarget: ['appMessagesManager', 'fetchMessageReplyTo'],
   filterCachedMessages: ['appMessagesManager', 'filterMessagesByInputFilterFromStorage', (kind, history, storage, limit) => [toTelegramSearchFilter(kind), history, storage, limit]],
-  flushHistory: ['appMessagesManager', 'flushHistory'],
   forward: ['appMessagesManager', 'forwardMessages'],
   generateFakeAvatarMessage: ['appMessagesManager', 'generateFakeAvatarMessage'],
   generateMessageId: ['appMessagesIdsManager', 'generateMessageId'],
@@ -71,8 +71,6 @@ export const messagesBindings = Object.freeze({
   saveMessages: ['appMessagesManager', 'saveMessages'],
   searchLocalMessages: ['appMessagesManager', 'searchLocalMessages'],
   sendContact: ['appMessagesManager', 'sendContact', ({payment, ...rest}) => [{...rest, confirmedPaymentResult: payment}]],
-  sendFile: ['appMessagesManager', 'sendFile'],
-  sendGrouped: ['appMessagesManager', 'sendGrouped'],
   sendLiveLocation: ['appMessagesManager', 'sendLiveLocation'],
   sendLocation: ['appMessagesManager', 'sendLocation'],
   sendChecklist: ['appMessagesManager', 'sendOther'],
@@ -87,7 +85,6 @@ export const messagesBindings = Object.freeze({
   unpinAll: ['appMessagesManager', 'unpinAllMessages'],
   updateFactCheck: ['appMessagesManager', 'updateFactCheck', ({peerId, messageId, text}) => [peerId, messageId, text]],
   updateMessage: ['appMessagesManager', 'updateMessage'],
-  updatePinnedMessage: ['appMessagesManager', 'updatePinnedMessage'],
   toggleChecklistItems: ['appMessagesManager', 'updateTodo'],
   viewSponsored: ['appMessagesManager', 'viewSponsoredMessage'],
   getTypings: ['appProfileManager', 'getPeerTypings']
@@ -96,6 +93,10 @@ export const messagesBindings = Object.freeze({
 export function createMessagesService(context) {
   const service = createManagerService(messagesBindings, context);
   return Object.assign(service, {
+    clearHistory(options) {
+      const method = options.participantPeerId === undefined ? 'flushHistory' : 'doFlushHistory';
+      return invokeTelegramManager('appMessagesManager', method, [options], context);
+    },
     async getWebPage(url) {
       try {
         return await invokeTelegramManager('appWebPagesManager', 'getWebPage', [url], context);

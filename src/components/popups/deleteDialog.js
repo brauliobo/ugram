@@ -59,27 +59,27 @@ export default class PopupDeleteDialog {
       } else {
         await backend.chats.leave(chatId.toPeerId(true));
       }
-      if(flush) await backend.messages.flushHistory({peerId});
+      if(flush) await backend.messages.clearHistory({peerId});
       onSelect?.();
       return true;
     };
     const callbackDelete = async(event, checked) => {
       if(monoforumParentPeerId) {
-        await backend.messages.flushHistory({
+        await backend.messages.clearHistory({
           peerId: monoforumParentPeerId,
           justClear: false,
           revoke: true,
           monoforumThreadId: peerId
         });
       } else if(isSavedDialog || threadId) {
-        await backend.messages.flushHistory({
+        await backend.messages.clearHistory({
           peerId,
           justClear: false,
           revoke: true,
           threadOrSavedId: threadId
         });
       } else if(peerId.isUser()) {
-        await backend.messages.flushHistory({
+        await backend.messages.clearHistory({
           peerId,
           justClear: false,
           revoke: checkboxes ? !!checked.size : undefined

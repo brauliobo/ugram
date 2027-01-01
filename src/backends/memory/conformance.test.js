@@ -445,7 +445,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(await profile.downloadAvatar({peerId: 101})).toBe('data:image/png;base64,AA==');
 
     const sent = await messages.sendText({peerId: 101, text: 'Hello from memory'});
-    const sentPhoto = await messages.sendFile({peerId: 101, caption: 'Snap', photo: {width: 320, height: 240}});
+    const sentPhoto = await messages.sendMedia({peerId: 101, caption: 'Snap', files: [{width: 320, height: 240}]});
     const media = provider.model.message.media(sentPhoto);
     expect(provider.model.media.isPhoto(media)).toBe(true);
     expect(await files.getMediaUrl({media})).toContain('data:image/png');
@@ -456,7 +456,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     await messages.markRead({peerId: 101, maxMessageId: incoming.id});
     expect(dialogs.peek(101)?.unreadCount).toBe(0);
 
-    await messages.editMessage(sent, 'Edited hello');
+    await messages.edit({peerId: 101, messageId: sent.id, text: 'Edited hello'});
     expect(messages.peek(101, sent.id)?.body).toBe('Edited hello');
 
     await messages.setTyping({peerId: 101});

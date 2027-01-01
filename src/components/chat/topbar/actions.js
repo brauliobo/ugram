@@ -257,7 +257,7 @@ export const topbarActionMethods = {
     const [reportSpam, deleteChat] = Array.isArray(checked) ? checked : [];
     const promise = Promise.all([
       reportSpam && backend.messages.reportSpam(peerId),
-      deleteChat && backend.messages.flushHistory({peerId, justClear: false, revoke: true}),
+      deleteChat && backend.messages.clearHistory({peerId, justClear: false, revoke: true}),
       backend.users.setBlocked({peerId, blocked: true})
     ]);
     onConfirmed?.(promise);

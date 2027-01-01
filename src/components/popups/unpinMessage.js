@@ -29,7 +29,7 @@ export default class PopupPinMessage {
                         }
                     }
                     else {
-                        promise = backend.messages.updatePinnedMessage(peerId, mid, unpin, silent, oneSide);
+                        promise = backend.messages.setPinned({peerId, messageId: mid, pinned: !unpin, silent, oneSide});
                     }
                     if (onConfirm) {
                         promise.then(onConfirm);

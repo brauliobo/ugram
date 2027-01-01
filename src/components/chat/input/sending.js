@@ -412,7 +412,11 @@ export const sendingMethods = {
       if(trimmedValue) {
         recordRecentHashtags(value);
       }
-      backend.messages.editMessage(message, value, {
+      backend.messages.edit({
+        peerId,
+        messageId: editMsgId,
+        scheduled: backend.model.message.isScheduled(message),
+        text: value,
         entities,
         noWebPage,
         webPage: this.getWebPagePromise ? undefined : this.willSendWebPage,
@@ -470,9 +474,9 @@ export const sendingMethods = {
       }
       sendingParams.confirmedPaymentResult = preparedPaymentResult;
     }
-    backend.messages.sendFile({
+    backend.messages.sendMedia({
       ...sendingParams,
-      file: document,
+      files: [{file: document}],
       isMedia: true,
       clearDraft,
       silent

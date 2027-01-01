@@ -158,7 +158,7 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
   ));
   const willAttach = popup.willAttach;
   willAttach.isMedia = willAttach.type === 'media' || undefined;
-  const {sendFileDetails, isMedia} = willAttach;
+  const {sendFileDetails, isMedia, ...attachmentOptions} = willAttach;
   let foundBad = false;
   popup.iterate((sendFileParams) => {
     if(foundBad) {
@@ -236,32 +236,29 @@ export async function performNewMediaSend(popup, PopupNewMediaCtor, force = fals
       caption = entities = effect = undefined;
     }
     const willSendPaidMedia = popup.willSendPaidMedia();
-    const d = sendFileParams.map((params) => Object.assign(Object.assign({}, params), {
+    const files = sendFileParams.map((params) => Object.assign(Object.assign({}, params), {
       file: popup.prepareEditedFileForSending(params) || popup.convertedFiles.get(params.file)?.file || params.scaledBlob || params.file,
       width: params.editResult?.width || params.width,
       height: params.editResult?.height || params.height,
       spoiler: willSendPaidMedia ? undefined : !!params.mediaSpoiler,
       editResult: undefined
     }));
-    const w = Object.assign(Object.assign({}, willAttach), {sendFileDetails: d});
-    if(!willSendPaidMedia) {
-      delete w.stars;
-    }
-    if(!popup.chat.input.editMessage) {
-      const options = {...sendingParams, caption, entities, effect, isMedia, ...w};
-      if(backend.supports('messages.albums')) backend.messages.sendGrouped(options);
-      else backend.messages.sendFile({...options, ...d[0]});
+    const message = popup.chat.input.editMessage;
+    if(!message) {
+      const options = {...sendingParams, caption, entities, effect, isMedia, ...attachmentOptions, files};
+      if(!willSendPaidMedia) delete options.stars;
+      backend.messages.sendMedia(options);
     } else {
-      backend.messages.editMessageMedia({
-        message: popup.chat.input.editMessage,
+      backend.messages.edit({
+        peerId: message.peerId,
+        messageId: message.mid,
+        scheduled: backend.model.message.isScheduled(message),
         text: caption,
-        options: {
-          entities,
-          invertMedia: willAttach.invertMedia,
-          scheduleDate: sendingParams.scheduleDate,
-          isMedia
-        },
-        sendFileDetails: d[0]
+        entities,
+        invertMedia: willAttach.invertMedia,
+        scheduleDate: sendingParams.scheduleDate,
+        isMedia,
+        attachment: files[0]
       });
       popup.chat.input.onMessageSent();
     }

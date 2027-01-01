@@ -68,7 +68,7 @@ export default async function clearHistoryWithConfirmation(options) {
   }
 
   try {
-    await backend.messages.flushHistory({
+    await backend.messages.clearHistory({
       peerId,
       justClear: true,
       revoke: isBroadcast || !!revoke

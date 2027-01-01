@@ -133,7 +133,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
         }
       }
       if(actions.has('delete')) {
-        promises.push(backend.messages.doFlushHistory({
+        promises.push(backend.messages.clearHistory({
           peerId,
           justClear: false,
           revoke: true,
