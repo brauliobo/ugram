@@ -271,7 +271,6 @@ export function createE2eChainSync({worker, invoke, log, getCallId, getGroupCall
     refreshConferenceParticipants,
     reloadGroupCall,
     start,
-    stop,
-    watchdogTick
+    stop
   };
 }

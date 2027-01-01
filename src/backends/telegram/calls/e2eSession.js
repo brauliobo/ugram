@@ -267,7 +267,6 @@ export function createTelegramE2eManager(invoke) {
         return () => failedListeners.delete(listener);
       },
       reloadGroupCall: chainSync.reloadGroupCall,
-      watchdogTick: chainSync.watchdogTick,
       async dispose() {
         if(closed) {
           return;
