@@ -27,7 +27,7 @@ function setupServices(saved = []) {
     deleteExportedInvite: vi.fn(async() => undefined)
   };
   const session = {
-    getLimit: vi.fn(async() => 3)
+    getLimits: vi.fn(async() => ({folders: 3, folderInviteLinks: 3}))
   };
   mockBackend({dialogs, session});
   return {dialogs, session};

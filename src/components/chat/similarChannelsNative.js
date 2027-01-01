@@ -224,18 +224,20 @@ export function createSimilarChannels(options) {
     const currentGeneration = ++generation;
     const hidden = backend.session.peekPremiumFeaturesHidden();
     const recommendations = readSwrThenFetch(channelRecommendationsStore, chatId);
-    const appConfig = backend.session.peekAppConfig();
+    const defaultLimits = backend.session.peekLimits({premium: false});
+    const premiumLimits = backend.session.peekLimits({premium: true});
     if(!notified) {
       notified = true;
-      options.onAcked?.(recommendations.cached && !(appConfig instanceof Promise) && !(hidden instanceof Promise));
+      options.onAcked?.(recommendations.cached && !(defaultLimits instanceof Promise) && !(premiumLimits instanceof Promise) && !(hidden instanceof Promise));
     }
-    const [messagesChats, config, isPremiumFeaturesHidden] = await Promise.all([
+    const [messagesChats, defaultLimitObj, premiumLimitObj, isPremiumFeaturesHidden] = await Promise.all([
       recommendations.result,
-      Promise.resolve(appConfig),
+      Promise.resolve(defaultLimits),
+      Promise.resolve(premiumLimits),
       Promise.resolve(hidden)
     ]);
-    const defaultLimit = backend.model.peer.appConfigLimit(config, 'recommendedChannels', false);
-    const premiumLimit = backend.model.peer.appConfigLimit(config, 'recommendedChannels', true);
+    const defaultLimit = defaultLimitObj.similarChannels;
+    const premiumLimit = premiumLimitObj.similarChannels;
     if(currentGeneration !== generation || !middleware())
       return;
     if(!messagesChats.chats.length) {

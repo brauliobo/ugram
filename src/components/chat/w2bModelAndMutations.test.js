@@ -249,7 +249,6 @@ describe('W2b Input* payload parity and model helpers', () => {
     expect(backend.model.message.historyStorageType({peerId: 1})).toBe('history');
     expect(backend.model.message.historyStorageKey({type: 'history', peerId: 1})).toBe('history_1');
     expect(backend.model.dialog.key({_: 'forumTopic', id: 7})).toBe(7);
-    expect(backend.model.peer.appConfigLimit({recommended_channels_limit_default: 10}, 'recommendedChannels', false)).toBe(10);
     expect(backend.model.keyboard.inlineQueryId('q1', 'r2')).toBe('q1_r2');
     expect(backend.model.keyboard.resolveEphemeralCommand('hello', [])).toEqual({state: 'none'});
     expect(backend.model.poll.parseVoteRestrictionError('POLL_SUBSCRIBERS_ONLY')).toBe('subscribersOnly');

@@ -113,8 +113,8 @@ export default class DialogsContextMenu {
                         showLimitPopup('savedPin');
                     }
                     else if (threadId) {
-                        backend.session.getLimit('topicPin').then((limit) => {
-                            toastNew({ langPackKey: 'LimitReachedPinnedTopics', langPackArguments: [limit] });
+                        backend.session.getLimits().then(({pinnedTopics}) => {
+                            toastNew({ langPackKey: 'LimitReachedPinnedTopics', langPackArguments: [pinnedTopics] });
                         });
                     }
                     else if (!REAL_FOLDERS.has(filterId)) {

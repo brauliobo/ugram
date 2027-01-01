@@ -62,68 +62,68 @@ const stories = {
             icon: 'limit_link'
         }]
 };
-const wrapGetLimitArgument = (limitType) => () => backend.session.getLimit(limitType, true).then((limit) => [limit]);
+const wrapGetLimitArgument = (limitKey) => () => backend.session.getLimits({premium: true}).then((limits) => [limits[limitKey]]);
 const doubleLimits = {
     feature: 'double_limits',
     icon: 'premium_limits',
     titleLangKey: 'Premium.Boarding.Double.Title',
     subtitleLangKey: 'Premium.Boarding.Double.Info',
     headerLangKey: 'Premium.Boarding.Double.Title',
-    _subtitleLangArgs: () => Promise.all(['channels', 'folders', 'pin', 'links'].map((type) => {
-        return backend.session.getLimit(type, true);
-    })),
+    _subtitleLangArgs: () => backend.session.getLimits({premium: true}).then((limits) => {
+        return [limits.joinedChannels, limits.folders, limits.pinnedDialogs, limits.publicLinks];
+    }),
     type: 'limits',
     content: [{
             titleLangKey: 'GroupsAndChannelsLimitTitle',
             subtitleLangKey: 'GroupsAndChannelsLimitSubtitle',
-            _subtitleLangArgs: wrapGetLimitArgument('channels'),
-            limitType: 'channels',
+            _subtitleLangArgs: wrapGetLimitArgument('joinedChannels'),
+            limitKey: 'joinedChannels',
             backgroundColor: '#5B9FFF'
         }, {
             titleLangKey: 'PinChatsLimitTitle',
             subtitleLangKey: 'PinChatsLimitSubtitle',
-            _subtitleLangArgs: wrapGetLimitArgument('pin'),
-            limitType: 'pin',
+            _subtitleLangArgs: wrapGetLimitArgument('pinnedDialogs'),
+            limitKey: 'pinnedDialogs',
             backgroundColor: '#7889FE'
         }, {
             titleLangKey: 'PublicLinksLimitTitle',
             subtitleLangKey: 'PublicLinksLimitSubtitle',
-            _subtitleLangArgs: wrapGetLimitArgument('links'),
-            limitType: 'links',
+            _subtitleLangArgs: wrapGetLimitArgument('publicLinks'),
+            limitKey: 'publicLinks',
             backgroundColor: '#9376FF'
         }, {
             titleLangKey: 'SavedGifsLimitTitle',
             subtitleLangKey: 'SavedGifsLimitSubtitle',
-            _subtitleLangArgs: wrapGetLimitArgument('gifs'),
-            limitType: 'gifs',
+            _subtitleLangArgs: wrapGetLimitArgument('savedGifs'),
+            limitKey: 'savedGifs',
             backgroundColor: '#AB63F2'
         }, {
             titleLangKey: 'FavoriteStickersLimitTitle',
             subtitleLangKey: 'FavoriteStickersLimitSubtitle',
-            _subtitleLangArgs: wrapGetLimitArgument('favedStickers'),
-            limitType: 'favedStickers',
+            _subtitleLangArgs: wrapGetLimitArgument('favoriteStickers'),
+            limitKey: 'favoriteStickers',
             backgroundColor: '#C456AE'
         }, {
             titleLangKey: 'BioLimitTitle',
             subtitleLangKey: 'BioLimitSubtitle',
-            limitType: 'bio',
+            limitKey: 'bioLength',
             backgroundColor: '#CE569A'
         }, {
             titleLangKey: 'CaptionsLimitTitle',
             subtitleLangKey: 'CaptionsLimitSubtitle',
-            limitType: 'caption',
+            limitKey: 'captionLength',
             backgroundColor: '#DA5786'
         }, {
             titleLangKey: 'FoldersLimitTitle',
             subtitleLangKey: 'FoldersLimitSubtitle',
             _subtitleLangArgs: wrapGetLimitArgument('folders'),
-            limitType: 'folders',
+            limitKey: 'folders',
             backgroundColor: '#DB496F'
         }, {
             titleLangKey: 'ChatPerFolderLimitTitle',
             subtitleLangKey: 'ChatPerFolderLimitSubtitle',
-            _subtitleLangArgs: wrapGetLimitArgument('folderPeers'),
-            limitType: 'folderPeers',
+            _subtitleLangArgs: wrapGetLimitArgument('chatsPerFolder'),
+            limitKey: 'chatsPerFolder',
             backgroundColor: '#E85D43'
         }, {
             titleLangKey: 'ConnectedAccountsLimitTitle',
@@ -134,7 +134,7 @@ const doubleLimits = {
             backgroundColor: '#F1822A'
         }]
 };
-const formatParts = (parts) => formatBytes(parts * 1.024 * 512 * 1024, 0);
+const formatFileSize = (fileSize) => formatBytes(fileSize * 1.024, 0);
 export const PREMIUM_FEATURES = {
     stories: stories,
     double_limits: doubleLimits,
@@ -169,11 +169,11 @@ export const PREMIUM_FEATURES = {
         feature: 'more_upload',
         icon: 'premium_filesize',
         titleLangKey: 'Premium.Boarding.FileSize.Title',
-        _titleLangArgs: () => backend.session.getLimit('uploadFileParts', true).then((parts) => [formatParts(parts)]),
+        _titleLangArgs: () => backend.session.getLimits({premium: true}).then(({fileSize}) => [formatFileSize(fileSize)]),
         subtitleLangKey: 'Premium.Boarding.FileSize.Info',
         _subtitleLangArgs: () => Promise.all([false, true].map(async(isPremium) => {
-            const parts = await backend.session.getLimit('uploadFileParts', isPremium);
-            return formatParts(parts);
+            const {fileSize} = await backend.session.getLimits({premium: isPremium});
+            return formatFileSize(fileSize);
         }))
     },
     emoji_status: {

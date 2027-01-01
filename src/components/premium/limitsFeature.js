@@ -5,11 +5,13 @@ export default class LimitsFeature {
     async construct(options) {
             this.limits = document.createElement('div');
             this.limits.classList.add('limits-list');
+            const [defaultLimits, premiumLimits] = await Promise.all([
+                backend.session.getLimits({premium: false}),
+                backend.session.getLimits({premium: true})
+            ]);
             const promises = options.limits.map(async(limit, index) => {
-                const [free, premium] = limit.limitType ? await Promise.all([
-                    backend.session.getLimit(limit.limitType, false),
-                    backend.session.getLimit(limit.limitType, true)
-                ]) : [];
+                const free = limit.limitKey ? defaultLimits?.[limit.limitKey] : undefined;
+                const premium = limit.limitKey ? premiumLimits?.[limit.limitKey] : undefined;
                 const limitTextContainer = document.createElement('div');
                 limitTextContainer.classList.add('limit-text-container');
                 if (!index) {

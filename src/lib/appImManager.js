@@ -123,12 +123,12 @@ export class AppImManager extends EventListenerBase {
     return this.chats[this.chats.length - 1];
   }
 
-  showLimitReplacedToast(limitType, subtitleKey, subtitlePremiumKey) {
+  showLimitReplacedToast(limitKey, subtitleKey, subtitlePremiumKey) {
     if(backend.session.peekPremium()) {
       toastNew({langPackKey: subtitlePremiumKey});
       return;
     }
-    backend.session.getLimit(limitType, true).then((limitPremium) => {
+    backend.session.getLimits({premium: true}).then((limits) => {
       toastNew({
         langPackKey: subtitleKey,
         langPackArguments: [
@@ -136,7 +136,7 @@ export class AppImManager extends EventListenerBase {
             hideToast();
             PopupPremium.show({feature: 'double_limits'});
           }),
-          limitPremium
+          limits[limitKey]
         ]
       });
     });
@@ -529,7 +529,7 @@ export class AppImManager extends EventListenerBase {
     backend.events.on(BACKEND_EVENTS.STICKER_UPDATED, ({type, faved, limitReached}) => {
       if(type === 'faved') {
         if(faved && limitReached) {
-          this.showLimitReplacedToast('favedStickers', 'LimitReachedFavoriteStickersSubtitle', 'LimitReachedFavoriteStickersSubtitlePremium');
+          this.showLimitReplacedToast('favoriteStickers', 'LimitReachedFavoriteStickersSubtitle', 'LimitReachedFavoriteStickersSubtitlePremium');
           return;
         }
         toastNew({
@@ -543,7 +543,7 @@ export class AppImManager extends EventListenerBase {
     });
     backend.events.on(BACKEND_EVENTS.GIF_UPDATED, ({saved, limitReached}) => {
       if(saved && limitReached) {
-        this.showLimitReplacedToast('gifs', 'LimitReachedFavoriteGifsSubtitle', 'LimitReachedFavoriteGifsSubtitlePremium');
+        this.showLimitReplacedToast('savedGifs', 'LimitReachedFavoriteGifsSubtitle', 'LimitReachedFavoriteGifsSubtitlePremium');
         return;
       }
       toastNew({langPackKey: saved ? 'GifSavedHint' : 'RemovedGIFFromFavorites'});

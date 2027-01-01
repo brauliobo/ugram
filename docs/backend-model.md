@@ -341,7 +341,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `getAddBotToChatAction(peer, fullPeer)` | `backend.model.peer.addBotToChatAction` | `object \| undefined` |
 | `userFull.disallowed_gifts.pFlags` (all disallowed) | `backend.model.peer.areAllGiftsDisallowed` | `boolean` |
 | `peerSettings.pFlags[key]` | `backend.model.peer.hasSettingFlag` | `boolean` |
-| `readAppConfigLimit(appConfig, type, isPremium)` | `backend.model.peer.appConfigLimit` | `number \| undefined` |
 | Replies, service, verification codes, hidden author and hidden replies peer ids | `backend.model.peer.specialKind` | `SpecialPeerKind \| undefined` |
 | `t.me` subdomains that are not usernames | `backend.model.peer.isReservedLinkName` | `boolean` |
 | `message`, `messageService`, `messageEmpty` | `backend.model.message.kind` | `MessageKind` |

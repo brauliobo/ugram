@@ -232,8 +232,7 @@ export const AppIncludedChatsTab = scaffoldVueTab({
       }),
       filter: payload.filter,
       type: payload.type,
-      onSetFilter: payload.onSetFilter,
-      getAppConfig: () => backend.session.getAppConfig()
+      onSetFilter: payload.onSetFilter
     };
   }
 });

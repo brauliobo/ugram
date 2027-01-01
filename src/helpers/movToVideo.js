@@ -7,15 +7,10 @@ import backend from '@backend';
 // there the media-editor cap stays and bigger files fall back to documents.
 const MAX_TRANSCODABLE_SIZE = MAX_EDITABLE_VIDEO_SIZE;
 const UPLOAD_PART_SIZE = 512 * 1024;
-// upload_max_fileparts_default/premium, until the app config arrives
 const FALLBACK_MAX_FILEPARTS = 4000;
 function getMaxUploadSize() {
-    var _a;
-    const appConfig = backend.session.peekAppConfig();
-    const parts = appConfig instanceof Promise ?
-        FALLBACK_MAX_FILEPARTS :
-        (_a = (backend.session.peekPremium() ? appConfig.upload_max_fileparts_premium : appConfig.upload_max_fileparts_default)) !== null && _a !== void 0 ? _a : FALLBACK_MAX_FILEPARTS;
-    return parts * UPLOAD_PART_SIZE;
+    const limits = backend.session.peekLimits();
+    return !(limits instanceof Promise) && limits?.fileSize ? limits.fileSize : FALLBACK_MAX_FILEPARTS * UPLOAD_PART_SIZE;
 }
 // 'in-memory' fastStart holds the media twice at finalization (the muxer's
 // buffers + the target buffer); above this size the moov goes to the end of

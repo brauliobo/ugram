@@ -36,6 +36,7 @@ import {unversionedMainBroadcastChannelName} from '@config/broadcastChannel';
 import {getPlatformMultimodal, getPlatformShell} from '@/ugram/platform';
 import {createCacheStorageThreadedControls} from '@lib/apiManagerProxyUtils';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import readLimits from '@appManagers/utils/limits/readLimits';
 import {COMMON_EVENT_NAMES} from '@/host/eventNames';
 import {defaultMirrorHub} from '@lib/apiManagerProxy/mirrorHub';
 import {createOnMirrorTask, createProcessMirrorTaskMap, mirrorMethods} from '@lib/apiManagerProxy/mirrors';
@@ -152,6 +153,10 @@ export class ApiManagerProxy extends MTProtoMessagePort {
         } else if(name === 'dialog_topic_update' || name === 'botforum_pending_topic_created') {
           const payload = args?.[0];
           this.invalidateForumTopicCache(accountNumber, payload?.peerId);
+        } else if(name === 'app_config') {
+          this.appConfig = args?.[0];
+        } else if(name === 'config') {
+          this.config = args?.[0];
         }
         // @ts-ignore
         rootScope.dispatchEventSingle(name, ...args);
@@ -252,6 +257,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       this.invalidatePeerIsContactCache();
       this.invalidateCachedFullPeerRpc();
       this.customEmojiDocCache?.clear();
+      this.appConfig = undefined;
+      this.config = undefined;
       this.clearAllHistoryStorages();
     });
     window.addEventListener('online', () => {
@@ -340,6 +347,40 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       return this.appConfig = promise;
     }
     return this.appConfig;
+  }
+
+  getConfig(overwrite) {
+    if(overwrite) {
+      this.config = undefined;
+    }
+    if(!this.config) {
+      const cachedStateConfig = !overwrite ? this.mirrors?.state?.config : undefined;
+      if(cachedStateConfig && typeof cachedStateConfig === 'object' && Object.keys(cachedStateConfig).length) {
+        this.config = cachedStateConfig;
+        void rootScope.managers.apiManager.getConfig().then((config) => {
+          if(config) {
+            this.config = config;
+          }
+        }).catch(() => {});
+        return this.config;
+      }
+      const promise = rootScope.managers.apiManager.getConfig().then((config) => {
+        if(this.config === promise) {
+          this.config = config;
+        }
+        return config;
+      });
+      return this.config = promise;
+    }
+    return this.config;
+  }
+
+  peekLimits({premium} = {}) {
+    return callbackify(this.getAppConfig(), (appConfig) => {
+      return callbackify(this.getConfig(), (config) => {
+        return readLimits(appConfig, config, premium ?? rootScope.premium);
+      });
+    });
   }
 
   isPremiumFeaturesHidden() {

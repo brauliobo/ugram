@@ -11,7 +11,6 @@ export const sessionBindings = Object.freeze({
   getAppConfig: ['apiManager', 'getAppConfig'],
   getConfig: ['apiManager', 'getConfig'],
   getConnectionStatus: ['rootScope', 'getConnectionStatus'],
-  getLimit: ['apiManager', 'getLimit'],
   getLimits: ['apiManager', 'getLimits'],
   getMyId: ['rootScope', 'getMyId'],
   getPremium: ['rootScope', 'getPremium'],
@@ -57,6 +56,7 @@ export function createSessionService(context) {
     peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
     peekHasTabOpenFor: (accountNumber) => requireTelegramProxy('session.peekHasTabOpenFor').hasTabOpenFor(accountNumber),
+    peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
     peekPremiumFeaturesHidden: () =>
       requireTelegramProxy('session.peekPremiumFeaturesHidden').isPremiumFeaturesHidden(),
     peekPremiumPurchaseBlocked: () =>

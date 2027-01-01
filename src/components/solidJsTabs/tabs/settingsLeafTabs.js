@@ -42,7 +42,7 @@ export const AppNotificationsTab = scaffoldVueTab({
 
 export function getEditProfileInitArgs(overwriteConnectedBot) {
   return {
-    bioMaxLength: backend.session.getLimit('bio'),
+    bioMaxLength: backend.session.getLimits().then(({bioLength}) => bioLength),
     user: backend.users.getSelf(),
     userFull: backend.profile.getFull({peerId: backend.session.peekMyId()}),
     connectedBot: backend.business.getConnectedBot(overwriteConnectedBot)

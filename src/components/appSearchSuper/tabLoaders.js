@@ -509,9 +509,9 @@ export async function loadSimilarChannels(searchSuper, {mediaTab}) {
     }
     middlewareHelper.clean();
     const middleware = middlewareHelper.get();
-    const [messagesChats, premiumLimit, isPremiumFeaturesHidden] = await Promise.all([
+    const [messagesChats, {similarChannels: premiumLimit}, isPremiumFeaturesHidden] = await Promise.all([
       backend.channels.getRecommendations(searchSuper.searchContext.peerId),
-      backend.session.getLimit('recommendedChannels', true),
+      backend.session.getLimits({premium: true}),
       backend.session.peekPremiumFeaturesHidden()
     ]);
     const chatlist = await renderChats(messagesChats.chats, middleware);

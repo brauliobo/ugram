@@ -37,7 +37,7 @@ function setupServices(filters, suggested = []) {
             isBroadcast: vi.fn(async() => false)
         },
         session: {
-            getLimit: vi.fn(async() => 5)
+            getLimits: vi.fn(async() => ({folders: 5}))
         }
     };
     mockBackend(services);

@@ -11,7 +11,6 @@ import {REAL_FOLDERS} from '@backend/constants';
 
 const props = defineProps({
   filter: {type: Object, required: true},
-  getAppConfig: {type: Function, required: true},
   onSetFilter: {type: Function, required: true},
   selectorControllerFactory: {type: Function, required: false},
   tab: {type: Object, required: true},
@@ -90,13 +89,16 @@ async function initialize() {
   });
   lifecycle.onDispose(() => controller.value.dispose());
   lifecycle.onDispose(controller.value.subscribe((nextSnapshot) => snapshot.value = nextSnapshot));
-  const [, appConfig] = await Promise.all([loadFolderSubtitles(), props.getAppConfig()]);
+  const [, limits] = await Promise.all([loadFolderSubtitles(), backend.session.getLimits()]);
   if(lifecycle.disposed) return;
-  selectionLimit.value = backend.session.peekPremium() ? appConfig.dialog_filters_chats_limit_premium : appConfig.dialog_filters_chats_limit_default;
+  selectionLimit.value = limits.chatsPerFolder;
   controller.value.setLimit(selectionLimit.value);
-  const onAppConfig = (nextConfig) => {
-    selectionLimit.value = backend.session.peekPremium() ? nextConfig.dialog_filters_chats_limit_premium : nextConfig.dialog_filters_chats_limit_default;
-    controller.value.setLimit(selectionLimit.value);
+  const onAppConfig = () => {
+    void backend.session.getLimits().then((nextLimits) => {
+      if(lifecycle.disposed) return;
+      selectionLimit.value = nextLimits.chatsPerFolder;
+      controller.value.setLimit(selectionLimit.value);
+    });
   };
   lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.APP_CONFIG, onAppConfig));
   isReady.value = true;

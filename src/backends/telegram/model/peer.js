@@ -38,7 +38,6 @@ import {
 import getGroupStickerSet from '@appManagers/utils/chats/getGroupStickerSet';
 import getParticipantsCount from '@appManagers/utils/chats/getParticipantsCount';
 import hasRights from '@appManagers/utils/chats/hasRights';
-import readAppConfigLimit from '@appManagers/utils/limits/readAppConfigLimit';
 import canClearHistoryUtil from '@appManagers/utils/chats/canClearHistory';
 import canReportBotUtil from '@appManagers/utils/bots/canReportBot';
 import getAddBotToChatAction from '@appManagers/utils/bots/getAddBotToChatAction';
@@ -873,7 +872,6 @@ export default Object.freeze({
     _: 'businessBotRights',
     pFlags: flags ? mapRightFlagsToTelegram(flags, toTelegramBusinessBotRight) : {}
   }),
-  appConfigLimit: (appConfig, type, isPremium) => readAppConfigLimit(appConfig, type, isPremium),
   specialKind: (peerId) => SPECIAL_PEER_KINDS.get(peerId),
   isReservedLinkName: (name) => T_ME_PREFIXES.has(name),
   title: (peer) => {

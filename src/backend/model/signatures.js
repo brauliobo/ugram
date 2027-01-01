@@ -156,7 +156,6 @@ export const MODEL_SIGNATURES = {
     isBoolFalse: [],
     createBusinessBotRights: [],
     hasBusinessBotRight: ['businessBotRights?'],
-    appConfigLimit: [],
     specialKind: [],
     isReservedLinkName: [],
     title: ['peer?'],

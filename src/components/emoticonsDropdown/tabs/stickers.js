@@ -264,10 +264,10 @@ class StickersTab extends EmoticonsTabC {
         });
         const promises = [
             Promise.all([
-                backend.session.getLimit('favedStickers'),
+                backend.session.getLimits(),
                 backend.stickers.getFavedStickersStickers()
-            ]).then(([limit, stickers]) => {
-                this.setFavedLimit(limit);
+            ]).then(([{favoriteStickers}, stickers]) => {
+                this.setFavedLimit(favoriteStickers);
                 onCategoryStickers(favedCategory, stickers);
             }),
             backend.stickers.getRecentStickersStickers().then((stickers) => {
@@ -366,8 +366,8 @@ class StickersTab extends EmoticonsTabC {
             (shrunk ? onStickersUpdated : onStickersUpdatedPostponed)(data);
         });
         backend.events.on(BACKEND_EVENTS.APP_CONFIG, () => {
-            backend.session.getLimit('favedStickers').then((limit) => {
-                this.setFavedLimit(limit);
+            backend.session.getLimits().then(({favoriteStickers}) => {
+                this.setFavedLimit(favoriteStickers);
             });
         });
         mediaSizes.addEventListener('resize', this.resizeCategories);

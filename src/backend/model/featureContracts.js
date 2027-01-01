@@ -547,9 +547,6 @@ export const FEATURE_MODEL = {
     input: {build: ['reaction', 'reactionCount']},
     dialog: {undefined: ['unreadReactionsCount']}
   },
-  'session.config': {
-    peer: {undefined: ['appConfigLimit']}
-  },
   'session.premium': {
     peer: {false: ['isPremium', 'isPremiumRequired', 'isSendAsPremiumRequired']},
     media: {false: ['isNoPremium']},

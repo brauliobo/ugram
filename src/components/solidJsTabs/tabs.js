@@ -176,7 +176,7 @@ export const AppEditBotTab = scaffoldVueTab({
     });
     const payload = {
       peerId,
-      bioMaxLength: backend.session.getLimit('bio')
+      bioMaxLength: backend.session.getLimits().then(({bioLength}) => bioLength)
     };
     return {
       tab,
