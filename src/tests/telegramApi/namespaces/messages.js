@@ -1,6 +1,6 @@
 import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from './pages';
-import {destination} from '../world/topics';
 import {peerKey} from '../world/entities';
+import {destination} from '../world/topics';
 import {getPeerSettings} from '../world/contacts';
 
 const MAX_LENGTH = 4096;
@@ -107,10 +107,6 @@ export default {
 
   'messages.getScheduledHistory'({peer}, context) {
     return messagesResult(context, peerOf(context, peer), [], 0);
-  },
-
-  'messages.getSavedDialogs'() {
-    return {_: 'messages.savedDialogs', dialogs: [], messages: [], chats: [], users: []};
   },
 
   'messages.getPeerSettings'({peer}, context) {
@@ -259,5 +255,39 @@ export default {
 
   'messages.getSavedHistory'() {
     return {_: 'messages.messages', messages: [], topics: [], chats: [], users: []};
+  },
+
+  'messages.getSavedDialogs'({offset_date = 0, offset_id = 0, limit = 100}, {world, me}) {
+    const account = world.account(me);
+    const savedByPeer = new Map();
+    for(const message of account.messages) {
+      if(!message.savedPeer) continue;
+      const key = peerKey(message.savedPeer);
+      const prev = savedByPeer.get(key);
+      if(!prev || message.id > prev.topMessage.id) {
+        savedByPeer.set(key, {peer: message.savedPeer, topMessage: message});
+      }
+    }
+    const ordered = [...savedByPeer.values()]
+      .filter((entry) => (!offset_id || entry.topMessage.id < offset_id) && (!offset_date || entry.topMessage.date < offset_date))
+      .sort((a, b) => b.topMessage.id - a.topMessage.id);
+    const sliced = ordered.slice(0, limit);
+    const messages = sliced.map((entry) => world.messageView(me, entry.topMessage));
+    const peers = sliced.map((entry) => entry.peer);
+    return {
+      _: 'messages.savedDialogs',
+      dialogs: sliced.map((entry) => ({_: 'savedDialog', pFlags: {}, peer: entry.peer, top_message: entry.topMessage.id})),
+      messages,
+      ...world.peersIn(me, peers, messages)
+    };
+  },
+
+  'messages.getCommonChats'({user_id, max_id = 0, limit = 100}, {world, me, error}) {
+    const targetUserId = world.peerFromInput(me, user_id, error).user_id;
+    const chats = [...world.chats.values()]
+      .filter((chat) => chat.members?.has(me) && chat.members?.has(targetUserId) && (!max_id || chat.id < max_id))
+      .slice(0, limit)
+      .map((chat) => world.chatView(me, chat.id));
+    return {_: 'messages.chats', chats};
   }
 };

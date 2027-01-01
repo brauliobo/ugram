@@ -73,9 +73,6 @@ export default {
 
   'contacts.resolveUsername'({username}, {world, me, error}) {
     const clean = (username || '').replace(/^@/, '');
-    if(!/^[a-zA-Z][\w]{4,31}$/.test(clean)) {
-      throw error('USERNAME_INVALID');
-    }
     const cleanLower = clean.toLowerCase();
     const user = [...world.users.values()].find((candidate) => candidate.username?.toLowerCase() === cleanLower);
     if(user) {
@@ -94,6 +91,9 @@ export default {
         chats: [world.chatView(me, chat.id)],
         users: []
       };
+    }
+    if(!/^[a-zA-Z][\w]{4,31}$/.test(clean)) {
+      throw error('USERNAME_INVALID');
     }
     throw error('USERNAME_NOT_OCCUPIED');
   }

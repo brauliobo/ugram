@@ -6,6 +6,7 @@ import safeAssign from '@helpers/object/safeAssign';
 import { i18n } from '@lib/langPack';
 import { getMiddleware } from '@helpers/middleware';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {EmojiGroupKind} from '@backend/model';
 export default class GifsTab extends EmoticonsTabC {
     constructor(options) {
         super({
@@ -15,13 +16,13 @@ export default class GifsTab extends EmoticonsTabC {
                 if (!value) {
                     // * the cache lives for one search, exactly like tdesktop's cancelGifsSearch
                     (_a = this.searchCache) === null || _a === void 0 ? void 0 : _a.clear();
-                    return { documents: [], nextOffset: '', query: value };
+                    return { items: [], nextCursor: undefined, query: value };
                 }
                 return this.getSearchResults(value);
             },
             groupFetcher: (group) => {
-                if ((group === null || group === void 0 ? void 0 : group._) !== 'emojiGroup')
-                    return { documents: [], nextOffset: '', query: '' };
+                if (backend.model.peer.emojiGroupKind(group) !== EmojiGroupKind.REGULAR)
+                    return { items: [], nextCursor: undefined, query: '' };
                 return this.getSearchResults(group.emoticons.join(''));
             },
             // * only a value that still has to be asked for waits out the debounce - clearing the
@@ -36,7 +37,7 @@ export default class GifsTab extends EmoticonsTabC {
                     return;
                 }
                 // * `data` is undefined until the first fetch resolves and again whenever one fails
-                const gifs = data === null || data === void 0 ? void 0 : data.documents;
+                const gifs = data === null || data === void 0 ? void 0 : data.items;
                 if (!(gifs === null || gifs === void 0 ? void 0 : gifs.length)) {
                     const span = i18n('NoGIFsFound');
                     span.classList.add('emoticons-not-found');
@@ -51,26 +52,26 @@ export default class GifsTab extends EmoticonsTabC {
                 const old = this.scrollable.onAdditionalScroll;
                 this.scrollable.onAdditionalScroll = () => {
                     old === null || old === void 0 ? void 0 : old();
-                    const { nextOffset } = data;
-                    if (!nextOffset) {
+                    const { nextCursor } = data;
+                    if (!nextCursor) {
                         return;
                     }
                     // prevent multiple requests
-                    data.nextOffset = undefined;
-                    backend.gifs.search(data.query, nextOffset).then((result) => {
+                    data.nextCursor = undefined;
+                    backend.gifs.search(data.query, nextCursor).then((result) => {
                         // * this view is what the results were rendered into - once it is gone the page
-                        // * has nowhere to go, so put the offset back and let the next view ask again,
+                        // * has nowhere to go, so put the cursor back and let the next view ask again,
                         // * otherwise the rebuilt view would carry on past a page it never got
                         if (!middleware()) {
-                            data.nextOffset = nextOffset;
+                            data.nextCursor = nextCursor;
                             return;
                         }
-                        result.documents.forEach((doc) => masonry.add(doc));
-                        data.documents.push(...result.documents);
-                        data.nextOffset = result.nextOffset;
+                        result.items.forEach((doc) => masonry.add(doc));
+                        data.items = data.items.concat(result.items);
+                        data.nextCursor = result.nextCursor;
                     }, () => {
                         // * let a later scroll retry the page instead of ending the list here
-                        data.nextOffset = nextOffset;
+                        data.nextCursor = nextCursor;
                     });
                 };
                 return {
@@ -104,7 +105,11 @@ export default class GifsTab extends EmoticonsTabC {
         // * swapped for the plain results afterwards - a repeat of the query then resolves
         // * synchronously and the search input skips its debounce for it
         const promise = backend.gifs.search(query).then((result) => {
-            const results = Object.assign(Object.assign({}, result), { query });
+            const results = {
+                items: result.items.slice(),
+                nextCursor: result.nextCursor,
+                query
+            };
             // * the search may have been cancelled (dropping the cache) while this was in flight -
             // * results of a search that is over must not reappear in the next one
             if (cache.get(query) === promise) {

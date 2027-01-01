@@ -41,8 +41,15 @@ export default {
     return {_: 'updates', updates: [], users: [], chats: [], date: world.now, seq: 0};
   },
 
-  'stories.getPinnedStories'({peer}, {world, me, error}) {
-    world.peerFromInput(me, peer, error);
-    return {_: 'stories.stories', pFlags: {}, count: 0, stories: [], chats: [], users: []};
+  'stories.getPinnedStories'({peer, offset_id, limit}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const stories = target._ === 'peerUser' ? (world.account(peerId(target)).stories ?? []).filter((story) => story.pFlags?.pinned) : [];
+    return {
+      _: 'stories.stories',
+      pFlags: {},
+      count: stories.length,
+      stories: stories.slice(offset_id, offset_id + limit),
+      ...world.peersIn(me, target)
+    };
   }
 };

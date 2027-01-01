@@ -13,6 +13,7 @@ export class Files {
 
   constructor(world) {
     this.world = world;
+    this.customEmoji('5269590556232664327');
   }
 
   get media() {
@@ -33,7 +34,7 @@ export class Files {
       dc_id: DC_ID,
       attributes
     };
-    this.files.set(id, {document, bytes, refVersion: 1, expiredRefs: new Set()});
+    this.files.set(String(id), {document, bytes, refVersion: 1, expiredRefs: new Set()});
     return document;
   }
 
@@ -86,7 +87,7 @@ export class Files {
 
   expire(target) {
     const id = target?.media?.document?.id ?? target?.media?.photo?.id ?? target?.id ?? target;
-    const file = this.files.get(Number(id));
+    const file = this.files.get(String(id));
     if(file) {
       file.expiredRefs.add(toHex(file.document.file_reference));
       file.refVersion += 1;
@@ -99,7 +100,7 @@ export class Files {
   /** The bytes and storage file type at `location`, checked as `upload.getFile` checks them. */
   readWithType(location, error, viewerId) {
     if(location._ === 'inputDocumentFileLocation') {
-      const file = this.files.get(Number(location.id)) || this.files.get(String(location.id));
+      const file = this.files.get(String(location.id));
       if(file) {
         if(String(file.document.access_hash) !== String(location.access_hash)) {
           throw error('FILE_ID_INVALID');

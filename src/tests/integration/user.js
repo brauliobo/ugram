@@ -80,6 +80,14 @@ export function user(server) {
       for(const type of ['keydown', 'keyup']) {
         element.dispatchEvent(new KeyboardEvent(type, {bubbles: true, cancelable: true, key, code: key}));
       }
+    },
+    async scrollToEnd(selector) {
+      const element = await see(selector);
+      Object.defineProperty(element, 'clientHeight', {value: 400, configurable: true});
+      Object.defineProperty(element, 'scrollHeight', {value: 1000, configurable: true});
+      Object.defineProperty(element, 'scrollTop', {value: 900, configurable: true});
+      element.dispatchEvent(new Event('scroll'));
+      return element;
     }
   };
 }

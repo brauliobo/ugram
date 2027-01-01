@@ -39,7 +39,7 @@ export default {
   },
 
   'messages.getCustomEmojiDocuments'({document_id}, {world}) {
-    return document_id.map((id) => world.files.files.get(Number(id))?.document ?? world.files.customEmoji(id));
+    return document_id.map((id) => world.files.files.get(String(id))?.document ?? {_: 'documentEmpty', id});
   },
 
   'messages.getEmojiStickers'() {
@@ -66,12 +66,12 @@ export default {
     return {_: 'attachMenuBots', hash: 0, bots: [], users: []};
   },
 
-  'messages.getEmojiGroups'() {
-    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  'messages.getEmojiGroups'(params, {world}) {
+    return {_: 'messages.emojiGroups', hash: 0, groups: world.emojiGroups?.esg || []};
   },
 
-  'messages.getEmojiStickerGroups'() {
-    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  'messages.getEmojiStickerGroups'(params, {world}) {
+    return {_: 'messages.emojiGroups', hash: 0, groups: world.emojiGroups?.stickers || []};
   },
 
   'messages.getRecentStickers'() {

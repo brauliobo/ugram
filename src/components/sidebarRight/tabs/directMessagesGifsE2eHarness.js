@@ -75,17 +75,10 @@ export function mountDirectMessagesGifsE2E() {
                 directSaveCalls.push({ chatId, stars, enabled });
             }
         },
-        users: {
-            resolveUsername: async() => ({ _: 'user', id: 42 })
-        },
-        bots: {
-            getInlineResults: async(_peerId, _botId, _query, nextOffset) => ({
-                results: [{
-                    _: 'botInlineMediaResult',
-                    id: nextOffset ? 'gif-2' : 'gif-1',
-                    document: createGifDocument(nextOffset ? 502 : 501)
-                }],
-                next_offset: nextOffset ? '' : 'page-2'
+        gifs: {
+            search: async(_query, cursor) => ({
+                items: [createGifDocument(cursor ? 502 : 501)],
+                nextCursor: cursor ? undefined : 'page-2'
             })
         }
     });

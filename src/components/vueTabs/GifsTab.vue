@@ -2,8 +2,6 @@
 import {createI18nAdapter} from '@/vue/adapters';
 import {canLoadGifsPage, createGifsSearchState, finishGifsPage, resetGifsSearchState} from '@components/vueTabs/gifsModel';
 import backend from '@backend';
-import {InlineResultKind} from '@backend/model';
-import {NULL_PEER_ID} from '@backend/constants';
 const props = defineProps({
     tab: {type: Object, required: true},
     navigation: {type: Object, required: false},
@@ -16,7 +14,6 @@ const state = createGifsSearchState();
 let inputSearch;
 let gifsDiv;
 let masonry;
-let gifBotPeerId;
 let currentQuery = '';
 let focusSearch;
 function reset() {
@@ -35,28 +32,16 @@ async function search(query, newSearch = true) {
     if(!canLoadGifsPage(state))
         return;
     state.inFlight = true;
-    if(!gifBotPeerId) {
-        const user = await backend.usernames.resolve({username: 'gif'});
-        if(!user || !user.id) {
-            state.inFlight = false;
-            return;
-        }
-        gifBotPeerId = user.id.toPeerId(false);
-    }
     try {
-        const {results, next_offset} = await backend.bots.getInlineResults({peerId: NULL_PEER_ID, botId: gifBotPeerId, query, offset: state.nextOffset});
-        const isCurrent = finishGifsPage(state, query, currentQuery, next_offset || '', results.length);
+        const {items, nextCursor} = await backend.gifs.search(query, state.nextCursor);
+        const isCurrent = finishGifsPage(state, query, currentQuery, nextCursor, items.length);
         if(!isCurrent || !gifsDiv)
             return;
         if(newSearch) {
             masonry?.clear();
             gifsDiv.replaceChildren();
         }
-        results.forEach((result) => {
-            if(backend.model.keyboard.inlineResultKind(result) === InlineResultKind.MEDIA && result.document) {
-                masonry.add(result.document);
-            }
-        });
+        items.forEach((doc) => masonry.add(doc));
         props.tab.scrollable.onScroll();
     }
     catch(error) {

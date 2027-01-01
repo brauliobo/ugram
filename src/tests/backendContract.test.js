@@ -595,4 +595,15 @@ describe('backend contract & Telegram provider', () => {
       accountNumber: 1
     }, false);
   });
+
+  it('normalizes gifs.search result via GifsPage binding', async() => {
+    const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke');
+    registerProvider(createTelegramProvider(), {activate: true});
+
+    invokeSpy.mockResolvedValueOnce({documents: [{_: 'document', id: 9}], nextOffset: 'p2'});
+    await expect(backend.gifs.search('cats', 'p1')).resolves.toEqual({
+      items: [{_: 'document', id: 9}],
+      nextCursor: 'p2'
+    });
+  });
 });

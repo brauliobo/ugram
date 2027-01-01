@@ -6,6 +6,6 @@ export const gifsContract = defineDomainContract({
     addRecent: command({feature: 'gifs'}),
     getSaved: query({feature: 'gifs'}),
     save: command({feature: 'gifs'}),
-    search: query({feature: 'gifs'})
+    search: query({feature: 'gifs', params: ['query', 'cursor?'], returns: 'GifsPage'})
   }
 });

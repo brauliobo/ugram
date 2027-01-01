@@ -14,6 +14,7 @@ export class World extends Entities {
   nextUid = 1;
   publish = () => {};
   files = new Files(this);
+  emojiGroups = {esg: [], stickers: []};
   /** What Telegram offers to greet someone with in a new chat. */
   greetingStickers = [this.files.sticker('👋')];
 

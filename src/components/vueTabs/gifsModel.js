@@ -1,23 +1,23 @@
 export function createGifsSearchState() {
     return {
         inFlight: false,
-        nextOffset: '',
+        nextCursor: undefined,
         loadedAll: false
     };
 }
 export function resetGifsSearchState(state) {
     state.inFlight = false;
-    state.nextOffset = '';
+    state.nextCursor = undefined;
     state.loadedAll = false;
 }
 export function canLoadGifsPage(state) {
     return !state.inFlight && !state.loadedAll;
 }
-export function finishGifsPage(state, resultQuery, currentQuery, nextOffset, resultCount) {
+export function finishGifsPage(state, resultQuery, currentQuery, nextCursor, resultCount) {
     state.inFlight = false;
     if (resultQuery !== currentQuery)
         return false;
-    state.nextOffset = nextOffset || '';
-    state.loadedAll = resultCount === 0;
+    state.nextCursor = nextCursor || undefined;
+    state.loadedAll = resultCount === 0 || !state.nextCursor;
     return true;
 }
