@@ -464,21 +464,25 @@ Object.assign(
   mirrorMethods
 );
 
+export function createTelegramHistorySource(proxy) {
+  return {
+    peekStorageKey: (peerId) => proxy.getHistoryMessagesStorage(peerId),
+    peekStorages: () => proxy.mirrors.historyStorages,
+    peekMessageFromStorage: (storageKey, messageId) => proxy.getMessageFromStorage(storageKey, messageId),
+    peekStorageMessages: (storageKey) => storageKey ? proxy.mirrors.messages[storageKey] : undefined,
+    subscribeStorages: (listener) => proxy.mirrorHub.subscribe('historyStorage', listener),
+    peekDialogLists: () => proxy.mirrors.dialogLists,
+    subscribeDialogLists: (listener) => proxy.mirrorHub.subscribe('dialogLists', listener),
+    toggleKeySubscription: (historyKey, subscribe) =>
+      rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(historyKey, subscribe)
+  };
+}
+
 const apiManagerProxy = new ApiManagerProxy();
 setTelegramInvoker((payload, ack) => apiManagerProxy.invokeForBackend(payload, ack));
 setTelegramProxy(apiManagerProxy);
 setHostProxy(apiManagerProxy);
-setHistorySource({
-  peekStorageKey: (peerId) => apiManagerProxy.getHistoryMessagesStorage(peerId),
-  peekStorages: () => apiManagerProxy.mirrors.historyStorages,
-  peekMessageFromStorage: (storageKey, messageId) => apiManagerProxy.getMessageFromStorage(storageKey, messageId),
-  peekStorageMessages: (storageKey) => storageKey ? apiManagerProxy.mirrors.messages[storageKey] : undefined,
-  subscribeStorages: (listener) => apiManagerProxy.mirrorHub.subscribe('historyStorage', listener),
-  peekDialogLists: () => apiManagerProxy.mirrors.dialogLists,
-  subscribeDialogLists: (listener) => apiManagerProxy.mirrorHub.subscribe('dialogLists', listener),
-  toggleKeySubscription: (historyKey, subscribe) =>
-    rootScope.managers.appMessagesManager.toggleHistoryKeySubscription(historyKey, subscribe)
-});
+setHistorySource(createTelegramHistorySource(apiManagerProxy));
 setTelegramRootScope(rootScope);
 MOUNT_CLASS_TO.apiManagerProxy = apiManagerProxy;
 export default apiManagerProxy;

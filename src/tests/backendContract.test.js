@@ -20,10 +20,10 @@ import {MODEL_FEATURES} from '@backend/model/contract.js';
 import {createTelegramAccountRef, createTelegramProvider, TELEGRAM_FEATURES, TELEGRAM_SERVICE_BINDINGS} from '@/backends/telegram/index';
 import {createManagerService, getTelegramProxy, getTelegramRootScope, setTelegramProxy, setTelegramRootScope} from '@/backends/telegram/transport';
 import host from '@/host';
-import {getHistorySource, setHistorySource, setHostProxy} from '@/host/runtime';
+import {setHistorySource, setHostProxy} from '@/host/runtime';
 import {uiEvents, UI_EVENTS} from '@/ui/uiEvents';
 import ListenerSetter from '@helpers/listenerSetter';
-import apiManagerProxy from '@lib/apiManagerProxy';
+import apiManagerProxy, {createTelegramHistorySource} from '@lib/apiManagerProxy';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import rootScope from '@lib/rootScope';
 import {loadParser, ROOT} from '../../scripts/api-registry/extractor.mjs';
@@ -396,7 +396,6 @@ describe('backend contract & Telegram provider', () => {
   });
 
   it('throws on host peeks when host proxy is unregistered', () => {
-    const prevHistorySource = getHistorySource();
     try {
       setHostProxy(null);
       setHistorySource(null);
@@ -420,7 +419,7 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.history.peekDialogLists()).toThrow(/is not registered/i);
     } finally {
       setHostProxy(apiManagerProxy);
-      setHistorySource(prevHistorySource);
+      setHistorySource(createTelegramHistorySource(apiManagerProxy));
     }
   });
 
