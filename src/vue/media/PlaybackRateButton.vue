@@ -7,6 +7,7 @@ import {getOverlayRoot} from '@helpers/appWindow';
 import {positionFloatingMenu} from '@helpers/positionMenu';
 import {formatPlaybackSpeed} from '@components/playbackSpeedPolicy';
 import PlaybackSpeedMenu from '@/vue/media/PlaybackSpeedMenu.vue';
+import appNavigationController from '@components/appNavigationController';
 
 const props = defineProps({
   skin: {type: String, required: true},
@@ -22,6 +23,7 @@ const menuTarget = ref(document.body);
 let unsubscribe;
 let listenerDoc;
 let listenerWin;
+let unregisterEscape;
 const geometricFontMap = {
   '0': 'geometric_digit_0', '1': 'geometric_digit_1', '2': 'geometric_digit_2',
   '3': 'geometric_digit_3', '4': 'geometric_digit_4', '5': 'geometric_digit_5',
@@ -34,9 +36,11 @@ function getOwnerDocument() {
 }
 
 function detachMenuListeners() {
+  unregisterEscape?.();
+  unregisterEscape = undefined;
   if(listenerDoc) {
     listenerDoc.removeEventListener('pointerdown', onPointerDown, true);
-    listenerDoc.removeEventListener('keydown', onKeydown);
+    listenerDoc.removeEventListener('keydown', onKeydown, true);
     listenerDoc = undefined;
   }
   if(listenerWin) {
@@ -50,8 +54,15 @@ function attachMenuListeners(ownerDoc) {
   listenerDoc = ownerDoc;
   listenerWin = ownerDoc.defaultView;
   listenerDoc.addEventListener('pointerdown', onPointerDown, true);
-  listenerDoc.addEventListener('keydown', onKeydown);
+  listenerDoc.addEventListener('keydown', onKeydown, true);
   listenerWin?.addEventListener('resize', reposition);
+  if(typeof appNavigationController?.registerEscapeHandler === 'function') {
+    unregisterEscape = appNavigationController.registerEscapeHandler(() => {
+      if(!open.value) return true;
+      close(true);
+      return false;
+    });
+  }
 }
 
 function reposition() {

@@ -2,6 +2,7 @@ import {getIconContent} from '@components/icon';
 import toHHMMSS from '@helpers/string/toHHMMSS';
 import clamp from '@helpers/number/clamp';
 import backend from '@backend';
+import appNavigationController from '@components/appNavigationController';
 
 export function getPlaylistItemKey(item) {
   return `${item.peerId}:${item.mid}`;
@@ -689,6 +690,7 @@ export function attachAudioPlaylist({host, model}) {
 
   let currentOpen = false;
   let disposed = false;
+  let unregisterEscape;
   let lastTrackIdentityKey = null;
   let lastTrackFullKey = null;
   let renderedRows = [];
@@ -768,6 +770,18 @@ export function attachAudioPlaylist({host, model}) {
     }
     const isOpen = Boolean(state.visible && state.playlistOpen);
     currentOpen = isOpen;
+    unregisterEscape?.();
+    unregisterEscape = undefined;
+    if(isOpen && typeof appNavigationController?.registerEscapeHandler === 'function') {
+      unregisterEscape = appNavigationController.registerEscapeHandler(() => {
+        if(!currentOpen || disposed) {
+          return true;
+        }
+        model.closePlaylist();
+        toggleButton.focus();
+        return false;
+      });
+    }
 
     toggleButton.classList.toggle('is-open', isOpen);
     toggleButton.classList.toggle('active', isOpen);
@@ -864,6 +878,8 @@ export function attachAudioPlaylist({host, model}) {
       }
       disposed = true;
       currentOpen = false;
+      unregisterEscape?.();
+      unregisterEscape = undefined;
       unsubscribe?.();
       toggleButton.removeEventListener('click', onToggleClick);
       plate.removeEventListener('click', onPlateCaptureClick, true);
