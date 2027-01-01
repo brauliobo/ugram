@@ -90,7 +90,13 @@ export class StickersCatalogMixin {
     return this.apiManager.invokeApi('messages.readFeaturedStickers', {
       id: featuredIds
     }).then((result) => {
-      featuredIds.forEach((id) => this.featuredStickersUnread.delete(id));
+      for(const page of [this.featuredStickersPage, this.featuredEmojiStickersPage]) {
+        if(page) page.unread = page.unread.filter((id) => !featuredIds.includes(id));
+      }
+      for(const id of featuredIds) {
+        this.featuredStickersUnread.delete(id);
+        this.featuredEmojiStickersUnread.delete(id);
+      }
       this.rootScope.dispatchEvent('featured_stickers_read', featuredIds);
       return result;
     });

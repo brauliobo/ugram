@@ -410,6 +410,7 @@ export const MODEL_SIGNATURES = {
     hasLargeMedia: ['webPage?'],
     hasVideo: ['messageMedia?'],
     hasGeoPoint: ['geoPoint?'],
+    hasAttachedPacks: ['photo|document?'],
     isStickerSetEmojis: ['stickerSet|webPageAttribute?'],
     isStickerTextColor: ['webPageAttribute?'],
     isStickerThumbConverted: ['document?'],

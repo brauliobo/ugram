@@ -585,7 +585,7 @@ export const FEATURE_MODEL = {
     },
     media: {
       false: [
-        'isStickerSetEmojis', 'isStickerTextColor', 'isStickerThumbConverted', 'isStickerSetIdRef',
+        'hasAttachedPacks', 'isStickerSetEmojis', 'isStickerTextColor', 'isStickerThumbConverted', 'isStickerSetIdRef',
         'isAllStickersResult', 'isCustomEmojiTextColor'
       ],
       undefined: [

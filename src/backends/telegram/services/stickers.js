@@ -1,6 +1,17 @@
 import {createManagerService} from '../transport';
 
 export const stickersBindings = Object.freeze({
+  getArchivedPacks: ['appStickersManager', 'getAllArchivedStickers', (options) => [{...options, overwrite: true}]],
+  getMaskPacks: ['appStickersManager', 'getMaskStickers'],
+  getAttachedPacks: ['appStickersManager', 'getAttachedStickers'],
+  getTrendingPacks: ['appStickersManager', 'getFeaturedStickersPage'],
+  getOlderPacks: ['appStickersManager', 'getOldFeaturedStickersPage'],
+  getTrendingEmojiPacks: ['appStickersManager', 'getFeaturedEmojiStickersPage'],
+  searchEmojiPacks: ['appStickersManager', 'searchEmojiStickerSets'],
+  markPacksRead: ['appStickersManager', 'readFeaturedStickers'],
+  getSuggestionLanguages: ['appEmojiManager', 'getSuggestionLanguages'],
+  getSuggestionLink: ['appEmojiManager', 'getEmojiURL', undefined, ({url}) => url],
+  clearRecentReactions: ['appReactionsManager', 'clearRecentReactions'],
   clearRecentStickers: ['appStickersManager', 'clearRecentStickers'],
   deleteRecentEmoji: ['appEmojiManager', 'deleteRecentEmoji'],
   faveSticker: ['appStickersManager', 'faveSticker'],

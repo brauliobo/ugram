@@ -14,6 +14,7 @@ import {
   subscribeReplaceEmoticons
 } from '@helpers/dom/emoticonReplacer';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import StickerCatalog from '@components/vueTabs/StickerCatalog.vue';
 import StickerPackRows from '@components/vueTabs/StickerPackRows.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import backend from '@backend';
@@ -34,14 +35,14 @@ const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const stickerList = ref();
 const suggestionRow = ref();
-const previewSet = ref();
+const previewSet = shallowRef();
 const contextMenuMiddleware = getMiddleware();
 const sortableMiddleware = getMiddleware();
 const controller = (props.controllerFactory || createStickersAndEmojiController)({
   eventSource: props.eventSource || backend.events,
   onError: (error) => console.error('stickers and emoji error', error)
 });
-const snapshot = ref(controller.getSnapshot());
+const snapshot = shallowRef(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
 const replaceEmoticons = ref(isReplaceEmoticonsEnabled());
 const unsubscribeReplaceEmoticons = subscribeReplaceEmoticons((nextEnabled) => {
@@ -214,6 +215,7 @@ div.stickers-emoji-settings(
             span.row-icon.tgico.replace(aria-hidden="true") {{ getIconContent('replace') }}
     .sidebar-left-section-caption {{ t('DynamicPackOrderInfo') }}
 
+  StickerCatalog(v-if="backend.supports('stickers')" :t="t" @open="previewSet = $event")
   .sidebar-left-section-container(data-testid="stickers-installed-section")
     .sidebar-left
       .sidebar-left-section
@@ -235,6 +237,7 @@ div.stickers-emoji-settings(
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"
+    :is-emoji="backend.model.media.isStickerSetEmojis(previewSet)"
     :event-source="eventSource || backend.events"
     :media-controller-factory="mediaControllerFactory"
     @close="previewSet = undefined"

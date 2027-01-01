@@ -3,6 +3,17 @@ import {defineDomainContract, command, query} from './declare';
 export const stickersContract = defineDomainContract({
   domain: 'stickers',
   methods: {
+    getArchivedPacks: query({feature: 'stickers'}),
+    getMaskPacks: query({feature: 'stickers'}),
+    getAttachedPacks: query({feature: 'stickers'}),
+    getTrendingPacks: query({feature: 'stickers'}),
+    getOlderPacks: query({feature: 'stickers'}),
+    getTrendingEmojiPacks: query({feature: 'stickers.customEmoji'}),
+    searchEmojiPacks: query({feature: 'stickers.customEmoji'}),
+    markPacksRead: command({feature: 'stickers'}),
+    getSuggestionLanguages: query({feature: 'stickers.emoji'}),
+    getSuggestionLink: query({feature: 'stickers.emoji'}),
+    clearRecentReactions: command({feature: 'stickers'}),
     clearRecentStickers: command({feature: 'stickers'}),
     deleteRecentEmoji: command({feature: 'stickers.emoji'}),
     faveSticker: command({feature: 'stickers'}),

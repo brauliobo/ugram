@@ -125,13 +125,15 @@ export class AppEmojiManager extends AppManager {
             });
         });
     }
+    async getSuggestionLanguages() {
+        const codes = [this.networkerFactory.language, App.langPackCode, ...navigator.languages];
+        const languages = await this.getEmojiKeywordsLanguages(codes);
+        return languages.map((language) => language.lang_code);
+    }
     getBothEmojiKeywords() {
         const promises = [
-            this.getEmojiKeywords()
+            this.getSuggestionLanguages().then((codes) => Promise.all(codes.map((code) => this.getEmojiKeywords(code))))
         ];
-        if (this.networkerFactory.language !== App.langPackCode) {
-            promises.push(this.getEmojiKeywords(this.networkerFactory.language));
-        }
         if (!this.recent.native) {
             promises.push(this.getRecentEmojis('native'));
         }
@@ -339,13 +341,8 @@ export class AppEmojiManager extends AppManager {
     }
     getEmojiKeywordsLanguages(langCodes = [App.langPackCode], {overwrite = false} = {}) {
         langCodes = [...new Set((Array.isArray(langCodes) ? langCodes : [langCodes]).filter(Boolean))];
-        return this.apiManager.invokeApiSingleProcess({
-            method: 'messages.getEmojiKeywordsLanguages',
-            params: {lang_codes: langCodes},
-            options: {
-                cacheKey: JSON.stringify(langCodes),
-                overwrite
-            }
+        return this.apiManager.invokeApiCacheable('messages.getEmojiKeywordsLanguages', {lang_codes: langCodes}, {
+            override: overwrite
         });
     }
     getEmojiURL(langCode = App.langPackCode) {
