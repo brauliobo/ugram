@@ -83,7 +83,7 @@ const sha256 = (data) => createHash('sha256').update(data).digest();
 
 export function authKeyIdOf(authKeyHex) {
   const tail = createHash('sha1').update(Buffer.from(authKeyHex, 'hex')).digest().subarray(-8);
-  return BigInt(`0x${Buffer.from(tail).reverse().toString('hex')}`).toString();
+  return BigInt.asIntN(64, BigInt(`0x${Buffer.from(tail).reverse().toString('hex')}`)).toString();
 }
 
 /** The relying party's checks of an assertion: w3.org/TR/webauthn-3/#sctn-verifying-assertion */
