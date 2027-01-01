@@ -50,9 +50,9 @@ export default Object.freeze({
   maxReadId: (peerStories) => peerStories?.max_read_id,
   hasRights: hasStoryRights,
   canModify: (stories, peer, myId) => {
-    let cantPin = !stories?.length;
-    let cantDelete = !stories?.length;
-    for(const story of stories || []) {
+    let cantPin = !stories.length;
+    let cantDelete = !stories.length;
+    for(const story of stories) {
       if(!cantPin) cantPin = !hasStoryRights(peer, story, StoryRight.PIN, myId);
       if(!cantDelete) cantDelete = !hasStoryRights(peer, story, StoryRight.DELETE, myId);
       if(cantPin && cantDelete) break;

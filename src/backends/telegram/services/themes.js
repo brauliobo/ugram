@@ -15,19 +15,15 @@ export function createThemesService(context) {
         throw makeError('UPLOAD_CANCELED');
       }
       const wallPaper = await invokeTelegramManager('appDocsManager', 'prepareWallPaperUpload', [file], context);
-      let aborted = Boolean(signal?.aborted);
       const onAbort = () => {
-        aborted = true;
-        if(file?.name) {
-          void invokeTelegramManager('apiFileManager', 'cancelDownload', [file.name], context).catch(() => undefined);
-        }
+        void invokeTelegramManager('apiFileManager', 'cancelDownload', [file.name], context);
       };
       signal?.addEventListener('abort', onAbort, {once: true});
       try {
         if(onPrepared) {
           await onPrepared(wallPaper);
         }
-        if(aborted) {
+        if(signal?.aborted) {
           await invokeTelegramManager('appDocsManager', 'cancelWallPaperUpload', [wallPaper.id], context);
           throw makeError('UPLOAD_CANCELED');
         }

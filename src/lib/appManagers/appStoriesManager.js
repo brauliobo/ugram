@@ -5,7 +5,6 @@ import assumeType from '@helpers/assumeType';
 import callbackify from '@helpers/callbackify';
 import deferredPromise from '@helpers/cancellablePromise';
 import deepEqual from '@helpers/object/deepEqual';
-import noop from '@helpers/noop';
 import safeReplaceObject from '@helpers/object/safeReplaceObject';
 import pause from '@helpers/schedulers/pause';
 import tsNow from '@helpers/tsNow';
@@ -24,6 +23,8 @@ export default class AppStoriesManager extends AppManager {
     constructor() {
         super(...arguments);
         this.clear = (init) => {
+            clearTimeout(this.hiddenStoriesTimer);
+            this.hiddenStoriesTimer = undefined;
             this.cache = {};
             this.lists = {
                 stories: [],
@@ -126,8 +127,17 @@ export default class AppStoriesManager extends AppManager {
             // to.push(...stories);
         });
         this.rootScope.addEventListener('user_auth', () => {
-            setTimeout(() => {
-                this.getAllStories(false, undefined, true).catch(noop);
+            clearTimeout(this.hiddenStoriesTimer);
+            this.hiddenStoriesTimer = setTimeout(() => {
+                this.hiddenStoriesTimer = undefined;
+                if (this.apiManager.loggingOut) {
+                    return;
+                }
+                this.getAllStories(false, undefined, true).catch((err) => {
+                    if (err?.type !== 'AUTH_KEY_UNREGISTERED') {
+                        throw err;
+                    }
+                });
             }, 2e3);
         });
         setInterval(() => {
@@ -695,8 +705,8 @@ export default class AppStoriesManager extends AppManager {
             return promise;
         }
     }
-    getByIds({peerId, storyIds, force} = {}) {
-        return Promise.all((storyIds || []).map((id) => this.getStoryById(peerId, id, force)));
+    getByIds({peerId, storyIds, force}) {
+        return Promise.all(storyIds.map((id) => this.getStoryById(peerId, id, force)));
     }
     handleDeletedStory(cache, id) {
         cache.deleted.add(id);

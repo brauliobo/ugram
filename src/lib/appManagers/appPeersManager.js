@@ -62,12 +62,6 @@ export class AppPeersManager extends AppManager {
         }
         return { _: 'peerChat', chat_id: chatId };
     }
-    getPeerString(peerId) {
-        if (peerId.isUser()) {
-            return this.appUsersManager.getUserString(peerId.toUserId());
-        }
-        return this.appChatsManager.getChatString(peerId.toChatId(), this.isCommunity(peerId));
-    }
     getPeerUsername(peerId) {
         return this.getPeerActiveUsernames(peerId)[0] || '';
     }

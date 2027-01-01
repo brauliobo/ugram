@@ -285,8 +285,8 @@ export class UiNotificationsManager {
                 void this.toggleToggler();
             }
         });
-        backend.events.on(BACKEND_EVENTS.NOTIFICATION_RESET, (peerString) => {
-            this.soundReset(peerString);
+        backend.events.on(BACKEND_EVENTS.NOTIFICATION_RESET, (peerId) => {
+            this.soundReset(String(peerId));
         });
         backend.events.on(BACKEND_EVENTS.NOTIFICATION_CANCEL, (str) => {
             this.cancel(str);

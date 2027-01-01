@@ -176,7 +176,7 @@ export class MessagesReadAndMentionsMixin {
               pts_count: undefined
           });
       }
-      this.rootScope.dispatchEvent('notification_reset', this.appPeersManager.getPeerString(peerId));
+      this.rootScope.dispatchEvent('notification_reset', peerId);
       if(offline) {
           if(!suppressServerRead) {
               const threadKey = monoforumThreadId || threadId || 0;

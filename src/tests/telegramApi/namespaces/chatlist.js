@@ -42,6 +42,9 @@ export default {
     if(!filter.include_peers?.length && !filter.pinned_peers?.length && !hasCategory) {
       throw error('FILTER_INCLUDE_EMPTY');
     }
+    for(const inputPeer of [...(filter.pinned_peers || []), ...(filter.include_peers || []), ...(filter.exclude_peers || [])]) {
+      world.peerFromInput(me, inputPeer, error);
+    }
     setDialogFilter(world, me, id, filter, {notify: false});
     const suggested = suggestedFilters(world, me);
     const idx = suggested.findIndex((item) => item.filter.id === id);

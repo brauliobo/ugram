@@ -519,11 +519,11 @@ export class ApiFileManager extends AppManager {
         return url === null || url === void 0 ? void 0 : url.startsWith('web-app-ext:');
     }
     download(options) {
-        if (options?.media) {
+        if (options.media) {
             const promise = this.downloadMedia(Object.assign(Object.assign({}, options), { output: undefined }));
             return options.output === 'void' ? promise.then(noop) : promise;
         }
-        if (options?.output === 'void') {
+        if (options.output === 'void') {
             return this.download(Object.assign(Object.assign({}, options), { output: undefined })).then(noop);
         }
         var _a, _b;

@@ -21,11 +21,13 @@ export const CHATLIST_ERRORS = {
     PEER_ID_INVALID: 400
   },
   'messages.updateDialogFilter': {
+    CHANNEL_INVALID: 400,
     CHATLIST_EXCLUDE_INVALID: 400,
     FILTER_ID_INVALID: 400,
     FILTER_INCLUDE_EMPTY: 400,
     FILTER_NOT_SUPPORTED: 400,
-    FILTER_TITLE_EMPTY: 400
+    FILTER_TITLE_EMPTY: 400,
+    PEER_ID_INVALID: 400
   },
   'messages.updateDialogFiltersOrder': {
     FILTER_ID_INVALID: 400

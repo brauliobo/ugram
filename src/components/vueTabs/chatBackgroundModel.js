@@ -359,7 +359,8 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
                 }
                 previewContainer = result.container;
                 clicked.add(previewKey);
-                deferred.finally(() => releaseUploadPreview(wallPaper.slug)).catch(() => undefined);
+                const releasePreview = () => releaseUploadPreview(wallPaper.slug);
+                deferred.then(releasePreview, releasePreview);
                 const preloader = new ProgressivePreloader({ isUpload: true, cancelable: true, tryAgainOnFail: false });
                 preloader.attach(previewContainer, false, deferred);
             }
