@@ -244,6 +244,7 @@ export class AppSidebarLeft extends SidebarSlider {
       updateColumnWidths();
       this.updateDesktopNavigationPresentation();
     };
+    mediaSizes.addEventListener('resize', this.onResize);
     fastRaf(this.onResize);
 
     this.searchTriggerWhenCollapsed = document.createElement('div');
