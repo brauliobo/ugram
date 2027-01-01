@@ -1,3 +1,4 @@
+import confirmationPopup from '@components/confirmationPopup';
 import {SliderSuperTabEventable} from '@components/sliderTab';
 import {i18n} from '@lib/langPack';
 import {avatarNew} from '@components/avatarNew';
@@ -29,7 +30,37 @@ function createSection(titleText) {
   return {container, body};
 }
 
-function appendRow(list, boost, middleware) {
+function boostExpiration(details) {
+  return i18n('BoostsExpiration', [details.multiplier || 1, formatSystemDateTimestamp(details.expires)]);
+}
+
+async function showUserBoosts(channelId, userId, row, middleware) {
+  row.disabled = true;
+  try {
+    const boosts = await backend.payments.getUserBoosts(channelId, userId);
+    if(!middleware()) return;
+    const description = document.createElement('div');
+    description.className = 'boosts-user-details';
+    description.append(await wrapPeerTitle({peerId: userId}));
+    for(const boost of boosts) {
+      const line = document.createElement('div');
+      line.append(boostExpiration(backend.model.peer.boostDetails(boost)));
+      description.append(line);
+    }
+    if(!boosts.length) description.append(i18n('NoResult'));
+    if(middleware()) await confirmationPopup({
+      titleLangKey: 'Boosts',
+      description,
+      button: {langKey: 'OK', isCancel: true}
+    });
+  } catch {
+    toastNew({langPackKey: 'Error.AnError'});
+  } finally {
+    row.disabled = false;
+  }
+}
+
+function appendRow(list, boost, middleware, channelId) {
   const row = document.createElement('button');
   row.type = 'button';
   row.className = 'row row-with-padding boosts-user-row';
@@ -51,7 +82,9 @@ function appendRow(list, boost, middleware) {
     });
   else
     title.textContent = details.stars ? i18n('Stars', [details.stars]).textContent : i18n(backend.model.peer.isBoostUnclaimed(boost) ? 'BoostingUnclaimed' : 'BoostingToBeDistributed').textContent;
-  subtitle.textContent = i18n('BoostsExpiration', [details.multiplier || 1, formatSystemDateTimestamp(details.expires)]).textContent;
+  subtitle.append(boostExpiration(details));
+  row.disabled = !peerId || !channelId;
+  if(!row.disabled) row.onclick = () => showUserBoosts(channelId, peerId, row, middleware);
   content.append(title, subtitle);
   row.append(media, content);
   list.append(row);
@@ -193,11 +226,12 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
         fragment.append(prepaidSection.container);
       }
 
+      const channelId = backend.supports('payments.premium') && backend.model.peer.hasRights(peer, ChatRight.JUST_ADMIN) && peerId;
       const listSection = createSection(i18n('Boosts').textContent);
       const list = document.createElement('div');
       list.className = 'boosts-users-list';
       if(result.boosts?.length) {
-        result.boosts.forEach((boost) => appendRow(list, boost, middleware));
+        result.boosts.forEach((boost) => appendRow(list, boost, middleware, channelId));
       } else {
         const empty = document.createElement('div');
         empty.className = 'boosts-no-boosters sidebar-left-section-caption';
@@ -220,7 +254,7 @@ export default class AppBoostsTab extends SliderSuperTabEventable {
             const next = await backend.payments.getBoostsList({peerId, offset: nextOffset, limit: 100, gifts: false});
             if(!middleware()) return;
             const nextFragment = document.createDocumentFragment();
-            (next.boosts || []).forEach((boost) => appendRow(nextFragment, boost, middleware));
+            (next.boosts || []).forEach((boost) => appendRow(nextFragment, boost, middleware, channelId));
             list.append(nextFragment);
             nextOffset = next.nextOffset;
             if(!nextOffset) {

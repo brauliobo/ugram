@@ -58,6 +58,15 @@ it('manages channel boosts, launches prepaid and Stars giveaways, views giveaway
   expect(all('[data-testid="boosts-tab-content"] .boosts-user-row')).toHaveLength(25);
   expect(server.requestsOf('premium.getBoostsList').map((req) => req.params.offset)).toEqual(['', '20']);
 
+  await user.click('.boosts-user-row', 'Carol');
+  const lookup = await server.request('premium.getUserBoosts');
+  expect(lookup.params.peer.channel_id).toBe(launchpad.id);
+  expect(lookup.params.user_id.user_id).toBe(carol.id);
+  await user.see('.boosts-user-details', 'Carol');
+  expect(all('.boosts-user-details > div')).toHaveLength(25);
+  await user.click('.popup-confirmation .popup-button', 'OK');
+  await user.gone('.boosts-user-details');
+
   // Launch prepaid giveaway.
   await user.click('[data-testid="boosts-prepaid-giveaway"]');
   await user.see('[data-testid="boosts-via-gifts-popup-content"]');
