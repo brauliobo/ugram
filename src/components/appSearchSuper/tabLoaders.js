@@ -29,7 +29,7 @@ import Icon from '@components/icon';
 import {showAdReport} from '@components/popups/reportAd';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {StarGiftsProfileTab} from '@components/stargifts/profileList';
-import {getAppState} from '@stores/appStateSource';
+import {appStateSource, getAppState} from '@stores/appStateSource';
 import {AutonomousSavedDialogList} from '@components/autonomousDialogList/savedDialogs';
 import {wrapGlobalPostsSearch} from '@components/sidebarLeft/globalPostsSearch';
 import createTopPeersList from '@components/topPeersList';
@@ -207,6 +207,11 @@ export function loadChats(searchSuper) {
         searchSuper.searchGroups.recent.setActive();
       }
     };
+    middleware.onClean(appStateSource.subscribe((_state, {keys}) => {
+      if(keys.includes('recentSearch')) {
+        renderRecentSearch();
+      }
+    }));
     return Promise.all([
       createTopPeersList({
         middleware,
