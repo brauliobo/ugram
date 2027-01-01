@@ -108,7 +108,6 @@ export function createChatInviteLinksController(options) {
             return () => listeners.delete(listener);
         },
         async load({fresh = false} = {}) {
-                var _a;
                 if (disposed)
                     return false;
                 isLoading = true;
@@ -121,7 +120,7 @@ export function createChatInviteLinksController(options) {
                         (p === null || p === void 0 ? void 0 : p.chatFull) || backend.profile.getFull({ peerId: options.payload.chatId.toPeerId(true) }),
                         (p === null || p === void 0 ? void 0 : p.invites) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId }),
                         (p === null || p === void 0 ? void 0 : p.invitesRevoked) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId, revoked: true }),
-                        options.payload.adminId || !((_a = p) === null || _a === void 0 ? void 0 : _a.adminsInvites) ?
+                        options.payload.adminId || !p?.adminsInvites ?
                             (options.payload.adminId ? undefined : backend.invites.getAdmins(options.payload.chatId.toPeerId(true))) :
                             p.adminsInvites
                     ]);

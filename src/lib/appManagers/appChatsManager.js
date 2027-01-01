@@ -640,11 +640,7 @@ export class AppChatsManager extends AppManager {
             chat_id: id
         });
         const chat = this.getChat(id);
-        if ((chat === null || chat === void 0 ? void 0 : chat._) === 'chat') {
-            this.saveApiChat(Object.assign(Object.assign({}, chat), {
-                pFlags: Object.assign(Object.assign({}, chat.pFlags), {left: true, deactivated: true})
-            }), true);
-        }
+        this.saveApiChat({...chat, pFlags: {...chat.pFlags, left: true, deactivated: true}}, true);
         const peerId = id.toPeerId(true);
         this.appMessagesManager.flushStoragesByPeerId(peerId);
         this.appMessagesManager.dialogsStorage.dropDialogOnDeletion(peerId);
