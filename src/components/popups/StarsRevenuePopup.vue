@@ -1,5 +1,6 @@
 <script setup>
 import {computed, onBeforeUnmount, ref} from 'vue';
+import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
 import Row from '@/vue/common/layout/Row.vue';
@@ -34,7 +35,7 @@ const availableNumber = computed(() => {
     return Number(value.amount || 0) + Number(value.nanos || 0) / 1e9;
   return Number(value);
 });
-const withdrawalEnabled = computed(() => !!status.value.withdrawal_enabled);
+const withdrawalEnabled = computed(() => backend.model.payment.isWithdrawalEnabled(status.value));
 
 function t(key, args) {
   languageVersion.value;

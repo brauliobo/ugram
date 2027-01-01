@@ -440,7 +440,7 @@ export const FEATURE_MODEL = {
       false: [
         'canSaveCredentials', 'isInvoiceTest', 'isInvoiceRecurring', 'isNameRequested', 'isPhoneRequested',
         'isEmailRequested', 'isShippingAddressRequested', 'isSubscriptionCanceled', 'isTransactionGift',
-        'isTransactionReaction', 'isDataJson'
+        'isTransactionReaction', 'isWithdrawalEnabled', 'isDataJson'
       ],
       undefined: ['amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind'],
       build: ['formatStarsAmount', 'createDataJson', 'buildGiftStarsTransaction']
