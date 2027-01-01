@@ -31,7 +31,7 @@ function formatNative({title, native}) {
   return [
     `## ${title}`,
     table(
-      ['Namespace', 'Methods', ...Object.values(LABELS), 'UI coverage'],
+      ['Namespace', 'Methods', ...Object.values(STATUS).map((status) => LABELS[status]), 'UI coverage'],
       byGroup(native, [
         (items) => items.length,
         ...Object.values(STATUS).map(having),
