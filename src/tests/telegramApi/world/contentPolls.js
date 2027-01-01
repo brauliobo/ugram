@@ -219,7 +219,7 @@ export function applyTodoMediaEdit(world, userId, message, mediaInput) {
       record.poll.hash++;
       publishPollUpdate(world, userId, record);
     }
-    return true;
+    return undefined;
   }
   if(mediaInput?._ === 'inputMediaTodo') {
     const existingIds = new Set(mediaInput.todo.list.map((item) => item.id));
