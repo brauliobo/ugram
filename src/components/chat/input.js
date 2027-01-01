@@ -157,6 +157,7 @@ class ChatInput {
 
   finishPeerChange(options) {
     const {peerId, startParam, middleware} = options;
+    this.startParam = startParam;
     this.peerChanging = true;
     this.quickReplyHelper?.hide();
     this.hashtagsHelper?.toggle(true, true, true);
@@ -411,7 +412,6 @@ class ChatInput {
           }
         }
       }
-      this.startParam = startParam;
       if(isInitialApply || neededFakeContainer !== lastCenteredFakeContainer) {
         lastCenteredFakeContainer = neededFakeContainer;
         this._center(neededFakeContainer, false);

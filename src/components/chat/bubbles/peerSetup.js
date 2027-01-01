@@ -38,17 +38,9 @@ export const BubblesPeerSetupMixin = {
       return unreadSpanHeight > 0 && unreadSpanHeight <= Math.max(0, viewportHeight - 16);
   },
   tryToForceStartParam(middleware) {
-      // start bot instantly if have messages
-      const startParam = this.chat.input.startParam;
-      if(startParam === undefined) {
-          return;
-      }
-      this.chat.isStartButtonNeeded().then((isNeeded) => {
-          if(!middleware() || isNeeded || this.chat.input.startParam !== startParam) {
-              return;
-          }
+      if(middleware() && this.chat.input.startParam !== undefined && !this.chat.isStartButtonNeeded()) {
           this.chat.input.startBot();
-      });
+      }
   },
   async setPeer(options) {
       var _a;

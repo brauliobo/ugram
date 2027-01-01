@@ -162,7 +162,7 @@ export const draftAndStateMethods = {
     } else if(
       this.chat.type === ChatType.Pinned ||
       (this.chat.type === ChatType.Saved && this.chat.threadId !== this.chat.peerId) ||
-      (await this.chat.isStartButtonNeeded()) ||
+      this.chat.isStartButtonNeeded() ||
       this.isReplyInTopicOverlayNeeded() ||
       (this.chat.peerId.isUser() && (this.chat.isUserBlocked || this.chat.isPremiumRequired)) ||
       this.getJoinButtonType() ||
