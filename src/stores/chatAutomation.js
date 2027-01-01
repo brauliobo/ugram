@@ -4,32 +4,26 @@ import backend, {BACKEND_EVENTS} from '@backend';
 
 const EMPTY_REVIEWS = [];
 
-export function createBotConnectionReviewsSource(options) {
+function createBotConnectionReviewsSource() {
   const observable = createObservableSnapshot(EMPTY_REVIEWS, {equals: deepEqual});
   let started = false;
-  let disposed = false;
   let updateVersion = 0;
-  let unsubscribe;
 
   const publish = (reviews) => {
-    if(disposed) {
-      return;
-    }
-
     ++updateVersion;
     observable.setSnapshot(reviews);
   };
 
   const start = () => {
-    if(started || disposed) {
+    if(started) {
       return;
     }
 
     started = true;
-    unsubscribe = options.subscribe(publish);
+    backend.events.on(BACKEND_EVENTS.BOT_CONNECTION_REVIEWS_UPDATE, publish);
     const requestVersion = updateVersion;
-    void options.getCurrent().then((reviews) => {
-      if(!disposed && requestVersion === updateVersion) {
+    void backend.business.getBotConnectionReviews().then((reviews) => {
+      if(requestVersion === updateVersion) {
         observable.setSnapshot(reviews);
       }
     }).catch(() => {});
@@ -43,23 +37,11 @@ export function createBotConnectionReviewsSource(options) {
     subscribe(listener) {
       start();
       return observable.subscribe(listener);
-    },
-    dispose() {
-      if(disposed) {
-        return;
-      }
-
-      disposed = true;
-      ++updateVersion;
-      unsubscribe?.();
     }
   };
 }
 
-export const botConnectionReviewsSource = createBotConnectionReviewsSource({
-  getCurrent: () => backend.business.getBotConnectionReviews(),
-  subscribe: (listener) => backend.events.on(BACKEND_EVENTS.BOT_CONNECTION_REVIEWS_UPDATE, listener)
-});
+export const botConnectionReviewsSource = createBotConnectionReviewsSource();
 
 const botConnectionReviews = createSnapshotAccessor(botConnectionReviewsSource);
 

@@ -6,7 +6,7 @@ import isSameUserId from '@helpers/isSameUserId';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import {randomLong} from '@helpers/random';
 const MAX_TIMEOUT = 0x7fffffff;
-export function applyBotConnectionReviewUpdate(reviews, update) {
+function applyBotConnectionReviewUpdate(reviews, update) {
     const withoutBot = reviews.filter((review) => !isSameUserId(review.botId, update.bot_id));
     if (update.pFlags.confirmed) {
         return withoutBot;
@@ -29,7 +29,7 @@ export function normalizeBusinessBotUsername(query) {
         .split(/[/?#]/)[0]
         .match(/^[a-z\d_]+$/i)) === null || _a === void 0 ? void 0 : _a[0];
 }
-export function toInputBusinessBotRecipients(recipients, getUserInput) {
+function toInputBusinessBotRecipients(recipients, getUserInput) {
     var _a, _b;
     return {
         _: 'inputBusinessBotRecipients',
@@ -38,7 +38,7 @@ export function toInputBusinessBotRecipients(recipients, getUserInput) {
         exclude_users: (_b = recipients === null || recipients === void 0 ? void 0 : recipients.exclude_users) === null || _b === void 0 ? void 0 : _b.map((userId) => getUserInput(userId))
     };
 }
-export function revokeBusinessBotRecipientAccess(recipients, userId) {
+function revokeBusinessBotRecipientAccess(recipients, userId) {
     const withoutUser = (userIds = []) => userIds.filter((id) => !isSameUserId(id, userId));
     const withUser = (userIds = []) => [...withoutUser(userIds), userId];
     const users = recipients.pFlags.exclude_selected ?

@@ -131,8 +131,13 @@ it('connects a chatbot, configures chats and rights, survives unrelated syncs, c
   // Open Bob's chat -> top plate allows pausing, resuming and revoking bot access for this chat.
   await user.click('.chatlist-chat', 'Bob');
   await user.see('[data-testid="chat-automation-plate"]:not(.hide)', 'Biz Bot');
+  server.failNext('account.toggleConnectedBotPaused', 'PEER_ID_INVALID');
   await user.click('[data-testid="chat-automation-toggle"]');
-  const pauseReq = await server.request('account.toggleConnectedBotPaused', (p) => p.paused === true);
+  await server.request('account.toggleConnectedBotPaused', (p) => p.paused);
+  await user.see('[data-testid="chat-automation-toggle"]:not([disabled])', 'Stop');
+
+  await user.click('[data-testid="chat-automation-toggle"]');
+  const pauseReq = await server.request('account.toggleConnectedBotPaused', (p, req) => p.paused && !req.error);
   expect(pauseReq.params.peer.user_id).toBe(bob.id);
   await user.see('[data-testid="chat-automation-toggle"]:not([disabled])', 'Start');
 
@@ -140,9 +145,17 @@ it('connects a chatbot, configures chats and rights, survives unrelated syncs, c
   await server.request('account.toggleConnectedBotPaused', (p) => p.paused === false);
   await user.see('[data-testid="chat-automation-toggle"]:not([disabled])', 'Stop');
 
-  await user.click('[data-testid="chat-automation-menu-button"]');
-  await user.click('[data-testid="chat-automation-remove-from-chat"]');
-  const disablePeerReq = await server.request('account.disablePeerConnectedBot');
+  const removeBot = async() => {
+    await user.click('[data-testid="chat-automation-menu-button"]');
+    await user.click('[data-testid="chat-automation-remove-from-chat"]');
+  };
+  server.failNext('account.disablePeerConnectedBot', 'PEER_ID_INVALID');
+  await removeBot();
+  await server.request('account.disablePeerConnectedBot');
+  await user.see('[data-testid="chat-automation-plate"]:not(.hide)', 'Biz Bot');
+
+  await removeBot();
+  const disablePeerReq = await server.request('account.disablePeerConnectedBot', (_p, req) => !req.error);
   expect(disablePeerReq.params.peer.user_id).toBe(bob.id);
   await user.see('[data-testid="chat-automation-plate"].hide');
 
