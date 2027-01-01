@@ -67,7 +67,7 @@ function reuseUnchangedFolderItem(previous, next) {
 }
 
 export function createFoldersSource(scope, showToast = toastNew) {
-  const getIsPremium = () => (scope ? scope.getPremium() : backend.session.peekPremium());
+  const getIsPremium = () => (scope ? scope.getPremium() : backend.supports('session.premium') && backend.session.peekPremium());
   const subscribeEvent = (backendEvent, legacyEvent, listener) => {
     if(scope) {
       scope.addEventListener(legacyEvent, listener);

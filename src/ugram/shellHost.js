@@ -1,7 +1,7 @@
 import '@/scss/components/_tokens.scss';
 import '@/scss/components/_primitives.scss';
 import '@/ugram/scss/multimodal.scss';
-import '@/backends/telegram/register';
+import '@/startup/register';
 import {mountVueRegion} from '@/vue';
 import {applyThemeHint, THEME_HINT_KEY} from '@helpers/themeHint';
 import {getPlatformWindow} from '@/ugram/platform';

@@ -14,7 +14,7 @@ import EventListenerBase from '@helpers/eventListenerBase';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import AccountController from '@lib/accounts/accountController';
 import App from '@config/app';
-import apiManagerProxy from '@lib/apiManagerProxy';
+import host from '@/host';
 import {getNavigationPort} from '@lib/uiHostPort';
 import Modes from '@config/modes';
 const PING_PUSH_INTERVAL = 10000;
@@ -71,7 +71,7 @@ export class WebPushApiManager extends EventListenerBase {
             const accounts = {};
             const [userIds, keysIdsBase64] = await Promise.all([
                 AccountController.getUserIds(),
-                apiManagerProxy.pushSingleManager.getKeysIdsBase64()
+                host.push.getKeyIds()
             ]);
             userIds.forEach((userId, accountNumber) => {
                 accounts[(accountNumber + 1)] = userId;

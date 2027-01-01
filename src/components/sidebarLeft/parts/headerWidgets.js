@@ -39,7 +39,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
     initialEnabled: passcodeEnabled,
     onVisibilityChange: (enabled) => {
       passcodeEnabled = enabled;
-      toggleRightButtons(backend.session.peekPremium(), enabled);
+      toggleRightButtons(backend.supports('session.premium') && backend.session.peekPremium(), enabled);
     }
   });
 
@@ -114,5 +114,5 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
   };
 
   appImManager.addEventListener('premium_toggle', onPremium);
-  toggleRightButtons(backend.session.peekPremium(), passcodeEnabled);
+  toggleRightButtons(backend.supports('session.premium') && backend.session.peekPremium(), passcodeEnabled);
 }

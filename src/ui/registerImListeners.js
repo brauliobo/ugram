@@ -1,3 +1,4 @@
+import backend from '@backend';
 import {initAudioReadStateSync} from '@components/audio';
 import {scheduleReactionEffectsWarmUp} from '@components/chat/reaction';
 import {initReactionsSync} from '@components/chat/reactions';
@@ -7,9 +8,9 @@ import {initDocumentDownloadsSync} from '@components/wrappers/document';
 
 export function registerImListeners() {
   initAudioReadStateSync();
-  initReactionsSync();
+  if(backend.supports('reactions')) initReactionsSync();
   initRepliesSync();
   initPeerTitlesSync();
   initDocumentDownloadsSync();
-  scheduleReactionEffectsWarmUp();
+  if(backend.supports('reactions.effects')) scheduleReactionEffectsWarmUp();
 }

@@ -174,3 +174,5 @@ export function createTelegramProvider() {
     }
   };
 }
+
+export {createTelegramProvider as createProvider};

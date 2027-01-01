@@ -12,8 +12,7 @@ import cancelEvent from '@helpers/dom/cancelEvent';
 import PopupElement from '@components/popups';
 import singleInstance from '@lib/singleInstance';
 import {hideToast, toast, toastNew} from '@components/toast';
-import telegramMeWebManager from '@lib/telegramMeWebManager';
-import {formatDate, ONE_DAY} from '@helpers/date';
+import {formatDate} from '@helpers/date';
 import createTopbarCall from '@components/topbarCall';
 import confirmationPopup from '@components/confirmationPopup';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
@@ -126,9 +125,59 @@ export class AppImManager extends EventListenerBase {
     });
   }
 
+  startNotifications() {
+    uiNotificationsManager.constructAndStartAll();
+    host.push.onNotificationBuild(async(options) => {
+      if('message' in options) {
+        const {accountNumber} = options;
+        const isForum = backend.model.peer.isForum(await backend.forAccount(accountNumber).peers.get(options.message.peerId));
+        const threadId = backend.model.message.threadId(options.message, {isForum});
+        const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
+        const isForeground = !idleController.isIdle &&
+          !document.hidden &&
+          (typeof document.hasFocus !== 'function' || document.hasFocus());
+        if(
+          isCurrentAccount &&
+          this.chat?.peerId === options.message.peerId &&
+          this.chat?.threadId === threadId &&
+          isForeground
+        ) {
+          return;
+        }
+      }
+      uiNotificationsManager.buildNotificationQueue(options);
+    });
+    if(typeof BroadcastChannel === 'function') {
+      try {
+        this.notificationOpenChannel?.close();
+        this.notificationOpenChannel = new BroadcastChannel('ugram_notification_open');
+        this.notificationOpenChannel.onmessage = (event) => {
+          const payload = event?.data;
+          if(!payload || typeof payload !== 'object') {
+            return;
+          }
+          if(Number(payload.accountNumber) !== getCurrentAccount()) {
+            return;
+          }
+          if(payload.story && payload.peerId) {
+            this.openStoriesForPeer(payload.peerId, payload.storyId);
+            return;
+          }
+          if(payload.peerId) {
+            void this.setInnerPeer({
+              peerId: payload.peerId,
+              lastMsgId: payload.lastMsgId,
+              threadId: payload.threadId
+            });
+          }
+        };
+      } catch(_err) {}
+    }
+  }
+
   construct() {
     internalLinkProcessor.construct();
-    uiNotificationsManager.constructAndStartAll();
+    if(backend.supports('account.notificationsExtra')) this.startNotifications();
     appMediaPlaybackController.construct();
     this.log = logger('IM', LogTypes.Log | LogTypes.Warn | LogTypes.Debug | LogTypes.Error);
     this.backgroundPromises = {};
@@ -205,8 +254,10 @@ export class AppImManager extends EventListenerBase {
         void this.open({peerId});
       }
     });
-    onPremiumToggle(backend.session.peekPremium());
-    backend.session.getPremium().then(onPremiumToggle);
+    if(backend.supports('session.premium')) {
+      onPremiumToggle(backend.session.peekPremium());
+      backend.session.getPremium().then(onPremiumToggle);
+    }
     useHeavyAnimationCheck(() => {
       animationIntersector.setOnlyOnePlayableGroup('lock');
       animationIntersector.checkAnimations2(true);
@@ -246,9 +297,9 @@ export class AppImManager extends EventListenerBase {
     };
     this.addEventListener('peer_changed', onPeerChanged);
     // * prefetch some data
-    this.addEventListener('peer_changed', () => {
-      backend.reactions.getPaidPrivacy();
-    }, {once: true});
+    if(backend.supports('reactions.paid')) {
+      this.addEventListener('peer_changed', () => backend.reactions.getPaidPrivacy(), {once: true});
+    }
     host.events.on(HOST_EVENTS.THEME_CHANGED, () => {
       // When the active chat pins its own per-chat theme/wallpaper it re-publishes its own
       // day/night variant via Chat._handleBackgrounds.
@@ -533,52 +584,6 @@ export class AppImManager extends EventListenerBase {
       }
       toastNew({langPackKey: saved ? 'GifSavedHint' : 'RemovedGIFFromFavorites'});
     });
-    host.push.onNotificationBuild(async(options) => {
-      if('message' in options) {
-        const {accountNumber} = options;
-        const isForum = backend.model.peer.isForum(await backend.forAccount(accountNumber).peers.get(options.message.peerId));
-        const threadId = backend.model.message.threadId(options.message, {isForum});
-        const isCurrentAccount = !accountNumber || accountNumber === getCurrentAccount();
-        const isForeground = !idleController.isIdle &&
-          !document.hidden &&
-          (typeof document.hasFocus !== 'function' || document.hasFocus());
-        if(
-          isCurrentAccount &&
-          this.chat?.peerId === options.message.peerId &&
-          this.chat?.threadId === threadId &&
-          isForeground
-        ) {
-          return;
-        }
-      }
-      uiNotificationsManager.buildNotificationQueue(options);
-    });
-    if(typeof BroadcastChannel === 'function') {
-      try {
-        this.notificationOpenChannel?.close();
-        this.notificationOpenChannel = new BroadcastChannel('ugram_notification_open');
-        this.notificationOpenChannel.onmessage = (event) => {
-          const payload = event?.data;
-          if(!payload || typeof payload !== 'object') {
-            return;
-          }
-          if(Number(payload.accountNumber) !== getCurrentAccount()) {
-            return;
-          }
-          if(payload.story && payload.peerId) {
-            this.openStoriesForPeer(payload.peerId, payload.storyId);
-            return;
-          }
-          if(payload.peerId) {
-            void this.setInnerPeer({
-              peerId: payload.peerId,
-              lastMsgId: payload.lastMsgId,
-              threadId: payload.threadId
-            });
-          }
-        };
-      } catch(_err) {}
-    }
     this.addEventListener('peer_changed', async({peerId}) => {
       document.body.classList.toggle('has-chat', !!peerId);
       emojiAnimationContainer.textContent = '';
@@ -641,9 +646,6 @@ export class AppImManager extends EventListenerBase {
     }
     // ! do not remove this line
     singleInstance.activateInstance();
-    const setAuthorized = () => {
-      telegramMeWebManager.setAuthorized(true);
-    };
     // ! THANKS TO CHROMIUM DEVELOPERS FOR THIS BUG
     // ! https://issues.chromium.org/issues/328755781
     if(IS_CHROMIUM) {
@@ -672,11 +674,11 @@ export class AppImManager extends EventListenerBase {
         lottieLoader.nudgeOffscreenPlayers();
       });
     }
-    setInterval(setAuthorized, ONE_DAY);
-    setAuthorized();
-    backend.reactions.getSavedTags().then((tags) => {
-      savedReactionTags.splice(0, savedReactionTags.length, ...tags);
-    });
+    if(backend.supports('reactions.savedTags')) {
+      backend.reactions.getSavedTags().then((tags) => {
+        savedReactionTags.splice(0, savedReactionTags.length, ...tags);
+      });
+    }
     this.onHashChange(true);
     this.attachKeydownListener();
     initDesktopShortcuts({
@@ -743,7 +745,7 @@ export class AppImManager extends EventListenerBase {
     });
     this.attachCopyListener();
     this.handleAutologinDomains();
-    this.handlePeerColors();
+    if(backend.supports('account.appearance')) this.handlePeerColors();
     this.checkForShare();
     this.init();
   }

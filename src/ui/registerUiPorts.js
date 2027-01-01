@@ -1,3 +1,4 @@
+import backend from '@backend';
 import appNavigationController from '@components/appNavigationController';
 import getCallAudioAsset from '@components/call/getAudioAsset';
 import getGroupCallAudioAsset from '@components/groupCall/getAudioAsset';
@@ -35,6 +36,7 @@ export function registerUiPorts() {
   unregisters = [
     registerNavigationPort({
       reload: (url) => appNavigationController.reload(url),
+      overrideHash: (hash) => appNavigationController.overrideHash(hash),
       navigateToUrl: (url) => appNavigationController.navigateToUrl(url)
     }),
     registerLockScreenPort({
@@ -57,9 +59,9 @@ export function registerUiPorts() {
     initAppStateBackendSync(),
     initPeersBackendSync(),
     initDialogsBackendSync(),
-    initCommunitiesBackendSync(),
+    ...(backend.supports('communities') ? [initCommunitiesBackendSync()] : []),
     initHistoryStoragesBackendSync(),
-    initPremiumBackendSync(),
+    ...(backend.supports('session.premium') ? [initPremiumBackendSync()] : []),
     initSessionConfigBackendSync(),
     initLangPackBackendSync()
   ];

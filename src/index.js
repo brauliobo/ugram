@@ -1,11 +1,4 @@
 /* @refresh reload */
-// must run before any other module — under the preview flag the first swaps
-// every DOM timer for worker-driven ones (hidden tabs throttle/freeze timers)
-// and spoofs visibility, the second swaps requestAnimationFrame for a timer so
-// a non-painting tab still boots
-import '@helpers/dom/previewUnfreeze';
-import '@helpers/dom/previewRaf';
-import '@/backends/telegram/register';
 import App from '@config/app';
 import blurActiveElement from '@helpers/dom/blurActiveElement';
 import { IS_STICKY_INPUT_BUGGED } from '@helpers/dom/fixSafariStickyInputFocusing';
@@ -28,26 +21,19 @@ import themeController from '@helpers/themeController';
 import overlayCounter from '@helpers/overlayCounter';
 import { getAppWindow, onAppWindowChange } from '@helpers/appWindow';
 import singleInstance from '@lib/singleInstance';
-import { parseUriParamsLine } from '@helpers/string/parseUriParams';
-import Modes from '@config/modes';
 import { IS_BETA } from '@config/debug';
 import IS_INSTALL_PROMPT_SUPPORTED from '@environment/installPrompt';
 import cacheInstallPrompt from '@helpers/dom/installPrompt';
 import { fillLocalizedDates } from '@helpers/date';
-import { nextRandomUint } from '@helpers/random';
 import { IS_OVERLAY_SCROLL_SUPPORTED, USE_CUSTOM_SCROLL, USE_NATIVE_SCROLL, subscribeOverlayScrollSupport } from '@environment/overlayScrollSupport';
 import IMAGE_MIME_TYPES_SUPPORTED, { IMAGE_MIME_TYPES_SUPPORTED_PROMISE } from '@environment/imageMimeTypesSupport';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import { doubleRaf, scheduleIdle } from '@helpers/schedulers';
 import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
-import AccountController from '@lib/accounts/accountController';
-import { changeAccount } from '@lib/accounts/changeAccount';
-import { MAX_ACCOUNTS_FREE, MAX_ACCOUNTS_PREMIUM } from '@lib/accounts/constants';
 import sessionStorage from '@lib/sessionStorage';
 import replaceChildrenPolyfill from '@helpers/dom/replaceChildrenPolyfill';
 import listenForWindowPrint from '@helpers/dom/windowPrint';
 import cancelImageEvents from '@helpers/dom/cancelImageEvents';
-import '@/backends/telegram/page';
 import PopupElement from '@components/popups';
 import PasscodeLockScreenController from '@components/passcodeLock/passcodeLockScreenController';
 PasscodeLockScreenController;
@@ -92,48 +78,6 @@ registerUiPorts();
 //     attachDevtoolsOverlay();
 //   })();
 // }
-IMAGE_MIME_TYPES_SUPPORTED_PROMISE.then((mimeTypes) => {
-    mimeTypes.forEach((mimeType) => {
-        IMAGE_MIME_TYPES_SUPPORTED.add(mimeType);
-        MEDIA_MIME_TYPES_SUPPORTED.add(mimeType);
-    });
-    console.log('Supported image mime types', IMAGE_MIME_TYPES_SUPPORTED);
-    host.workers.sendEnvironment();
-});
-// * Randomly choose a version if user came from a search engine
-function randomlyChooseVersionFromSearch() {
-    try {
-        if (App.isMainDomain &&
-            document.referrer &&
-            /(^|\.)(google|bing|duckduckgo|ya|yandex)\./i.test(new URL(document.referrer).host)) {
-            const version = localStorage.getItem('kz_version');
-            if (version === 'Z' || nextRandomUint(8) > 127) {
-                localStorage.setItem('kz_version', 'Z');
-                appNavigationController.navigateToUrl('https://web.telegram.org/a/');
-            }
-            else {
-                localStorage.setItem('kz_version', 'K');
-            }
-        }
-    }
-    catch (err) { }
-}
-async function checkLastActiveAccountFromTMe() {
-    try {
-        if (App.isMainDomain &&
-            document.referrer &&
-            /^(t|telegram)\.me/i.test(new URL(document.referrer).host)) {
-            const [totalAccounts, { accountNumber }] = await Promise.all([
-                AccountController.getUnencryptedTotalAccounts(),
-                sessionStorage.get('xt_instance')
-            ]);
-            if (accountNumber <= totalAccounts && accountNumber !== getCurrentAccount()) {
-                changeAccount(accountNumber, false, true);
-            }
-        }
-    }
-    catch (err) { }
-}
 function setManifest() {
     const manifest = document.getElementById('manifest');
     if (manifest)
@@ -402,8 +346,15 @@ window['showIconLibrary'] = async () => {
     const { showIconLibrary } = await import('./components/iconLibrary/trigger');
     showIconLibrary();
 };
-/* false &&  */ document.addEventListener('DOMContentLoaded', async () => {
-    var _a;
+export async function startApplication(page) {
+    IMAGE_MIME_TYPES_SUPPORTED_PROMISE.then((mimeTypes) => {
+        mimeTypes.forEach((mimeType) => {
+            IMAGE_MIME_TYPES_SUPPORTED.add(mimeType);
+            MEDIA_MIME_TYPES_SUPPORTED.add(mimeType);
+        });
+        console.log('Supported image mime types', IMAGE_MIME_TYPES_SUPPORTED);
+        page.onEnvironmentChange?.();
+    });
     const perf = performance.now();
     // If preloaded static cached HTML (`#ugram-cold-shell`) is active, yield one paint
     // frame first so Frame 1 commits immediately, then hand off incrementally to Pure
@@ -423,7 +374,6 @@ window['showIconLibrary'] = async () => {
         } catch(_err) {}
     }
     void mountVueCoexistenceSmoke();
-    randomlyChooseVersionFromSearch();
     setSidebarLeftWidth();
     toggleAttributePolyfill();
     replaceChildrenPolyfill();
@@ -469,18 +419,13 @@ window['showIconLibrary'] = async () => {
         installUgramE2E();
         initUgramDevChannel();
     }
-    await checkLastActiveAccountFromTMe();
+    await page.prepare?.();
     if (IS_INSTALL_PROMPT_SUPPORTED) {
         cacheInstallPrompt();
     }
     // Speculatively start loading/parsing the IM bundle at t=0 for signed-in users
     // so it overlaps with passcode check, IndexedDB state load, and worker boot.
-    let bootstrapImImportPromise;
-    try {
-        if(localStorage.getItem('account1') || localStorage.getItem('user_auth')) {
-            bootstrapImImportPromise = import('./pages/bootstrapIm');
-        }
-    } catch(_err) {}
+    let bootstrapImImportPromise = page.signedInHint?.() ? import('./pages/bootstrapIm') : undefined;
     // Make sure this is before checking if the app is locked.
     // If this value is cached, and a different tab locks/unlocks, we'll see the wrong state of the app.
     await preventCrossTabDynamicImportDeadlock();
@@ -506,9 +451,9 @@ window['showIconLibrary'] = async () => {
     // * (2) check app version & apply cached langPack in parallel
     // * (3) dispatch active account state to worker without blocking cached UI boot
     // * (4) exit if deactivated by version
-    const {accountNumber: currentAccountNumber, stateResult} = await host.state.loadCurrentAccount();
+    const {authState: initialAuthState, activate} = await page.loadAccount();
     // Ensure IM bundle pre-import is kicked off as soon as signed-in state is confirmed.
-    if(!bootstrapImImportPromise && backend.model.auth.stateKind(stateResult?.state?.authState) === AuthStateKind.SIGNED_IN) {
+    if(!bootstrapImImportPromise && backend.model.auth.stateKind(initialAuthState) === AuthStateKind.SIGNED_IN) {
         bootstrapImImportPromise = import('./pages/bootstrapIm');
     }
     console.timeLog(TIME_LABEL, 'active state loaded');
@@ -525,12 +470,7 @@ window['showIconLibrary'] = async () => {
     if (!canBootWorker) {
         return;
     }
-    // Fire active account state immediately to the worker and let accounts 2..4
-    // follow in the background — do not block first paint on worker ACK.
-    void host.state.sendAccount(currentAccountNumber, stateResult);
-    void host.state.loadAll().then((allStates) => {
-        void host.state.sendAll(allStates, currentAccountNumber);
-    }).catch(() => {});
+    activate?.();
     const setUnreadMessagesText = () => {
         const text = I18n.format('UnreadMessages', true);
         document.documentElement.style.setProperty('--unread-messages-text', `"${text}"`);
@@ -543,7 +483,7 @@ window['showIconLibrary'] = async () => {
     I18n.setTimeFormat(appSettings.timeFormat);
     onLanguageApply();
     host.events.on(HOST_EVENTS.LANGUAGE_APPLY, onLanguageApply);
-    host.state.notifyLanguageChange(I18n.getLastRequestedLangCode());
+    page.onLanguageChange?.(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
     themeController.setThemeListener();
@@ -552,75 +492,31 @@ window['showIconLibrary'] = async () => {
             toastNew({ langPackKey: 'Ugram.Storage.Persisted' });
         }
     }).catch(() => { });
-    // * fetch lang pack updates
-    if (IS_BETA) {
-        I18n.getLangPackAndApply(backend.model.auth.langPackDetails(langPack).langCode);
-    }
-    else {
-        checkLangPackForUpdates();
-    }
-    // * handle multi-tab language change (will occur extra time in the original tab though)
-    host.events.on(HOST_EVENTS.LANGUAGE_CHANGE, (langCode) => {
-        if(I18n.getLastAppliedLangCode() !== langCode) {
-            I18n.getLangPackAndApply(langCode);
+    if(backend.supports('i18n.remoteLangPack')) {
+        if (IS_BETA) {
+            I18n.getLangPackAndApply(backend.model.auth.langPackDetails(langPack).langCode);
         }
-    });
+        else {
+            checkLangPackForUpdates();
+        }
+        host.events.on(HOST_EVENTS.LANGUAGE_CHANGE, (langCode) => {
+            if(I18n.getLastAppliedLangCode() !== langCode) {
+                I18n.getLangPackAndApply(langCode);
+            }
+        });
+    }
     console.log('got state, time:', performance.now() - perf);
     appChatBackground.attach();
     appChatBackground.setBackground({ transition: 'instant' });
     setDocumentLangPackProperties(langPack);
-    let authState = stateResult.state.authState;
-    const hash = location.hash;
-    const splitted = hash.split('?');
-    const params = parseUriParamsLine((_a = splitted[1]) !== null && _a !== void 0 ? _a : splitted[0].slice(1));
-    if (params.tgWebAuthToken && backend.model.auth.stateKind(authState) !== AuthStateKind.SIGNED_IN) {
-        const data = {
-            token: params.tgWebAuthToken,
-            dcId: +params.tgWebAuthDcId,
-            userId: params.tgWebAuthUserId.toUserId(),
-            isTest: params.tgWebAuthTest !== undefined && !!+params.tgWebAuthTest,
-            tgAddr: params.tgaddr
-        };
-        if (data.isTest !== Modes.test) {
-            const url = new URL(location.href);
-            if (+params.tgWebAuthTest) {
-                url.searchParams.set('test', '1');
-            }
-            else {
-                url.searchParams.delete('test');
-            }
-            appNavigationController.navigateToUrl(url.toString());
-            return;
-        }
-        host.state.push('authState', authState = backend.model.auth.createState(AuthStateKind.SIGN_IMPORT, { data }));
-    }
-    if (params.tgWebAuthToken) {
-        appNavigationController.overrideHash(params.tgaddr ? '#?tgaddr=' + encodeURIComponent(params.tgaddr) : '');
-    }
-    if (backend.model.auth.stateKind(authState) !== AuthStateKind.SIGNED_IN /*  || 1 === 1 */) {
+    const authState = page.resolveAuth ? page.resolveAuth(initialAuthState) : initialAuthState;
+    if(!authState) return;
+    const signedIn = backend.model.auth.stateKind(authState) === AuthStateKind.SIGNED_IN;
+    await page.onAuth?.(signedIn);
+    if(!signedIn) {
         dismissColdStartSnapshot({restoreAuthState: true});
         clearColdStartSnapshot();
         console.log('Will mount auth page:', backend.model.auth.stateKind(authState), Date.now() / 1000);
-        (async () => {
-            const totalAccounts = await AccountController.getTotalAccounts();
-            const hasSomeonePremium = await backend.session.hasAnyAccountPremium();
-            const maxAccountNumber = hasSomeonePremium ? MAX_ACCOUNTS_PREMIUM : MAX_ACCOUNTS_FREE;
-            const currentAccount = getCurrentAccount();
-            if (currentAccount > Math.min(maxAccountNumber, totalAccounts + 1)) {
-                changeAccount(1);
-            }
-        })();
-        try {
-            await Promise.all([
-                import('./lib/telegramMeWebManager'),
-                import('./lib/webPushApiManager')
-            ]).then(([meModule, pushModule]) => {
-                meModule.default.setAuthorized(false);
-                pushModule.default.unsubscribe();
-            });
-        }
-        catch (err) {
-        }
         const { mountAuthFlow } = await import('./pages/mountAuthFlow');
         mountAuthFlow(authState);
         notifyColdSplashReady();
@@ -655,7 +551,7 @@ window['showIconLibrary'] = async () => {
         }
         void routePopoutTarget();
     }
-});
+}
 
 async function routePopoutTarget() {
     const popout = getPopoutParams();

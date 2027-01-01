@@ -1,6 +1,9 @@
 import {requireHostProxy, subscribeTargetEvent} from '@/host/runtime';
 
 export const push = Object.freeze({
+  getKeyIds() {
+    return requireHostProxy('push.getKeyIds').pushSingleManager.getKeysIdsBase64();
+  },
   decrypt(payload, keyIdBase64) {
     return requireHostProxy('push.decrypt').pushSingleManager.decryptPush(payload, keyIdBase64);
   },

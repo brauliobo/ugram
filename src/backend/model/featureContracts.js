@@ -620,10 +620,7 @@ export const FEATURE_MODEL = {
   themes: {
     peer: {false: ['isColorCollectible'], undefined: ['colors', 'profileColor', 'colorDetails', 'chatThemeEmoji']},
     message: {false: ['isActionForBoth', 'isActionSame']},
-    wallpaper: {
-      false: ['isDark', 'isDefaultTheme'], undefined: ['chatThemeKind', 'themeSettings'],
-      emptyList: ['backgroundColors']
-    }
+    wallpaper: {undefined: ['chatThemeKind']}
   },
   translations: {
     peer: {false: ['isTranslationsDisabled', 'hasAutotranslation']}

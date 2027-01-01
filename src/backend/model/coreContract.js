@@ -43,6 +43,7 @@ export const CORE_MODEL = {
   participant: ['role', 'isSelf', 'peerId', 'isRegularChannelMember', 'isRegularMember'],
   privacy: ['isAutoDownloadDisabled', 'setAutoDownloadDisabled'],
   wallpaper: [
-    'kind', 'baseThemeKind', 'isPattern', 'isBlur', 'createSyntheticTheme', 'createColorWallPaper', 'withBlur'
+    'kind', 'baseThemeKind', 'isPattern', 'isBlur', 'isDark', 'isDefaultTheme', 'themeSettings', 'backgroundColors',
+    'createSyntheticTheme', 'createColorWallPaper', 'withBlur'
   ]
 };

@@ -1,3 +1,6 @@
+import {AuthStateKind} from '@backend/model';
+import {AuthStepKind} from '@backend/contract/auth';
+import {createMemoryHistorySource} from './historySource';
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {createMemoryEvents} from './events';
 import memoryModel from './model/index';
@@ -116,6 +119,15 @@ export function createMemoryProvider(options = {}) {
   return {
     id: options.id ?? 'memory',
     features: MEMORY_FEATURES,
+    async start(host) {
+      const step = await authService.getStep();
+      const kind = step.kind === AuthStepKind.AUTHENTICATED ? AuthStateKind.SIGNED_IN : AuthStateKind.SIGN_IN;
+      return host.startLocal({
+        history: createMemoryHistorySource(store),
+        authState: memoryModel.auth.createState(kind),
+        downloads: {setQueue: (id) => store.downloadQueueId = id}
+      });
+    },
     supports: (feature) => MEMORY_FEATURES.includes(feature),
     model: memoryModel,
     entityTypes: MEMORY_ENTITY_TYPE_CHECKS,

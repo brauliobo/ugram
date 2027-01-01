@@ -1,4 +1,33 @@
-import '@lib/apiManagerProxy';
+import createHostOperations from './hostOperations';
+import rootScope from '@lib/rootScope';
+import {createTelegramProvider} from './index';
 import createTelegramLocalCaches from './storage/localCaches';
 
-createTelegramLocalCaches();
+export function createPageProvider() {
+  return {...createTelegramProvider(), start};
+}
+
+async function start(host) {
+  host.startRemote(createHostOperations(rootScope), rootScope);
+  const {prepare, signedInHint, resolveAuth, onAuth} = await import('./pageAccount');
+  const {default: proxy} = await import('@lib/apiManagerProxy');
+  createTelegramLocalCaches();
+  return {
+    prepare,
+    signedInHint,
+    resolveAuth,
+    onAuth,
+    onEnvironmentChange: () => proxy.sendEnvironment(),
+    onLanguageChange: (language) => proxy.onLanguageChange(language),
+    async loadAccount() {
+      const {accountNumber, stateResult} = await proxy.loadCurrentAccountState();
+      return {
+        authState: stateResult.state.authState,
+        activate() {
+          void proxy.sendAccountState(accountNumber, stateResult);
+          void proxy.loadAllStates().then((states) => proxy.sendAllStates(states, accountNumber));
+        }
+      };
+    }
+  };
+}

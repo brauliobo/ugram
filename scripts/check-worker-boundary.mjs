@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 
+import {providerRoot} from '../src/startup/provider.mjs';
 import {existsSync, readdirSync, readFileSync, statSync} from 'node:fs';
 import {dirname, extname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {loadParser, relativePosix, ROOT} from './api-registry/extractor.mjs';
 
 const ALIAS_PREFIXES = [
+  ['@provider/', providerRoot + '/'],
+  ['@provider', providerRoot],
   ['@backend/', 'src/backend/'],
   ['@backend', 'src/backend'],
   ['@components/', 'src/components/'],

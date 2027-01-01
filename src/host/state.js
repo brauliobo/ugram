@@ -1,9 +1,6 @@
-import {hostOperations, requireHostProxy} from '@/host/runtime';
+import {requireHostProxy} from '@/host/runtime';
 
 export const state = Object.freeze({
-  get() {
-    return hostOperations.state.get();
-  },
   loadAll() {
     return requireHostProxy('state.loadAll').loadAllStates();
   },
@@ -19,17 +16,11 @@ export const state = Object.freeze({
   peekCommonSettings() {
     return requireHostProxy('state.peekCommonSettings').mirrors.commonSettings;
   },
-  push(key, value, direct, onlyLocal) {
-    return hostOperations.state.push(key, value, direct, onlyLocal);
-  },
   sendAccount(accountNumber, accountState) {
     return requireHostProxy('state.sendAccount').sendAccountState(accountNumber, accountState);
   },
   sendAll(loadedStates, skipAccountNumber) {
     return requireHostProxy('state.sendAll').sendAllStates(loadedStates, skipAccountNumber);
-  },
-  setByKey(key, value) {
-    return hostOperations.state.setByKey(key, value);
   },
   subscribe(listener) {
     return requireHostProxy('state.subscribe').mirrorHub.subscribe('state', listener);

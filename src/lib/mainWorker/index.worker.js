@@ -1,9 +1,9 @@
 // just to include
 import '@lib/polyfill';
 import '@helpers/peerIdPolyfill';
-import '@/backends/telegram/register';
-import createTelegramLocalCaches from '@/backends/telegram/storage/localCaches';
-createTelegramLocalCaches();
+import '@/startup/register';
+import {startWorker} from '@provider/worker';
+startWorker();
 import cryptoWorker from '@lib/crypto/cryptoMessagePort';
 import lottieMessagePort from '@lib/lottie/lottieMessagePort';
 import App from '@config/app';

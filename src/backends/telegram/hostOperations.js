@@ -1,3 +1,8 @@
+import objectUrls from '@/host/objectUrls';
+import state from '@/host/state';
+import tabs from '@/host/tabs';
+import workers from '@/host/workers';
+
 export default function createHostOperations(scope) {
   return {
     botStorage: Object.freeze({
@@ -20,7 +25,11 @@ export default function createHostOperations(scope) {
     downloads: Object.freeze({
       setQueue: (queueId) => scope.managers.apiFileManager.setQueueId(queueId)
     }),
+    objectUrls,
+    tabs,
+    workers,
     state: {
+      ...state,
       get: () => scope.managers.appStateManager.getState(),
       push: (key, value, direct, onlyLocal) => scope.managers.appStateManager.pushToState(key, value, direct, onlyLocal),
       setByKey: (key, value) => scope.managers.appStateManager.setByKey(key, value)

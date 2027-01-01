@@ -1,3 +1,4 @@
+import {providerRoot} from './src/startup/provider.mjs';
 import {defineConfig} from 'vite';
 import vuePlugin from '@vitejs/plugin-vue';
 import * as vueCompilerSfc from '@vue/compiler-sfc';
@@ -94,6 +95,7 @@ const BASIC_SSL_CONFIG = USE_SELF_SIGNED_CERTS ? {
 } : undefined;
 
 const ADDITIONAL_ALIASES = {
+  '@provider': resolve(rootDir, providerRoot),
   '@backend': resolve(rootDir, 'src/backend'),
   '@components': resolve(rootDir, 'src/components'),
   '@helpers': resolve(rootDir, 'src/helpers'),
@@ -163,7 +165,7 @@ export default defineConfig({
   },
   server: serverOptions,
   base: '',
-  // Pin the dep-optimizer's scan to the real entry (index.html → src/index.js).
+  // Pin the dep-optimizer's scan to the real entry (index.html → src/startup/main.js).
   // Otherwise Vite auto-globs every *.html (stats.html, public/*.html, the icomoon
   // demo.html) as scan entries, and a parse error in any of them (e.g. the stale
   // public/*.js build artifacts with merge-conflict markers) aborts the whole scan

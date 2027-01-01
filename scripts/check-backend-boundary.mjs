@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import {providerRoot} from '../src/startup/provider.mjs';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -288,6 +289,7 @@ function isUiImportSpecifier(spec) {
 }
 
 function isMemoryBackendImportSpecifier(spec) {
+  spec = spec.replace(/^@provider(?=\/|$)/, providerRoot);
   return spec === '@/backends/memory' ||
     spec.startsWith('@/backends/memory/') ||
     /(?:^|\/)backends\/memory(?:\/|$|\.)/.test(spec);
@@ -318,7 +320,7 @@ function isHostUiTarget(spec, resolved) {
   return false;
 }
 function isProviderImportSpecifier(spec) {
-  return spec.startsWith('@/backends/') ||
+  return spec === '@provider' || spec.startsWith('@provider/') || spec.startsWith('@/backends/') ||
     spec.startsWith('../backends/') ||
     spec.startsWith('./backends/') ||
     /(?:^|\/)backends\//.test(spec);

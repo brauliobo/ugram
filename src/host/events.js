@@ -11,6 +11,9 @@ function assertHostEvent(name) {
   }
 }
 
+const dispatch = (name, ...args) => localEvents.dispatchEvent(name, ...args);
+export const localEventOperations = Object.freeze({emit: dispatch, emitLocal: dispatch});
+
 export function connectHostEvents(source) {
   for(const name of HOST_EVENT_NAMES) {
     source.addEventListener(name, (...args) => localEvents.dispatchEvent(name, ...args));

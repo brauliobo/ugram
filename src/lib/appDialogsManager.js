@@ -175,7 +175,7 @@ export class AppDialogsManager {
     });
     this._onListLengthChange = () => {
       this.checkIfPlaceholderNeeded();
-      if(this.filterId !== FOLDER_ID_ALL) {
+      if(!backend.supports('contacts') || this.filterId !== FOLDER_ID_ALL) {
         return;
       }
       const chatList = this.chatList;
@@ -370,10 +370,10 @@ export class AppDialogsManager {
     appDownloadManager.showPollCancelConfirmation = (randomId) => this.showPollCancelConfirmation(randomId);
     appSidebarLeft.construct();
     appSidebarRight.construct();
-    groupCallsController.construct();
-    callsController.construct();
+    if(backend.supports('calls.group')) groupCallsController.construct();
+    if(backend.supports('calls')) callsController.construct();
     appImManager.construct();
-    if(IS_LIVE_STREAM_SUPPORTED) {
+    if(IS_LIVE_STREAM_SUPPORTED && backend.supports('calls.livestream')) {
       rtmpCallsController.construct();
     }
     new ConnectionStatusComponent().construct(this.chatsContainer, appSidebarLeft.inputSearch);
@@ -682,7 +682,7 @@ export class AppDialogsManager {
     let addFiltersPromise;
     if(haveFilters) {
       addFiltersPromise = addFilters(filtersArr);
-    } else {
+    } else if(backend.supports('dialogs.folders')) {
       addFiltersPromise = backend.folders.list().then(addFilters);
     }
     this.doNotRenderChatList = undefined;
@@ -697,13 +697,13 @@ export class AppDialogsManager {
       if(!middleware()) {
         return;
       }
-      this.renderStories();
-      if(!this.suggestionContainer) {
+      if(backend.supports('stories')) this.renderStories();
+      if(backend.supports('account.promo') && !this.suggestionContainer) {
         this.suggestionContainer = document.createElement('div');
         this.foldersOverlay.prepend(this.suggestionContainer);
         renderPendingSuggestion(this.suggestionContainer);
       }
-      if(!this.authorizationContainer) {
+      if(backend.supports('account.sessions') && !this.authorizationContainer) {
         this.authorizationContainer = document.createElement('div');
         this.foldersOverlay.prepend(this.authorizationContainer);
         renderNewAuthorization(this.authorizationContainer);
