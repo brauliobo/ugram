@@ -727,7 +727,7 @@ export const BubblesPeerSetupMixin = {
       // }
   },
   onScrolledAllDown() {
-      if(this.chat.isPreview)
+      if(this.chat.isPreview || this.chat.isAggregatedMonoforum())
           return;
       if(this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) {
           const {peerId, threadId, monoforumThreadId} = this.chat;

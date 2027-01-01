@@ -508,6 +508,10 @@ export default class Chat extends EventListenerBase {
     return this.getHistoryStorage().maxId;
   }
 
+  isAggregatedMonoforum() {
+    return !!(this.isMonoforum && this.canManageDirectMessages && !this.monoforumThreadId);
+  }
+
   // * used to define need of avatars
   _isLikeGroup(peerId, snapshot) {
     if(peerId === backend.session.peekMyId()) {

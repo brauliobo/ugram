@@ -50,10 +50,11 @@ export function showSuggestPostPopup({
   onFinish,
   ...options
 }) {
+  const stars = useStars();
   new SuggestPostPopup({
     ...options,
     onFinish: (payload) => {
-      const balance = +useStars()() || 0;
+      const balance = +stars() || 0;
       if(!canManageDirectMessages && payload.stars && payload.stars > balance) {
         PopupElement.createPopup(PopupStars, {spendPurposePeerId});
         return;

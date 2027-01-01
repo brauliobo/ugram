@@ -128,6 +128,7 @@ export const BubblesRenderMessageMixin = {
       const isFlagOut = msgModel.isOut(message);
       context.isInUnread = !isEphemeral && !previewOnly && !our &&
           !isFlagOut &&
+          !this.chat.isAggregatedMonoforum() &&
           msgModel.isUnread(message);
       const unreadMention = msgModel.isMentionUnread(message);
       const unreadReactions = msgModel.unreadReactions(message);
@@ -138,8 +139,9 @@ export const BubblesRenderMessageMixin = {
           !previewOnly &&
           !isFlagOut &&
           !context.isInUnread &&
+          !this.chat.isAggregatedMonoforum() &&
           this.chat.peerId.isAnyChat()) {
-          const readMaxId = await this.getRenderReadMaxId(this.chat.peerId, this.chat.threadId);
+          const readMaxId = await this.getRenderReadMaxId(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId);
           if(msgModel.isUnreadByReadCursor(readMaxId, maxBubbleMid)) {
               context.isInUnread = true;
           }

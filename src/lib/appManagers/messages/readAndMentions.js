@@ -21,7 +21,9 @@ export class MessagesReadAndMentionsMixin {
       if(!threadId) {
           return false;
       }
-      return !this.appChatsManager.isForum(peerId.toChatId()) && !this.appPeersManager.isBotforum(peerId);
+      return !this.appChatsManager.isForum(peerId.toChatId()) &&
+          !this.appPeersManager.isBotforum(peerId) &&
+          !this.appPeersManager.isMonoforum(peerId);
   }
 
   getInboxReadMaxId(peerId, threadId) {
@@ -65,7 +67,7 @@ export class MessagesReadAndMentionsMixin {
           this.log.error('readHistory: refusing maxId from a foreign mid namespace', peerId, maxId, threadId, monoforumThreadId);
           return Promise.resolve();
       }
-      const readMaxId = this.getReadMaxIdIfUnread(peerId, threadId);
+      const readMaxId = this.getReadMaxIdIfUnread(peerId, threadId || monoforumThreadId);
       if(!readMaxId) {
           if(threadId && !force) {
               const forumTopic = this.dialogsStorage.getForumTopic(peerId, threadId);

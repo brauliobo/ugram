@@ -23,7 +23,8 @@ function makeManager(options) {
             isForum: () => !!options.isForum
         },
         appPeersManager: {
-            isBotforum: () => !!options.isBotforum
+            isBotforum: () => !!options.isBotforum,
+            isMonoforum: () => !!options.isMonoforum
         },
         getHistoryStorage: (_peerId, threadId) => threadId ? threadStorage : chatStorage,
         getMessageByPeer: () => options.topMessageOut === undefined ?

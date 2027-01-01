@@ -790,7 +790,7 @@ export const BubblesHistoryLoaderMixin = {
           return;
       }
       // * the aggregated monoforum admin view has no single unread cursor to draw a delimiter for
-      if(this.chat.isMonoforum && this.chat.canManageDirectMessages && !this.chat.monoforumThreadId) {
+      if(this.chat.isAggregatedMonoforum()) {
           return;
       }
       const middleware = this.getMiddleware();

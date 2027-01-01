@@ -206,19 +206,11 @@ function handleKeydown(event) {
   }
 }
 
-async function confirm() {
-  if(confirmDisabled.value) return;
+async function runAction(action) {
   props.controller.setLoading(true);
   let shouldHide = false;
   try {
-    let result;
-    if(multiSelect.value) {
-      const range = orderDateRange(selectedRange.start, selectedRange.end);
-      if(options.multiSelectAction) result = await options.multiSelectAction.callback(range.from, range.to);
-      else if(options.onPickRange) result = await options.onPickRange(range.from, range.to);
-      else result = await options.onPick(range.from);
-    } else result = await options.onPick(Math.floor(selectedTimestamp.value.getTime() / 1000));
-    shouldHide = result !== false;
+    shouldHide = (await action()) !== false;
   } catch(error) {
     props.controller.setError(error);
   } finally {
@@ -227,6 +219,19 @@ async function confirm() {
   if(shouldHide) {
     props.controller.hide();
   }
+}
+
+async function confirm() {
+  if(confirmDisabled.value) return;
+  await runAction(() => {
+    if(multiSelect.value) {
+      const range = orderDateRange(selectedRange.start, selectedRange.end);
+      if(options.multiSelectAction) return options.multiSelectAction.callback(range.from, range.to);
+      if(options.onPickRange) return options.onPickRange(range.from, range.to);
+      return options.onPick(range.from);
+    }
+    return options.onPick(Math.floor(selectedTimestamp.value.getTime() / 1000));
+  });
 }
 
 function chooseDanger() {
@@ -235,19 +240,7 @@ function chooseDanger() {
 }
 
 async function runFooterAction(action) {
-  props.controller.setLoading(true);
-  let shouldHide = false;
-  try {
-    const result = await action.callback();
-    shouldHide = result !== false;
-  } catch(error) {
-    props.controller.setError(error);
-  } finally {
-    if(!props.controller.destroyed) props.controller.setLoading(false);
-  }
-  if(shouldHide) {
-    props.controller.hide();
-  }
+  await runAction(() => action.callback());
 }
 
 async function fetchMonthMedia(month) {

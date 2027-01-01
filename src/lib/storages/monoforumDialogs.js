@@ -142,8 +142,8 @@ class MonoforumDialogsStorage extends AppManager {
         var _b;
         const parentPeer = this.appPeersManager.getInputPeerById(parentPeerId);
         const offsetPeer = this.appPeersManager.getInputPeerById(offsetDialog === null || offsetDialog === void 0 ? void 0 : offsetDialog.peerId);
-        const offsetDate = offsetDialog ? (_b = this.appMessagesManager.getMessageByPeer(parentPeerId, offsetDialog.top_message)) === null || _b === void 0 ? void 0 : _b.date : 0;
-        const offsetId = getServerMessageId(offsetDialog === null || offsetDialog === void 0 ? void 0 : offsetDialog.top_message);
+        const offsetDate = (offsetDialog ? (_b = this.appMessagesManager.getMessageByPeer(parentPeerId, offsetDialog.top_message)) === null || _b === void 0 ? void 0 : _b.date : 0) || 0;
+        const offsetId = (offsetDialog === null || offsetDialog === void 0 ? void 0 : offsetDialog.top_message) ? getServerMessageId(offsetDialog.top_message) : 0;
         const p = {
             hash: '0',
             limit,

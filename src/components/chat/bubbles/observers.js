@@ -411,7 +411,7 @@ export const BubblesObserversMixin = {
           unreadedChat.monoforumThreadId !== chat.monoforumThreadId);
   },
   readUnreaded(type) {
-      if(this.chat.isPreview)
+      if(this.chat.isPreview || this.chat.isAggregatedMonoforum())
           return;
       const readPromiseKey = type === 'history' ? 'readPromise' : 'readContentPromise';
       if(this[readPromiseKey])
@@ -539,7 +539,7 @@ export const BubblesObserversMixin = {
       }
   },
   setUnreadObserver(type, bubble, mid, element = bubble) {
-      if(this.chat.isPreview)
+      if(this.chat.isPreview || this.chat.isAggregatedMonoforum())
           return;
       mid !== null && mid !== void 0 ? mid : (mid = bubble.maxBubbleMid);
       // registration always happens while rendering the current chat, so this snapshot is the
