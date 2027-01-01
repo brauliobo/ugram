@@ -29,7 +29,8 @@ test('M19a browser: keeps unsent paid reaction preview in its own tab and shows 
   const page2 = await page.context().newPage();
   page2.on('pageerror', (error) => telegram.fail(error));
   await page2.goto(appUrl);
-  await page2.locator('.chatlist-chat', {hasText: 'PaidNews'}).click();
+  await expect(page2.locator('#ugram-cold-shell')).toHaveCount(0);
+  await page2.locator('#page-chats .chatlist-chat', {hasText: 'PaidNews'}).click();
   const page2Bubble = page2.locator('.bubble', {hasText: 'Support post'});
   const page2PaidPill = page2Bubble.locator('reaction-element.is-paid');
   await expect(page2PaidPill).toBeVisible();
