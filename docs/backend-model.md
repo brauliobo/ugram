@@ -442,6 +442,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `action.pFlags.declined` | `backend.model.message.isActionDeclined` | `boolean` |
 | `action.pFlags.rejected` | `backend.model.message.isActionRejected` | `boolean` |
 | `action.pFlags.expired` | `backend.model.message.isActionExpired` | `boolean` |
+| `messageActionConferenceCall.pFlags.active` | `backend.model.message.isActiveConference` | `boolean` |
 | `action.pFlags.missed` | `backend.model.message.isActionMissed` | `boolean` |
 | `action.pFlags.video` | `backend.model.message.isActionVideo` | `boolean` |
 | `action.pFlags.attach_menu` | `backend.model.message.isActionAttachMenu` | `boolean` |
@@ -740,6 +741,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `phoneCall.pFlags.p2p_allowed` | `backend.model.call.isP2pAllowed` | `boolean` |
 | `phoneCall.pFlags.need_debug` | `backend.model.call.needsDebug` | `boolean` |
 | `groupCall.pFlags.record_video_active` | `backend.model.call.isRecordVideoActive` | `boolean` |
+| `groupCall.default_send_as` | `backend.model.call.defaultSender` | sender peer id, if set |
 | `groupCall.pFlags.messages_enabled` | `backend.model.call.areMessagesEnabled` | `boolean` |
 | `groupCall.pFlags.can_change_messages_enabled` | `backend.model.call.canChangeMessagesEnabled` | `boolean` |
 | `groupCall.pFlags.schedule_start_subscribed` | `backend.model.call.isScheduleStartSubscribed` | `boolean` |
@@ -805,6 +807,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `poll.pFlags.shuffle_answers` | `backend.model.poll.isShuffleAnswers` | `boolean` |
 | `poll.pFlags.hide_results_until_close` | `backend.model.poll.isHideResultsUntilClose` | `boolean` |
 | `poll.pFlags.subscribers_only` | `backend.model.poll.isSubscribersOnly` | `boolean` |
+| `pollAnswer.added_by` | `backend.model.poll.answerAuthor` | peer id of the participant who added the answer, if present |
 | `pollAnswer` | `backend.model.poll.isPollAnswer` | `boolean` |
 | `pollResults.pFlags.can_view_stats` | `backend.model.poll.canViewResultsStats` | `boolean` |
 | `isRegularPollMessage(message, isRegularSurface)` | `backend.model.poll.isRegularPollMessage` | `boolean` |
