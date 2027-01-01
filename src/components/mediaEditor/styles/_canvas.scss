@@ -2,7 +2,7 @@
 
 .media-editor {
   &__overlay {
-    z-index: 4;
+    z-index: var(--ds-z-drawer);
 
     position: fixed;
     left: 0;

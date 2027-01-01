@@ -10,25 +10,28 @@ defineProps({
 
 <template lang="pug">
 .media-editor__topbar
-  button.btn-icon.tgico.media-editor__topbar-cancel(
+  button.btn-icon.media-editor__topbar-cancel(
     type="button"
     :aria-label="labels.cancel"
     @click="controller.cancel"
-  ) {{ getIconContent('cross') }}
+  )
+    span.tgico(aria-hidden="true") {{ getIconContent('cross') }}
   .media-editor__topbar-title {{ labels.title }}
   .media-editor__topbar-history-controls
-    button.btn-icon.tgico(
+    button.btn-icon(
       type="button"
       :disabled="!state.canUndo"
       :aria-label="labels.undo"
       @click="controller.undo"
-    ) {{ getIconContent('undo') }}
-    button.btn-icon.tgico(
+    )
+      span.tgico(aria-hidden="true") {{ getIconContent('undo') }}
+    button.btn-icon(
       type="button"
       :disabled="!state.canRedo"
       :aria-label="labels.redo"
       @click="controller.redo"
-    ) {{ getIconContent('redo') }}
+    )
+      span.tgico(aria-hidden="true") {{ getIconContent('redo') }}
   button.media-editor__topbar-done(
     type="button"
     :class="{'media-editor__topbar-done--disabled': !state.canFinish || state.finishing}"

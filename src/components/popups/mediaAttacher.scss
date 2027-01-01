@@ -258,7 +258,7 @@
   transition: opacity var(--ds-duration-md);
 
   opacity: 0;
-  z-index: 4;
+  z-index: var(--ds-z-menu);
 
   &-cancel {
     .popup-item-media-action {

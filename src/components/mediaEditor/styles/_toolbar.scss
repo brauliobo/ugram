@@ -1,11 +1,28 @@
 @use "mixins" as *;
 
 .media-editor {
+  &__chrome {
+    display: flex;
+    flex: 0 0 var(--ds-size-400);
+    width: var(--ds-size-400);
+    height: 100%;
+    min-height: 0;
+
+    @include media-editor-mobile {
+      flex: 0 0 0;
+      width: 0;
+      height: 0;
+    }
+  }
+
   &__toolbar {
     --current-scroll-top: var(--ds-space-2);
 
     background-color: var(--ds-color-gray-900);
-    flex: var(--ds-size-400) 0 0;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 
@@ -174,6 +191,7 @@
   &__tab-content {
     position: relative;
     flex: 1;
+    min-height: 0;
 
     >* {
       position: relative;
@@ -183,6 +201,7 @@
 
     &-scrollable-content {
       height: 100%;
+      overflow-y: auto;
       padding: var(--ds-space-2);
 
       @include media-editor-desktop {
