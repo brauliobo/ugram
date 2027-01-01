@@ -1,6 +1,6 @@
 import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import {getUserFullName} from '@helpers/peerDisplayName';
-import {inviteTitle, isActiveInvite} from '@components/vueTabs/inviteLinkSharedModel';
+import {inviteTitle} from '@components/vueTabs/inviteLinkSharedModel';
 import backend from '@backend';
 import {PeerFullKind} from '@backend/model';
 function peerKey(peerId) {
@@ -318,13 +318,4 @@ export function createChatInviteLinkController(options) {
             clearListeners();
         }
     };
-}
-export function getInviteLinkDisplay(invite, now = Math.floor(Date.now() / 1000)) {
-    const details = backend.model.chatInvite.linkDetails(invite);
-    const active = isActiveInvite(invite, now);
-    const expired = !!details?.expiresAt && details.expiresAt <= now;
-    const usage = details?.usage || 0;
-    const usageLabel = details?.usageLimit ? `${usage}/${details.usageLimit}` : `${usage}`;
-    const statusLabel = backend.model.chatInvite.isRevoked(invite) ? 'revoked' : expired ? 'expired' : active ? 'active' : 'limit-reached';
-    return { active, expired, usageLabel, statusLabel };
 }

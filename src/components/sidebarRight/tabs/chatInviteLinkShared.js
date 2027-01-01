@@ -43,48 +43,6 @@ export class ChatInviteLink extends InviteLink {
         this.buttonText.replaceChildren(i18n(hasSomething));
     }
 }
-export function getImportersLoader({ chatId, link, requested }) {
-    const importers = [];
-    const importersMap = new Map();
-    let lastQuery = '';
-    const load = async(q) => {
-        if (lastQuery !== q) {
-            importers.length = 0;
-            importersMap.clear();
-            lastQuery = q;
-        }
-        const limit = 50;
-        const lastImporter = importers[importers.length - 1];
-        const result = await backend.invites.getImporters({
-            peerId: chatId.toPeerId(true),
-            limit,
-            link,
-            requested,
-            offsetDate: lastImporter === null || lastImporter === void 0 ? void 0 : lastImporter.date,
-            offsetPeerId: backend.model.chatInvite.importerPeerId(lastImporter),
-            query: q
-        });
-        importers.push(...result.items);
-        return {
-            result: result.items.map((importer) => {
-                const peerId = backend.model.chatInvite.importerPeerId(importer);
-                importersMap.set(peerId, importer);
-                return peerId;
-            }),
-            isEnd: result.items.length < limit
-        };
-    };
-    const deleteImporter = (peerId) => {
-        importers.splice(importers.findIndex((importer) => backend.model.chatInvite.importerPeerId(importer) === peerId), 1);
-        importersMap.delete(peerId);
-    };
-    return {
-        importers,
-        importersMap,
-        load,
-        deleteImporter
-    };
-}
 export function getChatInviteLinksInitArgs(chatId, adminId) {
     return {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
