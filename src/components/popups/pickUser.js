@@ -155,6 +155,7 @@ export default function showPickUserPopup(options) {
     } catch(error) {
       busy = false;
       updateLayout();
+      if(options.onError) return options.onError(error);
       throw error;
     }
     busy = false;

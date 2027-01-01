@@ -12,6 +12,10 @@ function topPeerArgs(category) {
 }
 
 export const contactsBindings = Object.freeze({
+  getCloseFriends: ['appUsersManager', 'getCloseFriends'],
+  setCloseFriends: ['appUsersManager', 'editCloseFriends', (ids) => [ids.map((id) => id.toUserId())]],
+  sharePhone: ['appUsersManager', 'acceptContact', (peerId) => [peerId.toUserId()]],
+  resolveToken: ['appUsersManager', 'importContactToken'],
   getMentions: ['appProfileManager', 'getMentions', ({peerId, query, threadId, global, includeGuestBots}) => [
     peerId.isUser() ? 0 : peerId.toChatId(), query, threadId, global, includeGuestBots
   ]],
@@ -19,6 +23,11 @@ export const contactsBindings = Object.freeze({
   clearRecentSearch: ['appUsersManager', 'clearRecentSearch'],
   exportToken: ['appUsersManager', 'exportContactToken'],
   getCommonChats: ['appUsersManager', 'getCommonChats', ({peerId, limit, cursor}) => [peerId.toUserId(), limit, cursor]],
+  getSuggestionsEnabled: ['appUsersManager', 'getSuggestionsEnabled'],
+  setSuggestionsEnabled: ['appUsersManager', 'toggleTopPeers'],
+  removeSuggestion: ['appUsersManager', 'resetTopPeerRating', (id) => ['correspondents', id]],
+  getSyncedCount: ['appUsersManager', 'getContactIds', undefined, (ids) => ids.length],
+  deleteSynced: ['appUsersManager', 'deleteSyncedContacts'],
   getTopPeers: ['appUsersManager', 'getTopPeers', topPeerArgs],
   import: ['appUsersManager', 'importContact', ({firstName, lastName, phone}) => [firstName, lastName, phone]],
   list: ['appUsersManager', 'listContacts'],

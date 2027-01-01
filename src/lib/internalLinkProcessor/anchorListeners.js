@@ -1,3 +1,4 @@
+import {toastNew} from '@components/toast';
 import PopupElement from '@components/popups';
 import showBankCard from '@components/popups/bankCard';
 import PopupPeer from '@components/popups/peer';
@@ -496,6 +497,18 @@ export function registerAnchorListeners(processor) {
       }
     }
   });
+  if(backend.supports('contacts')) {
+    const resolveContact = async(token) => {
+      try {
+        const peerId = await backend.contacts.resolveToken(token);
+        openPeerProfile(peerId);
+      } catch {
+        toastNew({langPackKey: 'Contact.LinkInvalid'});
+      }
+    };
+    addAnchorListener({name: 'contact', callback: ({pathnameParams}) => resolveContact(pathnameParams[1])});
+    addAnchorListener({name: 'contact', protocol: 'tg', callback: ({uriParams}) => resolveContact(uriParams.token)});
+  }
   // tg://contacts/
   addAnchorListener({
     name: 'contacts',

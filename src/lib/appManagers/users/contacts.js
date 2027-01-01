@@ -153,8 +153,7 @@ export class UsersContactsMixin {
   importContactToken(token) {
     return this.apiManager.invokeApi('contacts.importContactToken', {token}).then((user) => {
       this.saveApiUser(user);
-      this.onContactUpdated(user.id, true);
-      return user;
+      return user.id.toPeerId();
     });
   }
 
@@ -163,30 +162,33 @@ export class UsersContactsMixin {
       id: this.getUserInput(userId)
     }).then((updates) => {
       this.apiUpdatesManager.processUpdateMessage(updates, {override: true});
-      this.onContactUpdated(userId, true);
-      return updates;
+      this.appProfileManager.modifyCachedPeerSettings(userId.toPeerId(), (settings) => delete settings.pFlags.share_contact);
     });
   }
 
   getStatuses() {
     return this.apiManager.invokeApiSingle('contacts.getStatuses').then((statuses) => {
-      statuses.forEach(({user_id: userId, status}) => {
-        const user = this.getUser(userId);
-        if(!user) {
-          return;
-        }
-        user.status = status;
-        this.saveUserStatus(status);
-        this.mirrorUser(user);
-        this.rootScope.dispatchEvent('user_update', userId);
-        this.setUserToStateIfNeeded(user);
+      statuses.forEach(({user_id, status}) => {
+        this.apiUpdatesManager.processLocalUpdate({_: 'updateUserStatus', user_id, status});
       });
       return statuses;
     });
   }
 
-  getSavedContacts() {
-    return this.apiManager.invokeApiSingle('contacts.getSaved');
+  async deleteSyncedContacts() {
+    const contacts = await this.fillContacts().promise;
+    const byPhone = [];
+    const byId = [];
+    for(const id of contacts) {
+      (this.users[id].phone ? byPhone : byId).push(id);
+    }
+    if(byPhone.length) {
+      const deleted = await this.deleteContactsByPhones(byPhone.map((id) => this.users[id].phone));
+      if(!deleted) throw new Error('CONTACTS_NOT_DELETED');
+      byPhone.forEach((id) => this.onContactUpdated(id, false));
+    }
+    if(byId.length) await this.deleteContacts(byId);
+    if(!await this.resetSavedContacts()) throw new Error('CONTACTS_NOT_RESET');
   }
 
   resetSavedContacts() {
@@ -201,23 +203,20 @@ export class UsersContactsMixin {
     return this.apiManager.invokeApiSingle('contacts.getContactIDs', {hash});
   }
 
-  setBlocked(peerIds, limit = 0, blockMyStoriesFrom) {
-    const ids = peerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId));
-    return this.apiManager.invokeApi('contacts.setBlocked', {
-      flags: blockMyStoriesFrom === undefined ? 0 : 1,
-      my_stories_from: blockMyStoriesFrom === undefined ? undefined : !!blockMyStoriesFrom,
-      id: ids,
-      limit
-    }).then((result) => {
-      peerIds.forEach((peerId) => {
-        this.apiUpdatesManager.processLocalUpdate({
-          _: 'updatePeerBlocked',
-          peer_id: this.appPeersManager.getOutputPeer(peerId),
-          pFlags: {blocked: true}
-        });
-      });
-      return result;
+  async setBlocked({peerIds, previous, stories}) {
+    const result = await this.apiManager.invokeApi('contacts.setBlocked', {
+      my_stories_from: stories,
+      id: peerIds.map((id) => this.appPeersManager.getInputPeerById(id)),
+      limit: Math.max(previous.length, peerIds.length)
     });
+    if(!result) throw new Error('BLOCK_LIST_NOT_SAVED');
+    const before = new Set(previous);
+    const after = new Set(peerIds);
+    for(const peerId of new Set([...before, ...after])) {
+      if(before.has(peerId) === after.has(peerId)) continue;
+      const blocked = after.has(peerId);
+      this.appProfileManager.updateBlockListEntry(peerId, blocked, stories);
+    }
   }
 
   pushContact(id) {
@@ -378,6 +377,12 @@ export class UsersContactsMixin {
     });
   }
 
+  async getSuggestionsEnabled() {
+    await this.getTopPeers('correspondents');
+    const state = await this.appStateManager.getState();
+    return !state.topPeersCache.correspondents?.disabled;
+  }
+
   getTopPeers(type) {
     if(this.getTopPeersPromises[type])
       return this.getTopPeersPromises[type];
@@ -410,6 +415,7 @@ export class UsersContactsMixin {
           }
         }
         state.topPeersCache[type] = {
+          disabled: result._ === 'contacts.topPeersDisabled',
           peers: topPeers,
           cachedTime: Date.now()
         };
@@ -431,14 +437,24 @@ export class UsersContactsMixin {
     return requestPromise;
   }
 
-  editCloseFriends(userIds) {
-    const id = userIds.map((userId) => typeof userId === 'object' ? userId.id : userId);
-    return this.apiManager.invokeApi('contacts.editCloseFriends', {id}).then((result) => {
-      if(result._ !== 'boolFalse') {
-        this.rootScope.dispatchEvent('close_friends_update', id);
-      }
-      return result;
-    });
+  async getCloseFriends() {
+    const contacts = await this.fillContacts().promise;
+    return [...contacts].filter((id) => this.users[id].pFlags.close_friend).map((id) => id.toPeerId());
+  }
+
+  async editCloseFriends(id) {
+    const saved = await this.apiManager.invokeApi('contacts.editCloseFriends', {id});
+    if(!saved) throw new Error('CLOSE_FRIENDS_NOT_SAVED');
+    const friends = new Set(id);
+    for(const userId of this.contactsList) {
+      const user = this.users[userId];
+      if(!!user.pFlags.close_friend === friends.has(userId)) continue;
+      user.pFlags.close_friend = friends.has(userId);
+      this.mirrorUser(user);
+      this.setUserToStateIfNeeded(user);
+      this.rootScope.dispatchEvent('user_update', userId);
+    }
+    this.rootScope.dispatchEvent('close_friends_update', id);
   }
 
   resetTopPeerRating(category, peerId) {
@@ -453,29 +469,29 @@ export class UsersContactsMixin {
     return this.apiManager.invokeApi('contacts.resetTopPeerRating', {
       category: topPeerCategory,
       peer: this.appPeersManager.getInputPeerById(peerId)
-    }).then((result) => {
-      if(result._ !== 'boolFalse') {
-        this.getTopPeersPromises = {};
-        this.rootScope.dispatchEvent('top_peers_update', {category: categoryName, peerId});
-      }
-      return result;
+    }).then(async(result) => {
+      if(!result) throw new Error('SUGGESTION_NOT_REMOVED');
+      const state = await this.appStateManager.getState();
+      const cached = state.topPeersCache[categoryName];
+      cached.peers = cached.peers.filter((peer) => peer.id !== peerId);
+      delete this.getTopPeersPromises[categoryName];
+      await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+      this.rootScope.dispatchEvent('top_peers_update', {category: categoryName, peerId});
     });
   }
 
   async toggleTopPeers(enabled) {
     const result = await this.apiManager.invokeApi('contacts.toggleTopPeers', {enabled});
-    if(result._ !== 'boolFalse') {
-      this.getTopPeersPromises = {};
-      const state = await this.appStateManager.getState();
-      state.topPeersCache = {};
-      await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
-      this.rootScope.dispatchEvent('top_peers_toggle', enabled);
-    }
-    return result;
+    if(!result) throw new Error('SUGGESTIONS_NOT_CHANGED');
+    const state = await this.appStateManager.getState();
+    this.getTopPeersPromises = {};
+    state.topPeersCache = {};
+    await this.appStateManager.pushToState('topPeersCache', state.topPeersCache);
+    this.rootScope.dispatchEvent('top_peers_toggle', enabled);
   }
 
-  getBlocked(offset = 0, limit) {
-    return this.apiManager.invokeApiSingle('contacts.getBlocked', {offset, limit}).then((contactsBlocked) => {
+  getBlocked(offset = 0, limit, stories) {
+    return this.apiManager.invokeApiSingle('contacts.getBlocked', {offset, limit, my_stories_from: stories}).then((contactsBlocked) => {
       this.saveApiUsers(contactsBlocked.users);
       this.appChatsManager.saveApiChats(contactsBlocked.chats);
       const items = contactsBlocked.blocked.map((entry) => getPeerId(entry.peer_id));

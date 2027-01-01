@@ -71,11 +71,8 @@ export class UsersRequirementsAndStatusesMixin {
   getSavedMusicByID(userId, documents) {
     return this.apiManager.invokeApi('users.getSavedMusicByID', {
       id: this.getUserInput(userId),
-      documents: documents.map((document) => document._ === 'inputDocument' ? document : getDocumentInput(document))
-    }).then((result) => {
-      result.documents.forEach((document) => this.appDocsManager.saveDoc(document, {type: 'savedMusic'}));
-      return result;
-    });
+      documents: documents.map((doc) => getDocumentInput(doc))
+    }).then((result) => this.appProfileManager.saveMusicDocuments(userId, result));
   }
 
   updateEmojiStatus(emojiStatus) {

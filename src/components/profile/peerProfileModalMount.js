@@ -102,7 +102,6 @@ function createPeerProfileModalActions({peerId, threadId, close, sidebar}) {
   };
   const openBirthdayPopup = (opts) => import('@components/popups/birthday').then((m) => m.default(opts));
   const openStarsRatingPopup = (opts) => import('@components/popups/starsRating').then((m) => m.default(opts));
-  const openPeerReport = (targetPeerId) => import('@components/popups/reportAd').then((m) => m.showPeerReport(targetPeerId));
   const openShareContact = (opts) => import('./shareContact').then((m) => m.default(opts));
   const openQrCodePopup = (targetPeerId) => import('@components/popups/myQrCode').then((m) => m.default(targetPeerId));
 
@@ -257,9 +256,10 @@ function createPeerProfileModalActions({peerId, threadId, close, sidebar}) {
       closeImmediate();
       return openStarsRatingPopup({user: profile.peer, userFull: profile.fullPeer});
     },
-    report: () => {
+    report: async() => {
       closeImmediate();
-      return openPeerReport(peerId);
+      const {showProfileReport, showPeerReport} = await import('@components/popups/reportAd');
+      return peerId.isUser() ? showProfileReport(peerId) : showPeerReport(peerId);
     },
     share: async() => {
       closeImmediate();

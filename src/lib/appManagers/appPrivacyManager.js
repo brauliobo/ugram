@@ -12,6 +12,7 @@ export class AppPrivacyManager extends AppManager {
             updatePrivacy: (update) => {
                 const key = update.key._;
                 this.privacy[key] = update.rules;
+                if(key === 'privacyKeyStatusTimestamp') this.appUsersManager.getStatuses();
                 this.rootScope.dispatchEvent('privacy_update', update);
             }
         });

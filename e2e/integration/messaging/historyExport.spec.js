@@ -7,6 +7,9 @@ test('keeps local edits and deletions across reload and exports only current cha
   const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
   const carol = telegram.world.addUser({firstName: 'Carol', phone: '15550100003'});
   telegram.world.addContact(alice, carol);
+  alice.savedContacts = [{
+    _: 'savedPhoneContact', first_name: 'Dave', last_name: '', phone: '15550100004', date: telegram.world.now
+  }];
   telegram.device(carol).send(alice, 'Other conversation');
   const group = telegram.world.addGroup({title: 'Book club', creator: alice, members: [bob]});
   const phone = telegram.device(bob);
@@ -100,7 +103,8 @@ test('keeps local edits and deletions across reload and exports only current cha
   await popup.getByText('Personal chats', {exact: true}).click();
   const before = telegram.requests.length;
   const contacts = JSON.parse(await exportFile());
-  expect(contacts.contacts.list.map((contact) => contact.first_name)).toEqual(['Carol']);
+  expect(contacts.contacts.list.map((contact) => contact.first_name)).toEqual(['Carol', 'Dave']);
+  expect((await telegram.request('contacts.getSaved')).takeoutId).toBeDefined();
   expect(contacts.chats.map((chat) => chat.title)).toEqual(['Book club']);
   const requested = telegram.requests.slice(before).filter((call) => call.method === 'messages.getHistory' && call.takeoutId);
   expect(requested.map(({params}) => params.peer.chat_id)).toEqual([group.id]);

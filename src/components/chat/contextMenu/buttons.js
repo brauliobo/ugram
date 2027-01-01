@@ -1,3 +1,5 @@
+import {musicActions} from '@components/profile/musicActions';
+import {blockReplyAuthor} from '@components/popups/blockUser';
 import {canDeleteMessage} from '@/ui/messages/permissions';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
@@ -40,7 +42,7 @@ import {
   shareMessageWithAndroidSystem
 } from '@/ugram/androidShare';
 import backend from '@backend';
-import {ChatRight, MediaKind, SpecialPeerKind} from '@backend/model';
+import {ChatRight, DocumentKind, MediaKind, SpecialPeerKind} from '@backend/model';
 
 export function buildLogButtons(ctx) {
   return [
@@ -167,6 +169,9 @@ export function buildAvatarButtons(ctx) {
 }
 
 export function buildMessageButtons(ctx) {
+  const track = ctx.message.media?.document;
+  const music = track && !ctx.noForwards && backend.supports('profile.savedMusic') &&
+    backend.model.media.documentKind(track) === DocumentKind.AUDIO && !backend.model.message.isEphemeral(ctx.message);
   const isGif = ctx.message.media?.document?.type === 'gif';
   const verifyFavoriteSticker = async(toAdd) => {
     const doc = ctx.message.media?.document;
@@ -480,6 +485,7 @@ export function buildMessageButtons(ctx) {
       },
       verify: () => !!backend.model.message.text(ctx.message) && ctx.isTextSelected
     },
+    ...music ? musicActions(() => track) : [],
     {
       icon: isGif ? 'gifs' : 'favourites',
       text: isGif ? 'SaveToGIFs' : 'AddToFavorites',
@@ -652,6 +658,13 @@ export function buildMessageButtons(ctx) {
       verify: () => ctx.isSelected,
       notDirect: () => true,
       withSelection: true
+    },
+    {
+      icon: 'lock',
+      text: 'BlockUser',
+      onClick: () => blockReplyAuthor(ctx.message),
+      verify: () => backend.supports('users.block') && backend.model.peer.specialKind(ctx.peerId) === SpecialPeerKind.REPLIES &&
+        !!backend.model.message.forwardInfo(ctx.message)?.fromPeerId?.isUser()
     },
     {
       icon: 'flag',

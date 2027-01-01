@@ -36,6 +36,10 @@
     "reason": "Bot-only user-status mutation; Ugram has no bot-account or bot-server session surface."
   },
   {
+    "method": "contacts.getLocated",
+    "reason": "People Nearby was discontinued in 2024. Neither current desktop nor Android contacts UI offers discovery or calls this method."
+  },
+  {
     "method": "initConnection",
     "reason": "MTProto connection bootstrap wrapper serialized by the networker, not a product API feature."
   },

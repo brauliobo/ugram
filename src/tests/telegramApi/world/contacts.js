@@ -1,6 +1,7 @@
 /** Contact, block-list, and peer-settings state kept per account in WeakMaps so `world.js` stays unchanged. */
 
 const blockedByAccount = new WeakMap();
+const hiddenStoriesByAccount = new WeakMap();
 const settingsByAccount = new WeakMap();
 
 function accountMap(store, world, me) {
@@ -22,7 +23,7 @@ export function isUserBlocked(world, me, peerId) {
 }
 
 export function setPeerBlocked(world, me, key, blocked, myStoriesFrom = false) {
-  const map = accountMap(blockedByAccount, world, me);
+  const map = accountMap(myStoriesFrom ? hiddenStoriesByAccount : blockedByAccount, world, me);
   if(blocked) {
     map.set(key, {blocked: true, myStoriesFrom: !!myStoriesFrom});
   } else {
@@ -31,7 +32,7 @@ export function setPeerBlocked(world, me, key, blocked, myStoriesFrom = false) {
 }
 
 export function getBlockedEntries(world, me) {
-  return [...accountMap(blockedByAccount, world, me).entries()];
+  return [...accountMap(blockedByAccount, world, me), ...accountMap(hiddenStoriesByAccount, world, me)];
 }
 
 export function getPeerSettings(world, me, key) {

@@ -16,6 +16,7 @@ export const accountContract = defineDomainContract({
     getRestrictedChannelEmojiStatuses: query({feature: 'account.appearance'}),
     getContactBirthdays: query({feature: 'account.promo'}),
     getContactJoinedNotify: query({feature: 'account.notificationsExtra'}),
+    getExportContacts: query({feature: 'account.export'}),
     getExportHistory: query({feature: 'account.export'}),
     getExportRanges: query({feature: 'account.export'}),
     getDefaultNotifySettings: query({feature: 'account.notificationsExtra'}),

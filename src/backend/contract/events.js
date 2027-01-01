@@ -113,6 +113,7 @@ export const BACKEND_EVENTS = Object.freeze({
   NOTIFICATION_RESET: 'notifications:reset',
   NOTIFY_PEER_TYPE_SETTINGS: 'notifications:peer_type_settings',
   NOTIFY_SETTINGS: 'notifications:settings',
+  SAVED_MUSIC_UPDATE: 'profile:saved_music_update',
   SAVED_RINGTONES_UPDATE: 'notifications:saved_ringtones_update',
 
   // Privacy
@@ -326,6 +327,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.STORY_ALBUMS_REORDERED]: '{peerId: PeerId, order: number[]}',
   [BACKEND_EVENTS.REPLIES_SHORT_UPDATE]: '{peerId: PeerId, mid: number, replies: MessageReplies}',
   [BACKEND_EVENTS.REPLIES_UPDATED]: '{peerId: PeerId, mid: number}',
+  [BACKEND_EVENTS.SAVED_MUSIC_UPDATE]: '{document: Document, remove: boolean, afterId?: DocId}',
   [BACKEND_EVENTS.SAVED_RINGTONES_UPDATE]: 'void',
   [BACKEND_EVENTS.SAVED_TAGS]: '{savedPeerId?: PeerId, tags: SavedReactionTag[]}',
   [BACKEND_EVENTS.SCHEDULED_DELETE]: '{peerId: PeerId, mids: number[]}',

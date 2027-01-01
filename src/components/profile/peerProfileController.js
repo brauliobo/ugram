@@ -386,7 +386,7 @@ export function createPeerProfileController(options) {
       message: !self && typeof actions.message === 'function',
       openChannel: !user && !!chatManagement?.isBroadcast && typeof actions.message === 'function',
       qr: typeof actions.qr === 'function',
-      report: !self && !isSupport && typeof actions.report === 'function',
+      report: !self && !isSupport && backend.supports('messages.report') && typeof actions.report === 'function',
       secretChat: user && !self && !isBot && !isSupport && backend.supports('secretChats'),
       shareContact: user && !self && isContact && !!peer?.phone && typeof actions.share === 'function',
       unblock: user && !self && !isSupport && blocked

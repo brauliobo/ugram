@@ -6,6 +6,11 @@ export default {
     return {_: 'account.takeout', id};
   },
 
+  'contacts.getSaved'(params, {request, session, world, me}) {
+    if(!request.takeoutId || !session.takeout.params.pFlags.contacts) throw new Error('Contacts export required');
+    return world.users.get(me).savedContacts ?? [];
+  },
+
   'messages.getSplitRanges'(params, {request}) {
     if(!request.takeoutId) throw new Error('Ranges must identify the takeout session');
     return [{_: 'messageRange', min_id: 1, max_id: 2147483647}];

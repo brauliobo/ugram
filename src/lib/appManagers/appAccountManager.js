@@ -7,6 +7,7 @@ import AccountController from '@lib/accounts/accountController';
 import { AppManager } from '@appManagers/manager';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 import { attachAuthCodePhone } from '@appManagers/utils/authCode';
+import getPhotoInput from '@appManagers/utils/photos/getPhotoInput';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import makeError from '@helpers/makeError';
 function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
@@ -305,42 +306,26 @@ export default class AppAccountManager extends AppManager {
             rawError: true
         });
     }
-    getSavedMusicIds(hash = 0) {
-        return this.apiManager.invokeApiHashable({
-            method: 'account.getSavedMusicIds',
-            params: {hash},
-            processResult: (result) => {
-                if (result?._ === 'account.savedMusicIds') {
-                    this.savedMusicIds = new Set(result.ids.map((id) => '' + id));
-                }
-                return result;
-            }
-        });
+    getSavedMusicIds() {
+        return this.apiManager.invokeApiSingle('account.getSavedMusicIds', {hash: 0});
     }
-    isMusicSaved(document) {
-        return !!document && !!this.savedMusicIds?.has('' + document.id);
+    async isMusicSaved(documentId) {
+        const {ids} = await this.getSavedMusicIds();
+        return ids.some((id) => String(id) === String(documentId));
     }
-    saveMusic(document, unsave = false, afterDocument) {
-        const id = getDocumentInput(document);
-        const afterId = afterDocument && getDocumentInput(afterDocument);
-        const flags = (unsave ? 1 : 0) | (afterId ? 2 : 0);
-        return this.apiManager.invokeApi('account.saveMusic', {
-            flags,
+    async saveMusic(document, unsave = false, afterDocument) {
+        const result = await this.apiManager.invokeApi('account.saveMusic', {
             unsave: unsave || undefined,
-            id,
-            after_id: afterId
-        }).then((result) => {
-            if (this.savedMusicIds) {
-                if (unsave) {
-                    this.savedMusicIds.delete('' + document.id);
-                }
-                else {
-                    this.savedMusicIds.add('' + document.id);
-                }
-                this.rootScope.dispatchEvent('saved_music_ids_update', this.savedMusicIds);
-            }
-            return result;
+            id: getDocumentInput(document),
+            after_id: afterDocument && getDocumentInput(afterDocument)
         });
+        if(!result) throw new Error('MUSIC_NOT_SAVED');
+        const userId = this.rootScope.myId.toUserId();
+        const {documents} = await this.appProfileManager.getSavedMusic(userId, 0, 1);
+        this.appProfileManager.modifyCachedFullUser(userId, (full) => {
+            full.saved_music = documents[0];
+        });
+        this.rootScope.dispatchEvent('saved_music_update', {document, remove: unsave, afterId: afterDocument?.id});
     }
     async signIn(params) {
         const authorization = await this.apiManager.invokeApi('auth.signIn', params, { ignoreErrors: true });
@@ -787,15 +772,9 @@ export default class AppAccountManager extends AppManager {
         });
     }
     reportProfilePhoto(peerId, photo, reason, message = '') {
-        const inputPhoto = photo?._ === 'inputPhoto' ? photo : {
-            _: 'inputPhoto',
-            id: photo.id,
-            access_hash: photo.access_hash,
-            file_reference: photo.file_reference
-        };
         return this.apiManager.invokeApi('account.reportProfilePhoto', {
             peer: this.appPeersManager.getInputPeerById(peerId),
-            photo_id: inputPhoto,
+            photo_id: getPhotoInput(photo),
             reason,
             message
         });

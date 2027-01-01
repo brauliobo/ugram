@@ -1,7 +1,5 @@
 <script setup>
 import {computed, nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
-import backend from '@backend';
-import {ReportResultKind} from '@backend/model';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 import {getMiddleware} from '@helpers/middleware';
@@ -15,7 +13,6 @@ const props = defineProps({
   type: {type: String, required: true},
   initialResult: {type: Object, required: true},
   report: {type: Function, required: true},
-  getTerminalState: {type: Function, required: true},
   onFinish: {type: Function, required: true},
   onError: {type: Function, required: true},
   onClose: {type: Function, required: true}
@@ -38,13 +35,11 @@ function t(key) {
 
 const currentSection = computed(() => sections.value[sections.value.length - 1]);
 const canGoBack = computed(() => sections.value.length > 1);
-const isComment = computed(() => backend.model.message.reportResultKind(currentSection.value?.result) === ReportResultKind.ADD_COMMENT);
-const title = computed(() => t(props.type === 'ad' ? 'ReportAd' : 'ReportChat'));
+const isComment = computed(() => currentSection.value.result.askComment);
+const optional = computed(() => currentSection.value.result.optional);
+const title = computed(() => t(props.type === 'ad' ? 'ReportAd' : props.type === 'photo' ? 'ReportProfilePhoto' : 'ReportChat'));
 const sendLabel = computed(() => t('Report2Send'));
-const commentPlaceholder = computed(() => {
-  const isOptional = backend.model.message.isReportOptionOptional(currentSection.value?.result);
-  return t(isOptional ? 'Report2CommentOptional' : 'Report2Comment');
-});
+const commentPlaceholder = computed(() => t(optional.value ? 'Report2CommentOptional' : 'Report2Comment'));
 const captionText = computed(() => {
   if(props.type === 'ad') return t('ReportAdLearnMore');
   if(isComment.value) return t('ReportInfo');
@@ -52,8 +47,7 @@ const captionText = computed(() => {
 });
 const isSendDisabled = computed(() => {
   if(submitting.value) return true;
-  const isOptional = backend.model.message.isReportOptionOptional(currentSection.value?.result);
-  return !isOptional && !commentText.value.trim();
+  return !optional.value && !commentText.value.trim();
 });
 
 async function mountCommentSticker() {
@@ -75,7 +69,7 @@ async function selectOption(option) {
   try {
     const nextResult = await props.report(option.option);
     if(!nextResult) return;
-    const terminal = props.getTerminalState(nextResult);
+    const {terminal} = nextResult;
     if(terminal) {
       props.onClose();
       props.onFinish(terminal.hasReported);
@@ -225,7 +219,7 @@ onBeforeUnmount(() => {
     }
 
     &-body {
-      margin: 0 calc(var(--ds-space-4) * -1);
+      margin: 0;
     }
 
     &-close {
@@ -252,7 +246,7 @@ onBeforeUnmount(() => {
   }
 
   &-tab {
-    width: var(--ds-size-360);
+    width: min(var(--ds-size-360), 100%);
     background-color: var(--surface-color) !important;
     padding-bottom: var(--ds-space-4);
 
@@ -283,8 +277,6 @@ onBeforeUnmount(() => {
     display: flex;
     font-size: var(--ds-text-3xl);
     color: var(--secondary-color);
-    margin-inline-end: calc(var(--ds-space-3) * -1);
-    // margin-inline-start: .125rem;
   }
 
   .sidebar-left-section-caption {

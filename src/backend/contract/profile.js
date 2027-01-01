@@ -12,6 +12,8 @@ export const profileContract = defineDomainContract({
     getFullPhoto: query({feature: 'profile.photos'}),
     getPeerSettings: query({feature: 'profile.edit'}),
     getPhotos: query({feature: 'profile.photos'}),
+    isMusicSaved: query({feature: 'profile.savedMusic', params: ['documentId']}),
+    saveMusic: command({feature: 'profile.savedMusic', params: ['{document, remove?, after?}']}),
     getSavedMusic: query({feature: 'profile.savedMusic'}),
     dismissPeerSettingsBar: command({feature: 'profile.edit'}),
     peekAvatarURL: peek({feature: 'core'}),

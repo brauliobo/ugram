@@ -5,6 +5,7 @@ export const TopPeerCategory = Object.freeze({
 
 export const PeerActionKind = Object.freeze({
   UNARCHIVE: 'unarchive',
+  SHARE_PHONE: 'sharePhone',
   ADD_CONTACT: 'addContact',
   BLOCK: 'block',
   REPORT_SPAM: 'reportSpam'

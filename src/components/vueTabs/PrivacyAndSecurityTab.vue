@@ -1,4 +1,5 @@
 <script setup>
+import ContactPrivacy from '@components/vueTabs/ContactPrivacy.vue';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
 import Button from '@/vue/common/buttons/Button.vue';
@@ -345,6 +346,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :aria-busy="snapshot.loading")
+  ContactPrivacy(:t="t" @blocked="controller.refreshBlocked" @error="reportError")
   .sidebar-left-section-container(data-testid="privacy-sessions-section")
     .sidebar-left
       .sidebar-left-section

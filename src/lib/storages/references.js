@@ -121,7 +121,7 @@ export class ReferencesStorage extends AppManager {
                     includeOurStickers: false
                 });
             case 'savedMusic':
-                return this.appProfileManager.getSavedMusic(context.userId, 0, 100);
+                return this.appUsersManager.getSavedMusicByID(context.userId, [this.appDocsManager.getDoc(context.docId)]);
             default: {
                 this.log.warn('not implemented context', context);
                 throw makeError('NO_CONTEXT');

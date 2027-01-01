@@ -22,6 +22,7 @@ export const paymentsContract = defineDomainContract({
     createGiftOffer: command({feature: 'payments.gifts'}),
     deleteCollection: command({feature: 'payments.gifts'}),
     editConnectedStarRefBot: command({feature: 'payments.stars'}),
+    getUserBoosts: query({feature: 'payments.premium', params: ['peerId', 'userId']}),
     getBoostsList: query({feature: 'payments.premium'}),
     getBoostsStatus: query({feature: 'payments.premium'}),
     getConnectedStarRefBots: query({feature: 'payments.stars'}),

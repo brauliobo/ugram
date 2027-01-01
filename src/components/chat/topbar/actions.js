@@ -1,4 +1,4 @@
-import PeerTitle from '@components/peerTitle';
+import {confirmBlock} from '@components/popups/blockUser';
 import {i18n} from '@lib/langPack';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {toastNew} from '@components/toast';
@@ -7,7 +7,6 @@ import IS_CALL_SUPPORTED from '@environment/callSupport';
 import PopupMute from '@components/popups/mute';
 import groupCallsController from '@lib/calls/groupCallsController';
 import PopupElement from '@components/popups';
-import confirmationPopup from '@components/confirmationPopup';
 import {ChatType} from '@components/chat/chatType';
 import assumeType from '@helpers/assumeType';
 import {openRemoveFeePopup} from '@components/chat/removeFee.js';
@@ -233,28 +232,9 @@ export const topbarActionMethods = {
 
   async blockUser(showReport, showDelete, onConfirmed) {
     const peerId = this.peerId;
-    const checkboxes = [
-      showReport && {
-        text: 'DeleteReportSpam',
-        checked: true
-      },
-      showDelete && {
-        text: 'DeleteThisChat',
-        checked: true
-      }
-    ];
-    const checked = await confirmationPopup({
-      peerId,
-      titleLangKey: 'BlockUser',
-      descriptionLangKey: 'AreYouSureBlockContact2',
-      descriptionLangArgs: [new PeerTitle({peerId}).element],
-      button: {
-        langKey: 'BlockUser',
-        isDanger: true
-      },
-      checkboxes: checkboxes.filter(Boolean)
-    });
-    const [reportSpam, deleteChat] = Array.isArray(checked) ? checked : [];
+    const choices = await confirmBlock(peerId, {showReport, showDelete});
+    if(!choices) return;
+    const {reportSpam, deleteChat} = choices;
     const promise = Promise.all([
       reportSpam && backend.messages.reportSpam(peerId),
       deleteChat && backend.messages.clearHistory({peerId, justClear: false, revoke: true}),

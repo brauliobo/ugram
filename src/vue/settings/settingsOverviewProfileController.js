@@ -5,6 +5,7 @@ import {peersStore} from '@stores/peers';
 
 export const SETTINGS_OVERVIEW_PROFILE_ACTIONS = Object.freeze({
   edit: 'settings-profile-edit',
+  music: 'settings-profile-music',
   logout: 'settings-profile-logout',
   qr: 'settings-profile-qr'
 });
@@ -79,7 +80,7 @@ export function createSettingsOverviewProfileController(options) {
         premium: backend.model.peer.isPremium(peer),
         username: usernames[0] || ''
       },
-      actions: ['qr', 'edit', 'logout'].map((id) => createAction(id, peerId, settings)),
+      actions: ['qr', 'edit', 'music', 'logout'].map((id) => createAction(id, peerId, settings)),
       avatar: {
         hasImage: !!photo,
         initials: getInitials(peer),
