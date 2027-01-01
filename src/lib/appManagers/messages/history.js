@@ -680,10 +680,7 @@ export class MessagesHistoryMixin {
               }
               if(historyStorage.maxId !== newMaxId) {
                   historyStorage._maxId = slice[0]; // ! WARNING
-                  if(!options.previewOnly) {
-                      // when top_message is deleted but cached
-                      this.reloadConversation(peerId);
-                  }
+                  this.reloadConversation(peerId);
               }
           }
       }
@@ -818,7 +815,7 @@ export class MessagesHistoryMixin {
    * @param {number} [options.minDate] Unix timestamp in seconds.
    * @param {number} [options.maxDate] Unix timestamp in seconds.
    */
-  requestHistory({peerId, offsetId = 0, limit = 50, addOffset = 0, offsetDate = 0, threadId = 0, monoforumThreadId, offsetPeerId, nextRate = 0, folderId, query, inputFilter, minDate = 0, maxDate = 0, historyType = this.getHistoryType(peerId, {threadId}), chatType, communityId, fromPeerId, savedReaction, isPublicHashtag, isPublicPosts, allowStars, previewOnly}) {
+  requestHistory({peerId, offsetId = 0, limit = 50, addOffset = 0, offsetDate = 0, threadId = 0, monoforumThreadId, offsetPeerId, nextRate = 0, folderId, query, inputFilter, minDate = 0, maxDate = 0, historyType = this.getHistoryType(peerId, {threadId}), chatType, communityId, fromPeerId, savedReaction, isPublicHashtag, isPublicPosts, allowStars}) {
       const fetchTargetedMessage = FETCH_TARGETED_MESSAGE && !addOffset;
       if(fetchTargetedMessage) {
           addOffset = -1;
@@ -943,9 +940,6 @@ export class MessagesHistoryMixin {
       }, (error) => {
           switch(error.type) {
               case 'CHANNEL_PRIVATE':
-                  if(previewOnly) {
-                      break;
-                  }
                   let channel = this.appChatsManager.getChat(peerId.toChatId());
                   if(channel._ === 'channel') {
                       channel = {

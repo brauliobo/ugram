@@ -53,8 +53,6 @@ export class AppMessagesManager extends AppManager {
     this.tempFinalizeCallbacks = {};
     this.pendingNewBotforumTopics = {};
     this.sendSmthLazyLoadQueue = new LazyLoadQueueBase(10);
-    this.conversationPreviewLoadQueue = new LazyLoadQueueBase(4);
-    this.conversationPreviewPromises = new Map();
     this.messageAuthors = new Map();
     this.needSingleMessages = new Map();
     this.extendedMedia = new Map();

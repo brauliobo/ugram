@@ -9,7 +9,6 @@ import pause from '@helpers/schedulers/pause';
 import makeError from '@helpers/makeError';
 import {isDialog, isSavedDialog, isForumTopic, isMonoforumDialog} from '@appManagers/utils/dialogs/isDialog';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
-import filterUnique from '@helpers/array/filterUnique';
 import {getOfflineSafeLimit} from '@/ugram/storage/offlineOutbox';
 
 export class MessagesDialogsMixin {
@@ -380,71 +379,6 @@ export class MessagesDialogsMixin {
           });
       });
       return promise || this.reloadConversationsPromise;
-  }
-
-  getConversationPreviews(peerIds) {
-      return filterUnique(peerIds).map((peerId) => {
-          const dialog = this.getDialogOnly(peerId);
-          const historyTopMessage = this.getHistoryStorage(peerId).maxId;
-          const dialogLastMessage = (dialog === null || dialog === void 0 ? void 0 : dialog.top_message) ?
-              this.getMessageByPeer(peerId, dialog.top_message) :
-              undefined;
-          return {
-              peerId,
-              dialog,
-              lastMessage: dialogLastMessage || (historyTopMessage ?
-                  this.getMessageByPeer(peerId, historyTopMessage) :
-                  undefined)
-          };
-      });
-  }
-
-  loadConversationPreview(peerId) {
-      const currentPromise = this.conversationPreviewPromises.get(peerId);
-      if(currentPromise) {
-          return currentPromise;
-      }
-      let resolvePreview;
-      const promise = new Promise((resolve) => {
-          resolvePreview = resolve;
-      });
-      this.conversationPreviewPromises.set(peerId, promise);
-      this.conversationPreviewLoadQueue.push({
-          load: async() => {
-              try {
-                  const result = await this.getHistory({
-                      peerId,
-                      limit: 1,
-                      previewOnly: true
-                  });
-                  const mid = result.history[0];
-                  resolvePreview({
-                      peerId,
-                      dialog: this.getDialogOnly(peerId),
-                      lastMessage: mid ? this.getMessageByPeer(peerId, mid) : undefined
-                  });
-              }
-              catch(_a) {
-                  resolvePreview({
-                      peerId,
-                      dialog: this.getDialogOnly(peerId)
-                  });
-              }
-          }
-      });
-      void promise.finally(() => {
-          if(this.conversationPreviewPromises.get(peerId) === promise) {
-              this.conversationPreviewPromises.delete(peerId);
-          }
-      });
-      return promise;
-  }
-
-  loadConversationPreviews(peerIds) {
-      peerIds = filterUnique(peerIds);
-      return Promise.all(peerIds.map((peerId) => {
-          return this.loadConversationPreview(peerId);
-      }));
   }
 
   editPeerFolders(peerIds, folderId) {

@@ -185,11 +185,24 @@ it('browses a community from chat list, previews, joins, inherits mute, toggles 
     await server.request('communities.toggleCommunityCollapsedInDialogs', (p) => !!p.pFlags?.collapsed);
     await user.see(communitySel);
   }
-  await user.contextMenu(communitySel);
-  await user.click('.btn-menu.active .btn-menu-item', 'Leave Community');
-  await user.see('.popup-confirmation .popup-button.danger');
-  await user.click('.popup-confirmation .popup-button.danger');
+  const openLeaveConfirmation = async() => {
+    await user.contextMenu(communitySel);
+    await user.click('.btn-menu.active .btn-menu-item', 'Leave Community');
+    await user.see('.popup-confirmation:not(.hiding) .popup-button.danger');
+  };
+  await openLeaveConfirmation();
+  await user.click('.popup-confirmation:not(.hiding) .popup-button', 'Cancel');
+  await user.gone('.popup-confirmation');
+  const leftChannels = () => server.requestsOf('channels.leaveChannel').map(({params}) => params.channel.channel_id);
+  expect(leftChannels()).not.toContain(community.id);
+  await user.see(communitySel, 'Engineering Hub');
+  await openLeaveConfirmation();
+  await user.click('.popup-confirmation:not(.hiding) .popup-button.danger');
   await server.request('channels.leaveChannel', (p) => p.channel?.channel_id === community.id);
   await user.gone(communitySel);
   await user.gone('[data-testid="community-forum-surface"]');
+  expect(leftChannels()).toEqual([staleChannel.id, community.id]);
+  expect(server.requestsOf('messages.getHistory').map(({params}) => params.peer.channel_id)).not.toContain(secretTeam.id);
+  const joinedChannels = server.requestsOf('channels.joinChannel').map(({params}) => params.channel.channel_id);
+  expect(joinedChannels).not.toContain(secretTeam.id);
 });
