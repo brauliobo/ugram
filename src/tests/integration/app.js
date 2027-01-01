@@ -16,9 +16,13 @@ async function startWorker() {
   const {connectInProcessTab} = await import('@lib/mainWorker/index.worker');
   const {default: cryptoPort} = await import('@lib/crypto/cryptoMessagePort');
   await import('@lib/crypto/crypto.worker');
+  const {handleLocalCacheWorkerMessage} = await import('@/ugram/storage/localCache.worker');
   vi.resetModules();
   installWorkers({
     'index.worker.js': connectInProcessTab,
+    'localCache.worker.js': (port) => {
+      port.onmessage = async({data}) => port.postMessage(await handleLocalCacheWorkerMessage(data));
+    },
     // What `crypto.worker` does on `connect`: it offers a second port for the MTProto worker.
     'crypto.worker.js': (port) => {
       const {port1, port2} = new MessageChannel();

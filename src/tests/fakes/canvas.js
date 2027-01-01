@@ -33,7 +33,8 @@ export function installCanvas() {
     contexts.has(this) || contexts.set(this, context2d(this));
     return contexts.get(this);
   };
-  HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,';
+  // As current browsers, it encodes the type asked for, WebP included.
+  HTMLCanvasElement.prototype.toDataURL = (type = 'image/png') => `data:${type};base64,`;
   HTMLCanvasElement.prototype.toBlob = function(callback, type = 'image/png') {
     queueMicrotask(() => callback(new Blob([], {type})));
   };
