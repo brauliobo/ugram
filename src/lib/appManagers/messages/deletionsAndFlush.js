@@ -211,7 +211,19 @@ export class MessagesDeletionsAndFlushMixin {
               this.flushStoragesByPeerId(peerId);
           }
           if(justClear) {
-              this.rootScope.dispatchEvent('dialog_flush', {peerId, dialog: this.getDialogOnly(peerId)});
+              const dialog = this.getDialogOnly(peerId);
+              if(dialog && !threadOrSavedId) {
+                  const releaseUnreadCount = this.dialogsStorage.prepareDialogUnreadCountModifying(dialog);
+                  dialog.top_message             = 0;
+                  dialog.unread_count            = 0;
+                  dialog.unread_mentions_count   = 0;
+                  dialog.unread_reactions_count  = 0;
+                  dialog.unread_poll_votes_count = 0;
+                  releaseUnreadCount();
+                  this.dialogsStorage.processDialogForFilters(dialog);
+                  this.dialogsStorage.setDialogToState(dialog);
+              }
+              this.rootScope.dispatchEvent('dialog_flush', {peerId, dialog});
           }
           else {
               const key = this.getTypingKey(peerId, threadOrSavedId);
