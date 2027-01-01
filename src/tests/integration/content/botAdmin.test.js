@@ -13,9 +13,10 @@ it('M21: preselects only the group rights requested by the bot link', async() =>
   await user.click('[data-testid="pick-user-popup"] .chatlist-chat', 'Town hall');
   await user.see('[data-testid="user-permissions-tab"][data-ready="true"]');
   await user.see('.user-permissions-peer-card', 'Guide');
-  expect((await user.see('[data-testid="user-permissions-field-deleteMessages"] input')).checked).toBe(true);
-  expect((await user.see('[data-testid="user-permissions-field-pinMessages"] input')).checked).toBe(true);
-  expect((await user.see('[data-testid="user-permissions-field-addAdmins"] input')).checked).toBe(false);
+  const selected = async(label) => (await user.see('.user-permission-row', label)).querySelector('input').checked;
+  expect(await selected('Delete Messages')).toBe(true);
+  expect(await selected('Pin Messages')).toBe(true);
+  expect(await selected('Add New Admins')).toBe(false);
   await user.click('[data-testid="user-permissions-save"]');
   await user.click('.popup-confirmation .popup-button.primary', 'Add');
   const {params} = await server.request('channels.editAdmin');
