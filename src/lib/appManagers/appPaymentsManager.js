@@ -275,11 +275,11 @@ export default class AppPaymentsManager extends AppManager {
             }
         }));
     }
-    getStarsTransactions(offset = '', inbound, ton) {
+    getStarsTransactions(offset = '', inbound, ton, peerId = this.rootScope.myId) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'payments.getStarsTransactions',
             params: {
-                peer: this.appPeersManager.getInputPeerById(this.rootScope.myId),
+                peer: this.appPeersManager.getInputPeerById(peerId),
                 offset,
                 inbound,
                 outbound: inbound === false,

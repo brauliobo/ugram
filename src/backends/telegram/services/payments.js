@@ -39,7 +39,7 @@ export const paymentsBindings = Object.freeze({
   getStarsStatus: ['appPaymentsManager', 'getStarsStatus'],
   getStarsStatusTon: ['appPaymentsManager', 'getStarsStatusTon'],
   getStarsTopupOptions: ['appPaymentsManager', 'getStarsTopupOptions'],
-  getStarsTransactions: ['appPaymentsManager', 'getStarsTransactions', ({offset, inbound, ton}) => [offset, inbound, ton]],
+  getStarsTransactions: ['appPaymentsManager', 'getStarsTransactions', ({offset, inbound, ton, peerId}) => [offset, inbound, ton, peerId]],
   getSuggestedStarRefBots: ['appPaymentsManager', 'getSuggestedStarRefBots'],
   getUpgradePreview: ['appGiftsManager', 'getUpgradePreview'],
   launchPrepaidGiveaway: ['appPaymentsManager', 'launchPrepaidGiveaway', ({peerId, id, purpose}) => [peerId, id, purpose]],
