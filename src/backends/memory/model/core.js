@@ -318,7 +318,7 @@ export const memoryNotificationModel = Object.freeze({
   isMuted: (settingsOrDialog) => Boolean(settingsOrDialog?.notifyMuted),
   isNotifyPeer: (target) => target?.scope === 'peer',
   notifyPeerInputKey: (target) => target?.scope || '',
-  notifySettings: (update) => update?.notifySettings ?? update,
+  notifySettings: (update) => update?.notifySettings,
   mutedUntil: () => undefined,
   toPeerNotifySettings: (settings) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, settings),
   toInputNotifySettings: (settings, patch) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, {...settings, ...patch})

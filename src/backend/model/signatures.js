@@ -850,7 +850,7 @@ export const MODEL_SIGNATURES = {
     toPeerNotifySettings: ['notifySettings?'],
     toInputNotifySettings: ['notifySettings?'],
     notifyPeerInputKey: ['notifyPeer?'],
-    notifySettings: ['any?'],
+    notifySettings: ['notifySettingsUpdate?'],
     mutedUntil: ['notifySettings?'],
     details: ['notifySettings?'],
     reactionDetails: ['reactionsNotifySettings?']

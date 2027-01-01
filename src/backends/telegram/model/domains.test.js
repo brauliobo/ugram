@@ -208,6 +208,7 @@ describe('telegram model: poll, notification, chatInvite, wallpaper', () => {
     expect(model.notification.soundKind({_: 'notificationSoundRingtone'})).toBe(NotificationSoundKind.RINGTONE);
     expect(model.notification.isMuted({_: 'peerNotifySettings', silent: true})).toBe(true);
     expect(model.notification.isMuted(undefined)).toBe(false);
+    expect(model.notification.notifySettings({_: 'updateNotifySettings', notify_settings: {_: 'peerNotifySettings', silent: true}})).toEqual({_: 'peerNotifySettings', silent: true});
 
     expect(model.chatInvite.kind({_: 'chatInvitePeek'})).toBe(ChatInviteKind.PEEK);
     expect(model.chatInvite.joinBotResultKind({_: 'joinChatBotResultApproved'})).toBe(JoinChatBotResultKind.APPROVED);

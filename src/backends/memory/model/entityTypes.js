@@ -21,7 +21,6 @@ const dialog = makeEntityCheck([MEMORY_ENTITY_TYPES.DIALOG]);
 const messageEntity = makeEntityCheck([MEMORY_ENTITY_TYPES.FORMAT_RUN]);
 
 export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
-  any: isAnyObject,
   peer,
   fullPeer: makeEntityCheck([MEMORY_ENTITY_TYPES.USER_FULL, MEMORY_ENTITY_TYPES.CHAT_FULL]),
   peerRef: makeEntityCheck([MEMORY_ENTITY_TYPES.PEER_REF]),
@@ -45,6 +44,7 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   peerPhoto: (value) => photo(value) || isAnyObject(value),
   authState: makeEntityCheck([MEMORY_ENTITY_TYPES.AUTH_STATE]),
   notifySettings: (value) => dialog(value) || isAnyObject(value),
+  notifySettingsUpdate: makeEntityCheck([MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS_UPDATE]),
   notifyPeer: makeEntityCheck([MEMORY_ENTITY_TYPES.NOTIFY_TARGET]),
   participant: makeEntityCheck([MEMORY_ENTITY_TYPES.PARTICIPANT]),
   adminLogEvent: isNever,

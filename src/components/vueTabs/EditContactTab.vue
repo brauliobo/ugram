@@ -225,7 +225,7 @@ onMounted(() => {
   subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, async(update) => {
     if(!data.value || !backend.model.notification.isNotifyPeer(update.peer) || backend.model.peer.peerId(update.peer.peer) !== props.payload)
       return;
-    notificationsEnabled.value = !await backend.account.isMuted(update.notify_settings);
+    notificationsEnabled.value = !await backend.account.isMuted(backend.model.notification.notifySettings(update));
   }, lifecycle, props.eventSource);
   subscribeToRootScopeEvent(BACKEND_EVENTS.PEER_TITLE_EDIT, async({peerId}) => {
     if(peerId !== props.payload || !controller)

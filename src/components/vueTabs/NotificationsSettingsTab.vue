@@ -251,10 +251,11 @@ subscribeToRootScopeEvent(BACKEND_EVENTS.NOTIFY_SETTINGS, (update) => {
     const inputKey = backend.model.notification.notifyPeerInputKey(update.peer);
     if(!isNotificationInputKey(inputKey))
         return;
-    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: update.notify_settings});
-    void syncNotifyDraft(inputKey, update.notify_settings);
+    const settingsValue = backend.model.notification.notifySettings(update);
+    notifySettings.value = Object.assign(Object.assign({}, notifySettings.value), {[inputKey]: settingsValue});
+    void syncNotifyDraft(inputKey, settingsValue);
     if(inputKey === 'inputNotifyUsers')
-        syncStoriesDraft(update.notify_settings);
+        syncStoriesDraft(settingsValue);
 }, lifecycle);
 void Promise.all([
     ...NOTIFICATION_INPUT_KEYS.map((inputKey) => loadNotifySettings(inputKey)),

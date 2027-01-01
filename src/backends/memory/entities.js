@@ -43,7 +43,8 @@ export const MEMORY_ENTITY_TYPES = Object.freeze({
   INPUT_MEDIA: 'mem:inputMedia',
   DRAFT: 'mem:draft',
   NOTIFY_TARGET: 'mem:notifyTarget',
-  NOTIFY_SETTINGS: 'mem:notifySettings'
+  NOTIFY_SETTINGS: 'mem:notifySettings',
+  NOTIFY_SETTINGS_UPDATE: 'mem:notifySettingsUpdate'
 });
 
 export function makeMemoryUser({
@@ -146,6 +147,10 @@ export function makeMemoryPeerSettings(flags = {}) {
 
 export function makeMemoryNotifyTarget({scope = 'peer', peer}) {
   return deepFreeze({entityType: MEMORY_ENTITY_TYPES.NOTIFY_TARGET, scope, peer});
+}
+
+export function makeMemoryNotifySettingsUpdate({target, notifySettings}) {
+  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS_UPDATE, target, notifySettings});
 }
 
 export function makeMemoryPeerRef(peerId) {

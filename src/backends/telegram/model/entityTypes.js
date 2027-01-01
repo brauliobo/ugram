@@ -156,6 +156,7 @@ const ENTITY_TYPES = {
   peerColorOption: ['help.PeerColorOption'],
   checkedGiftCode: ['payments.CheckedGiftCode'],
   participantUpdate: ['Update'],
+  notifySettingsUpdate: ['Update'],
   chatInviteImporter: ['ChatInviteImporter']
 };
 
