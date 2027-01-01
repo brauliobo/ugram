@@ -328,7 +328,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.SLOWMODE_QUEUE_UPDATE]: '{peerId: PeerId, queue?: any[]}',
   [BACKEND_EVENTS.STAR_GIFT_LIST_UPDATE]: '{peerId?: PeerId}',
   [BACKEND_EVENTS.STAR_GIFT_UPDATE]: 'starGift update payload',
-  [BACKEND_EVENTS.STARS_BALANCE]: '{balance: any, ton?: boolean}',
+  [BACKEND_EVENTS.STARS_BALANCE]: '{balance: any, fulfilledReservedStars?: number, ton?: boolean}',
   [BACKEND_EVENTS.STATE_CLEARED]: 'void',
   [BACKEND_EVENTS.STATE_SYNCHRONIZED]: 'channelId?: ChatId',
   [BACKEND_EVENTS.STATE_SYNCHRONIZING]: 'channelId?: ChatId',

@@ -584,6 +584,7 @@ export default class AppPaymentsManager extends AppManager {
         starsStatus.balance = balance;
         this.rootScope.dispatchEvent('stars_balance', {
             balance: formatStarsAmount(balance),
+            ...(fulfilledReservedStars ? {fulfilledReservedStars} : undefined),
             ton
         });
     }

@@ -49,8 +49,7 @@ export const actionMethods = {
       const key = getPendingPaidReactionKey(options.message);
       let pending = PENDING_PAID_REACTIONS.get(key);
       const hadPending = !!pending;
-      const requiredStars = (pending ? pending.count() : 0) + count;
-      if(+this.stars() < requiredStars) {
+      if(+this.stars() < count) {
         if(pending) {
           pending.abortController.abort();
         }
