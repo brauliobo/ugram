@@ -41,6 +41,7 @@ function parseSections(sdp) {
       port: +port,
       mid: value('a=mid:'),
       direction: ['sendrecv', 'sendonly', 'recvonly', 'inactive'].find((direction) => lines.includes(`a=${direction}`)) ?? 'sendrecv',
+      msid: value('a=msid:')?.split(' ')[0],
       ssrc: value('a=ssrc:')?.split(' ')[0],
       codecs: lines.filter((line) => CODEC_LINE.test(line))
     };
@@ -105,7 +106,7 @@ export class RTCPeerConnection extends Emitter {
     peerConnections.push(this);
   }
 
-  addTransceiver(source, {direction = 'sendrecv', streams = []} = {}) {
+  addTransceiver(source, {direction = 'sendrecv', streams = []} = {}, internal = false) {
     const track = typeof(source) === 'string' ? null : source;
     const kind = track?.kind ?? source;
     const connection = this;
@@ -121,7 +122,23 @@ export class RTCPeerConnection extends Emitter {
     };
     const transceiver = {mid: null, direction, currentDirection: null, sender, receiver: {track: new MediaStreamTrack(kind, 'remote')}};
     this.transceivers.push(transceiver);
+    if(!internal) {
+      this.scheduleNegotiationNeeded();
+    }
     return transceiver;
+  }
+
+  scheduleNegotiationNeeded() {
+    if(this.negotiationNeeded) {
+      return;
+    }
+    this.negotiationNeeded = true;
+    later(() => {
+      this.negotiationNeeded = false;
+      if(this.signalingState === 'stable') {
+        this.emit('negotiationneeded');
+      }
+    });
   }
 
   getTransceivers() {
@@ -240,14 +257,18 @@ export class RTCPeerConnection extends Emitter {
     for(const section of parseSections(sdp).filter((section) => section.kind !== 'application' && section.port)) {
       let transceiver = this.transceivers.find((transceiver) => (transceiver.mid ?? transceiver.offeredMid) === section.mid);
       if(!transceiver) {
-        transceiver = this.addTransceiver(section.kind, {direction: 'recvonly'});
+        transceiver = this.addTransceiver(section.kind, {direction: 'recvonly'}, true);
       }
       transceiver.mid = section.mid;
       const sends = section.direction === 'sendrecv' || section.direction === 'sendonly';
       if(sends && section.ssrc && transceiver.remoteSsrc !== section.ssrc) {
         transceiver.remoteSsrc = section.ssrc;
         const {track} = transceiver.receiver;
-        this.emit('track', {track, transceiver, receiver: transceiver.receiver, streams: [new MediaStream([track])]});
+        const stream = new MediaStream([track]);
+        if(section.msid) {
+          stream.id = section.msid;
+        }
+        this.emit('track', {track, transceiver, receiver: transceiver.receiver, streams: [stream]});
       }
     }
     later(() => this.connect());
@@ -275,7 +296,8 @@ export class RTCPeerConnection extends Emitter {
   }
 
   connect() {
-    if(this.signalingState === 'closed' || !this.localDescription || !this.remoteDescription || !this.candidates.length) {
+    const hasCandidates = this.candidates.length || /\ba=candidate:/m.test(this.remoteDescription?.sdp || '');
+    if(this.signalingState === 'closed' || !this.localDescription || !this.remoteDescription || !hasCandidates) {
       return;
     }
     if(this.connectionState !== 'connected') {
