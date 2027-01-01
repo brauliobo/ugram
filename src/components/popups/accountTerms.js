@@ -34,6 +34,7 @@ class AccountTerms extends PopupPeer {
       }]
     });
     this.scrollable.append(this.description);
+    this.header.after(this.scrollable.container);
     this.show();
   }
 

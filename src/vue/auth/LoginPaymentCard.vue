@@ -46,15 +46,16 @@ div(:class="authStyles.card" data-testid="login-payment" :aria-busy="busy")
     p.text-center(:class="mediaStyles.subtitle") {{ t('Login.SmsFeeInfo', [step.days]) }}
   .input-wrapper
     p(v-if="failed || step.error" :class="authStyles.errorLabel" role="alert") {{ t(expired ? 'Login.CodeExpired' : 'Error.AnError') }}
-    button.btn-primary(
+    button.btn-primary.btn-color-primary(
       v-if="backend.supports('payments.checkout') && !expired"
       data-testid="login-payment-pay"
       :disabled="busy"
       @click="pay"
     ) {{ formId ? t('Login.SmsFeeCheck') : t('Login.SmsFeePay', [price]) }}
-    button.btn-primary.btn-primary-transparent(
+    button.btn-primary.btn-secondary.btn-primary-transparent.primary(
       :disabled="busy"
       @click="backend.auth.requestAction({stepId: step.stepId, action: AuthAction.CANCEL})"
     ) {{ t('Cancel') }}
-    a(:href="support") {{ t('Login.SmsFeeHelp') }}
+    .text-center
+      a(:href="support") {{ t('Login.SmsFeeHelp') }}
 </template>
