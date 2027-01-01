@@ -29,6 +29,18 @@ export default {
         settings: getPeerSettings(world, me, key),
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},
         ...(user.photo && {profile_photo: user.photo}),
+        ...(user.botMenuButton && {
+          bot_info: {
+            _: 'botInfo',
+            pFlags: {},
+            user_id: userId,
+            menu_button: {
+              _: 'botMenuButton',
+              text: user.botMenuButton.text,
+              url: user.botMenuButton.url
+            }
+          }
+        }),
         ...(user.savedGifts?.length && {stargifts_count: user.savedGifts.length}),
         ...(user.disallowedGifts && {disallowed_gifts: {_: 'disallowedGiftsSettings', pFlags: user.disallowedGifts}}),
         common_chats_count: 0,
