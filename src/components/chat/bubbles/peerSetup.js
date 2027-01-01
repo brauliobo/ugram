@@ -676,9 +676,9 @@ export const BubblesPeerSetupMixin = {
                   return;
               }
               const historyMaxId = this.chat.getHistoryMaxId();
-              backend.messages.readHistory({
+              backend.messages.markRead({
                   peerId,
-                  maxId: historyMaxId,
+                  maxMessageId: historyMaxId,
                   threadId,
                   monoforumThreadId,
                   force: true

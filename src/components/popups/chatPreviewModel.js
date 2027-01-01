@@ -87,6 +87,6 @@ export function getChatPreviewUnreadAction({dialog, isUnread, monoforumThreadId,
   if(!threadId) return {method: 'setUnreadMark', params: {peerId, unread: !isUnread}};
   const topMessageId = backend.model.dialog.topMessageId(dialog);
   if(isUnread && topMessageId) {
-    return {method: 'readHistory', params: {peerId, maxId: topMessageId, threadId}};
+    return {method: 'markRead', params: {peerId, maxMessageId: topMessageId, threadId}};
   }
 }

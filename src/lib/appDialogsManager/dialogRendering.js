@@ -624,7 +624,7 @@ export const dialogRenderingMethods = {
             monoforumThreadId: options.monoforumParentPeerId ? options.peerId : undefined,
             limit: 50
           };
-          const readMaxId = await backend.messages.getReadMaxIdIfUnread(options.peerId, options.threadId);
+          const {unreadCursor: readMaxId} = await backend.messages.getReadState({peerId: options.peerId, threadId: options.threadId});
           if(readMaxId) {
             const limit = Math.floor(getHistoryOptions.limit / 2);
             await backend.messages.getHistory(Object.assign({}, getHistoryOptions, {

@@ -176,7 +176,7 @@ export const composerAndAutocompleteMethods = {
       this.isFocused = true;
       if((this.chat.type === ChatType.Chat || this.chat.type === ChatType.Discussion) &&
         this.chat.bubbles.scrollable.loadedAll.bottom) {
-        backend.messages.readAllHistory(this.chat.peerId, this.chat.threadId);
+        backend.messages.markRead({peerId: this.chat.peerId, threadId: this.chat.threadId});
       }
       this.onFocusChange?.(true);
     });

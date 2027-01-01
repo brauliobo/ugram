@@ -164,7 +164,7 @@ export default class DialogsContextMenu {
                 return backend.dialogs.setUnreadMark({peerId: this.monoforumParentPeerId, monoforumThreadId: peerId, unread});
             }
             if(!this.threadId) return backend.dialogs.setUnreadMark({peerId, unread});
-            return backend.messages.readHistory({peerId, maxId: backend.model.dialog.topMessageId(dialog), threadId: this.threadId});
+            return backend.messages.markRead({peerId, maxMessageId: backend.model.dialog.topMessageId(dialog), threadId: this.threadId});
         };
         this.verifyToggleFee = (requirePayment) => (async() => {
             var _a, _b;

@@ -310,7 +310,7 @@ export const sendingMethods = {
 
   onMessageSent(clearInput = true, clearReply, skipReadHistory = false) {
     if(!skipReadHistory && !PEER_EXCEPTIONS.has(this.chat.type)) {
-      backend.messages.readAllHistory(this.chat.peerId, this.chat.threadId, true);
+      backend.messages.markRead({peerId: this.chat.peerId, threadId: this.chat.threadId, force: true});
     }
     this.resetSendingFlags();
     const {totalEntities} = this.getValueAndEntities(this.messageInput);

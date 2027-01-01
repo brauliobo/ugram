@@ -8,8 +8,6 @@ export function createMemoryMessagesService(store, events, context) {
   const canEdit = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing;
   const getMessageByPeer = (peerId, mid) => store.messagesByPeer.get(peerId)?.get(mid);
 
-  const readHistory = ({peerId, maxId}) => readMemoryHistory(store, events, peerId, maxId);
-
   return buildService('messages', context, {
     getHistory: ({peerId, offsetId = 0, includeOffset, limit = 50} = {}) => {
       const all = store.getOrderedMessages(peerId);
@@ -22,9 +20,10 @@ export function createMemoryMessagesService(store, events, context) {
       };
     },
     getReplyTarget: ({peerId, replyTo}) => replyTo && getMessageByPeer(replyTo.peerId ?? peerId, replyTo.messageId),
-    getReadMaxIdIfUnread: (peerId) => {
+    getReadState: ({peerId}) => {
       const dialog = store.dialogs.get(peerId);
-      return dialog?.unreadCount ? dialog.readInboxMaxId : 0;
+      const maxMessageId = dialog?.readInboxMaxId ?? 0;
+      return {maxMessageId, unreadCursor: dialog?.unreadCount ? maxMessageId : 0};
     },
     getFirstMessageToEdit: ({peerId, forReply, mid, up}) => {
       const messages = store.getOrderedMessages(peerId);
@@ -63,7 +62,6 @@ export function createMemoryMessagesService(store, events, context) {
     },
     canDeleteMessage: (msg) => Boolean(msg),
     isMessageUnread: (msg) => Boolean(msg?.flags?.unread),
-    getInboxReadMaxId: (peerId) => store.dialogs.get(peerId)?.readInboxMaxId ?? 0,
     sendText: ({peerId, text = '', entities = [], replyTo} = {}) => {
       const id = store.allocateMessageId();
       const msg = makeMemoryMessage({
@@ -168,29 +166,7 @@ export function createMemoryMessagesService(store, events, context) {
       }
       return [...deleted];
     },
-    readHistory,
-    readAllHistory: (peerId) => readHistory({peerId}),
-    readMessages: (peerId, mids = []) => {
-      const maxId = mids.length ? Math.max(...mids) : 0;
-      const map = store.getMessagesMap(peerId);
-      for(const mid of mids) {
-        const msg = map.get(mid);
-        if(msg?.flags?.unread) {
-          map.set(mid, makeMemoryMessage({
-            ...msg,
-            flags: {...msg.flags, unread: false}
-          }));
-        }
-      }
-      const unreadCount = [...map.values()].filter((m) => !m.flags.outgoing && m.flags.unread).length;
-      const dialog = store.dialogs.get(peerId);
-      const updatedDialog = store.ensureDialog(peerId, {
-        readInboxMaxId: Math.max(dialog?.readInboxMaxId || 0, maxId),
-        unreadCount
-      });
-      events.dispatch(BACKEND_EVENTS.DIALOG_UNREAD, {dialog: updatedDialog});
-      return updatedDialog;
-    },
+    markRead: ({peerId, maxMessageId, messageIds}) => readMemoryHistory(store, events, peerId, maxMessageId, messageIds),
     setTyping: ({peerId, action = {entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind: 'typing'}}) => {
       const list = deepFreeze([{userId: store.myId, action}]);
       store.typingsByPeer.set(peerId, list);

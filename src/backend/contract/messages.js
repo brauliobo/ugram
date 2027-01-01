@@ -35,9 +35,13 @@ export const messagesContract = defineDomainContract({
     getGroupsFirstMessage: query({feature: 'messages.albums'}),
     get: query({feature: 'core', params: ['{peerId, messageId?, messageIds?, fresh?}'], returns: 'Message? | Message[]'}),
     getHistory: query({feature: 'core'}),
-    getInboxReadMaxId: query({feature: 'core'}),
     getAuthor: query({feature: 'chats.admin'}),
     getReactionsAndReadParticipants: query({feature: 'messages.readReceipts'}),
+    getReadState: query({feature: 'core', params: ['{peerId, threadId?}'], returns: 'ReadState'}),
+    markRead: command({
+      feature: 'core',
+      params: ['{peerId, threadId?, monoforumThreadId?, maxMessageId?, messageIds?, force?}']
+    }),
     getReadParticipants: query({feature: 'messages.readReceipts'}),
     getMessagesByGroupedId: query({feature: 'messages.albums'}),
     getMessageWithCommentReplies: query({feature: 'messages.threads'}),
@@ -47,7 +51,6 @@ export const messagesContract = defineDomainContract({
     getOutboxReadDate: query({feature: 'messages.readReceipts'}),
     getPinned: query({feature: 'messages.pin'}),
     getPinnedCount: query({feature: 'messages.pin'}),
-    getReadMaxIdIfUnread: query({feature: 'core'}),
     getRichPage: query({feature: 'messages.links'}),
     getScheduled: query({
       feature: 'messages.schedule',
@@ -73,9 +76,6 @@ export const messagesContract = defineDomainContract({
     peekMessagesByGroupedId: peek({feature: 'messages.albums'}),
     peekMidsByGroupedId: peek({feature: 'messages.albums'}),
     rateTranscription: command({feature: 'messages.transcribe'}),
-    readAllHistory: command({feature: 'core'}),
-    readHistory: command({feature: 'core'}),
-    readMessages: command({feature: 'core'}),
     report: command({feature: 'messages.report'}),
     reportMusicListen: command({feature: 'profile.savedMusic'}),
     reportReadMetrics: command({feature: 'messages.readReceipts'}),

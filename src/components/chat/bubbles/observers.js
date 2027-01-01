@@ -445,7 +445,7 @@ export const BubblesObserversMixin = {
               if(DEBUG) {
                   this.log('will readHistory by maxId:', maxId);
               }
-              callback = () => backend.messages.readHistory({peerId, maxId, threadId, monoforumThreadId});
+              callback = () => backend.messages.markRead({peerId, maxMessageId: maxId, threadId, monoforumThreadId});
           }
           else {
               const readContents = [];
@@ -458,7 +458,7 @@ export const BubblesObserversMixin = {
               if(DEBUG) {
                   this.log('will readMessages', readContents);
               }
-              callback = () => backend.messages.readMessages(peerId, readContents);
+              callback = () => backend.messages.markRead({peerId, messageIds: readContents});
           }
           this[unreadedSeenKey].clear();
           // const promise = Promise.resolve();

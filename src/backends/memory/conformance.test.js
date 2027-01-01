@@ -453,7 +453,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     const incoming = provider.receiveMessage({peerId: 101, senderId: 101, body: 'Reply', flags: {unread: true}});
     expect(dialogs.peek(101)?.unreadCount).toBe(1);
 
-    await messages.readHistory({peerId: 101, maxId: incoming.id});
+    await messages.markRead({peerId: 101, maxMessageId: incoming.id});
     expect(dialogs.peek(101)?.unreadCount).toBe(0);
 
     await messages.editMessage(sent, 'Edited hello');

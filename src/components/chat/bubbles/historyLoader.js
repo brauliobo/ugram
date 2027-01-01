@@ -254,8 +254,8 @@ export const BubblesHistoryLoaderMixin = {
           }
       }
       if(this.sponsoredMessageEvery && this.sponsoredMessagesAvailable.length) {
-          const [readMaxId, chatMaxId] = await Promise.all([
-              backend.messages.getReadMaxIdIfUnread(this.chat.peerId, this.chat.threadId),
+          const [{unreadCursor: readMaxId}, chatMaxId] = await Promise.all([
+              backend.messages.getReadState({peerId: this.chat.peerId, threadId: this.chat.threadId}),
               this.chat.getHistoryMaxId()
           ]);
           if(middleware && !middleware()) {
@@ -788,7 +788,7 @@ export const BubblesHistoryLoaderMixin = {
       const middleware = this.getMiddleware();
       const {peerId, threadId, monoforumThreadId} = this.chat;
       const historyMaxId = this.chat.getHistoryMaxId();
-      const readMaxId = await backend.messages.getReadMaxIdIfUnread(peerId, threadId || monoforumThreadId);
+      const {unreadCursor: readMaxId} = await backend.messages.getReadState({peerId, threadId: threadId || monoforumThreadId});
       if(!readMaxId || !middleware())
           return;
       const firstUnreadFullMid = this.findFirstUnreadFullMid(readMaxId);

@@ -37,14 +37,18 @@ export class MessagesReadAndMentionsMixin {
       return historyStorage.readMaxId;
   }
 
-  getReadMaxIdIfUnread(peerId, threadId) {
-      var _a;
+  getReadState({peerId, threadId}) {
       const historyStorage = this.getHistoryStorage(peerId, threadId);
       const readMaxId = this.getInboxReadMaxId(peerId, threadId);
       const message = this.getMessageByPeer(peerId, historyStorage.maxId); // usually message is missing, so pFlags.out won't be there anyway
       // readMaxId can be 4294967295 (0) — a chat where nothing has been read yet has no cursor to point at
       const hasCursor = this.isMergedReadCursorThread(peerId, threadId) || !!getServerMessageId(readMaxId);
-      return !((_a = message === null || message === void 0 ? void 0 : message.pFlags) === null || _a === void 0 ? void 0 : _a.out) && readMaxId < historyStorage.maxId && hasCursor ? readMaxId : 0;
+      const hasUnread = !message?.pFlags.out && readMaxId < historyStorage.maxId && hasCursor;
+      return {maxMessageId: readMaxId, unreadCursor: hasUnread ? readMaxId : 0};
+  }
+
+  getReadMaxIdIfUnread(peerId, threadId) {
+      return this.getReadState({peerId, threadId}).unreadCursor;
   }
 
   readHistory({peerId, maxId = 0, threadId, monoforumThreadId, force = false}) {
@@ -260,10 +264,11 @@ export class MessagesReadAndMentionsMixin {
       }
   }
 
-  readAllHistory(peerId, threadId, force = false) {
-      const historyStorage = this.getHistoryStorage(peerId, threadId);
-      if(historyStorage.maxId) {
-          this.readHistory({peerId, maxId: historyStorage.maxId, threadId, force}); // lol
+  markRead({peerId, threadId, monoforumThreadId, messageIds, maxMessageId, force}) {
+      if(messageIds) return this.readMessages(peerId, messageIds);
+      const maxId = maxMessageId ?? this.getHistoryStorage(peerId, threadId).maxId;
+      if(maxId || maxMessageId !== undefined) {
+          return this.readHistory({peerId, threadId, monoforumThreadId, maxId, force});
       }
   }
 

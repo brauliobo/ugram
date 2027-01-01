@@ -1,13 +1,14 @@
 import {BACKEND_EVENTS} from '@backend/contract/events';
 import {makeMemoryMessage} from '../entities';
 
-export function readMemoryHistory(store, events, peerId, maxId) {
+export function readMemoryHistory(store, events, peerId, maxId, messageIds) {
   const dialog = store.dialogs.get(peerId);
-  const target = maxId ?? dialog?.topMessageId ?? 0;
+  const selected = messageIds && new Set(messageIds);
+  const target = selected ? Math.max(0, ...selected) : maxId ?? dialog?.topMessageId ?? 0;
   const messages = store.getMessagesMap(peerId);
   let changed = false;
   for(const [id, message] of messages) {
-    if(id <= target && message.flags.unread) {
+    if(message.flags.unread && (selected ? selected.has(id) : id <= target)) {
       messages.set(id, makeMemoryMessage({...message, flags: {...message.flags, unread: false}}));
       changed = true;
     }

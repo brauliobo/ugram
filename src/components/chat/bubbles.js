@@ -92,7 +92,7 @@ export default class ChatBubbles {
         // cursor, so memoize the in-flight promise for the burst and reuse it. TTL 0 →
         // the entry is dropped on the next macrotask after the fetch settles, so a
         // later, distinct render pass re-reads a fresh value.
-        this.getRenderReadMaxId = memoizeAsyncWithTTL((peerId, threadId) => backend.messages.getInboxReadMaxId(peerId, threadId), ([peerId, threadId]) => peerId + '_' + (threadId || ''), 0);
+        this.getRenderReadMaxId = memoizeAsyncWithTTL((peerId, threadId) => backend.messages.getReadState({peerId, threadId}).then((state) => state.maxMessageId), ([peerId, threadId]) => peerId + '_' + (threadId || ''), 0);
         // private reactions: Map<number, ReactionsElement>;
         this.updateLocalOnEdit = new Map();
         this.logsByBubble = new WeakMap();

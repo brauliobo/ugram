@@ -580,7 +580,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
     media.addEventListener('ended', this.onEnded);
     if(doc.type !== 'audio' && backend.model.message.isMediaUnread(message) && message.fromId !== backend.session.peekMyId()) {
       media.addEventListener('timeupdate', () => {
-        backend.messages.readMessages(peerId, [mid]);
+        backend.messages.markRead({peerId, messageIds: [mid]});
       }, {once: true});
     }
     const deferred = deferredPromise();
