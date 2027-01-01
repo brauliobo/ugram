@@ -25,6 +25,7 @@ it('moderates megagroup messages and participant reactions with report, bulk del
     const welcomeMsg = world.send(alice.id, hall.peer, {text: 'Welcome post'}).message;
     world.send(bob.id, hall.peer, {text: 'Spam msg 1'});
     world.send(bob.id, hall.peer, {text: 'Spam msg 2'});
+    world.send(bob.id, hall.peer, {text: 'Spam msg 3'});
     const carolMsg = world.send(carol.id, hall.peer, {text: 'Helpful note'}).message;
 
     reactToMessage(world, bob.id, hall.peer, welcomeMsg.id, [emojiReaction('🔥')]);
@@ -61,7 +62,14 @@ it('moderates megagroup messages and participant reactions with report, bulk del
   expect(restrictReq.params.banned_rights.pFlags?.send_plain).toBe(true);
   await user.see('.bubble.is-ugram-deleted', 'Spam msg 1');
   await user.see('.bubble.is-ugram-deleted', 'Spam msg 2');
+  await user.see('.bubble.is-ugram-deleted', 'Spam msg 3');
+  const pages = server.requestsOf('channels.deleteParticipantHistory');
+  expect(pages.length).toBeGreaterThan(1);
+  for(const {params} of pages) {
+    expect(params).toMatchObject({channel: {channel_id: hall.id}, participant: {user_id: bob.id}});
+  }
   expect(hall.messages.some((message) => message.fromId === bob.id)).toBe(false);
+  expect(hall.messages.some((message) => message.fromId === carol.id)).toBe(true);
 
   const moderateReaction = async(text) => {
     const pill = await until(server, `👍 reaction on ${text}`, () => reactionPill(text, '👍'));

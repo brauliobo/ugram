@@ -225,11 +225,6 @@ const resolvers = {
   channelAdminLogEventActionToggleAutotranslation: ({action}) => ['translations', 'AdminRecentActionMessage.ToggleAutoTranslation', [booleanValue(backend.model.participant.adminLogChange(action).next)]]
 };
 
-export const supportedAdminLogActionTypes = Object.freeze([
-  ...Object.keys(simpleActions),
-  ...Object.keys(resolvers)
-]);
-
 function collectDescriptors(value, targets, navigationIntents) {
   if(!value || typeof value !== 'object') return;
   if(value.kind === 'peer' || value.kind === 'peer-title') targets.push({kind: 'peer', peerId: value.peerId});

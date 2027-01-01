@@ -168,8 +168,6 @@ export function createAdminRecentActionsController(options) {
         }
     };
     const controller = {
-        getSnapshot,
-        getCommittedFilters: () => committedFilters,
         subscribe(listener) {
             listeners.add(listener);
             listener(getSnapshot());

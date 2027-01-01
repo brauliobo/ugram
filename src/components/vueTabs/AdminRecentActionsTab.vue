@@ -17,8 +17,7 @@ import backend from '@backend';
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  navigation: {type: Object, required: true},
-  presentation: {type: Object, required: false}
+  navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -48,8 +47,7 @@ const expandedFilterGroups = reactive({});
 const controller = createAdminRecentActionsController({
   payload: props.payload
 });
-const ownsPresentation = !props.presentation;
-const presentation = props.presentation || createAdminRecentActionsPresentation();
+const presentation = createAdminRecentActionsPresentation();
 const navigation = createAdminRecentActionsNavigation(props.navigation);
 const filterGroups = controller.getFilterGroups();
 let unsubscribe;
@@ -151,7 +149,7 @@ onBeforeUnmount(() => {
   props.tab.scrollable.container.removeEventListener('scroll', onScroll);
   unsubscribe?.();
   controller.dispose();
-  if(ownsPresentation) presentation.dispose();
+  presentation.dispose();
   props.tab.container.classList.remove('admin-recent-actions-container');
   lifecycle.dispose();
 });

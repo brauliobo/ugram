@@ -7,15 +7,12 @@ import backend from '@backend';
 
 const peerKey = (peerId) => String(peerId);
 
-export function createAdminRecentActionsPresentation(options = {}) {
-  const peers = options.peers || peersStore;
-  const fullPeers = options.fullPeers || fullPeersStore;
-  const formatTimestamp = options.formatTimestamp || ((timestamp) => (
-    formatDate(new Date(timestamp * 1000), {withTime: true, shortMonth: true}).textContent || ''
-  ));
+export function createAdminRecentActionsPresentation() {
+  const formatTimestamp = (timestamp) =>
+    formatDate(new Date(timestamp * 1000), {withTime: true, shortMonth: true}).textContent;
   const peerListeners = new Map();
   const fullPeerSubscriptions = new Map();
-  const unsubscribePeers = peers.source.subscribe(({change}) => {
+  const unsubscribePeers = peersStore.source.subscribe(({change}) => {
     const changed = change?.peerId === undefined ? undefined : peerKey(change.peerId);
     const changedMany = change?.peerIds?.map(peerKey);
     for(const [key, listeners] of peerListeners) {
@@ -33,7 +30,7 @@ export function createAdminRecentActionsPresentation(options = {}) {
     if(!listeners) {
       listeners = new Set();
       peerListeners.set(key, listeners);
-      fullPeerSubscriptions.set(key, fullPeers.getAccessor(peerId).subscribe(() => {
+      fullPeerSubscriptions.set(key, fullPeersStore.getAccessor(peerId).subscribe(() => {
         [...(peerListeners.get(key) || [])].forEach((candidate) => candidate());
       }));
     }
@@ -61,8 +58,8 @@ export function createAdminRecentActionsPresentation(options = {}) {
     },
     formatTimestamp,
     getPeer(peerId) {
-      const peer = peers.getPeer(peerId);
-      const fullPeer = fullPeers.getCached(peerId);
+      const peer = peersStore.getPeer(peerId);
+      const fullPeer = fullPeersStore.getCached(peerId);
       return {
         fullPeer,
         peer,
@@ -73,7 +70,7 @@ export function createAdminRecentActionsPresentation(options = {}) {
     resolveEntry(args) {
       const model = resolveAdminLogEntryModel({
         ...args,
-        channel: peers.getChat(args.channelId)
+        channel: peersStore.getChat(args.channelId)
       });
       return model ? {group: model.group, icon: groupToIconMap[model.group], model} : undefined;
     },
