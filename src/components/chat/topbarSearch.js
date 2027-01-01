@@ -324,7 +324,7 @@ export function createSearchController(props, inputSearch, results) {
     }
     let messages = result.messages;
     const nextPageRate = result.nextRate;
-    if(!messages) messages = (result.history || []).map((mid) => backend.messages.peekMessageByPeer(props.peerId, mid)).filter(Boolean);
+    if(!messages) messages = (result.history || []).map((mid) => backend.messages.peek(props.peerId, mid)).filter(Boolean);
     messages = messages.filter(Boolean);
 
     let localAdded = 0;

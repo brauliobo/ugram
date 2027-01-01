@@ -195,7 +195,7 @@ export const chatSwitchingMethods = {
       return Promise.resolve();
     }
     this._lastSentOffline = Boolean(this.offline);
-    return backend.users.updateMyOnlineStatus(this.offline);
+    return backend.users.setOnline(this.offline);
   },
 
   goOffline() {
@@ -534,7 +534,7 @@ export const chatSwitchingMethods = {
     // worker never hangs chat opening.
     try {
       const migrated = await Promise.race([
-        Promise.resolve(backend.peers.getPeerMigratedTo(peerId)).catch(() => undefined),
+        Promise.resolve(backend.chats.getMigratedTo(peerId)).catch(() => undefined),
         pause(150).then(() => undefined)
       ]);
       return migrated || peerId;
@@ -806,7 +806,7 @@ export const chatSwitchingMethods = {
     if(peerId === backend.session.peekMyId()) {
       setAppState('settings', 'savedAsForum', !enabled);
     } else {
-      await backend.chats.toggleViewForumAsMessages(peerId.toChatId(), enabled);
+      await backend.forums.setViewAsMessages(peerId, enabled);
     }
     this.selectTab(APP_TABS.CHATLIST);
     appDialogsManager.toggleForumTabByPeerId(peerId, !enabled, false);

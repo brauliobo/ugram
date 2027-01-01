@@ -67,24 +67,24 @@ export default class DialogsContextMenu {
                 this.communityChatKind === 'viewable';
         };
         this.hasFilters = memoizeAsyncWithTTL(() => (async() => {
-            const filters = await backend.dialogs.getDialogFilters();
+            const filters = await backend.folders.list();
             return !!filters.filter(filter => !REAL_FOLDERS.has(filter.id)).length;
         })(), () => 1, 5000);
         this.onArchiveClick = () => (async() => {
             const dialog = await backend.messages.getDialogOnly(this.peerId);
             if (dialog) {
-                backend.messages.editPeerFolders([dialog.peerId], +!dialog.folder_id);
+                backend.folders.movePeers([dialog.peerId], +!dialog.folder_id);
             }
         })();
         this.onHideTopicClick = () => {
-            backend.messages.editForumTopic({
+            backend.forums.editTopic({
                 peerId: this.peerId,
                 topicId: this.threadId,
                 hidden: true
             });
         };
         this.onToggleTopicClick = () => {
-            backend.messages.editForumTopic({
+            backend.forums.editTopic({
                 peerId: this.peerId,
                 topicId: this.threadId,
                 closed: !backend.model.dialog.isClosed(this.dialog)
@@ -265,7 +265,7 @@ export default class DialogsContextMenu {
                 this.dialog = this.isCommunityDialog ?
                     undefined :
                     this.monoforumParentPeerId ?
-                        await backend.dialogs.getMonoforumDialogByParent(this.monoforumParentPeerId, this.peerId) :
+                        await backend.monoforums.getDialogByParent(this.monoforumParentPeerId, this.peerId) :
                         await backend.dialogs.getAnyDialog(this.peerId, this.threadId);
                 this.filterId = this.threadId ? undefined : appDialogsManager.filterId;
                 this.canManageTopics = backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
@@ -462,7 +462,7 @@ export default class DialogsContextMenu {
                     return !!this.dialog &&
                         !this.monoforumParentPeerId &&
                         this.peerId !== backend.session.peekMyId() &&
-                        !(await backend.account.isPeerLocalMuted({
+                        !(await backend.account.isPeerMuted({
                             peerId: this.peerId,
                             threadId: this.threadId
                         }));
@@ -478,7 +478,7 @@ export default class DialogsContextMenu {
                     return !!this.dialog &&
                         !this.monoforumParentPeerId &&
                         this.peerId !== backend.session.peekMyId() &&
-                        backend.account.isPeerLocalMuted({
+                        backend.account.isPeerMuted({
                             peerId: this.peerId,
                             threadId: this.threadId
                         });

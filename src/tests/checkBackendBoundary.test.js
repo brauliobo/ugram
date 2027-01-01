@@ -283,7 +283,7 @@ describe('check-backend-boundary', () => {
       if(backend.peers.getPeer) {
         console.log('exists');
       }
-      if(typeof backend.history.getPeerHistoryStats === 'function') {
+      if(typeof backend.localHistory.getPeerStats === 'function') {
         console.log('guard');
       }
       const uncalled = backend.peers.getPeer;
@@ -306,7 +306,7 @@ describe('check-backend-boundary', () => {
     expect(details).toContain('unknown constant "notAConstant" on backend.constants');
     expect(details.some((d) => d.includes('computed access backend.peers[...]'))).toBe(true);
     expect(details.some((d) => d.includes('method "backend.peers.getPeer" read as a property'))).toBe(true);
-    expect(details.some((d) => d.includes('method "backend.history.getPeerHistoryStats" read as a property'))).toBe(true);
+    expect(details.some((d) => d.includes('method "backend.localHistory.getPeerStats" read as a property'))).toBe(true);
     expect(details.some((d) => d.includes('bound to "uncalled" is never called'))).toBe(true);
   });
 
@@ -325,7 +325,7 @@ describe('check-backend-boundary', () => {
         const serviceId = backend.constants.servicePeerId;
         const hasCalls = backend.supports('calls');
         await backend.acknowledged.messages.getHistory({peerId: 123});
-        await backend.all.session.stopAll();
+        await backend.all.session.stop();
         const bound = backend.peers.getPeer.bind(null);
         return {isUser, peer2, users, unsub, serviceId, hasCalls, bound};
       }
@@ -405,20 +405,20 @@ describe('mockBackend strictness', () => {
   it('allows valid contract methods and fails on unmocked backend calls unless explicitly opted out', async() => {
     const restore = mockBackend({
       privacy: {
-        getPasswordState: async() => ({has_password: true})
+        getTwoFactorState: async() => ({has_password: true})
       }
     });
-    await expect(backend.privacy.getPasswordState()).resolves.toEqual({has_password: true});
-    expect(() => backend.privacy.getGlobalPrivacySettings()).toThrow(/unmocked backend call "appPrivacyManager\.getGlobalPrivacySettings"/);
+    await expect(backend.privacy.getTwoFactorState()).resolves.toEqual({has_password: true});
+    expect(() => backend.privacy.getGlobalSettings()).toThrow(/unmocked backend call "appPrivacyManager\.getGlobalPrivacySettings"/);
     restore();
 
     const optOutRestore = mockBackend({}, {allowUnmocked: ['getGlobalPrivacySettings']});
-    await expect(backend.privacy.getGlobalPrivacySettings()).resolves.toBeUndefined();
-    expect(() => backend.privacy.getPasswordState()).toThrow(/unmocked backend call "passwordManager\.getState"/);
+    await expect(backend.privacy.getGlobalSettings()).resolves.toBeUndefined();
+    expect(() => backend.privacy.getTwoFactorState()).toThrow(/unmocked backend call "passwordManager\.getState"/);
     optOutRestore();
 
     const optOutAllRestore = mockBackend({}, {allowUnmocked: true});
-    await expect(backend.privacy.getPasswordState()).resolves.toBeUndefined();
+    await expect(backend.privacy.getTwoFactorState()).resolves.toBeUndefined();
     optOutAllRestore();
   });
 

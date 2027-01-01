@@ -49,7 +49,7 @@ function hasPasswordUiStateChanged(previous, next) {
 }
 async function refreshState() {
     try {
-        const nextState = await backend.privacy.getPasswordState();
+        const nextState = await backend.privacy.getTwoFactorState();
         latestState = nextState;
         if(hasPasswordUiStateChanged(state.value, nextState)) {
             state.value = nextState;

@@ -42,7 +42,7 @@ export default async function selectRequestPeers({ button, requestingPeerId }) {
         else {
             let commonChatIds;
             if (isRequestingGroup) {
-                const messagesChats = await backend.users.getCommonChats(requestingPeerId, 100);
+                const messagesChats = await backend.contacts.getCommonChats({peerId: requestingPeerId, limit: 100});
                 commonChatIds = messagesChats.chats.map((chat) => chat.id);
             }
             filterPeerTypeBy = (peer) => {

@@ -65,7 +65,7 @@ export class EmoticonsDropdown extends DropdownHover {
         this.checkRights = async() => {
             const { peerId, threadId } = this.chatInput.chat;
             await this.shellController.refreshRights((action) => {
-                return backend.messages.canSendToPeer(peerId, threadId, action);
+                return backend.messages.canSend({peerId, threadId, action});
             }, {reconcile: false});
             if (this.init) {
                 return;

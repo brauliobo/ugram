@@ -94,7 +94,7 @@ export function buildTagButtons(ctx) {
           },
           inputField
         });
-        backend.reactions.updateSavedReactionTag(reactionCount.reaction, inputField.value);
+        backend.reactions.updateSavedTag(reactionCount.reaction, inputField.value);
       },
       verify: () => true
     },
@@ -213,7 +213,7 @@ export function buildMessageButtons(ctx) {
           PopupElement.createPopup(PopupToggleReadDate, ctx.peerId, 'readTime');
         }
       },
-      verify: () => ctx.peerId.isUser() && backend.messages.canViewMessageReadParticipants(ctx.message),
+      verify: () => ctx.peerId.isUser() && backend.messages.canViewReadParticipants(ctx.message),
       notDirect: () => true,
       localName: 'views',
       checkForClose: () => ctx.canViewReadTime !== undefined
@@ -351,7 +351,7 @@ export function buildMessageButtons(ctx) {
       text: 'Edit',
       onClick: ctx.onEditClick,
       verify: async() => {
-        return (await backend.messages.canEditMessage(ctx.message, 'text')) &&
+        return (await backend.messages.canEdit(ctx.message, 'text')) &&
           !!ctx.chat.input.messageInput ||
           (backend.model.message.isRegular(ctx.message) && backend.model.message.isOut(ctx.message) && !!ctx.message.suggested_post && !backend.model.message.isSuggestedPostAccepted(ctx.message) && !backend.model.message.isSuggestedPostRejected(ctx.message));
       }
@@ -362,7 +362,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onEditMediaClick,
       verify: async() => canEditMessageMediaWithEditor(ctx.message) &&
         !!ctx.chat.input.messageInput &&
-        await backend.messages.canEditMessage(ctx.message, 'text')
+        await backend.messages.canEdit(ctx.message, 'text')
     },
     {
       icon: 'plusround',
@@ -382,7 +382,7 @@ export function buildMessageButtons(ctx) {
       icon: 'factcheck',
       text: ctx.mainMessage?.factcheck ? 'EditFactCheck' : 'AddFactCheck',
       onClick: ctx.onEditFactCheckClick,
-      verify: () => ctx.mainMessage && backend.messages.canUpdateFactCheck(ctx.mainMessage.peerId, ctx.mainMessage.mid)
+      verify: () => ctx.mainMessage && backend.messages.canEditFactCheck(ctx.mainMessage.peerId, ctx.mainMessage.mid)
     },
     {
       icon: 'pin',
@@ -581,7 +581,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onStopPoll,
       verify: async() => {
         const poll = ctx.message.media?.poll;
-        return (await backend.messages.canEditMessage(ctx.message, 'poll')) &&
+        return (await backend.messages.canEdit(ctx.message, 'poll')) &&
           poll &&
           !backend.model.poll.isClosed(poll) &&
           !backend.model.message.isOutgoing(ctx.message);
@@ -681,7 +681,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onViewsClick,
       verify: () => !ctx.peerId.isUser() &&
         !backend.model.message.isEphemeral(ctx.message) &&
-        (!!ctx.message.reactions?.recent_reactions?.length || backend.messages.canViewMessageReadParticipants(ctx.message)),
+        (!!ctx.message.reactions?.recent_reactions?.length || backend.messages.canViewReadParticipants(ctx.message)),
       notDirect: () => true,
       localName: 'views'
     },

@@ -288,7 +288,7 @@ export const BubblesRenderMessageMixin = {
           bubble.dataset.replyToPeerId = '' + replyToPeerId;
           bubble.dataset.replyToMid = '' + message.reply_to_mid;
           if(maxMediaTimestamp === undefined) {
-              const originalMessage = backend.messages.peekMessageByPeer(replyToPeerId, message.reply_to_mid);
+              const originalMessage = backend.messages.peek(replyToPeerId, message.reply_to_mid);
               if(originalMessage) {
                   maxMediaTimestamp = msgModel.mediaDuration(originalMessage);
               }

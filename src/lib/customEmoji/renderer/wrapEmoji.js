@@ -270,7 +270,7 @@ export const wrapEmojiMethods = {
     this.markOffsetsDirty?.();
     const usingOwnQueue = !!(!lazyLoadQueue && lazyLoadQueue !== false && globalLazyLoadQueue);
     const docIds = Array.from(addCustomEmojis.keys());
-    const loadPromise = backend.stickers.getCachedCustomEmojiDocuments(docIds).then((docs) => {
+    const loadPromise = backend.stickers.getCachedCustomEmojis(docIds).then((docs) => {
       if(!middleware()) {
         return;
       }
@@ -300,7 +300,7 @@ export const wrapEmojiMethods = {
       }).filter(Boolean);
       const uncachedPromisesPromise = !missing.length ?
         Promise.resolve([]) :
-        backend.stickers.getCustomEmojiDocuments(missing).then((docs) => {
+        backend.stickers.getCustomEmojisByIds(missing).then((docs) => {
           if(!middleware()) {
             return [];
           }

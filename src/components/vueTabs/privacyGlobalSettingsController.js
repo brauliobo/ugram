@@ -38,7 +38,7 @@ export class LastSeenPrivacyController {
             const hideReadTime = this.canHideReadTime();
             if (lastSeenSettingsEqual(this.globalPrivacy, this.draft, hideReadTime))
                 return;
-            return backend.privacy.setGlobalPrivacySettings(applyLastSeenSettings(this.globalPrivacy, this.draft, hideReadTime));
+            return backend.privacy.setGlobalSettings(applyLastSeenSettings(this.globalPrivacy, this.draft, hideReadTime));
         }, this.onPrivacySaved);
         return this.destroyPromise;
     }
@@ -81,7 +81,7 @@ export class GiftsPrivacyController {
         this.destroyPromise = finishController(this.section, () => {
             if (!this.isPremium || giftsSettingsEqual(this.globalPrivacy, this.draft))
                 return;
-            return backend.privacy.setGlobalPrivacySettings(applyGiftsSettings(this.globalPrivacy, this.draft));
+            return backend.privacy.setGlobalSettings(applyGiftsSettings(this.globalPrivacy, this.draft));
         }, this.onPrivacySaved);
         return this.destroyPromise;
     }

@@ -96,7 +96,7 @@ export function createChatMembersController(options) {
         async toggleParticipantsHidden(enabled) {
                 if (disposed)
                     return;
-                await backend.chats.toggleParticipantsHidden(options.chatId, enabled);
+                await backend.chats.setParticipantsHidden(options.chatId.toPeerId(true), enabled);
             },
         dispose() {
             disposed = true;

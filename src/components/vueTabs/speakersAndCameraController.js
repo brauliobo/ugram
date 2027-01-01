@@ -114,7 +114,7 @@ export function createSpeakersCameraController(options) {
     state.authLoading = true;
     state.authError = undefined;
     try {
-      const result = await backend.account.getAuthorizations();
+      const result = await backend.account.getSessions();
       if(disposed) return;
       state.currentAuthorization = result.authorizations.find((authorization) => backend.model.auth.isCurrentAuthorization(authorization));
       state.acceptCalls = readAcceptCalls(state.currentAuthorization);
@@ -134,7 +134,7 @@ export function createSpeakersCameraController(options) {
     state.authError = undefined;
     state.currentAuthorization = updateAuthorizationAcceptCalls(authorization, acceptCalls);
     try {
-      await backend.account.changeAuthorizationSettings(authorization.hash, {
+      await backend.account.updateSessionSettings(authorization.hash, {
         callRequestsDisabled: !acceptCalls
       });
     } catch(error) {

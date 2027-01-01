@@ -209,11 +209,11 @@ export function createCommunityEditController(options) {
                 let avatarSaved = false;
                 try {
                     if (permissions.canEditInfo && saveOptions.title.trim() !== savedTitle) {
-                        await backend.chats.editTitle(options.communityId, saveOptions.title.trim());
+                        await backend.chats.editTitle(options.communityId.toPeerId(true), saveOptions.title.trim());
                         savedTitle = saveOptions.title.trim();
                     }
                     if (permissions.canEditInfo && saveOptions.about !== savedAbout) {
-                        await backend.chats.editAbout(options.communityId, saveOptions.about);
+                        await backend.chats.editAbout(options.communityId.toPeerId(true), saveOptions.about);
                         savedAbout = saveOptions.about;
                     }
                     if (permissions.canManageChats && saveOptions.mode !== savedMode) {
@@ -223,7 +223,7 @@ export function createCommunityEditController(options) {
                     if (permissions.canEditInfo && saveOptions.hasAvatarPreview && saveOptions.uploadAvatar) {
                         await saveCurrentCommunityAvatar({
                             getPayload: () => saveOptions.uploadAvatar,
-                            save: (upload) => backend.chats.editPhoto(options.communityId, upload),
+                            save: (upload) => backend.chats.editPhoto(options.communityId.toPeerId(true), upload),
                             clear: () => {
                                 avatarSaved = true;
                                 saveOptions.uploadAvatar = undefined;
@@ -243,7 +243,7 @@ export function createCommunityEditController(options) {
                 if (disposed)
                     return;
                 try {
-                    await backend.chats.delete(communityId);
+                    await backend.chats.delete(communityId.toPeerId(true));
                     options.notify('Community.Deleted');
                     options.close();
                 }

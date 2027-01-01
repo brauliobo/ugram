@@ -125,7 +125,7 @@ export const typingAndStatusMethods = {
         return;
       }
     }
-    const allTypings = await backend.profile.getPeerTypings(peerId, threadId);
+    const allTypings = await backend.messages.getTypings(peerId, threadId);
     if(!allTypings?.length) {
       return;
     }
@@ -300,11 +300,10 @@ export const typingAndStatusMethods = {
   },
 
   setChoosingStickerTyping(cancel) {
-    backend.messages.setTyping(
-      this.chat.peerId,
-      {_: cancel ? 'sendMessageCancelAction' : 'sendMessageChooseStickerAction'},
-      undefined,
-      this.chat.threadId
-    );
+    backend.messages.setTyping({
+      peerId: this.chat.peerId,
+      action: {_: cancel ? 'sendMessageCancelAction' : 'sendMessageChooseStickerAction'},
+      threadId: this.chat.threadId
+    });
   }
 };

@@ -11,15 +11,15 @@ export const filesContract = defineDomainContract({
     download: command({feature: 'core'}),
     downloadDoc: command({feature: 'core'}),
     downloadMedia: command({feature: 'core'}),
-    downloadMediaURL: command({feature: 'core'}),
+    getMediaUrl: command({feature: 'core'}),
     downloadMediaVoid: command({feature: 'core'}),
     fixChromiumMp4: command({feature: 'core'}),
-    getAltDocsByDocument: query({feature: 'core'}),
+    getAltDocuments: query({feature: 'files.altMedia'}),
     getCacheContext: query({feature: 'core'}),
-    getDoc: query({feature: 'core'}),
-    getPhoto: query({feature: 'core'}),
+    getDoc: query({feature: 'files.lookup'}),
+    getPhoto: query({feature: 'files.lookup'}),
     getStickerCachedThumb: query({feature: 'core'}),
-    getUserPhotos: query({feature: 'core'}),
+    getUserPhotos: query({feature: 'profile.photos'}),
     invalidateMediaURL: command({feature: 'core'}),
     invalidateThumbURL: command({feature: 'core'}),
     isDownloading: query({feature: 'core'}),
@@ -30,7 +30,7 @@ export const filesContract = defineDomainContract({
     peekIsServiceWorkerOnline: peek({feature: 'core'}),
     peekStickerCachedThumb: peek({feature: 'core'}),
     pingServiceWorker: command({feature: 'core'}),
-    prepareWallPaperUpload: query({feature: 'core'}),
+    prepareWallPaperUpload: query({feature: 'themes'}),
     releaseSharedObjectURL: command({feature: 'core'}),
     saveStickerPreview: command({feature: 'core'}),
     saveWebPConvertedStrippedThumb: command({feature: 'core'}),
@@ -40,6 +40,6 @@ export const filesContract = defineDomainContract({
     touchSharedObjectURLs: command({feature: 'core'}),
     updateObjectURLPins: command({feature: 'core'}),
     upload: command({feature: 'core'}),
-    uploadWallPaper: command({feature: 'core'})
+    uploadWallPaper: command({feature: 'themes'})
   }
 });

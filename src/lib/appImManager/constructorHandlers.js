@@ -246,7 +246,7 @@ export function createConstructorHandlers(manager) {
   };
 
   const onSponsoredMessageClick = (message) => {
-    backend.messages.clickSponsoredMessage(message.random_id);
+    backend.messages.clickSponsored(message.random_id);
     const wrapped = wrapUrl(message.url);
     if(wrapped.onclick) {
       manager.chat.appImManager.openUrl(message.url);
@@ -419,14 +419,19 @@ export function createConstructorHandlers(manager) {
       });
       const {peerId, threadId} = manager.chat;
       const bubble = findUpClassName(container, 'bubble');
-      backend.messages.setTyping(peerId, Object.assign(
+      backend.messages.setTyping({
+        peerId,
+        action: Object.assign(
         backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION),
         {
           msg_id: backend.model.message.serverId(+bubble.dataset.mid),
           emoticon: emoji,
           interaction: backend.model.payment.createDataJson(JSON.stringify(data))
         }
-      ), true, threadId);
+      ),
+        force: true,
+        threadId
+      });
       data.a.length = 0;
     }, 1000, false));
     const o = {};

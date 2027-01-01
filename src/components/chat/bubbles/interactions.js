@@ -127,7 +127,7 @@ export const BubblesInteractionsMixin = {
                 if(availableReaction) {
                     warmUpReactionEffect(availableReaction);
                 }
-                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await backend.stickers.getCustomEmojiDocument(reaction.document_id);
+                const doc = (_b = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.select_animation) !== null && _b !== void 0 ? _b : await backend.stickers.getCustomEmoji(reaction.document_id);
                 if(!middleware()) {
                     return;
                 }

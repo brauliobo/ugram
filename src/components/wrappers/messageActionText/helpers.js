@@ -115,7 +115,7 @@ export async function wrapTopicIcon(options) {
   }
   const accountBackend = options.accountBackend || backend;
   return options.plain ?
-    accountBackend.stickers.getCustomEmojiDocument(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
+    accountBackend.stickers.getCustomEmoji(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
     wrapCustomEmojiAwaited(Object.assign(Object.assign({}, options), {docIds: [iconEmojiId]})).then((fragment) => {
       fragment.lastElementChild.classList.add('topic-icon');
       return fragment;

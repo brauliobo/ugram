@@ -73,7 +73,7 @@ export default class EmojiTab extends EmoticonsTabC {
           return options.searchFetcher(value);
         }
         return {
-          emojis: await backend.stickers.prepareAndSearchEmojis({
+          emojis: await backend.stickers.searchEmojis({
             q: value,
             limit: Infinity,
             minChars: 1,
@@ -381,8 +381,8 @@ export default class EmojiTab extends EmoticonsTabC {
       !this.preloaderDelay ? undefined : pause(this.preloaderDelay),
       !this.noRegularEmoji && backend.stickers.getRecentEmojis('native'),
       !this.isStandalone && backend.stickers.getRecentEmojis('custom'),
-      !this.noPacks && Promise.resolve(backend.session.peekIsPremiumFeaturesHidden()).then((isPremiumPurchaseHidden) => {
-        return isPremiumPurchaseHidden ? undefined : backend.stickers.getCustomEmojis();
+      !this.noPacks && Promise.resolve(backend.session.peekPremiumFeaturesHidden()).then((isPremiumPurchaseHidden) => {
+        return isPremiumPurchaseHidden ? undefined : backend.stickers.getInstalledCustomEmojiSets();
       }),
       mainSetsResult && Promise.all(Array.isArray(mainSetsResult) ? mainSetsResult : [mainSetsResult]),
       this.additionalSets?.(),

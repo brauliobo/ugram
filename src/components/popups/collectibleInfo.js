@@ -41,7 +41,7 @@ export default async function showCollectibleInfoPopup(options) {
     const collectible = username ?
       backend.model.input.collectible({kind: CollectibleKind.USERNAME, username}) :
       backend.model.input.collectible({kind: CollectibleKind.PHONE, phone});
-    info = await backend.users.getCollectibleInfo(collectible);
+    info = await backend.usernames.getCollectibleInfo(collectible);
   } catch(err) {
     options.onFail?.();
     return;

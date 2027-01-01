@@ -134,7 +134,7 @@ export class AppDialogsManager {
             fetching = true;
             const promise = TEST_TOP_NOTIFICATION ?
               Promise.resolve(TEST_TOP_NOTIFICATION()) :
-              backend.dialogs.getChatlistUpdates(filterId);
+              backend.folders.getUpdates(filterId);
             promise.catch(() => undefined).then((chatlistUpdates) => {
               if(this.filterId !== filterId || this.filtersRendered[filterId] !== filterRendered) {
                 return;
@@ -685,7 +685,7 @@ export class AppDialogsManager {
     if(haveFilters) {
       addFiltersPromise = addFilters(filtersArr);
     } else {
-      addFiltersPromise = backend.dialogs.getDialogFilters().then(addFilters);
+      addFiltersPromise = backend.folders.list().then(addFilters);
     }
     this.doNotRenderChatList = undefined;
     this.filterId = -1;
@@ -724,7 +724,7 @@ export class AppDialogsManager {
     if(haveFilters && this.showFiltersPromise) {
       void wrapPromiseWithMiddleware(this.showFiltersPromise).catch(noop);
     }
-    backend.account.getNotifyPeerTypeSettings().then((settings) => {
+    backend.account.getDefaultNotifySettings().then((settings) => {
       this.notifyPeerTypeSettings = normalizeNotifyPeerTypeSettings(settings, this.notifyPeerTypeSettings);
     }, noop);
     backend.messages.fillConversations();

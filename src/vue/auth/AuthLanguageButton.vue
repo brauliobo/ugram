@@ -31,10 +31,10 @@ function formatSuggestedText(strings) {
 }
 async function loadSuggestedLanguage() {
   try {
-    const code = await backend.account.getSuggestedLanguageCode();
+    const code = await backend.account.getSuggestedLanguage();
     if(disposed || !code || code === I18n.getLastRequestedLangCode()) return;
     const [strings] = await Promise.all([
-      backend.settings.getLangStrings(code, [LANGUAGE_KEY]),
+      backend.i18n.getLangStrings(code, [LANGUAGE_KEY]),
       I18n.getCacheLangPackAndApply()
     ]);
     if(disposed) return;

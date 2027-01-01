@@ -9,7 +9,7 @@ import {PrivacyRuleKind} from '@backend/model';
 
 export async function saveMyBirthday(date) {
   try {
-    await backend.profile.setMyBirthday(date);
+    await backend.profile.setBirthday(date);
     return true;
   } catch(error) {
     console.error(error);
@@ -20,7 +20,7 @@ export async function saveMyBirthday(date) {
 
 export async function suggestUserBirthday(userId, date) {
   try {
-    await backend.profile.suggestUserBirthday(userId, date);
+    await backend.profile.suggestBirthday(userId, date);
     return true;
   } catch(error) {
     console.error(error);
@@ -30,7 +30,7 @@ export async function suggestUserBirthday(userId, date) {
 }
 
 export default async function showBirthdayPopup(props) {
-  const privacy = props.suggestForPeer ? null : await backend.privacy.getPrivacy('inputPrivacyKeyBirthday');
+  const privacy = props.suggestForPeer ? null : await backend.privacy.getRule('inputPrivacyKeyBirthday');
   const isContactsOnly = !privacy || (privacy.length === 2 &&
     backend.model.privacy.ruleKind(privacy[0]) === PrivacyRuleKind.ALLOW_CONTACTS &&
     backend.model.privacy.ruleKind(privacy[1]) === PrivacyRuleKind.DISALLOW_ALL);

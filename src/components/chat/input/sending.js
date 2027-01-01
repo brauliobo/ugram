@@ -126,7 +126,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
         continue;
       }
     }
-    backend.messages.forwardMessages({
+    backend.messages.forward({
       ...forwardParams,
       ...sendingParams,
       fromPeerId: fromPeerId.toPeerId(),
@@ -476,7 +476,7 @@ export const sendingMethods = {
     if(document.type === 'sticker') {
       backend.stickers.saveRecentSticker(document.id);
     } else if(document.type === 'gif') {
-      backend.stickers.addRecentGif(document.id);
+      backend.gifs.addRecent(document.id);
     }
     return true;
   },

@@ -39,12 +39,12 @@ export default class PopupWebAppPreparedMessage {
     if(!chosenPeerId) return;
     await appImManager.setInnerPeer({peerId: chosenPeerId});
     const queryAndResultIds = backend.model.keyboard.inlineQueryId(message.query_id, message.result.id);
-    const sent = await backend.bots.sendInlineResult(
-      chosenPeerId,
+    const sent = await backend.bots.sendInlineResult({
+      peerId: chosenPeerId,
       botId,
       queryAndResultIds,
-      {inlineResult: message.result, ...appImManager.chat.getMessageSendingParams(), clearDraft: true}
-    );
+      options: {inlineResult: message.result, ...appImManager.chat.getMessageSendingParams(), clearDraft: true}
+    });
     if(!sent) return;
     this.finished = true;
     this.popup.dispatchEvent('finish');

@@ -8,7 +8,7 @@ export function createMemoryFilesService(store, _events, context) {
 
   return buildService('files', context, {
     getCacheContext,
-    downloadMediaURL: ({media} = {}) => getCacheContext(media).url,
+    getMediaUrl: ({media} = {}) => getCacheContext(media).url,
     downloadMedia: ({media} = {}) => getCacheContext(media).url,
     getPhoto: (id) => store.files.get(id)
   }, {

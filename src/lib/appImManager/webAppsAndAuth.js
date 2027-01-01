@@ -91,7 +91,7 @@ export const webAppsAndAuthMethods = {
       await this.confirmBotWebViewInner({botId, showDisclaimer: true});
       await this.pushBotIdAsConfirmed(botId);
       const haveWriteAccess = true;
-      const updatedBot = await backend.bots.toggleBotInAttachMenu(botId, true, haveWriteAccess);
+      const updatedBot = await backend.bots.toggleBotInAttachMenu({botId, enabled: true, writeAllowed: haveWriteAccess});
       if(updatedBot && typeof updatedBot === 'object') {
         attachMenuBot = updatedBot;
       }
@@ -103,7 +103,7 @@ export const webAppsAndAuthMethods = {
         langPackArguments: [wrapEmojiText(attachMenuBot.short_name)]
       });
     } else {
-      const updatedBot = await backend.bots.toggleBotInAttachMenu(botId, false);
+      const updatedBot = await backend.bots.toggleBotInAttachMenu({botId, enabled: false});
       if(updatedBot && typeof updatedBot === 'object') {
         attachMenuBot = updatedBot;
       }
@@ -191,7 +191,7 @@ export const webAppsAndAuthMethods = {
       }
       const cacheKey = cacheKeyArr.join('-');
       const webViewResultUrl = joinChat ?
-        await backend.chats.requestChatJoinWebView(joinChat.queryId, options.themeParams) :
+        await backend.invites.requestJoinWebView(joinChat.queryId, options.themeParams) :
         await backend.bots.requestWebView(options);
       if(joinChat && !joinChat.flow.active) {
         return;
@@ -307,7 +307,7 @@ export const webAppsAndAuthMethods = {
       return;
     }
     try {
-      const callbackAnswer = await backend.bots.callbackButtonClick(message.peerId, message.mid, undefined, true);
+      const callbackAnswer = await backend.bots.callbackButtonClick({peerId: message.peerId, mid: message.mid, game: true});
       if(!callbackAnswer?.url) {
         return;
       }
@@ -372,7 +372,7 @@ export const webAppsAndAuthMethods = {
           openWindow(url);
           return;
         }
-        const result = await backend.account.acceptUrlAuth(url, peerId, mid, buttonId, allowMessagesChecked);
+        const result = await backend.account.acceptUrlAuth({url, peerId, messageId: mid, buttonId, allowWrite: allowMessagesChecked});
         return onUrlAuthResult(result);
       } else if(resultKind === UrlAuthResultKind.ACCEPTED) {
         onUrlAuthResultAccepted(urlAuthResult);
@@ -380,7 +380,7 @@ export const webAppsAndAuthMethods = {
         openWindow(url);
       }
     };
-    return backend.account.requestUrlAuth(url, peerId, mid, buttonId).then((urlAuthResult) => {
+    return backend.account.requestUrlAuth({url, peerId, messageId: mid, buttonId}).then((urlAuthResult) => {
       onUrlAuthResult(urlAuthResult);
     });
   },
@@ -455,7 +455,7 @@ export const webAppsAndAuthMethods = {
       lastHelpPeerColors = helpPeerColors;
     };
     hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => onHelpPeerColors());
-    backend.session.getPeerColors().then(onHelpPeerColors);
+    backend.account.getPeerColors().then(onHelpPeerColors);
   },
 
   clickIfSponsoredMessage(message) {
@@ -463,7 +463,7 @@ export const webAppsAndAuthMethods = {
     if(!sponsoredMessage) {
       return;
     }
-    backend.messages.clickSponsoredMessage(sponsoredMessage.random_id);
+    backend.messages.clickSponsored(sponsoredMessage.random_id);
   },
 
   async openStoriesFromAvatar(avatar) {
@@ -496,7 +496,7 @@ export const webAppsAndAuthMethods = {
     const chat = chatContainer && this.chats.find((chat) => chat.container === chatContainer);
     const peerId = chat?.peerId;
     const mid = +possibleBubble.dataset.mid;
-    const message = possibleBubble.message || (peerId && backend.messages.peekMessageByPeer(peerId, mid));
+    const message = possibleBubble.message || (peerId && backend.messages.peek(peerId, mid));
     return {
       peerId,
       mid,

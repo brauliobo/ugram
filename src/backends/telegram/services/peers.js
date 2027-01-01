@@ -7,7 +7,6 @@ export const peersBindings = Object.freeze({
   getDialogType: ['appPeersManager', 'getDialogType'],
   getPeer: ['appPeersManager', 'getPeer'],
   getPeerId: ['appPeersManager', 'getPeerId'],
-  getPeerMigratedTo: ['appPeersManager', 'getPeerMigratedTo'],
   getPeerPhoto: ['appPeersManager', 'getPeerPhoto'],
   getPeerString: ['appPeersManager', 'getPeerString'],
   getPeerUsername: ['appPeersManager', 'getPeerUsername'],
@@ -32,7 +31,7 @@ export const peersBindings = Object.freeze({
 export function createPeersService(context) {
   const service = createManagerService(peersBindings, context);
   return Object.assign(service, {
-    peekAllPeers: () => requireTelegramProxy('peers.peekAllPeers').mirrors.peers,
+    peekAll: () => requireTelegramProxy('peers.peekAll').mirrors.peers,
     peekCanManageBotforumTopics: (peerId) => requireTelegramProxy('peers.peekCanManageBotforumTopics').canManageBotforumTopics(peerId),
     peekCanManageDirectMessages: (peerId) => requireTelegramProxy('peers.peekCanManageDirectMessages').canManageDirectMessages(peerId),
     peekIsAnonymousSending: (peerId) => requireTelegramProxy('peers.peekIsAnonymousSending').isAnonymousSending(peerId),
@@ -46,6 +45,6 @@ export function createPeersService(context) {
     peekIsMegagroup: (peerId) => requireTelegramProxy('peers.peekIsMegagroup').isMegagroup(peerId),
     peekIsMonoforum: (peerId) => requireTelegramProxy('peers.peekIsMonoforum').isMonoforum(peerId),
     peekPeer: (peerId) => requireTelegramProxy('peers.peekPeer').getPeer(peerId),
-    subscribePeers: (listener) => subscribeTelegramMirror('peers', listener)
+    subscribe: (listener) => subscribeTelegramMirror('peers', listener)
   });
 }

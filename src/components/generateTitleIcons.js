@@ -23,7 +23,7 @@ export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBot
         }
         if (!noPremiumIcon && (wrapOptions === null || wrapOptions === void 0 ? void 0 : wrapOptions.middleware)) {
             const emojiStatus = peer.emoji_status;
-            const isPremiumFeaturesHidden = await backend.session.peekIsPremiumFeaturesHidden();
+            const isPremiumFeaturesHidden = await backend.session.peekPremiumFeaturesHidden();
             if (emojiStatus && 'document_id' in emojiStatus && !isPremiumFeaturesHidden) {
                 const { middleware } = wrapOptions;
                 const container = await wrapEmojiStatus({

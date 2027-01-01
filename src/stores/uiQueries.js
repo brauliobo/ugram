@@ -31,7 +31,7 @@ export const storyStore = defineSwrQuery({
 });
 
 export const customEmojiStore = defineSwrQuery({
-  get: (id) => backend.stickers.getCustomEmojiDocument(id),
+  get: (id) => backend.stickers.getCustomEmoji(id),
   key: (id) => '' + id,
   name: 'customEmoji'
 });
@@ -63,7 +63,7 @@ export const peerStoriesSegmentsStore = defineSwrQuery({
 });
 
 export const channelRecommendationsStore = defineSwrQuery({
-  get: (chatId) => backend.chats.getChannelRecommendations(chatId),
+  get: (chatId) => backend.channels.getRecommendations(chatId?.toPeerId(true)),
   key: (chatId) => chatId,
   name: 'channelRecommendations'
 });
@@ -93,7 +93,7 @@ export const favedStickersStore = defineSwrQuery({
 });
 
 export const savedGifsStore = defineSwrQuery({
-  get: () => backend.stickers.getGifs(),
+  get: () => backend.gifs.getSaved(),
   key: () => 'global',
   name: 'savedGifs'
 });

@@ -53,7 +53,7 @@ export function createEditFolderController(options) {
         try {
             const saved = await (isNew ?
                 backend.dialogs.createDialogFilter(filter) :
-                backend.dialogs.updateDialogFilter(filter));
+                backend.folders.update({folder: filter}));
             filter = copy(saved || filter);
             originalFilter = copy(filter);
             isNew = false;
@@ -114,11 +114,11 @@ export function createEditFolderController(options) {
         },
         async load() {
                 const reloads = isNew ? [] : [
-                    backend.dialogs.reloadMissingPeerIds(filter.id, 'pinned_peers'),
-                    backend.dialogs.reloadMissingPeerIds(filter.id, 'include_peers'),
-                    backend.dialogs.reloadMissingPeerIds(filter.id, 'exclude_peers')
+                    backend.folders.resolveMissingPeers(filter.id, 'pinned_peers'),
+                    backend.folders.resolveMissingPeers(filter.id, 'include_peers'),
+                    backend.folders.resolveMissingPeers(filter.id, 'exclude_peers')
                 ];
-                const invitesPromise = Promise.resolve(backend.dialogs.getExportedInvites(filter.id)).catch((error) => {
+                const invitesPromise = Promise.resolve(backend.folders.getInvites(filter.id)).catch((error) => {
                     if (error.type === 'FILTER_NOT_SUPPORTED')
                         return [];
                     throw error;
@@ -207,7 +207,7 @@ export function createEditFolderController(options) {
                     return undefined;
                 setBusy(true, false);
                 try {
-                    const exported = await backend.dialogs.exportChatlistInvite(backend.model.dialog.toChatlistFilter(filter));
+                    const exported = await backend.folders.exportInvite(backend.model.dialog.toChatlistFilter(filter));
                     filter = copy(exported.filter);
                     originalFilter = copy(filter);
                     isNew = false;
@@ -221,7 +221,7 @@ export function createEditFolderController(options) {
                 }
             },
         async deleteInvite(invite) {
-                await backend.dialogs.deleteExportedInvite(filter.id, invite.url);
+                await backend.folders.deleteInvite(filter.id, invite.url);
                 invites = invites.filter((current) => current.url !== invite.url);
                 emit();
             },

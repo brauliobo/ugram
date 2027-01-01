@@ -55,7 +55,7 @@ export function createCommunityCreateController(options) {
           current,
           saved: savedState,
           saveTitle: (title) => options.isAlive() ?
-            backend.chats.editTitle(createdCommunityId, title) :
+            backend.chats.editTitle(createdCommunityId.toPeerId(true), title) :
             Promise.resolve(),
           saveVisibility: async(visibility) => {
             if(!options.isAlive())
@@ -77,7 +77,7 @@ export function createCommunityCreateController(options) {
         if(avatarPending && getUpload()) {
           await saveCurrentCommunityAvatar({
             getPayload: getUpload,
-            save: (upload) => backend.chats.editPhoto(createdCommunityId, upload),
+            save: (upload) => backend.chats.editPhoto(createdCommunityId.toPeerId(true), upload),
             clear: () => avatarPending = false
           });
         }

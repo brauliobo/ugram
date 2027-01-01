@@ -29,5 +29,5 @@ export async function deleteFolder(filterId) {
       isDanger: true
     }
   });
-  return backend.dialogs.updateDialogFilter(backend.model.input.dialogFilter({id: filterId}), true);
+  return backend.folders.update({folder: backend.model.input.dialogFilter({id: filterId}), remove: true});
 }

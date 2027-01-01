@@ -410,20 +410,20 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     const sentPhoto = await messages.sendFile({peerId: 101, caption: 'Snap', photo: {width: 320, height: 240}});
     const media = provider.model.message.media(sentPhoto);
     expect(provider.model.media.isPhoto(media)).toBe(true);
-    expect(await files.downloadMediaURL({media})).toContain('data:image/png');
+    expect(await files.getMediaUrl({media})).toContain('data:image/png');
 
     const incoming = provider.receiveMessage({peerId: 101, senderId: 101, body: 'Reply', flags: {unread: true}});
-    expect(dialogs.peekDialog(101)?.unreadCount).toBe(1);
+    expect(dialogs.peek(101)?.unreadCount).toBe(1);
 
     await messages.readHistory(101, incoming.id);
-    expect(dialogs.peekDialog(101)?.unreadCount).toBe(0);
+    expect(dialogs.peek(101)?.unreadCount).toBe(0);
 
     await messages.editMessage(sent, 'Edited hello');
-    expect(messages.peekMessageByPeer(101, sent.id)?.body).toBe('Edited hello');
+    expect(messages.peek(101, sent.id)?.body).toBe('Edited hello');
 
-    await messages.setTyping(101);
-    await messages.deleteMessages(101, [sent.id]);
-    expect(messages.peekMessageByPeer(101, sent.id)).toBeUndefined();
+    await messages.setTyping({peerId: 101});
+    await messages.delete({peerId: 101, messageIds: [sent.id]});
+    expect(messages.peek(101, sent.id)).toBeUndefined();
 
     await settings.setByKey('accent', 'blue');
     expect(settings.peekState().accent).toBe('blue');

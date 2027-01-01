@@ -115,7 +115,7 @@ export default class RepliesElement extends HTMLElement {
             }
         }
         if (replies && !this.updated && !backend.model.message.isOutgoing(this.message)) {
-            backend.messages.subscribeRepliesThread(this.message.peerId, this.message.mid);
+            backend.threads.subscribeReplies(this.message.peerId, this.message.mid);
             backend.messages.updateMessage(this.message.peerId, this.message.mid, 'replies_updated');
             this.updated = true;
         }

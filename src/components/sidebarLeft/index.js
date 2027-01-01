@@ -208,7 +208,7 @@ export class AppSidebarLeft extends SidebarSlider {
     let archiveCountGeneration = 0;
     const updateArchivedCount = async() => {
       const generation = ++archiveCountGeneration;
-      const {unreadCount} = await backend.dialogs.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
+      const {unreadCount} = await backend.folders.getUnreadCount(FOLDER_ID_ARCHIVE, true);
       if(generation !== archiveCountGeneration) {
         return;
       }
@@ -226,7 +226,7 @@ export class AppSidebarLeft extends SidebarSlider {
 
     setupHeaderWidgets(this, sidebarHeader);
 
-    backend.users.getTopPeers('correspondents');
+    backend.contacts.getTopPeers('correspondents');
     this.initNavigation();
 
     this.updateController = createUgramUpdateController({

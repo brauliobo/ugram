@@ -47,10 +47,10 @@ export default function SuggestedPostAcceptWithTimePopupContent() {
       if(isFinishing)
         return;
       isFinishing = true;
-      backend.dialogs.toggleSuggestedPostApproval({
+      backend.forums.reviewSuggestedPost({
         messageId: props.message.mid,
         parentPeerId: props.peerId,
-        scheduleTimestamp: publishTimestamp
+        scheduleDate: publishTimestamp
       });
       props.onFinish();
     });

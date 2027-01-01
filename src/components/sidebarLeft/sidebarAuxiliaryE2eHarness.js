@@ -51,9 +51,9 @@ export function mountSidebarAuxiliaryE2E() {
     Array.from({length: 30}, (_, index) => ({mid: index + 1, peerId: index + 101})),
     [{mid: 31, peerId: 201}, {mid: 32, peerId: 202}]
   ];
-  const originalCheckSearchPostsFlood = backend.messages.checkSearchPostsFlood;
+  const originalCheckSearchPostsFlood = backend.messages.checkGlobalPostSearchQuota;
   const originalGetHistory = backend.messages.getHistory;
-  backend.messages.checkSearchPostsFlood = async() => ({
+  backend.messages.checkGlobalPostSearchQuota = async() => ({
     pFlags: {query_is_free: true},
     remains: 3,
     total_daily: 5
@@ -103,7 +103,7 @@ export function mountSidebarAuxiliaryE2E() {
     destroy() {
       if(state.destroyed) return;
       state.destroyed = true;
-      backend.messages.checkSearchPostsFlood = originalCheckSearchPostsFlood;
+      backend.messages.checkGlobalPostSearchQuota = originalCheckSearchPostsFlood;
       backend.messages.getHistory = originalGetHistory;
       searchController.dispose();
       searchMount.unmount();

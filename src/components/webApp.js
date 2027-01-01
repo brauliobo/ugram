@@ -221,7 +221,7 @@ export default class WebApp {
       {icon: 'flag', text: 'ReportChat', onClick: async() => {
         if(botPeerId) showPeerReport(botPeerId);
       }, verify: async() => !!botId && backend.model.peer.canReportBot(botPeerId, await backend.users.getUser(botId))},
-      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await backend.bots.toggleBotInAttachMenu(botId, false); this.forceHide(); }, verify: () => this.attachMenuBot && !backend.model.peer.isAttachMenuBotInactive(this.attachMenuBot), separator: true}
+      {icon: 'delete', className: 'danger', text: 'BotWebViewDeleteBot', onClick: async() => { await backend.bots.toggleBotInAttachMenu({botId, enabled: false}); this.forceHide(); }, verify: () => this.attachMenuBot && !backend.model.peer.isAttachMenuBotInactive(this.attachMenuBot), separator: true}
     ];
   }
 

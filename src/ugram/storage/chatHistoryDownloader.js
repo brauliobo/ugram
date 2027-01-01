@@ -181,7 +181,7 @@ export function createChatHistoryDownloader(options = {}) {
 
     if(backend.supports('localHistory')) {
       try {
-        await backend.history.setKeepFullChatHistory(peerId, true);
+        await backend.localHistory.setKeepFull(peerId, true);
       } catch(_err) {
         // Non-fatal if local history storage is unavailable
       }

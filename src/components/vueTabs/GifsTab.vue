@@ -44,7 +44,7 @@ async function search(query, newSearch = true) {
         gifBotPeerId = user.id.toPeerId(false);
     }
     try {
-        const {results, next_offset} = await backend.bots.getInlineResults(NULL_PEER_ID, gifBotPeerId, query, state.nextOffset);
+        const {results, next_offset} = await backend.bots.getInlineResults({peerId: NULL_PEER_ID, botId: gifBotPeerId, query, offset: state.nextOffset});
         const isCurrent = finishGifsPage(state, query, currentQuery, next_offset || '', results.length);
         if(!isCurrent || !gifsDiv)
             return;

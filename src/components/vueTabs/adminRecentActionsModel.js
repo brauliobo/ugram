@@ -99,12 +99,12 @@ export function createAdminRecentActionsController(options) {
     };
     const fetchLogs = async(offsetId) => {
         const result = await backend.chats.getAdminLogs({
-            channelId: options.payload.channelId,
-            search: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.search,
-            admins: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.admins,
-            flags: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.flags,
+            peerId: options.payload.channelId.toPeerId(true),
+            query: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.search,
+            adminPeerIds: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.admins,
+            filter: committedFilters === null || committedFilters === void 0 ? void 0 : committedFilters.flags,
             limit: fetchLimit,
-            offsetId
+            cursor: offsetId
         });
         return result.items;
     };

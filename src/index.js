@@ -602,7 +602,7 @@ window['showIconLibrary'] = async () => {
         console.log('Will mount auth page:', authState._, Date.now() / 1000);
         (async () => {
             const totalAccounts = await AccountController.getTotalAccounts();
-            const hasSomeonePremium = await backend.session.hasSomeonePremium();
+            const hasSomeonePremium = await backend.session.hasAnyAccountPremium();
             const maxAccountNumber = hasSomeonePremium ? MAX_ACCOUNTS_PREMIUM : MAX_ACCOUNTS_FREE;
             const currentAccount = getCurrentAccount();
             if (currentAccount > Math.min(maxAccountNumber, totalAccounts + 1)) {

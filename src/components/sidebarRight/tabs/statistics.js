@@ -507,7 +507,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
           title: titleText,
           percentage,
           dcId,
-          loadAsyncGraph: (token, x, graphDcId) => backend.statistics.loadAsyncGraph(token, x, graphDcId),
+          loadAsyncGraph: (token, x, graphDcId) => backend.statistics.loadAsyncGraph({token, zoomX: x, internal: graphDcId}),
           isDark: themeController.isNight(),
           allLabel,
           zoomText,
@@ -582,7 +582,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             }
             void asyncQueue.enqueue(async() => {
               if(!middleware()) return;
-              const resolved = await backend.statistics.loadAsyncGraph(graph.token, undefined, dcId);
+              const resolved = await backend.statistics.loadAsyncGraph({token: graph.token, internal: dcId});
               if(!middleware()) return;
               const isResolvedError = backend.model.peer.statsKind(resolved) === StatsKind.GRAPH_ERROR;
               if(!resolved || isResolvedError) {

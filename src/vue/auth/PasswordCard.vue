@@ -125,7 +125,7 @@ async function getState() {
     stateLoading.value = true;
   }
   try {
-    const nextState = await backend.privacy.getPasswordState();
+    const nextState = await backend.privacy.getTwoFactorState();
     if(disposed) return;
     state = nextState;
     const nextHint = state.hint || '';

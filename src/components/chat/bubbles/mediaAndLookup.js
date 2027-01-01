@@ -25,7 +25,7 @@ import {MessageActionKind, SearchFilterKind} from '@backend/model';
 
 export const BubblesMediaAndLookupMixin = {
   openEmojiPackByTarget(stickerEmojiEl) {
-      backend.stickers.getCustomEmojiDocument(stickerEmojiEl.dataset.docId).then((doc) => {
+      backend.stickers.getCustomEmoji(stickerEmojiEl.dataset.docId).then((doc) => {
           const inputStickerSet = backend.model.media.customEmojiStickerSet(doc);
           if(!inputStickerSet) {
               return;
@@ -308,7 +308,7 @@ export const BubblesMediaAndLookupMixin = {
           return;
       }
       try {
-          const discussionMessage = await backend.messages.getDiscussionMessage(this.peerId, message.mid);
+          const discussionMessage = await backend.threads.getDiscussion(this.peerId, message.mid);
           const targetPeerId = discussionMessage?.peerId || discussionPeerId;
           if(!discussionMessage || !targetPeerId || this.chat.appImManager.isPeerForbidden?.(targetPeerId)) {
               toastNew({langPackKey: 'Community.GroupNotAccessible'});

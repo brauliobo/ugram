@@ -444,8 +444,8 @@ export async function canViewStories(searchSuper) {
       return false;
     }
     const promise = searchSuper.storiesArchive ?
-      backend.stories.getStoriesArchive(peerId, 1) :
-      backend.stories.getPinnedStories(peerId, 1);
+      backend.stories.getStoriesArchive({peerId, limit: 1}) :
+      backend.stories.getPinnedStories({peerId, limit: 1});
     return promise.then(({count}) => !!count).catch(() => false);
   }
   const chatFull = await backend.profile.getChatFull(peerId.toChatId());
@@ -458,7 +458,7 @@ export async function canViewSimilar(searchSuper) {
     return false;
   }
   try {
-    const messagesChats = await backend.chats.getChannelRecommendations(peerId.toChatId());
+    const messagesChats = await backend.channels.getRecommendations(peerId);
     return !!messagesChats.chats.length;
   } catch{
     return false;

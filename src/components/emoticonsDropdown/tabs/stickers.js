@@ -443,7 +443,7 @@ class StickersTab extends EmoticonsTabC {
         container.classList.remove('hide');
         return Promise.all([
             promise,
-            backend.session.peekIsPremiumFeaturesHidden()
+            backend.session.peekPremiumFeaturesHidden()
         ]).then(([documents, isPremiumFeaturesHidden]) => {
             const isVisible = tab.isCategoryVisible(category);
             const elements = documents.map((document) => {

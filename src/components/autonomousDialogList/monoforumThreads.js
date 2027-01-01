@@ -47,9 +47,9 @@ export class AutonomousMonoforumThreadList extends AutonomousDialogListBase {
     dialogsFetcher(offsetIndex, limit) {
         const local = readLocalDialogsPage(this.getLocalDialogs(), {indexKey: this.indexKey, limit, offsetIndex});
         if(local?.dialogs.length) {
-            void backend.dialogs.getMonoforumDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
+            void backend.monoforums.getDialogs({ parentPeerId: this.peerId, limit, cursor: offsetIndex });
             return local;
         }
-        return backend.dialogs.getMonoforumDialogs({ parentPeerId: this.peerId, limit, offsetIndex });
+        return backend.monoforums.getDialogs({ parentPeerId: this.peerId, limit, cursor: offsetIndex });
     }
 }

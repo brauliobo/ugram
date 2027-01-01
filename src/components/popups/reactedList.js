@@ -133,13 +133,13 @@ export default class PopupReactedList extends VuePopupLifecycle {
       const message = await backend.messages.getGroupsFirstMessage(this.message);
       if(!this.isCurrent(initializeId)) return;
       const [canViewReadParticipants, canDeleteReactions] = await Promise.all([
-        backend.messages.canViewMessageReadParticipants(message),
+        backend.messages.canViewReadParticipants(message),
         backend.reactions.canDeleteParticipantReactions(message.peerId)
       ]);
       if(!this.isCurrent(initializeId)) return;
       let readCount = 0;
       if(canViewReadParticipants) {
-        const participants = await backend.messages.getMessageReadParticipants(message.peerId, message.mid)
+        const participants = await backend.messages.getReadParticipants(message.peerId, message.mid)
           .catch(() => []);
         if(!this.isCurrent(initializeId)) return;
         readCount = participants.length;
@@ -202,14 +202,13 @@ export default class PopupReactedList extends VuePopupLifecycle {
     const message = this.snapshot.reactedList.message;
     this.updateTab(index, {error: undefined, loading: true});
     try {
-      const result = await backend.messages.getMessageReactionsListAndReadParticipants(
+      const result = await backend.messages.getReactionsAndReadParticipants({
         message,
-        undefined,
-        tab.reaction,
-        tab.nextOffset,
-        tab.kind !== 'read',
-        tab.kind === 'read'
-      );
+        reaction: tab.reaction,
+        cursor: tab.nextOffset,
+        skipReadParticipants: tab.kind !== 'read',
+        skipReactions: tab.kind === 'read'
+      });
       if(this.destroyed || !this.middleware()) return;
       const presented = await Promise.all(result.combined.map((entry) => this.presentRow(entry)));
       if(this.destroyed || !this.middleware()) return;
@@ -298,7 +297,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
       return available?.static_icon;
     }
     if(backend.model.reaction.isCustomEmoji(reaction)) {
-      const [document] = await backend.stickers.getCustomEmojiDocuments([reaction.document_id]);
+      const [document] = await backend.stickers.getCustomEmojisByIds([reaction.document_id]);
       return document;
     }
   }

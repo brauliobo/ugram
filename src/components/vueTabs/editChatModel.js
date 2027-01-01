@@ -459,8 +459,8 @@ export function createEditChatController(options) {
         const canInviteLinks = !!chat && backend.model.peer.hasRights(chat, 'invite_links');
         if(canInviteLinks) {
           extraRequests.push(
-            Promise.resolve(backend.chats.getExportedChatInvites({
-              chatId: options.payload.chatId,
+            Promise.resolve(backend.invites.list({
+              peerId: options.payload.chatId.toPeerId(true),
               limit: 1
             })).then((invites) => {
               if(!disposed && typeof invites?.count === 'number') {
@@ -535,7 +535,7 @@ export function createEditChatController(options) {
       }
       try {
         const resolved = await resolveUploadPayload(inputFile);
-        await backend.chats.editPhoto(options.payload.chatId, resolved);
+        await backend.chats.editPhoto(options.payload.chatId.toPeerId(true), resolved);
         if(disposed) {
           return false;
         }
@@ -554,7 +554,7 @@ export function createEditChatController(options) {
         return false;
       }
       try {
-        await backend.chats.editPhoto(options.payload.chatId);
+        await backend.chats.editPhoto(options.payload.chatId.toPeerId(true));
         if(disposed) {
           return false;
         }
@@ -582,7 +582,7 @@ export function createEditChatController(options) {
       emit();
       const params = forProfile ? {color: nextColor, forProfile: true} : {color: nextColor};
       return runToggle(
-        () => Promise.resolve(backend.chats.updateColor(options.payload.chatId, params)),
+        () => Promise.resolve(backend.chats.setColor(options.payload.chatId.toPeerId(true), params)),
         () => {
           if(forProfile) {
             profileColor = previous;
@@ -617,21 +617,21 @@ export function createEditChatController(options) {
       try {
         const saves = [];
         if(title !== snapshot.chat.title) {
-          saves.push(Promise.resolve(backend.chats.editTitle(options.payload.chatId, title)));
+          saves.push(Promise.resolve(backend.chats.editTitle(options.payload.chatId.toPeerId(true), title)));
         }
         if(about !== (snapshot.chatFull.about || '')) {
-          saves.push(Promise.resolve(backend.chats.editAbout(options.payload.chatId, about)));
+          saves.push(Promise.resolve(backend.chats.editAbout(options.payload.chatId.toPeerId(true), about)));
         }
         const locationDraft = getLocationDraft(locationAddress, locationLatitude, locationLongitude);
         if(snapshot.locationChanged && snapshot.canChangeLocation) {
-          saves.push(Promise.resolve(backend.chats.editLocation(options.payload.chatId, locationDraft.value)));
+          saves.push(Promise.resolve(backend.chats.editLocation(options.payload.chatId.toPeerId(true), locationDraft.value)));
         }
         if(pendingPhoto) {
           if(pendingPhoto.deleted) {
-            saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId)));
+            saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId.toPeerId(true))));
           } else {
             const resolved = await resolveUploadPayload(pendingPhoto.upload);
-            saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId, resolved)));
+            saves.push(Promise.resolve(backend.chats.editPhoto(options.payload.chatId.toPeerId(true), resolved)));
           }
         }
         await Promise.all(saves);
@@ -657,7 +657,7 @@ export function createEditChatController(options) {
       topics = enabled;
       emit();
       return runToggle(
-        () => Promise.resolve(backend.chats.toggleForum(options.payload.chatId, enabled)),
+        () => Promise.resolve(backend.forums.setEnabled(options.payload.chatId.toPeerId(true), enabled)),
         () => topics = previous
       );
     },
@@ -666,7 +666,7 @@ export function createEditChatController(options) {
       autotranslation = enabled;
       emit();
       return runToggle(
-        () => Promise.resolve(backend.chats.toggleAutotranslation(options.payload.chatId, enabled)),
+        () => Promise.resolve(backend.chats.setAutotranslation(options.payload.chatId.toPeerId(true), enabled)),
         () => autotranslation = previous
       );
     },
@@ -676,7 +676,7 @@ export function createEditChatController(options) {
       signatureProfiles = profiles;
       emit();
       return runToggle(
-        () => Promise.resolve(backend.chats.toggleSignatures(options.payload.chatId, enabled, profiles)),
+        () => Promise.resolve(backend.chats.setSignatures({peerId: options.payload.chatId.toPeerId(true), enabled, showProfiles: profiles})),
         () => {
           signatures = previous[0];
           signatureProfiles = previous[1];
@@ -688,7 +688,7 @@ export function createEditChatController(options) {
       chatHistory = enabled;
       emit();
       return runToggle(
-        () => Promise.resolve(backend.chats.togglePreHistoryHidden(options.payload.chatId, !enabled)),
+        () => Promise.resolve(backend.chats.setPreHistoryHidden(options.payload.chatId.toPeerId(true), !enabled)),
         () => chatHistory = previous
       );
     },

@@ -290,7 +290,7 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
 
   const results = await Promise.all(targets.map(async(targetPeerId) => {
     try {
-      await backend.messages.forwardMessages({
+      await backend.messages.forward({
         peerId: targetPeerId,
         fromPeerId,
         mids: normalizedMids,

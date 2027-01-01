@@ -178,9 +178,9 @@ export async function getUrlToMessage(ctx) {
   const sourcePeerId = isDiscussionFromChannel ? threadMessage.fromId : peerId;
   const sourceMid = isDiscussionFromChannel ? threadMessage.fwd_from.channel_post : mid;
   const username = await backend.peers.getPeerUsername(sourcePeerId);
-  const exportedLink = await backend.messages.exportMessageLink({
+  const exportedLink = await backend.messages.exportLink({
     peerId: sourcePeerId,
-    mid: sourceMid,
+    messageId: sourceMid,
     isThread: !!threadId || isDiscussionFromChannel
   }).catch(() => undefined);
   if(exportedLink) {

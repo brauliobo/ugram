@@ -9,7 +9,7 @@ import '@components/popups/confirmation.scss';
 import backend from '@backend';
 
 export async function passwordPopup(options) {
-  let state = await backend.privacy.getPasswordState();
+  let state = await backend.privacy.getTwoFactorState();
   let password = '';
   let resolved = false;
   const deferred = deferredPromise();
@@ -39,7 +39,7 @@ export async function passwordPopup(options) {
           return true;
         } catch(error) {
           popup.setError(I18n.format(passwordErrorKey(error), true));
-          state = await backend.privacy.getPasswordState();
+          state = await backend.privacy.getTwoFactorState();
           popup.setBodyProps({
             hint: state.hint || '',
             recoveryAvailable: backend.model.auth.hasRecovery(state),

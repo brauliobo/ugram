@@ -14,7 +14,6 @@ export const sessionBindings = Object.freeze({
   getLimit: ['apiManager', 'getLimit'],
   getLimits: ['apiManager', 'getLimits'],
   getMyId: ['rootScope', 'getMyId'],
-  getPeerColors: ['apiManager', 'getPeerColors'],
   getPremium: ['rootScope', 'getPremium'],
   getPrimaryEndpointId: ['apiManager', 'getBaseDcId'],
   getServerTimeOffset: ['timeManager', 'getServerTimeOffset'],
@@ -22,11 +21,10 @@ export const sessionBindings = Object.freeze({
   logOut: ['apiManager', 'logOut'],
   processUpdate: ['apiUpdatesManager', 'processUpdateMessage'],
   setLanguage: ['networkerFactory', 'setLanguage'],
-  setThemeParams: ['apiManager', 'setThemeParams'],
   startAll: ['networkerFactory', 'startAll'],
-  stopAll: ['networkerFactory', 'stopAll'],
+  stop: ['networkerFactory', 'stopAll'],
   subscribeToChannelUpdates: ['apiUpdatesManager', 'subscribeToChannelUpdates'],
-  syncUpdates: ['apiUpdatesManager', 'forceGetDifference'],
+  sync: ['apiUpdatesManager', 'forceGetDifference'],
   unsubscribeFromChannelUpdates: ['apiUpdatesManager', 'unsubscribeFromChannelUpdates']
 });
 
@@ -45,8 +43,8 @@ export function createSessionService(context) {
       requireTelegramProxy('session.decryptPush').pushSingleManager.decryptPush(payload, keyIdBase64),
     fillPushObject: (notificationData) =>
       requireTelegramProxy('session.fillPushObject').serviceMessagePort.invoke('fillPushObject', notificationData),
-    hasSomeonePremium: () =>
-      requireTelegramProxy('session.hasSomeonePremium').hasSomeonePremium(),
+    hasAnyAccountPremium: () =>
+      requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
     isPushRegistered: () =>
       requireTelegramProxy('session.isPushRegistered').pushSingleManager.isRegistered(),
     loadAllStates: () =>
@@ -59,10 +57,10 @@ export function createSessionService(context) {
     peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
     peekHasTabOpenFor: (accountNumber) => requireTelegramProxy('session.peekHasTabOpenFor').hasTabOpenFor(accountNumber),
-    peekIsPremiumFeaturesHidden: () =>
-      requireTelegramProxy('session.peekIsPremiumFeaturesHidden').isPremiumFeaturesHidden(),
-    peekIsPremiumPurchaseBlocked: () =>
-      requireTelegramProxy('session.peekIsPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
+    peekPremiumFeaturesHidden: () =>
+      requireTelegramProxy('session.peekPremiumFeaturesHidden').isPremiumFeaturesHidden(),
+    peekPremiumPurchaseBlocked: () =>
+      requireTelegramProxy('session.peekPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
     peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
     peekOldVersion: () => requireTelegramProxy('session.peekOldVersion').oldVersion,
     peekOpenTabsCount: () => requireTelegramProxy('session.peekOpenTabsCount').getOpenTabsCount(),

@@ -59,11 +59,11 @@ export function createChatAutomationPlateController(options) {
       const paused = !previous.paused;
       update({...previous, paused, canReply: !paused, busy: true});
       try {
-        await backend.business.toggleConnectedBotPaused(
-          previous.peerId,
+        await backend.business.toggleConnectedBotPaused({
+          peerId: previous.peerId,
           paused,
-          previous.botId
-        );
+          expectedBotId: previous.botId
+        });
       } catch{
         if(generation === requestGeneration)
           update(previous);

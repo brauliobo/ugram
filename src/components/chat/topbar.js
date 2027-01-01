@@ -636,7 +636,7 @@ export default class ChatTopbar {
     if(this.chat.type === ChatType.Pinned) {
       titleEl = count === undefined ? i18n('Loading') : i18n('PinnedMessagesCount', [count]);
       if(count === undefined) {
-        backend.messages.getSearchCounters(peerId, [backend.model.input.searchFilter(SearchFilterKind.PINNED)], false).then((result) => {
+        backend.messages.getSearchCounters({peerId, filters: [backend.model.input.searchFilter(SearchFilterKind.PINNED)], canCache: false}).then((result) => {
           if(isStale()) {
             return;
           }
@@ -762,7 +762,7 @@ export default class ChatTopbar {
         if(local.length) {
           threadsEl.compareAndUpdate({key: 'ChannelDirectMessages.ThreadsCount', args: [local.length]});
         }
-        void backend.dialogs.getMonoforumDialogs({parentPeerId: this.peerId, limit: 1}).then(({count}) => {
+        void backend.monoforums.getDialogs({parentPeerId: this.peerId, limit: 1}).then(({count}) => {
           if(!middleware()) {
             return;
           }

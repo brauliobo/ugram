@@ -73,7 +73,7 @@ export function decorateContactRequirements(selector, peerIds) {
   Promise.all(peerIds.map(async(peerId) => {
     const userId = peerId.toUserId();
     const {requirement, starsAmount, canManageDirectMessages} = await namedPromises({
-      requirement: backend.users.getRequirementToContact(userId),
+      requirement: backend.payments.getContactRequirement(userId),
       starsAmount: backend.peers.getStarsAmount(peerId),
       canManageDirectMessages: peerId.isAnyChat() && backend.chats.canManageDirectMessages(peerId.toChatId())
     });

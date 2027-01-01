@@ -117,10 +117,10 @@ export function createChatInviteLinksController(options) {
                     const [loadedChat, chatFull, inviteResponse, revokedResponse, adminResponse] = await Promise.all([
                         backend.chats.getChat(options.payload.chatId),
                         (p === null || p === void 0 ? void 0 : p.chatFull) || backend.profile.getChatFull(options.payload.chatId),
-                        (p === null || p === void 0 ? void 0 : p.invites) || backend.chats.getExportedChatInvites({ chatId: options.payload.chatId, adminId: options.payload.adminId }),
-                        (p === null || p === void 0 ? void 0 : p.invitesRevoked) || backend.chats.getExportedChatInvites({ chatId: options.payload.chatId, adminId: options.payload.adminId, revoked: true }),
+                        (p === null || p === void 0 ? void 0 : p.invites) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId }),
+                        (p === null || p === void 0 ? void 0 : p.invitesRevoked) || backend.invites.list({ peerId: options.payload.chatId.toPeerId(true), adminPeerId: options.payload.adminId, revoked: true }),
                         options.payload.adminId || !((_a = options.payload.p) === null || _a === void 0 ? void 0 : _a.adminsInvites) ?
-                            (options.payload.adminId ? undefined : backend.chats.getAdminsWithInvites(options.payload.chatId)) :
+                            (options.payload.adminId ? undefined : backend.invites.getAdmins(options.payload.chatId.toPeerId(true))) :
                             options.payload.p.adminsInvites
                     ]);
                     if (disposed)
@@ -159,8 +159,8 @@ export function createChatInviteLinksController(options) {
         },
         async createInvite(draft) {
                 var _a;
-                const result = await runSave(() => backend.chats.exportChatInvite({
-                    chatId: options.payload.chatId,
+                const result = await runSave(() => backend.invites.create({
+                    peerId: options.payload.chatId.toPeerId(true),
                     title: draft.title,
                     expireDate: draft.expireDate,
                     usageLimit: draft.usageLimit,
@@ -177,8 +177,8 @@ export function createChatInviteLinksController(options) {
             },
         async editInvite(previous, draft) {
                 var _a;
-                const result = await runSave(() => backend.chats.editExportedChatInvite({
-                    chatId: options.payload.chatId,
+                const result = await runSave(() => backend.invites.edit({
+                    peerId: options.payload.chatId.toPeerId(true),
                     link: previous.link,
                     expireDate: draft.expireDate,
                     usageLimit: draft.usageLimit,
@@ -195,8 +195,8 @@ export function createChatInviteLinksController(options) {
             },
         async revokeInvite(invite) {
                 var _a;
-                const result = await runSave(() => backend.chats.editExportedChatInvite({
-                    chatId: options.payload.chatId,
+                const result = await runSave(() => backend.invites.edit({
+                    peerId: options.payload.chatId.toPeerId(true),
                     link: invite.link,
                     revoked: true
                 }));
@@ -213,7 +213,7 @@ export function createChatInviteLinksController(options) {
                 return revokedInvite;
             },
         async deleteInvite(invite) {
-                const result = await runSave(() => backend.chats.deleteExportedChatInvite(options.payload.chatId, invite.link));
+                const result = await runSave(() => backend.invites.delete(options.payload.chatId.toPeerId(true), invite.link));
                 if (result === undefined && disposed)
                     return false;
                 revoked = revoked.filter((candidate) => candidate.link !== invite.link);
@@ -222,7 +222,7 @@ export function createChatInviteLinksController(options) {
                 return true;
             },
         async deleteAllRevoked() {
-                const result = await runSave(() => backend.chats.deleteRevokedExportedChatInvites(options.payload.chatId, options.payload.adminId));
+                const result = await runSave(() => backend.invites.deleteAllRevoked(options.payload.chatId.toPeerId(true), options.payload.adminId));
                 if (result === undefined && disposed)
                     return false;
                 revoked = [];
@@ -269,14 +269,14 @@ export function createChatInviteLinkController(options) {
         emit();
         try {
             const lastRow = isFreshFetch ? undefined : rows[rows.length - 1];
-            const result = await backend.chats.getChatInviteImporters({
-                chatId: options.payload.chatId,
+            const result = await backend.invites.getImporters({
+                peerId: options.payload.chatId.toPeerId(true),
                 link: options.payload.chatInvite.link,
                 requested: !!options.payload.chatInvite.requested,
-                q: query,
+                query,
                 limit: 50,
                 offsetDate: lastRow?.date,
-                offsetUserId: lastRow?.peerId
+                offsetPeerId: lastRow?.peerId
             });
             if(disposed || currentGeneration !== generation)
                 return false;
@@ -313,7 +313,7 @@ export function createChatInviteLinkController(options) {
                 actionPeerId = peerId;
                 emit();
                 try {
-                    await backend.chats.hideChatJoinRequest(options.payload.chatId, peerId, approved);
+                    await backend.invites.reviewJoinRequest({peerId: options.payload.chatId.toPeerId(true), userPeerId: peerId, approved});
                     rows = rows.filter((row) => peerKey(row.peerId) !== peerKey(peerId));
                     await ((_b = (_a = options.payload).onUpdate) === null || _b === void 0 ? void 0 : _b.call(_a, Object.assign(Object.assign({}, options.payload.chatInvite), { requested: Math.max(0, (options.payload.chatInvite.requested || 0) - 1) })));
                     return true;

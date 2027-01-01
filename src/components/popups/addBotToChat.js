@@ -106,7 +106,7 @@ export default async function showAddBotToChat(options) {
                         langKey: 'Add'
                     }
                 });
-                await backend.messages.addBotToChat(options.botId, chatId, options.startParam);
+                await backend.bots.addToChat({botPeerId: options.botId, chatPeerId: chatId.toPeerId(true), startParam: options.startParam});
                 appImManager.setInnerPeer({ peerId });
             }
         });

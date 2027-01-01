@@ -244,7 +244,7 @@ describe('backend contract & Telegram provider', () => {
       accountNumber: 2
     }, true);
 
-    await backend.all.session.stopAll();
+    await backend.all.session.stop();
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'networkerFactory',
       method: 'stopAll',
@@ -379,9 +379,9 @@ describe('backend contract & Telegram provider', () => {
       expect(backend.peers.peekPeer(999999999)).toBeUndefined();
       expect(backend.users.peekUser(999999999)).toBeUndefined();
       expect(backend.chats.peekChat(999999999)).toBeUndefined();
-      expect(backend.dialogs.peekDialog(999999999)).toBeUndefined();
+      expect(backend.dialogs.peek(999999999)).toBeUndefined();
       expect(backend.profile.peekFullPeer(999999999)).toBeUndefined();
-      expect(backend.messages.peekMessageByPeer(999999999, 1)).toBeUndefined();
+      expect(backend.messages.peek(999999999, 1)).toBeUndefined();
       expect(() => backend.messages.peekGroupsFirstMessage({mid: 1, grouped_id: 'missing-group'})).toThrow();
       expect(backend.session.peekAllTabStates()).toEqual([]);
       expect(backend.session.peekOpenTabsCount()).toBe(0);

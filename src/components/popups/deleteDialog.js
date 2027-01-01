@@ -49,11 +49,11 @@ export default class PopupDeleteDialog {
     const callbackLeave = (event, checked, flush = checkboxes && !!checked.size) => {
       const promise = (async() => {
         const chatId = peerId.toChatId();
-        const isCreator = await backend.chats.canTransferOwnership(chatId);
+        const isCreator = await backend.chats.canTransferOwnership(chatId.toPeerId(true));
         if(isCreator) {
           await transferChatOwnershipAndLeave({chatId});
         } else {
-          await backend.chats.leave(chatId);
+          await backend.chats.leave(chatId.toPeerId(true));
         }
         if(flush) await backend.messages.flushHistory({peerId});
       })();
@@ -82,7 +82,7 @@ export default class PopupDeleteDialog {
           revoke: checkboxes ? !!checked.size : undefined
         });
       } else if(checked.size) {
-        promise = backend.chats.delete(peerId.toChatId());
+        promise = backend.chats.delete(peerId);
       } else {
         return callbackLeave(event, checked);
       }

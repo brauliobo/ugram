@@ -42,7 +42,7 @@ function createDefaultSources() {
     detectLanguage,
     getBrowserLanguage: () => navigator.language.split('-')[0],
     getLanguageSnapshot: I18n.getSnapshot,
-    getMessage: (peerId, mid) => backend.messages.peekMessageByPeer(peerId, mid),
+    getMessage: (peerId, mid) => backend.messages.peek(peerId, mid),
     getMyId: () => backend.session.peekMyId(),
     getSettings: appSettings.getSnapshot,
     subscribeLanguage: (listener) => I18n.subscribe(({snapshot}) => listener(snapshot)),

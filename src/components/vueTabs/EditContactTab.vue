@@ -116,7 +116,7 @@ async function resetPhoto() {
     return;
   isPhotoBusy.value = true;
   try {
-    await backend.profile.uploadContactProfilePhoto({userId: data.value.userId, save: true});
+    await backend.profile.uploadContactPhoto({userId: data.value.userId, save: true});
     await refreshProfile();
     if(!lifecycle.disposed)
       actions.notify('UserInfo.PhotoResetToast');

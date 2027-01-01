@@ -25,7 +25,7 @@ export const actionMethods = {
     }
     const [canGiftPremium, isPremiumPurchaseBlocked] = await Promise.all([
       backend.profile.canGiftPremium(this.peerId.toUserId()),
-      backend.session.peekIsPremiumPurchaseBlocked()
+      backend.session.peekPremiumPurchaseBlocked()
     ]);
     return peerId.isUser() && canGiftPremium && !isPremiumPurchaseBlocked;
   },
@@ -105,7 +105,7 @@ export const actionMethods = {
       const preview = await backend.reactions.previewPaid(options);
       if(!abortSignal.aborted) {
         pending.preview = preview;
-        pending.base = backend.messages.peekMessageByPeer(options.message.peerId, options.message.mid).reactions;
+        pending.base = backend.messages.peek(options.message.peerId, options.message.mid).reactions;
         this.showReactionsPreview(options.message, [preview.results[0]]);
       }
       return;
@@ -117,7 +117,7 @@ export const actionMethods = {
   },
 
   showReactionsPreview({peerId, mid}, changedResults) {
-    const message = backend.messages.peekMessageByPeer(peerId, mid);
+    const message = backend.messages.peek(peerId, mid);
     uiEvents.emit(UI_EVENTS.REACTIONS_PREVIEW, [{message, changedResults, removedResults: []}]);
   },
 
@@ -138,7 +138,7 @@ export const actionMethods = {
       descriptionLangKey: this.isBroadcast ? 'AutoDeleteMessages.InfoChannel' : 'AutoDeleteMessages.InfoChat',
       period: autoDeletePeriod,
       onFinish: (period) => {
-        backend.privacy.setAutoDeletePeriodFor(this.peerId, period);
+        backend.privacy.setPeerAutoDeletePeriod(this.peerId, period);
       }
     }).show();
   },

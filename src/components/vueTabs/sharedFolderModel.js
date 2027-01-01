@@ -187,12 +187,12 @@ export function createSharedFolderController(options) {
       if(!chatlistInvite || isSaving || !getSnapshot().isDirty) return undefined;
       setActionState(true, false, undefined);
       try {
-        const nextInvite = await backend.dialogs.editExportedInvite(
-          filter.id,
-          chatlistInvite.url,
-          selectedPeerIds.slice(),
-          filter.title.text
-        );
+        const nextInvite = await backend.folders.editInvite({
+          folderId: filter.id,
+          slug: chatlistInvite.url,
+          peerIds: selectedPeerIds.slice(),
+          title: filter.title.text
+        });
         chatlistInvite = nextInvite;
         options.onEdit?.(nextInvite);
         return nextInvite;
@@ -207,7 +207,7 @@ export function createSharedFolderController(options) {
       if(!chatlistInvite || isDeleting) return false;
       setActionState(false, true, undefined);
       try {
-        await backend.dialogs.deleteExportedInvite(filter.id, chatlistInvite.url);
+        await backend.folders.deleteInvite(filter.id, chatlistInvite.url);
         options.onDelete?.();
         return true;
       } catch(error) {

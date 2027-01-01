@@ -27,7 +27,7 @@ export default class PopupPaymentShipping {
   }
 
   async submit(data) {
-    const requestedInfo = await backend.payments.validateRequestedInfo(this.inputInvoice, data, data.save);
+    const requestedInfo = await backend.payments.validateRequestedInfo({invoice: this.inputInvoice, info: data, save: data.save});
     this.popup.dispatchEvent('finish', {shippingAddress: data, requestedInfo});
     this.popup.hide();
     return requestedInfo;

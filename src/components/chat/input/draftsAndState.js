@@ -147,7 +147,7 @@ export const draftAndStateMethods = {
       return;
     }
     const peerId = this.chat.peerId;
-    backend.account.isPeerLocalMuted({peerId, respectType: false}).then((muted) => {
+    backend.account.isPeerMuted({peerId, respectType: false}).then((muted) => {
       if(this.chat.peerId !== peerId) {
         return;
       }
@@ -208,7 +208,7 @@ export const draftAndStateMethods = {
     }
     const threadId = this.chat.type === ChatType.Discussion ? undefined : this.chat.threadId;
     const dialog = this.chat.monoforumThreadId ?
-      await backend.dialogs.getMonoforumDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
+      await backend.monoforums.getDialogByParent(this.chat.peerId, this.chat.monoforumThreadId) :
       (!threadId && getDialog(this.chat.peerId)) ||
       await backend.dialogs.getAnyDialog(this.chat.peerId, threadId);
     if(backend.model.dialog.isSavedDialog(dialog)) {
@@ -217,7 +217,7 @@ export const draftAndStateMethods = {
     assumeType(dialog);
     const count = dialog?.unread_count;
     setBadgeContent(this.goDownUnreadBadge, '' + (count || ''));
-    const isPeerLocalMuted = await backend.account.isPeerLocalMuted({
+    const isPeerLocalMuted = await backend.account.isPeerMuted({
       peerId: this.chat.peerId,
       respectType: true,
       threadId: this.chat.threadId
@@ -377,7 +377,7 @@ export const draftAndStateMethods = {
     if(!draft) {
       const isMonoforumParent = this.chat.isMonoforum && !this.chat.monoforumThreadId;
       draft = !isMonoforumParent ?
-        await backend.messages.getDraft(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId) :
+        await backend.drafts.get(this.chat.peerId, this.chat.threadId || this.chat.monoforumThreadId) :
         undefined;
       if(!draft) {
         if(force) {
@@ -511,7 +511,7 @@ export const draftAndStateMethods = {
     const [isBot, userFull, globalPrivacy] = await Promise.all([
       backend.peers.isBot(peerId),
       backend.profile.getProfile(peerId.toUserId()),
-      backend.privacy.getGlobalPrivacySettings()
+      backend.privacy.getGlobalSettings()
     ]);
     if(this.chat?.peerId !== peerId) {
       return;

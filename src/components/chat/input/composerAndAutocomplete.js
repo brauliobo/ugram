@@ -288,7 +288,7 @@ export const composerAndAutocompleteMethods = {
     }
     if(ephemeralComposer && this.lastTimeType) {
       this.lastTimeType = 0;
-      backend.messages.setTyping(this.chat.peerId, backend.model.input.typingAction(TypingActionKind.CANCEL), undefined, this.chat.threadId);
+      backend.messages.setTyping({peerId: this.chat.peerId, action: backend.model.input.typingAction(TypingActionKind.CANCEL), threadId: this.chat.threadId});
     }
     if(ephemeralComposer && this.inlineHelper) {
       this.inlineHelper.toggle(true, true);

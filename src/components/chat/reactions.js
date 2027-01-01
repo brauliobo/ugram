@@ -38,7 +38,7 @@ function getPaidReactionAvailable(peerId) {
             PAID_REACTION_AVAILABLE.set(peerId, value);
             return value;
         }
-        value = backend.reactions.isPaidReactionAvailable(peerId);
+        value = backend.reactions.isPaidAvailable(peerId);
         PAID_REACTION_AVAILABLE.set(peerId, value);
         if(value instanceof Promise) {
             value.then((resolved) => PAID_REACTION_AVAILABLE.set(peerId, resolved), () => PAID_REACTION_AVAILABLE.delete(peerId));

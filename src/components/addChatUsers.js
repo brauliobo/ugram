@@ -17,7 +17,7 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
         if (!missingInvitees.length) {
             return;
         }
-        const inviteLink = await backend.profile.getChatInviteLink(chatId);
+        const inviteLink = await backend.chats.getPrimaryInviteLink(chatId.toPeerId(true));
         const premiumRequireIds = new Set();
         const canInviteAsPremiumIds = new Set();
         const missingInviteeIds = missingInvitees.map((invitee) => {

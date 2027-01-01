@@ -55,7 +55,7 @@ export default async function openCommunityLinkedChat(options) {
             return;
         }
         const result = await handleChannelsTooMuch(() => {
-            return backend.chats.joinChannel(options.peerId.toChatId());
+            return backend.channels.join(options.peerId);
         });
         if(backend.model.chatInvite.kind(result) === ChatInviteKind.WEB_VIEW) {
             void appImManager.openJoinChatWebView(result);

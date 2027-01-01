@@ -32,13 +32,7 @@ export function createMemoryUsersService(store, _events, context) {
       return [...store.users.values()].find((u) => u.handle.toLowerCase() === normalized) ||
         [...store.chats.values()].find((c) => c.handle.toLowerCase() === normalized);
     },
-    resolveUserRef: (userId) => makeMemoryPeerRef(Number(userId)),
-    searchContacts: (query = '') => {
-      const q = String(query).toLowerCase();
-      return [...store.users.values()]
-        .filter((u) => `${u.firstName} ${u.lastName} ${u.handle}`.toLowerCase().includes(q))
-        .map((u) => u.id);
-    }
+    resolveUserRef: (userId) => makeMemoryPeerRef(Number(userId))
   }, {
     peekUser: (userId) => getUser(userId)
   });

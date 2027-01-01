@@ -231,10 +231,10 @@ export default function showPickUserPopup(options) {
         }
         const limit = 20;
         const result = nextIsMonoforum ?
-          await backend.dialogs.getMonoforumDialogs({
+          await backend.monoforums.getDialogs({
             parentPeerId: peerId,
             limit,
-            offsetIndex
+            cursor: offsetIndex
           }) :
           await backend.dialogs.getDialogs({
             query: q,
@@ -323,7 +323,7 @@ export default function showPickUserPopup(options) {
       controller: {
         async select(filterId) {
           const available = REAL_FOLDERS.has(filterId) ||
-            ((await backend.dialogs.isFilterIdAvailable(filterId)) ?? true);
+            ((await backend.folders.isIdAvailable(filterId)) ?? true);
           if(!available) {
             showLimitPopup('folders');
             return false;

@@ -330,7 +330,7 @@ export const BubblesLifecycleMixin = {
               mids.push(mid);
           });
           byPeers.forEach((mids, peerId) => {
-              backend.messages.incrementMessageViews(peerId, mids);
+              backend.messages.recordViews(peerId, mids);
           });
       }, 1000, false, true);
       this.setupReadMetrics();

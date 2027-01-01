@@ -51,9 +51,9 @@ export default function createFolderContextMenu({appSidebarLeft, appDialogsManag
                 icon: 'readchats',
                 text: 'MarkAllAsRead',
                 onClick: () => {
-                    backend.dialogs.markFolderAsRead(clickFilterId);
+                    backend.folders.markRead(clickFilterId);
                 },
-                verify: async () => { return !!(await backend.dialogs.getFolderUnreadCount(clickFilterId)).unreadCount; }
+                verify: async () => { return !!(await backend.folders.getUnreadCount(clickFilterId)).unreadCount; }
             }, {
                 icon: 'delete',
                 className: 'danger',

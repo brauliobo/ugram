@@ -281,7 +281,7 @@ export class BoostsViaGiftsController {
       if(this.prepaidGiveaway) {
         const {default: confirmationPopup} = await import('@components/confirmationPopup');
         await confirmationPopup({titleLangKey: 'BoostingStartGiveawayConfirmTitle', descriptionLangKey: 'BoostingStartGiveawayConfirmText', button: {langKey: 'Start'}});
-        await backend.payments.launchPrepaidGiveaway(this.peerId, this.prepaidGiveaway.id, purpose);
+        await backend.payments.launchPrepaidGiveaway({peerId: this.peerId, id: this.prepaidGiveaway.id, purpose});
       } else {
         const inputInvoice = !this.snapshot.specific && this.snapshot.stars ?
           backend.model.input.invoice({kind: InvoiceKind.STARS, purpose}) :

@@ -73,7 +73,7 @@ async function updateSubtitle(dialogElement, peerId) {
 const controller = createBlockedUsersController({
     peerIds: props.peerIds,
     getBlocked: (offset, limit) => backend.users.getBlocked(offset, limit),
-    toggleBlock: (peerId, block) => backend.users.toggleBlock(peerId, block),
+    toggleBlock: (peerId, block) => backend.users.setBlocked({peerId, blocked: block}),
     list: listAdapter,
     eventSource: backend.events
 });

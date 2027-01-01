@@ -25,13 +25,13 @@ export function createNewChannelController(options) {
       if(state.disposed || state.submitting || !validateNewChannelFields(submission.title, submission.about).canSubmit)
         return false;
       return state.run(async() => {
-        const channelId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
+        const channelId = await options.handleChannelsTooMuch(() => backend.channels.create({
           title: submission.title.trim(),
           about: submission.about.trim(),
           broadcast: true
         }));
         void uploadCreationAvatar(
-          (chatId, inputFile) => backend.chats.editPhoto(chatId, inputFile),
+          (chatId, inputFile) => backend.chats.editPhoto(chatId.toPeerId(true), inputFile),
           channelId,
           submission.uploadAvatar,
           options.onError

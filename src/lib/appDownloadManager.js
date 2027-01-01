@@ -166,7 +166,7 @@ export class AppDownloadManager {
         const promise = this.d(fileName, () => {
             let cb;
             if (type === 'url') {
-                cb = backend.files.downloadMediaURL;
+                cb = backend.files.getMediaUrl;
             }
             else if (type === 'void' /*  || type === 'disc' */) {
                 cb = backend.files.downloadMediaVoid;

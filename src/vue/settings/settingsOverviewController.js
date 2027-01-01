@@ -107,7 +107,7 @@ export function createSettingsOverviewController(options = {}) {
   };
 
   const loadWalletPage = async(version, offset = '') => {
-    const result = await backend.payments.getStarsTransactions(offset, undefined, state.ton);
+    const result = await backend.payments.getStarsTransactions({offset, ton: state.ton});
     if(!isCurrent(version)) return;
     publish({
       history: offset ? [...state.history, ...(result.history || []).map((item) => presentTransaction(item, state.ton))] :
@@ -148,7 +148,7 @@ export function createSettingsOverviewController(options = {}) {
     try {
       const [contactPeerIds, discovered] = await Promise.all([
         backend.users.getContactsPeerIds(query, false, 'name', 50),
-        query ? backend.users.searchContacts(query, 50).then((result) => [...result.my_results, ...result.results]) :
+        query ? backend.contacts.search(query, 50).then((result) => [...result.my_results, ...result.results]) :
           backend.messages.getTopMessages({folderId: 0, limit: 50}).then((result) => result?.dialogs?.map((dialog) => dialog.peerId) || [])
       ]);
       const unique = new Map([...contactPeerIds, ...discovered].map((peerId) => [String(peerId), peerId]));

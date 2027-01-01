@@ -111,7 +111,7 @@ export function loadChats(searchSuper) {
           }
         })
         .catch(() => undefined),
-      offlinePromise.then((offline) => offline ? undefined : backend.chats.getSponsoredPeers(query))
+      offlinePromise.then((offline) => offline ? undefined : backend.channels.getSponsoredPeers(query))
         .then(onLoad)
         .then((peers) => {
           if(!peers?.length) {
@@ -151,7 +151,7 @@ export function loadChats(searchSuper) {
           }
         })
         .catch(() => undefined),
-      offlinePromise.then((offline) => offline ? undefined : backend.users.searchContacts(query, 20))
+      offlinePromise.then((offline) => offline ? undefined : backend.contacts.search(query, 20))
         .then(onLoad)
         .then((contacts) => {
           if(contacts) {
@@ -378,7 +378,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
 
   if(userId) {
     const LOAD_COUNT = !searchSuper.membersList ? 50 : 200;
-    return backend.users.getCommonChats(userId, LOAD_COUNT, searchSuper.nextRates[mediaTab.type]).then((messagesChats) => {
+    return backend.contacts.getCommonChats({peerId: userId, limit: LOAD_COUNT, cursor: searchSuper.nextRates[mediaTab.type]}).then((messagesChats) => {
       if(!middleware()) {
         return;
       }
@@ -509,9 +509,9 @@ export async function loadSimilarChannels(searchSuper, {mediaTab}) {
     middlewareHelper.clean();
     const middleware = middlewareHelper.get();
     const [messagesChats, premiumLimit, isPremiumFeaturesHidden] = await Promise.all([
-      backend.chats.getChannelRecommendations(searchSuper.searchContext.peerId.toChatId()),
+      backend.channels.getRecommendations(searchSuper.searchContext.peerId),
       backend.session.getLimit('recommendedChannels', true),
-      backend.session.peekIsPremiumFeaturesHidden()
+      backend.session.peekPremiumFeaturesHidden()
     ]);
     const chatlist = await renderChats(messagesChats.chats, middleware);
     if(!middleware()) {
@@ -618,7 +618,7 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
       if(!middleware()) return;
       peerIds = localBroadcasts.map((dialog) => dialog.peerId);
     } else {
-      const {results: globalResults} = await backend.users.searchContacts(searchSuper.searchContext.query, 200)
+      const {results: globalResults} = await backend.contacts.search(searchSuper.searchContext.query, 200)
         .catch(() => ({results: []}));
       if(!middleware()) return;
       const filteredResults = await filterAsync(globalResults, (user) => backend.peers.isBroadcast(user));
@@ -653,7 +653,7 @@ export async function loadChannels(searchSuper, {mediaTab, middleware}) {
     void searchSuper.renderPeerDialogs(channelDialogs.map((dialog) => dialog.peerId), group, middleware);
   }
   if(!offline) {
-    const recommendations = await backend.chats.getChannelRecommendations().catch(() => ({chats: []}));
+    const recommendations = await backend.channels.getRecommendations().catch(() => ({chats: []}));
     if(!middleware()) return;
     if(recommendations.chats.length) {
       const group = createSearchGroup({name: 'SimilarChannels', type: 'channels', middleware});
@@ -691,7 +691,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     group.setActive();
     const {results: globalResults} = offline ?
       {results: []} :
-      await backend.users.searchContacts(searchSuper.searchContext.query, 200).catch(() => ({results: []}));
+      await backend.contacts.search(searchSuper.searchContext.query, 200).catch(() => ({results: []}));
     if(!middleware()) return;
     const filteredResults = await filterAsync(globalResults, (user) => backend.peers.isBot(user));
     if(!middleware()) return;
@@ -706,7 +706,7 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     searchSuper.loaded[mediaTab.type] = true;
     return;
   }
-  const myTopApps = await backend.users.getTopPeers('bots_app').catch(() => []);
+  const myTopApps = await backend.contacts.getTopPeers('bots_app').catch(() => []);
   if(!middleware()) return;
   if(searchSuper.pendingClearTabs?.delete(mediaTab.type)) {
     mediaTab.itemsTab.replaceChildren();

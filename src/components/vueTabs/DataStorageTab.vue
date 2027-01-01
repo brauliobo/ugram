@@ -94,7 +94,7 @@ function triggerSyncNow() {
 function clearHistory() {
   const clearPromise = props.ugramManager ?
     props.ugramManager.clearRecords() :
-    backend.history.clearRecords();
+    backend.localHistory.clearAll();
   void clearPromise.then(() => {
     toastNew({langPackKey: 'Ugram.History.Cleared'});
   });

@@ -35,7 +35,7 @@ export default class PopupStarReaction {
     const [peerTitleNode, message, privacy] = await Promise.all([
       wrapPeerTitle({peerId: this.peerId, plainText: true}),
       backend.messages.getMessageByPeer(this.peerId, this.mid),
-      backend.reactions.getPaidReactionPrivacy()
+      backend.reactions.getPaidPrivacy()
     ]);
     if(this.destroyed || this.popup.destroyed) return;
     const peerTitle = typeof peerTitleNode === 'string' ?

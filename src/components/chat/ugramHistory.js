@@ -94,7 +94,7 @@ function getPeerHistorySummaryMapCached(peerId) {
     ) {
         return pending.promise;
     }
-    const promise = Promise.resolve(backend.history.getPeerHistorySummaryMap(peerId)).then((map) => {
+    const promise = Promise.resolve(backend.localHistory.getPeerSummaryMap(peerId)).then((map) => {
         const normalized = map || {};
         if(
             globalInvalidationVersion === currentGlobalVersion &&
@@ -239,7 +239,7 @@ function attachHistoryHoverHandlers(badge, context, summary, isDeleted) {
         let details = [];
         if(backend.supports('localHistory') && currentContext?.message) {
             try {
-                const records = await backend.history.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
+                const records = await backend.localHistory.getMessageHistory(currentContext.message.peerId, currentContext.message.mid);
                 details = formatHistoryDetailsSummary(records, isDeletedMode);
             } catch(_error) {
                 details = [];
@@ -684,7 +684,7 @@ class PopupUgramMessageHistory extends PopupElement {
         this.render();
     }
     async render() {
-        const records = await backend.history.getMessageHistory(this.peerId, this.mid);
+        const records = await backend.localHistory.getMessageHistory(this.peerId, this.mid);
         if(!records.length) {
             const empty = document.createElement('div');
             empty.classList.add('row', 'no-subtitle');

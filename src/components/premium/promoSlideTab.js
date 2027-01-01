@@ -185,7 +185,7 @@ export default class PromoSlideTab {
                 headingTextTitle.classList.add('smaller-text');
                 const [peerTitle, doc] = await Promise.all([
                     wrapPeerTitle({ peerId: this.options.peerId }),
-                    backend.stickers.getCustomEmojiDocument(this.options.emojiStatusId)
+                    backend.stickers.getCustomEmoji(this.options.emojiStatusId)
                 ]);
                 if (doc.stickerSetInput) {
                     const stickerset = await backend.stickers.getStickerSet(doc.stickerSetInput);
@@ -232,7 +232,7 @@ export default class PromoSlideTab {
             premiumImageContainer.classList.add('popup-premium-header-image-container');
             if (this.options.emojiStatusId) {
                 premiumImageContainer.classList.add('is-emoji-status');
-                const doc = await backend.stickers.getCustomEmojiDocument(this.options.emojiStatusId);
+                const doc = await backend.stickers.getCustomEmoji(this.options.emojiStatusId);
                 await wrapSticker({
                     doc,
                     div: premiumImageContainer,

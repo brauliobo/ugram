@@ -276,7 +276,7 @@ async function deleteDrafts() {
                 isDanger: true,
                 callback: () => {
                     isDeleting.value = true;
-                    void backend.messages.clearAllDrafts().finally(() => {
+                    void backend.drafts.clearAll().finally(() => {
                         isDeleting.value = false;
                     });
                 }

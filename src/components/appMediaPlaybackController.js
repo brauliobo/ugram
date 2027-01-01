@@ -462,7 +462,7 @@ export class AppMediaPlaybackController extends EventListenerBase {
       isScheduled: !!this.searchContext?.isScheduled,
       getMedia: (peerId, mid, isScheduled) => this.getMedia(peerId, mid, isScheduled),
       mediaDetails: this.mediaDetails,
-      getMessageByPeer: (peerId, mid) => backend.messages.peekMessageByPeer(peerId, mid),
+      getMessageByPeer: (peerId, mid) => backend.messages.peek(peerId, mid),
       getMediaFromMessage: (msg, onlyInner, idx) => backend.model.message.media(msg, onlyInner, idx)
     });
   }

@@ -23,7 +23,7 @@ export default async function createChatAdministratorsSource(options) {
                 checked: backend.model.peer.isAntispam(chatFull),
                 disabled: !backend.model.peer.hasRights(chat, 'delete_messages'),
                 toggle: (checked) => handleChannelsTooMuch(() => {
-                    return backend.chats.toggleAntiSpam(chatId, checked);
+                    return backend.chats.setAntiSpam(chatId.toPeerId(true), checked);
                 })
             } : undefined,
             createSelector: (selectorOptions) => {

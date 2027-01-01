@@ -629,7 +629,7 @@ export class UiNotificationsManager {
             return reaction.emoticon;
         }
         if ((reaction === null || reaction === void 0 ? void 0 : reaction._) === 'reactionCustomEmoji') {
-            const doc = await accountBackend.stickers.getCustomEmojiDocument(reaction.document_id);
+            const doc = await accountBackend.stickers.getCustomEmoji(reaction.document_id);
             return doc === null || doc === void 0 ? void 0 : doc.stickerEmojiRaw;
         }
     }

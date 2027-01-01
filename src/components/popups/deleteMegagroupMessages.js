@@ -117,7 +117,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       const promises = [];
       if(actions.has('ban') && restricting) {
         const rights = this.chatPermissions.takeOut();
-        promises.push(backend.chats.editBanned(peerId.toChatId(), fromId, rights));
+        promises.push(backend.chats.editBanned({peerId, memberPeerId: fromId, bannedRights: rights}));
       } else if(actions.has('ban')) {
         promises.push(backend.chats.kickFromChannel(peerId.toChatId(), fromId));
       }
@@ -129,7 +129,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
             participantPeerId: fromId
           }));
         } else {
-          promises.push(backend.messages.reportSpamMessages(peerId, fromId, mids));
+          promises.push(backend.messages.reportSpamMessages({peerId, participantPeerId: fromId, messageIds: mids}));
         }
       }
       if(actions.has('delete')) {
@@ -161,7 +161,7 @@ export default class PopupDeleteMegagroupMessages extends PopupElement {
       });
     }
     if(this.messages.length) {
-      backend.messages.deleteMessages(peerId, mids, true);
+      backend.messages.delete({peerId, messageIds: mids, forEveryone: true});
     }
     this.onConfirm?.();
     return true;

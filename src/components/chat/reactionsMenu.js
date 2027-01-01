@@ -173,7 +173,7 @@ export class ChatReactionsMenu {
                     const availableEffects = await backend.reactions.searchAvailableEffects({ q });
                     return this.splitAvailableEffects(availableEffects);
                 } : async(q) => {
-                    const emojis = await backend.stickers.prepareAndSearchEmojis({ q, limit: Infinity, minChars: 1, addCustom: true });
+                    const emojis = await backend.stickers.searchEmojis({ q, limit: Infinity, minChars: 1, addCustom: true });
                     return {
                         emojis: emojis.filter((emoji) => {
                             if (!emoji.docId) {

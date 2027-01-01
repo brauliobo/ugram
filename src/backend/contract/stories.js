@@ -4,7 +4,7 @@ export const storiesContract = defineDomainContract({
   domain: 'stories',
   methods: {
     activateStealthMode: command({feature: 'stories'}),
-    cantPinDeleteStories: query({feature: 'stories'}),
+    cantPinDeleteStories: query({feature: 'core'}),
     deleteStories: command({feature: 'stories'}),
     editStory: command({feature: 'stories'}),
     getAlbums: query({feature: 'stories'}),
@@ -23,7 +23,7 @@ export const storiesContract = defineDomainContract({
     getStoryViewsList: query({feature: 'stories'}),
     getUnreadType: query({feature: 'stories'}),
     hasArchive: query({feature: 'stories'}),
-    hasRights: query({feature: 'stories'}),
+    hasRights: query({feature: 'core'}),
     readStories: command({feature: 'stories'}),
     reorderAlbums: command({feature: 'stories'}),
     reportStory: command({feature: 'stories'}),

@@ -29,7 +29,7 @@ export default class PopupToggleReadDate extends PopupElement {
         lockedText: 'PremiumLastSeenText1Locked',
         buttonText1: 'PremiumLastSeenButton1',
         onClick: async() => {
-          await backend.privacy.setPrivacy('inputPrivacyKeyStatusTimestamp', [backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)]);
+          await backend.privacy.setRule('inputPrivacyKeyStatusTimestamp', [backend.model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)]);
           this.hide();
           toastNew({langPackKey: 'PremiumLastSeenSet'});
         },
@@ -43,9 +43,9 @@ export default class PopupToggleReadDate extends PopupElement {
         lockedText: 'PremiumReadText1Locked',
         buttonText1: 'PremiumReadButton1',
         onClick: async() => {
-          const globalPrivacy = await backend.privacy.getGlobalPrivacySettings();
+          const globalPrivacy = await backend.privacy.getGlobalSettings();
           const draft = backend.model.privacy.toGlobalPrivacyDraft(globalPrivacy);
-          await backend.privacy.setGlobalPrivacySettings(
+          await backend.privacy.setGlobalSettings(
             backend.model.input.globalPrivacySettings({...draft, hideReadMarks: false})
           );
           this.hide();
@@ -60,7 +60,7 @@ export default class PopupToggleReadDate extends PopupElement {
     const details = map[this.type];
     const [titles, isPremiumPurchaseBlocked, stickerContainer] = await Promise.all([
       Promise.all(new Array(2).fill(0).map(() => wrapPeerTitle({peerId: this.peerId, onlyFirstName: true}))),
-      backend.session.peekIsPremiumPurchaseBlocked(),
+      backend.session.peekPremiumPurchaseBlocked(),
       wrapLocalSticker({
         width: 86,
         height: 86,

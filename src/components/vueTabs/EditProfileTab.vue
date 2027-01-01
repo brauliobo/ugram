@@ -124,7 +124,7 @@ async function addBirthday() {
 async function openPersonalChannelPicker() {
   let channelIds;
   try {
-    channelIds = await backend.profile.getAdminedPersonalChannels();
+    channelIds = await backend.profile.getPersonalChannelCandidates();
   } catch(error) {
     showError('getAdminedPersonalChannels error:', error);
     return;
@@ -294,8 +294,8 @@ function initializeUsernames(user) {
   unsubscribeUsername = usernameController.subscribe((snapshot) => usernameSnapshot.value = snapshot);
   usernamesController = createEditProfileUsernamesController({
     usernames: user.usernames,
-    toggleUsername: ({username, active}) => backend.users.toggleUsername({peerId: backend.session.peekMyId(), username, active}),
-    reorderUsernames: (order) => backend.users.reorderUsernames({peerId: backend.session.peekMyId(), order}),
+    toggleUsername: ({username, active}) => backend.usernames.toggle({peerId: backend.session.peekMyId(), username, active}),
+    reorderUsernames: (order) => backend.usernames.reorder({peerId: backend.session.peekMyId(), order}),
     onError: (error) => void showUsernamesError(error)
   });
   unsubscribeUsernames = usernamesController.subscribe((snapshot) => usernamesSnapshot.value = snapshot);

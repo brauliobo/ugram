@@ -43,7 +43,7 @@ export function createUnconfirmedAuthorizationsSource(options) {
 }
 
 const source = createUnconfirmedAuthorizationsSource({
-  getCurrent: () => backend.account.getUnconfirmedAuthorizations(),
+  getCurrent: () => backend.account.getUnconfirmedSessions(),
   subscribe: (listener) => backend.events.on(BACKEND_EVENTS.UNCONFIRMED_AUTHORIZATIONS_UPDATE, listener)
 });
 

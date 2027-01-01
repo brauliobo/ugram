@@ -61,7 +61,7 @@ export class GroupForumTab extends ForumTab {
             const chat = appImManager.chat;
             const peerId = this.peerId;
             this._close();
-            await backend.chats.toggleViewForumAsMessages(peerId.toChatId(), true);
+            await backend.forums.setViewAsMessages(peerId, true);
             appImManager[(chat === null || chat === void 0 ? void 0 : chat.peerId) === peerId ? 'setPeer' : 'setInnerPeer'](this.getOptionsForMessages());
         };
     }
@@ -214,7 +214,7 @@ export class GroupForumTab extends ForumTab {
     }
     async getPinnedTopicOrder() {
         try {
-            const order = await backend.dialogs.getPinnedOrders(this.peerId);
+            const order = await backend.dialogs.getPinnedOrder(this.peerId);
             return mergeForumTopicOrder([], order);
         }
         catch(error) {
@@ -363,7 +363,7 @@ export class GroupForumTab extends ForumTab {
         const rollbackOrder = this.topicCommittedOrder.slice();
         const request = (async() => {
             try {
-                await backend.messages.reorderPinnedForumTopics(this.peerId, order, true);
+                await backend.forums.reorderPinnedTopics({peerId: this.peerId, topicIds: order, force: true});
                 this.topicCommittedOrder = order.slice();
             }
             catch(error) {

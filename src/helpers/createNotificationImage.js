@@ -10,7 +10,7 @@ let avatarGradients;
 export default async function createNotificationImage(peerId, peerTitle, accountBackend = backend) {
     const peerPhoto = await accountBackend.peers.getPeerPhoto(peerId);
     if (peerPhoto) {
-        const blob = await accountBackend.profile.downloadAvatar(peerId, peerPhoto, 'photo_small');
+        const blob = await accountBackend.profile.downloadAvatar({peerId, photo: peerPhoto, size: 'photo_small'});
         if (blob) {
             return readBlobAsDataURL(blob);
         }

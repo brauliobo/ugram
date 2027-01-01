@@ -397,11 +397,11 @@ export const BubblesHistoryLoaderMixin = {
                   var _a, _b;
                   const {peerId} = this.chat;
                   const {items: logs, isStart, isEnd} = await backend.chats.getAdminLogs({
-                      channelId: peerId.toChatId(),
-                      search: this.inChatQuery,
-                      admins: (_a = this.committedLogsFilters) === null || _a === void 0 ? void 0 : _a.admins,
-                      flags: (_b = this.committedLogsFilters) === null || _b === void 0 ? void 0 : _b.flags,
-                      offsetId,
+                      peerId,
+                      query: this.inChatQuery,
+                      adminPeerIds: (_a = this.committedLogsFilters) === null || _a === void 0 ? void 0 : _a.admins,
+                      filter: (_b = this.committedLogsFilters) === null || _b === void 0 ? void 0 : _b.flags,
+                      cursor: offsetId,
                       limit,
                       backLimit
                   });
@@ -846,7 +846,7 @@ export const BubblesHistoryLoaderMixin = {
           (this.chat.setPeerPromise ? Promise.resolve(this.chat.setPeerPromise) : Promise.resolve());
       Promise.all([
           readyPromise,
-          backend.history.getPreservedMessages(peerId)
+          backend.localHistory.getPreservedMessages(peerId)
       ]).then(([, messages]) => {
           if(!middleware() || this.peerId !== peerId || !messages?.length) {
               return;

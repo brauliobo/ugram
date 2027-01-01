@@ -78,10 +78,10 @@ export function mountSidebarCompatibilityE2E() {
     hash: 42,
     location: 'Dubai, UAE'
   }]);
-  const originalConfirm = backend.account.confirmUnconfirmedAuthorization;
-  const originalReset = backend.account.resetAuthorization;
-  backend.account.confirmUnconfirmedAuthorization = async() => true;
-  backend.account.resetAuthorization = async() => true;
+  const originalConfirm = backend.account.confirmSession;
+  const originalReset = backend.account.terminateSession;
+  backend.account.confirmSession = async() => true;
+  backend.account.terminateSession = async() => true;
   const authorizationController = createNewAuthorizationController({
     actions: {
       showAuthorizationConfirmed: () => state.authConfirmed++,
@@ -101,8 +101,8 @@ export function mountSidebarCompatibilityE2E() {
     destroy() {
       if(state.destroyed) return;
       state.destroyed = true;
-      backend.account.confirmUnconfirmedAuthorization = originalConfirm;
-      backend.account.resetAuthorization = originalReset;
+      backend.account.confirmSession = originalConfirm;
+      backend.account.terminateSession = originalReset;
       pendingController.dispose();
       authorizationController.dispose();
       pendingMount.unmount();

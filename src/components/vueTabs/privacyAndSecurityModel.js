@@ -74,7 +74,7 @@ export async function loadPrivacyAndSecurityData(payload) {
             Promise.resolve(payload.globalPrivacy),
             Promise.resolve(payload.webAuthorizations),
             backend.users.getBlocked(),
-            backend.privacy.getPasswordState(),
+            backend.privacy.getTwoFactorState(),
             backend.settings.getState(),
             backend.privacy.getDefaultAutoDeletePeriod(),
             backend.privacy.getContentSettings()
@@ -138,7 +138,7 @@ export function createPrivacyAndSecurityController(options) {
             return;
         }
         try {
-            const rules = await backend.privacy.getPrivacy(key);
+            const rules = await backend.privacy.getRule(key);
             if (!disposed)
                 setPrivacyRow(key, describePrivacyRules(rules));
         }
@@ -203,7 +203,7 @@ export function createPrivacyAndSecurityController(options) {
     };
     const refreshWebAuthorizations = async() => {
         try {
-            const webAuthorizations = await backend.account.getWebAuthorizations();
+            const webAuthorizations = await backend.account.getWebSessions();
             if (disposed)
                 return;
             update({ webAuthorizations });
@@ -225,7 +225,7 @@ export function createPrivacyAndSecurityController(options) {
             const settings = backend.model.privacy.applyGlobalSettings(globalPrivacy, {
                 archiveAndMuteNonContacts: snapshot.newChatsEnabled
             });
-            const saved = await backend.privacy.setGlobalPrivacySettings(settings);
+            const saved = await backend.privacy.setGlobalSettings(settings);
             globalPrivacy = saved;
             initialNewChatsEnabled = backend.model.privacy.isArchiveAndMuteNonContacts(saved);
             update({ globalPrivacy: saved, newChatsEnabled: initialNewChatsEnabled });

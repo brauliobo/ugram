@@ -138,11 +138,11 @@ async function resolveSenderTitles(items) {
 
 watch(sendAsPeerId, (nextPeerId) => {
   if(myReactor.value && message.value?.peerId) {
-    backend.reactions.togglePaidReactionPrivacy(
-      message.value.peerId,
-      message.value.mid,
-      nextPeerId
-    );
+    backend.reactions.setPaidPrivacy({
+      peerId: message.value.peerId,
+      messageId: message.value.mid,
+      sendAsPeerId: nextPeerId
+    });
   }
 });
 

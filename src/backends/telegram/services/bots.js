@@ -2,9 +2,9 @@ import {createManagerService} from '../transport';
 
 export const botsBindings = Object.freeze({
   allowSendMessage: ['appBotsManager', 'allowSendMessage'],
-  callbackButtonClick: ['appInlineBotsManager', 'callbackButtonClick'],
+  callbackButtonClick: ['appInlineBotsManager', 'callbackButtonClick', ({peerId, mid, button, game}) => [peerId, mid, button, game]],
   canSendMessage: ['appBotsManager', 'canSendMessage'],
-  checkBotDownloadFileParams: ['appBotsManager', 'checkBotDownloadFileParams'],
+  checkBotDownloadFileParams: ['appBotsManager', 'checkBotDownloadFileParams', ({botId, fileName, url}) => [botId, fileName, url]],
   checkSwitchReturn: ['appInlineBotsManager', 'checkSwitchReturn'],
   checkUsername: ['appBotsManager', 'checkUsername'],
   clearBotDeviceStorage: ['appBotsManager', 'clearBotDeviceStorage'],
@@ -13,22 +13,28 @@ export const botsBindings = Object.freeze({
   getAttachMenuBots: ['appAttachMenuBotsManager', 'getAttachMenuBots'],
   getBotApp: ['appAttachMenuBotsManager', 'getBotApp'],
   getBotRecommendations: ['appBotsManager', 'getBotRecommendations'],
-  getInlineResults: ['appInlineBotsManager', 'getInlineResults'],
+  getInlineResults: ['appInlineBotsManager', 'getInlineResults', ({peerId, botId, query, offset, geo}) => [peerId, botId, query, offset, geo]],
   getPopularAppBots: ['appAttachMenuBotsManager', 'getPopularAppBots'],
   getPreparedMessage: ['appBotsManager', 'getPreparedMessage'],
-  invokeWebViewCustomMethod: ['appAttachMenuBotsManager', 'invokeWebViewCustomMethod'],
+  invokeWebViewCustomMethod: ['appAttachMenuBotsManager', 'invokeWebViewCustomMethod', ({botId, customMethod, params}) => [botId, customMethod, params]],
   prolongWebView: ['appAttachMenuBotsManager', 'prolongWebView'],
   readBotDeviceStorage: ['appBotsManager', 'readBotDeviceStorage'],
   readBotInternalStorage: ['appBotsManager', 'readBotInternalStorage'],
   requestWebView: ['appAttachMenuBotsManager', 'requestWebView'],
-  sendInlineResult: ['appInlineBotsManager', 'sendInlineResult'],
-  sendWebViewData: ['appAttachMenuBotsManager', 'sendWebViewData'],
-  switchInlineQuery: ['appInlineBotsManager', 'switchInlineQuery'],
-  switchToPM: ['appInlineBotsManager', 'switchToPM'],
-  toggleBotInAttachMenu: ['appAttachMenuBotsManager', 'toggleBotInAttachMenu'],
+  sendInlineResult: ['appInlineBotsManager', 'sendInlineResult', ({peerId, botId, queryAndResultIds, options}) => [peerId, botId, queryAndResultIds, options]],
+  sendWebViewData: ['appAttachMenuBotsManager', 'sendWebViewData', ({botId, buttonText, data}) => [botId, buttonText, data]],
+  switchInlineQuery: ['appInlineBotsManager', 'switchInlineQuery', ({peerId, threadId, botId, query}) => [peerId, threadId, botId, query]],
+  switchToPM: ['appInlineBotsManager', 'switchToPM', ({fromPeerId, botId, startParam}) => [fromPeerId, botId, startParam]],
+  toggleBotInAttachMenu: ['appAttachMenuBotsManager', 'toggleBotInAttachMenu', ({botId, enabled, writeAllowed}) => [botId, enabled, writeAllowed]],
   toggleEmojiStatusPermission: ['appBotsManager', 'toggleEmojiStatusPermission'],
   writeBotDeviceStorage: ['appBotsManager', 'writeBotDeviceStorage'],
-  writeBotInternalStorage: ['appBotsManager', 'writeBotInternalStorage']
+  writeBotInternalStorage: ['appBotsManager', 'writeBotInternalStorage'],
+  addToChat: ['appMessagesManager', 'addBotToChat', ({botPeerId, chatPeerId, startParam}) => [botPeerId, chatPeerId.toChatId(), startParam]],
+  sendRequestedPeer: ['appMessagesManager', 'sendBotRequestedPeer', ({peerId, buttonId, requestedPeerIds, source}) => [peerId, buttonId, requestedPeerIds, source]],
+  start: ['appMessagesManager', 'startBot', ({botPeerId, chatPeerId, startParam}) => [botPeerId, chatPeerId?.toChatId(), startParam]],
+  unblock: ['appMessagesManager', 'unblockBot'],
+  getInfo: ['appProfileManager', 'getBotInfo'],
+  setInfo: ['appProfileManager', 'setBotInfo', ({botPeerId, name, about}) => [botPeerId, name, about]]
 });
 
 export function createBotsService(context) {

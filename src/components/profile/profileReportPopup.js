@@ -102,7 +102,7 @@ class ProfileReportPopup extends PopupElement {
 }
 
 export default function showPeerReport(peerId) {
-  const submit = (option, text) => backend.messages.reportMessages(peerId, [], option, text);
+  const submit = (option, text) => backend.messages.report({peerId, messageIds: [], option, comment: text});
   return submit(new Uint8Array()).then((result) => {
     if(isTerminal(result)) {
       toastNew({langPackKey: 'Reported2'});

@@ -29,7 +29,7 @@ export default async function leaveCommunityWithConfirmation(options) {
         return false;
     }
     try {
-        await backend.chats.leave(communityId);
+        await backend.chats.leave(communityId.toPeerId(true));
         return true;
     }
     catch (error) {

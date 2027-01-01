@@ -32,7 +32,7 @@ export default class SearchListLoader extends ListLoader {
           backLimit
         }).then((value) => {
           if(!value.messages) {
-            value.messages = value.history.map((mid) => backend.messages.peekMessageByPeer(peerId, mid));
+            value.messages = value.history.map((mid) => backend.messages.peek(peerId, mid));
           }
 
           if(this.searchContext.peerId) {

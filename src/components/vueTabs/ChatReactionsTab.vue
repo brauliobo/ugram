@@ -135,8 +135,8 @@ async function load() {
     availableReactions.value,
     broadcast,
     (next, extraOptions) => extraOptions ?
-      backend.chats.setChatAvailableReactions(props.chatId, next, extraOptions) :
-      backend.chats.setChatAvailableReactions(props.chatId, next),
+      backend.chats.setAvailableReactions({peerId: props.chatId.toPeerId(true), reactions: next, options: extraOptions}) :
+      backend.chats.setAvailableReactions({peerId: props.chatId.toPeerId(true), reactions: next}),
     {
       initialPaidEnabled: settings.paidEnabled,
       initialReactionsLimit: settings.reactionsLimit,

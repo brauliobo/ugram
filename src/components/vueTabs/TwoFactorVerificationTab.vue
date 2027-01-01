@@ -42,7 +42,7 @@ async function disablePassword() {
     if(!confirmed)
         return;
     try {
-        await backend.privacy.updatePasswordSettings({currentPassword: props.payload.plainPassword});
+        await backend.privacy.updateTwoFactorSettings({currentPassword: props.payload.plainPassword});
         await props.navigation.sliceToSettings(props.tab);
         props.tab.close();
     }

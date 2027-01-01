@@ -542,7 +542,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     }
     publish({settingMain: true});
     try {
-      await backend.profile.updateProfilePhoto(currentPhoto.id);
+      await backend.profile.setMainPhoto(currentPhoto.id);
       if(disposed) return true;
       const [moved] = avatarItems.splice(avatarIndex, 1);
       if(moved) {
@@ -615,7 +615,7 @@ export function createProfileDetailViewerController(options = {}, dependencies =
       if(isUserPeerId(options.peerId)) {
         await backend.profile.deletePhotos([currentPhoto.id]);
       } else {
-        await backend.chats.editPhoto(toChatId(options.peerId));
+        await backend.chats.editPhoto(toChatId(options.peerId).toPeerId(true));
       }
       if(disposed) return true;
       avatarItems.splice(avatarIndex, 1);

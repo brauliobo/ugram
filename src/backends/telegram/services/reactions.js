@@ -11,22 +11,22 @@ export const reactionsBindings = Object.freeze({
   getAvailableReactionsByMessage: ['appReactionsManager', 'getAvailableReactionsByMessage'],
   getMessageReactionsList: ['appReactionsManager', 'getMessageReactionsList'],
   getMessagesReactions: ['appReactionsManager', 'getMessagesReactions'],
-  getPaidReactionPrivacy: ['appReactionsManager', 'getPaidReactionPrivacy'],
+  getPaidPrivacy: ['appReactionsManager', 'getPaidReactionPrivacy'],
   getQuickReaction: ['appReactionsManager', 'getQuickReaction'],
   getRandomGenericAnimation: ['appReactionsManager', 'getRandomGenericAnimation'],
   getReaction: ['appReactionsManager', 'getReaction'],
   getRecentReactions: ['appReactionsManager', 'getRecentReactions'],
-  getSavedReactionTags: ['appReactionsManager', 'getSavedReactionTags'],
+  getSavedTags: ['appReactionsManager', 'getSavedReactionTags'],
   getTagReactions: ['appReactionsManager', 'getTagReactions'],
-  isPaidReactionAvailable: ['appReactionsManager', 'isPaidReactionAvailable'],
+  isPaidAvailable: ['appReactionsManager', 'isPaidReactionAvailable'],
   previewPaid: ['appReactionsManager', 'previewPaid'],
   reportParticipantReaction: ['appReactionsManager', 'reportParticipantReaction'],
   resetAvailableReactions: ['appReactionsManager', 'resetAvailableReactions'],
   searchAvailableEffects: ['appReactionsManager', 'searchAvailableEffects'],
   sendReaction: ['appReactionsManager', 'sendReaction'],
   setDefaultReaction: ['appReactionsManager', 'setDefaultReaction'],
-  togglePaidReactionPrivacy: ['appReactionsManager', 'togglePaidReactionPrivacy'],
-  updateSavedReactionTag: ['appReactionsManager', 'updateSavedReactionTag']
+  setPaidPrivacy: ['appReactionsManager', 'togglePaidReactionPrivacy', ({peerId, messageId, sendAsPeerId}) => [peerId, messageId, sendAsPeerId]],
+  updateSavedTag: ['appReactionsManager', 'updateSavedReactionTag']
 });
 
 export function createReactionsService(context) {

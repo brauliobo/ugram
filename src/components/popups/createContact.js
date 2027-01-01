@@ -32,11 +32,11 @@ export default function showCreateContactPopup(options = {}) {
           popup.setError(I18n.format(contact.nameValid ? 'Error.AnError' : 'EditContact.FirstNameRequired', true));
           return false;
         }
-        return backend.users.importContact(
-          contact.firstName,
-          contact.lastName,
-          contact.phone
-        ).then(() => true, (error) => {
+        return backend.contacts.import({
+          firstName: contact.firstName,
+          lastName: contact.lastName,
+          phone: contact.phone
+        }).then(() => true, (error) => {
           if(error.type === 'NO_USER') {
             toastNew({langPackKey: 'Contacts.PhoneNumber.NotRegistred'});
             return false;

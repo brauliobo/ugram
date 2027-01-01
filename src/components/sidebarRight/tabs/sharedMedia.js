@@ -868,7 +868,7 @@ export default function initSharedMedia(tab) {
     mainProfileTabChanging = true;
     tab.searchSuper.setMainMediaTab(mediaType);
     try {
-      const result = await backend.profile.setMainProfileTab(peerId, profileTab);
+      const result = await backend.profile.setMainTab(peerId, profileTab);
       if(!middleware()) {
         return;
       }

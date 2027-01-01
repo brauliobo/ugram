@@ -3,8 +3,8 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 export const communitiesContract = defineDomainContract({
   domain: 'communities',
   methods: {
-    canEditCommunity: query({feature: 'communities'}),
-    canManageLinkedPeers: query({feature: 'communities'}),
+    canEditCommunity: query({feature: 'core'}),
+    canManageLinkedPeers: query({feature: 'core'}),
     createCommunity: command({feature: 'communities'}),
     editDefaultBannedRightsMode: command({feature: 'communities'}),
     getBotsToAdd: query({feature: 'communities'}),
@@ -15,7 +15,7 @@ export const communitiesContract = defineDomainContract({
     getPeerLinkedCommunityId: query({feature: 'communities'}),
     getPeerLinkRequests: query({feature: 'communities'}),
     getPeersLimit: query({feature: 'communities'}),
-    hasRights: query({feature: 'communities'}),
+    hasRights: query({feature: 'core'}),
     isCommunityMuted: query({feature: 'communities'}),
     markCommunityRead: command({feature: 'communities'}),
     muteCommunity: command({feature: 'communities'}),

@@ -48,7 +48,7 @@ export async function addAccount(e) {
   if(totalAccounts >= MAX_ACCOUNTS) {
     return;
   }
-  const hasSomeonePremium = await backend.session.hasSomeonePremium();
+  const hasSomeonePremium = await backend.session.hasAnyAccountPremium();
   if(totalAccounts === MAX_ACCOUNTS_FREE && !hasSomeonePremium) {
     new AccountsLimitPopup().show();
     return;

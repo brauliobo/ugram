@@ -9,7 +9,7 @@ export function wrapAdaptiveCustomEmoji(options) {
         container.classList.add('emoji-status-text-color');
     }
     const loadPromise = (async() => {
-        const doc = await backend.stickers.getCustomEmojiDocument(docId);
+        const doc = await backend.stickers.getCustomEmoji(docId);
         await wrapSticker({
             doc,
             div: container,

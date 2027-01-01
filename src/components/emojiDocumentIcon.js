@@ -34,7 +34,7 @@ export default function EmojiDocumentIcon(props = {}) {
   if(props.class) container.className = props.class;
   let dispose = () => {};
   let disposed = false;
-  Promise.resolve(backend.stickers.getCustomEmojiDocument(props.docId)).then((doc) => {
+  Promise.resolve(backend.stickers.getCustomEmoji(props.docId)).then((doc) => {
     if(disposed) return;
     if(!doc) {
       props.onFail?.();

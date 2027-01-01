@@ -747,7 +747,7 @@ export default class ReactionElement extends HTMLElement {
         assetName: `StarReactionEffect${getUnsafeRandomInt(1, 3)}`
       });
     } else {
-      promise = callbackify(backend.stickers.getCustomEmojiDocument(reaction.document_id), (doc) => {
+      promise = callbackify(backend.stickers.getCustomEmoji(reaction.document_id), (doc) => {
         return onEmoticon(doc);
       });
     }

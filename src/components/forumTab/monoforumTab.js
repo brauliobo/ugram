@@ -71,7 +71,7 @@ export class MonoforumTab extends ForumTab {
                     dialog: true,
                     wrapOptions: { middleware }
                 }),
-                dialogs: backend.dialogs.getMonoforumDialogs({ parentPeerId: peerId, limit: 1 })
+                dialogs: backend.monoforums.getDialogs({ parentPeerId: peerId, limit: 1 })
             }));
             this.title.append(peerTitle);
             this.subtitle.append(this.dialogsCountI18nEl = i18n('ChannelDirectMessages.ThreadsCount', [dialogs ? dialogs.count + '' : '~']));
@@ -81,7 +81,7 @@ export class MonoforumTab extends ForumTab {
     async updateDialogsCount() {
         if (!this.dialogsCountI18nEl)
             return;
-        const { count } = await backend.dialogs.getMonoforumDialogs({ parentPeerId: this.peerId, limit: 1 });
+        const { count } = await backend.monoforums.getDialogs({ parentPeerId: this.peerId, limit: 1 });
         this.dialogsCountI18nEl.replaceWith(i18n('ChannelDirectMessages.ThreadsCount', [count + '']));
     }
 }

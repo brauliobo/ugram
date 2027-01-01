@@ -155,7 +155,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
 
   async function refreshUnreadCount() {
     if(disposed) return;
-    const {unreadCount} = await backend.dialogs.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
+    const {unreadCount} = await backend.folders.getUnreadCount(FOLDER_ID_ARCHIVE, true);
     if(disposed) return;
     totalUnreadCount = unreadCount;
     emit();
@@ -211,7 +211,7 @@ function createArchiveDialogModel({onHasArchiveDialogChanged}) {
     openArchiveStories(target) {
       if(!target) return;
       void Promise.all(getVisibleDialogs().slice(0, limit).map(async({peerId}) => {
-        const result = await backend.stories.getStoriesArchive(peerId, 100);
+        const result = await backend.stories.getStoriesArchive({peerId, limit: 100});
         return {peerId, stories: result.stories || []};
       })).then(async(peerStories) => {
         const stories = peerStories.flatMap(({peerId, stories}) => stories.map((story) => ({...story, peerId})));

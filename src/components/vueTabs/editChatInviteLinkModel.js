@@ -50,8 +50,8 @@ export function createEditChatInviteLinkController(options) {
                 try {
                     let exported;
                     if (options.payload.invite) {
-                        const result = await backend.chats.editExportedChatInvite({
-                            chatId: options.payload.chatId,
+                        const result = await backend.invites.edit({
+                            peerId: options.payload.chatId.toPeerId(true),
                             link: options.payload.invite.link,
                             expireDate: normalized.expireDate,
                             requestNeeded: normalized.requestNeeded,
@@ -61,8 +61,8 @@ export function createEditChatInviteLinkController(options) {
                         exported = result.invite;
                     }
                     else {
-                        exported = await backend.chats.exportChatInvite({
-                            chatId: options.payload.chatId,
+                        exported = await backend.invites.create({
+                            peerId: options.payload.chatId.toPeerId(true),
                             expireDate: normalized.expireDate,
                             requestNeeded: normalized.requestNeeded,
                             title: normalized.title,

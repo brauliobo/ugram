@@ -117,7 +117,7 @@ export default class EmojiHelper extends AutocompleteHelper {
         const middleware = this.getMiddleware();
         this.emoticon = undefined;
         const q = query.replace(/^:/, '');
-        backend.stickers.prepareAndSearchEmojis({ q, addCustom: true }).then(async(emojis) => {
+        backend.stickers.searchEmojis({ q, addCustom: true }).then(async(emojis) => {
             if (!middleware()) {
                 return;
             }

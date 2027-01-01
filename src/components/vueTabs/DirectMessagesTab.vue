@@ -57,7 +57,7 @@ async function saveSettings() {
   isSaving.value = true;
   try {
     const values = getDirectMessagesSaveValues({enabled: enabled.value, stars: stars.value});
-    await backend.chats.updateChannelPaidMessagesPrice(props.payload.chat.id, values.stars, values.enabled);
+    await backend.payments.setChannelMessagePrice({peerId: props.payload.chat.id.toPeerId(true), stars: values.stars, directMessagesEnabled: values.enabled});
     initial.value = {enabled: enabled.value, stars: stars.value};
     props.tab.close();
   } finally {

@@ -157,8 +157,8 @@ export function createMyStoriesController(options) {
     try {
       const offsetId = append && items.length ? items[items.length - 1].id : 0;
       const result = await (isArchive ?
-        backend.stories.getStoriesArchive(peerId, PAGE_SIZE, offsetId) :
-        backend.stories.getPinnedStories(peerId, PAGE_SIZE, offsetId));
+        backend.stories.getStoriesArchive({peerId, limit: PAGE_SIZE, offsetId}) :
+        backend.stories.getPinnedStories({peerId, limit: PAGE_SIZE, offsetId}));
       if(disposed || generation !== requestGeneration)
         return false;
       const nextItems = append ? items.concat(result.stories) : result.stories;

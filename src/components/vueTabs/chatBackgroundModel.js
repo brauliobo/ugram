@@ -397,7 +397,7 @@ export function createChatBackgroundController({tab, grid, onStateChange, settin
         emitState();
         if (ChatBackgroundStore.cachedWallPapers)
             buildGrid(ChatBackgroundStore.cachedWallPapers);
-        void backend.settings.getWallPapers().then((wallPapers) => {
+        void backend.themes.getWallpapers().then((wallPapers) => {
             if (disposed)
                 return;
             ChatBackgroundStore.cachedWallPapers = wallPapers;

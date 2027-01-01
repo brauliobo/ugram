@@ -750,7 +750,7 @@ export function initSidebarSearch(sidebar) {
       return;
     }
     const peerId = target.getAttribute('data-peer-id').toPeerId();
-    backend.users.pushRecentSearch(peerId);
+    backend.contacts.pushRecentSearch(peerId);
   }, {capture: true});
 
   let first = true;
@@ -896,7 +896,7 @@ export function initSidebarSearch(sidebar) {
           isDanger: true
         }
       }).then(() => {
-        return backend.users.clearRecentSearch().then(() => {
+        return backend.contacts.clearRecentSearch().then(() => {
           sidebar.searchGroups.recent.clear();
         });
       });

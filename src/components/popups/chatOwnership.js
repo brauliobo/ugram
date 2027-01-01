@@ -34,16 +34,16 @@ function pickOwner(chatId, futureOwner) {
 }
 
 export async function transferChatOwnership({chatId, userId, leave = false}) {
-  if(!await backend.chats.canTransferOwnership(chatId)) {
+  if(!await backend.chats.canTransferOwnership(chatId.toPeerId(true))) {
     throw makeError('CHAT_CREATOR_REQUIRED');
   }
   if(!userId) {
     let futureOwner;
     try {
-      futureOwner = await backend.chats.getFutureChatCreatorAfterLeave(chatId);
+      futureOwner = await backend.chats.getNextOwnerOnLeave(chatId.toPeerId(true));
     }
     catch(error) {
-      if(leave) return backend.chats.leave(chatId);
+      if(leave) return backend.chats.leave(chatId.toPeerId(true));
       throw error;
     }
     userId = await pickOwner(chatId, futureOwner);

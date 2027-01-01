@@ -194,17 +194,17 @@ var I18n;
     function loadLangPack(langCode, web, ignoreCache) {
         web = true;
         return Promise.all([
-            backend.settings.getLangPack(langCode, web ? 'web' : App.langPack, ignoreCache),
-            !web && backend.settings.getLangPack(langCode, 'android', ignoreCache),
+            backend.i18n.getLangPack({language: langCode, pack: web ? 'web' : App.langPack, force: ignoreCache}),
+            !web && backend.i18n.getLangPack({language: langCode, pack: 'android', force: ignoreCache}),
             import('../lang'),
             import('../langSign'),
-            backend.settings.getCountriesList(langCode, ignoreCache),
+            backend.i18n.getCountries(langCode, ignoreCache),
             I18n.polyfillPromise
         ]);
     }
     I18n.loadLangPack = loadLangPack;
     function getStrings(langCode, strings) {
-        return backend.settings.getLangStrings(langCode, strings);
+        return backend.i18n.getLangStrings(langCode, strings);
     }
     I18n.getStrings = getStrings;
     function formatLocalStrings(strings, pushTo = []) {
@@ -670,7 +670,7 @@ export function handleStateCleared() {
 }
 export async function checkLangPackForUpdates() {
     const storedLangPack = await I18n.getCacheLangPack();
-    const difference = await backend.settings.getLangDifference(storedLangPack.lang_code, storedLangPack.version);
+    const difference = await backend.i18n.getLangDifference(storedLangPack.lang_code, storedLangPack.version);
     if (difference.version > storedLangPack.version) {
         return handleUpdateLangPack({ difference });
     }

@@ -100,7 +100,7 @@ function createMarkAllAsReadHandler() {
     const markAllAsRead = async () => {
         try {
             isLoading = true;
-            backend.dialogs.markFolderAsRead(FOLDER_ID_ARCHIVE, true);
+            backend.folders.markRead(FOLDER_ID_ARCHIVE, true);
         }
         finally {
             isLoading = false;
@@ -112,7 +112,7 @@ function createMarkAllAsReadHandler() {
 ;
 async function getUnreadCount() {
 
-        const { unreadCount } = await backend.dialogs.getFolderUnreadCount(FOLDER_ID_ARCHIVE, true);
+        const { unreadCount } = await backend.folders.getUnreadCount(FOLDER_ID_ARCHIVE, true);
         return unreadCount;
 
 }

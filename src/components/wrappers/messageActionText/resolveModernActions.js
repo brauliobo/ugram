@@ -218,7 +218,7 @@ export async function resolveModernMessageAction(options, action) {
     case MessageActionKind.TODO_APPEND_TASKS: {
       let listMsg = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
       if(!listMsg) {
-        listMsg = await accountBackend.messages.fetchMessageReplyTo(message);
+        listMsg = await accountBackend.messages.getReplyTarget(message);
       }
       icon = Icon('checklist_add');
       if(backend.model.message.isRegular(listMsg) && backend.model.media.kind(listMsg.media) === MediaKind.TODO) {
@@ -243,7 +243,7 @@ export async function resolveModernMessageAction(options, action) {
     case MessageActionKind.TODO_COMPLETIONS: {
       let listMsg = await accountBackend.messages.getMessageByPeer(message.peerId, message.reply_to_mid);
       if(!listMsg) {
-        listMsg = await accountBackend.messages.fetchMessageReplyTo(message);
+        listMsg = await accountBackend.messages.getReplyTarget(message);
       }
       if(backend.model.message.isRegular(listMsg) && backend.model.media.kind(listMsg.media) === MediaKind.TODO) {
         const list = listMsg.media.todo;

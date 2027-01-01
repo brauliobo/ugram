@@ -73,7 +73,7 @@ export function createPeersStore(options = {}) {
   };
 }
 
-export const peersStore = createPeersStore({getPeers: () => backend.peers.peekAllPeers()});
+export const peersStore = createPeersStore({getPeers: () => backend.peers.peekAll()});
 
 let peersBackendUnsubscribe = null;
 
@@ -82,7 +82,7 @@ export function initPeersBackendSync() {
     return () => disposePeersBackendSync();
   }
   peersStore.notifyExternal(undefined);
-  peersBackendUnsubscribe = backend.peers.subscribePeers((change) => {
+  peersBackendUnsubscribe = backend.peers.subscribe((change) => {
     peersStore.notifyExternal(change);
   });
   return () => disposePeersBackendSync();

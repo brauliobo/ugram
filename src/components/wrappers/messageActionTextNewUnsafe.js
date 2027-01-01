@@ -159,7 +159,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
         if(backend.model.media.kind(media) === MediaKind.GAME && backend.model.media.isGame(media.game)) {
           gameTitle = media.game.title;
         } else if(!gameMessage) {
-          accountBackend.messages.fetchMessageReplyTo(message);
+          accountBackend.messages.getReplyTarget(message);
         }
       }
       if(gameTitle) {
@@ -186,7 +186,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
       if(!pinnedMessage) {
         langPackKey = 'ActionPinnedNoText';
         if(message.reply_to_mid) {
-          accountBackend.messages.fetchMessageReplyTo(message);
+          accountBackend.messages.getReplyTarget(message);
         }
       } else {
         args.push(wrapLinkToMessage(Object.assign(Object.assign({}, options), {message: pinnedMessage})));
@@ -286,7 +286,7 @@ export default async function wrapMessageActionTextNewUnsafe(options) {
           message.reply_to_mid
         );
         if(!invoiceMessage) {
-          accountBackend.messages.fetchMessageReplyTo(message);
+          accountBackend.messages.getReplyTarget(message);
         } else {
           langPackKey = isRecurringUsed ?
             'Chat.Service.PaymentSentRecurringUsed' :

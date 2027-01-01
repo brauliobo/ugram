@@ -21,8 +21,8 @@ async function getReactionPack(reaction) {
     if (!backend.model.reaction.isCustomEmoji(reaction)) {
         return;
     }
-    const [cachedDocument] = await backend.stickers.getCachedCustomEmojiDocuments([reaction.document_id]);
-    const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await backend.stickers.getCustomEmojiDocuments([reaction.document_id]))[0];
+    const [cachedDocument] = await backend.stickers.getCachedCustomEmojis([reaction.document_id]);
+    const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await backend.stickers.getCustomEmojisByIds([reaction.document_id]))[0];
     const input = document === null || document === void 0 ? void 0 : document.stickerSetInput;
     if (!backend.model.media.isStickerSetIdRef(input)) {
         return;

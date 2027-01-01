@@ -41,7 +41,7 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
 
   const actions = [{
     key: 'autoarchived',
-    onClick: () => freeze(backend.messages.editPeerFolders([currentPeerId], 0))
+    onClick: () => freeze(backend.folders.movePeers([currentPeerId], 0))
   }, {
     key: 'block_contact',
     onClick: () => topbar.blockUser(activeActions.some((action) => action.key === 'report_spam'), true, (promise) => freeze(promise)),
@@ -64,14 +64,14 @@ export default function createChatActionsPlate(topbar, chat, peerSettingsConsume
       });
       freeze(Promise.all([
         backend.messages.reportSpam(peerId),
-        backend.chats.leave(peerId.toChatId())
+        backend.chats.leave(peerId)
       ]));
     },
     danger: true
   }];
 
   const onClose = () => {
-    if(currentPeerId !== undefined) backend.profile.hidePeerSettingsBar(currentPeerId);
+    if(currentPeerId !== undefined) backend.profile.dismissPeerSettingsBar(currentPeerId);
     unsetOwn(currentPeerId);
   };
 

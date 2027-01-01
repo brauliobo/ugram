@@ -256,7 +256,7 @@ export const constructElementMethods = {
       cancelEvent(e);
       const middleware = this.getMiddleware();
       const peerId = this.chat.peerId;
-      backend.messages.goToNextMention({peerId, threadId: this.chat.threadId, isReaction, isPollVote}).then(async(mid) => {
+      backend.threads.getNextUnreadMention({peerId, threadId: this.chat.threadId, isReaction, isPollVote}).then(async(mid) => {
         if(!middleware() || !mid) {
           return;
         }
@@ -275,7 +275,7 @@ export const constructElementMethods = {
         icon: 'readchats',
         text: isPollVote ? 'ReadAllPollVotes' : (isReaction ? 'ReadAllReactions' : 'ReadAllMentions'),
         onClick: () => {
-          backend.messages.readMentions(this.chat.peerId, this.chat.threadId, isReaction, isPollVote);
+          backend.threads.markMentionsRead({peerId: this.chat.peerId, threadId: this.chat.threadId, isReaction, isPollVote});
         }
       }],
       listenTo: btn,

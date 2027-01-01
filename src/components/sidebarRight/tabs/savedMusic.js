@@ -38,7 +38,7 @@ class SavedMusicListLoader {
       return;
     this.loading = true;
     try {
-      const result = await backend.profile.getSavedMusic(this.peerId.toUserId(), this.offset, 50);
+      const result = await backend.profile.getSavedMusic({peerId: this.peerId, offset: this.offset, limit: 50});
       if(!middleware())
         return;
       this.offset += result.documents.length;

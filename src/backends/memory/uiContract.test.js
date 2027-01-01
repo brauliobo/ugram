@@ -61,7 +61,7 @@ describe('UI contract tests on memory provider (non-TL frozen entities)', () => 
     expect(dialogs).toHaveLength(1);
     const dialog = dialogs[0];
     const peer = mem.peers.peekPeer(dialog.peerId);
-    const topMsg = mem.messages.peekMessageByPeer(dialog.peerId, dialog.topMessageId);
+    const topMsg = mem.messages.peek(dialog.peerId, dialog.topMessageId);
 
     const row = document.createElement('div');
     row.className = 'chatlist-chat';

@@ -54,14 +54,14 @@ export function getImportersLoader({ chatId, link, requested }) {
         }
         const limit = 50;
         const lastImporter = importers[importers.length - 1];
-        const result = await backend.chats.getChatInviteImporters({
-            chatId,
+        const result = await backend.invites.getImporters({
+            peerId: chatId.toPeerId(true),
             limit,
             link,
             requested,
             offsetDate: lastImporter === null || lastImporter === void 0 ? void 0 : lastImporter.date,
-            offsetUserId: lastImporter === null || lastImporter === void 0 ? void 0 : lastImporter.user_id,
-            q
+            offsetPeerId: lastImporter === null || lastImporter === void 0 ? void 0 : lastImporter.user_id,
+            query: q
         });
         importers.push(...result.importers);
         return {
@@ -87,9 +87,9 @@ export function getImportersLoader({ chatId, link, requested }) {
 export function getChatInviteLinksInitArgs(chatId, adminId) {
     return {
         animationData: !adminId && lottieLoader.loadAnimationFromURLManually('UtyanLinks'),
-        invites: backend.chats.getExportedChatInvites({ chatId, adminId }),
-        invitesRevoked: backend.chats.getExportedChatInvites({ chatId, adminId, revoked: true }),
-        adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), 'change_type') && backend.chats.getAdminsWithInvites(chatId),
+        invites: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId }),
+        invitesRevoked: backend.invites.list({ peerId: chatId.toPeerId(true), adminPeerId: adminId, revoked: true }),
+        adminsInvites: !adminId && backend.model.peer.hasRights(backend.chats.peekChat(chatId), 'change_type') && backend.invites.getAdmins(chatId.toPeerId(true)),
         chatFull: backend.profile.getChatFull(chatId)
     };
 }

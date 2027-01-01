@@ -38,7 +38,7 @@ function getReactionStickerDoc(reaction) {
       return cached || candidates[0];
     });
   } else if(backend.model.reaction.isCustomEmoji(reaction)) {
-    return backend.stickers.getCustomEmojiDocument(reaction.document_id);
+    return backend.stickers.getCustomEmoji(reaction.document_id);
   }
 }
 

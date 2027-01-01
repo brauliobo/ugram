@@ -259,7 +259,7 @@ export function createEditContactModalController(options) {
       isPhotoBusy = true;
       emit();
       try {
-        await backend.profile.uploadContactProfilePhoto({userId: data.userId, save: true});
+        await backend.profile.uploadContactPhoto({userId: data.userId, save: true});
         await refreshProfile();
         if(!lifecycle.disposed) {
           actions.notify('UserInfo.PhotoResetToast');

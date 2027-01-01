@@ -104,7 +104,7 @@ export function createChatFoldersController(options) {
     const updateCanCreate = async() => {
         const [limit, filters] = await Promise.all([
             backend.session.getLimit('folders'),
-            backend.dialogs.getDialogFilters()
+            backend.folders.list()
         ]);
         canCreateFolder = filters.filter((filter) => !REAL_FOLDERS.has(filter.id)).length < limit;
         emit();
@@ -127,7 +127,7 @@ export function createChatFoldersController(options) {
                 await Promise.all([updateCanCreate(), this.refreshSuggested()]);
             },
         async refreshSuggested() {
-                const nextSuggested = await backend.dialogs.getSuggestedDialogsFilters();
+                const nextSuggested = await backend.folders.getSuggested();
                 if (disposed)
                     return;
                 suggested = await Promise.all(nextSuggested.map(createSuggestedItem));
@@ -182,7 +182,7 @@ export function createChatFoldersController(options) {
                 const currentOrder = folders.map(({filter}) => filter.id);
                 const order = mergeKeyedSuborder(currentOrder, filterIds, {excludedIds: [FOLDER_ID_ARCHIVE]});
                 this.applyOrder(order);
-                await backend.dialogs.updateDialogFiltersOrder(order);
+                await backend.folders.reorder(order);
             },
         setTabsInSidebar(value) {
             tabsInSidebar = value;

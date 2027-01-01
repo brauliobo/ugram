@@ -71,7 +71,7 @@ export default class AppPollResultsTab extends SliderSuperTab {
           moreButton.disabled = true;
         }
         try {
-          const votes = await backend.polls.getVotes(message, answer.option, offset, offset ? 20 : 4);
+          const votes = await backend.polls.getVotes({message, option: answer.option, offset, limit: offset ? 20 : 4});
           if(!middleware())
             return;
           offset = votes.next_offset;

@@ -298,7 +298,7 @@ export function createForwardPickerController(options) {
         await backend.peers.isMonoforum(peerId);
       activeForumIsMonoforum = !!isMonoforum;
       const result = isMonoforum ?
-        await backend.dialogs.getMonoforumDialogs({parentPeerId: peerId, limit: 100}) :
+        await backend.monoforums.getDialogs({parentPeerId: peerId, limit: 100}) :
         await backend.dialogs.getDialogs({filterId: peerId, limit: 100, skipMigrated: true});
       if(disposed || activeForumPeerId !== peerId || token !== topicSearchToken) {
         return;

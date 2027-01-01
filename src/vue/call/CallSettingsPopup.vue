@@ -198,7 +198,7 @@ async function shareInviteLink() {
     }
     catch(error) {
         try {
-            link = await backend.profile.getChatInviteLink(instance.chatId);
+            link = await backend.chats.getPrimaryInviteLink(instance.chatId.toPeerId(true));
         }
         catch(fallbackError) {
             console.error('share invite: both exports failed', error, fallbackError);

@@ -37,7 +37,7 @@ function setDraftValue(key, value) {
 }
 async function loadSettings() {
     try {
-        const settings = await backend.privacy.getGlobalPrivacySettings();
+        const settings = await backend.privacy.getGlobalSettings();
         if(lifecycle.disposed)
             return;
         globalPrivacy.value = settings;
@@ -56,7 +56,7 @@ async function saveSettings() {
     isSaving.value = true;
     try {
         const settings = applyArchiveSettings(globalPrivacy.value, draft);
-        await backend.privacy.setGlobalPrivacySettings(settings);
+        await backend.privacy.setGlobalSettings(settings);
         globalPrivacy.value = settings;
         const savedDraft = readArchiveSettings(settings);
         Object.assign(draft, savedDraft);

@@ -187,7 +187,7 @@ export default class PrivacySectionController {
     async load() {
 
             var _a, _b;
-            const rules = this.options.inputKey ? await backend.privacy.getPrivacy(this.options.inputKey) : undefined;
+            const rules = this.options.inputKey ? await backend.privacy.getRule(this.options.inputKey) : undefined;
             if (this.destroyed) {
                 return;
             }
@@ -265,7 +265,7 @@ export default class PrivacySectionController {
                     }
                 }
             }
-            await backend.privacy.setPrivacy(this.options.inputKey, rules);
+            await backend.privacy.setRule(this.options.inputKey, rules);
 
     }
     splitPeersByType(peerIds) {

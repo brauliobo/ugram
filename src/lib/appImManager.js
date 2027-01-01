@@ -262,7 +262,7 @@ export class AppImManager extends EventListenerBase {
     this.addEventListener('peer_changed', onPeerChanged);
     // * prefetch some data
     this.addEventListener('peer_changed', () => {
-      backend.reactions.getPaidReactionPrivacy();
+      backend.reactions.getPaidPrivacy();
     }, {once: true});
     hostEvents.on(HOST_EVENTS.THEME_CHANGED, () => {
       // When the active chat pins its own per-chat theme/wallpaper it re-publishes its own
@@ -313,10 +313,13 @@ export class AppImManager extends EventListenerBase {
               simulateClickEvent(stickerWrapper);
             }, a.t * 1000);
           });
-          backend.messages.setTyping(peerId, Object.assign(
+          backend.messages.setTyping({
+            peerId,
+            action: Object.assign(
             backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION_SEEN),
             {emoticon: action.emoticon}
-          ));
+          )
+          });
         }
       }
     });
@@ -338,7 +341,7 @@ export class AppImManager extends EventListenerBase {
     backend.events.on(BACKEND_EVENTS.EPHEMERAL_SEND_ERROR, ({retryId}) => {
       const retry = anchorCallback(() => {
         hideToast();
-        backend.messages.retryEphemeralMessage(retryId).catch(noop);
+        backend.messages.retryEphemeral(retryId).catch(noop);
       });
       retry.append(i18n('Ephemeral.Retry'));
       const content = document.createDocumentFragment();
@@ -445,7 +448,7 @@ export class AppImManager extends EventListenerBase {
         return;
       }
       const {mid, peerId} = bubble.dataset;
-      const message = backend.messages.peekMessageByPeer(peerId.toPeerId(), +mid);
+      const message = backend.messages.peek(peerId.toPeerId(), +mid);
       const canForward = await backend.messages.canForward(message);
       const entity = ENTITY_ELEMENT_MAP.get(element);
       const timestamp = entity.date;
@@ -471,7 +474,7 @@ export class AppImManager extends EventListenerBase {
             initDate: date,
             withTime: true,
             onPick: (_timestamp) => {
-              backend.messages.forwardMessages({
+              backend.messages.forward({
                 peerId: backend.session.peekMyId(),
                 scheduleDate: _timestamp,
                 mids: [message.mid],
@@ -687,7 +690,7 @@ export class AppImManager extends EventListenerBase {
     }
     setInterval(setAuthorized, ONE_DAY);
     setAuthorized();
-    backend.reactions.getSavedReactionTags().then((tags) => {
+    backend.reactions.getSavedTags().then((tags) => {
       savedReactionTags.splice(0, savedReactionTags.length, ...tags);
     });
     this.onHashChange(true);
@@ -742,12 +745,12 @@ export class AppImManager extends EventListenerBase {
         return false;
       },
       onNavigateChat: (direction) => {
-        void backend.dialogs.getNextDialog(
-          this.chat?.peerId,
-          direction === 'next',
-          appDialogsManager.filterId,
-          appDialogsManager.xd?.getShownPeerIds()
-        ).then((dialog) => {
+        void backend.dialogs.getNext({
+          currentPeerId: this.chat?.peerId,
+          forward: direction === 'next',
+          folderId: appDialogsManager.filterId,
+          visiblePeerIds: appDialogsManager.xd?.getShownPeerIds()
+        }).then((dialog) => {
           if(dialog) {
             void this.setPeer({peerId: dialog.peerId});
           }

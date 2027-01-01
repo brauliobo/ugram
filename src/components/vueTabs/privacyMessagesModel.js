@@ -186,7 +186,7 @@ export class MessagesPrivacyController {
                     noncontactPeersPaidStars: this.draft.option === MessagesPrivacyOption.Paid ? this.draft.stars : 0,
                     newNonContactsRequirePremium: this.draft.option === MessagesPrivacyOption.ContactsAndPremium
                 });
-                const globalPromise = Promise.resolve(backend.privacy.setGlobalPrivacySettings(settings));
+                const globalPromise = Promise.resolve(backend.privacy.setGlobalSettings(settings));
                 this.onSaved(globalPromise);
                 const privacyPromise = this.draft.option === MessagesPrivacyOption.Paid ?
                     this.savePrivacyRules() :
@@ -210,8 +210,8 @@ export class MessagesPrivacyController {
     }
     async load() {
             const [privacyRules, globalPrivacy] = await Promise.all([
-                backend.privacy.getPrivacy(privacyRulesInputKey),
-                backend.privacy.getGlobalPrivacySettings()
+                backend.privacy.getRule(privacyRulesInputKey),
+                backend.privacy.getGlobalSettings()
             ]);
             if (this.destroyed)
                 return;
@@ -223,7 +223,7 @@ export class MessagesPrivacyController {
         }
     async savePrivacyRules() {
             const rules = await createMessagesPrivacyRules(this.draft.chosenPeers, (userId) => backend.users.resolveUserRef(userId));
-            return backend.privacy.setPrivacy(privacyRulesInputKey, rules);
+            return backend.privacy.setRule(privacyRulesInputKey, rules);
         }
     emit() {
         if (this.destroyed)

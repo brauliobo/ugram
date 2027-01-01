@@ -107,8 +107,8 @@ export class PaymentCheckoutController {
     this.currency = this.invoice.currency;
     this.savedInfo = paymentForm.saved_info || paymentForm.info;
     this.savedCredentials = paymentForm.saved_credentials?.[0];
-    const validation = !this.isReceipt && this.savedInfo ? backend.payments.validateRequestedInfo(this.inputInvoice, this.savedInfo).catch(() => undefined) : undefined;
-    const password = this.savedCredentials ? backend.privacy.getPasswordState() : undefined;
+    const validation = !this.isReceipt && this.savedInfo ? backend.payments.validateRequestedInfo({invoice: this.inputInvoice, info: this.savedInfo}).catch(() => undefined) : undefined;
+    const password = this.savedCredentials ? backend.privacy.getTwoFactorState() : undefined;
     const provider = !this.isStars && paymentForm.provider_id ? getPeerTitle({peerId: paymentForm.provider_id.toPeerId(), plainText: true}) : '';
     [this.lastRequestedInfo, this.passwordState, this.providerTitle] = await Promise.all([validation, password, provider]);
     this.providerTitle = this.providerTitle || paymentForm.credentials_title || '';
@@ -209,7 +209,7 @@ export class PaymentCheckoutController {
     if(missing) return this.chooseShipping(missing);
     if(!this.previousCardDetails && !this.lastTmpPassword) {
       if(!this.savedCredentials) return this.chooseMethod();
-      const passwordState = this.passwordState || await backend.privacy.getPasswordState();
+      const passwordState = this.passwordState || await backend.privacy.getTwoFactorState();
       const {default: PopupPaymentCardConfirmation} = await import('./paymentCardConfirmation');
       new PopupPaymentCardConfirmation(this.savedCredentials.title, passwordState).addEventListener('finish', (tmpPassword) => {
         this.passwordState = undefined;
@@ -235,7 +235,7 @@ export class PaymentCheckoutController {
       });
     try {
       this.result = 'pending';
-      const paymentResult = await backend.payments.sendPaymentForm(this.inputInvoice, this.paymentForm.form_id, this.lastRequestedInfo?.id, this.shippingOption?.id, credentials, this.tipAmount);
+      const paymentResult = await backend.payments.sendPaymentForm({invoice: this.inputInvoice, formId: this.paymentForm.form_id, requestedInfoId: this.lastRequestedInfo?.id, shippingOptionId: this.shippingOption?.id, credentials, tipAmount: this.tipAmount});
       if(backend.model.payment.resultKind(paymentResult) === PaymentResultKind.COMPLETED) return this.close('paid');
       await this.verify(paymentResult.url, !this.options.message?.media?.extended_media);
       return true;

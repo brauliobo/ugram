@@ -357,7 +357,7 @@ export function createChatTypeController(options) {
       return false;
     }
     try {
-      const nextLink = await backend.profile.getChatInviteLink(payload.chatId, true);
+      const nextLink = await backend.chats.getPrimaryInviteLink(payload.chatId.toPeerId(true), true);
       if(!disposed) {
         update({privateLink: nextLink});
       }
@@ -375,7 +375,7 @@ export function createChatTypeController(options) {
     const target = Boolean(next);
     update({noForwards: target, noForwardsBusy: true});
     try {
-      await backend.profile.toggleNoForwards(toChatPeerId(payload.chatId), target);
+      await backend.profile.setNoForwards({peerId: toChatPeerId(payload.chatId), enabled: target});
       original = {...original, noForwards: target};
       return true;
     } catch(error) {
@@ -410,7 +410,7 @@ export function createChatTypeController(options) {
     update({busyUsername: entry.username});
     try {
       const peerId = toChatPeerId(payload.chatId);
-      await backend.users.toggleUsername({
+      await backend.usernames.toggle({
         peerId,
         username: entry.username,
         active: nextActive
@@ -445,7 +445,7 @@ export function createChatTypeController(options) {
     next.splice(target, 0, next.splice(index, 1)[0]);
     update({usernames: next});
     try {
-      await backend.users.reorderUsernames({
+      await backend.usernames.reorder({
         peerId: toChatPeerId(payload.chatId),
         order: next.filter((item) => item.active).map((item) => item.username)
       });
@@ -478,7 +478,7 @@ export function createChatTypeController(options) {
         } catch{
           return false;
         }
-        targetChatId = await backend.chats.migrateChat(payload.chatId);
+        targetChatId = await backend.chats.migrateToSupergroup(payload.chatId.toPeerId(true));
       }
       if(currentChanges.privacy) {
         if(draft.username) {
@@ -510,14 +510,14 @@ export function createChatTypeController(options) {
         if(draft.username) {
           await backend.chats.updateUsername(targetChatId, draft.username);
         } else {
-          await backend.chats.makeChannelPrivate(targetChatId);
+          await backend.channels.makePrivate(targetChatId.toPeerId(true));
         }
       }
       if(currentChanges.joinToSend) {
-        await backend.chats.toggleJoinToSend(targetChatId, draft.joinToSend);
+        await backend.invites.setJoinToSend(targetChatId.toPeerId(true), draft.joinToSend);
       }
       if(currentChanges.joinRequest) {
-        await backend.chats.toggleJoinRequest(targetChatId, draft.joinRequest);
+        await backend.invites.setJoinRequestRequired({peerId: targetChatId.toPeerId(true), enabled: draft.joinRequest});
       }
       original = draft;
       usernameController.setOriginalValue(draft.username);

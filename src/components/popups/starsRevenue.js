@@ -104,7 +104,7 @@ export class StarsRevenueController {
     const ton = this.state.ton;
     this.update({error: undefined, loadingMore: true});
     try {
-      const result = await backend.payments.getStarsTransactions(offset, true, ton);
+      const result = await backend.payments.getStarsTransactions({offset, inbound: true, ton});
       if(version !== this.transactionsVersion) return;
       const history = result?.history || [];
       this.transactionOffset = result?.next_offset || '';

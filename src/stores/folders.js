@@ -6,7 +6,7 @@ import deepEqual from '@helpers/object/deepEqual';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 async function getNotificationCountForFilter(filterId) {
-  const {unreadUnmutedCount, unreadCount, unreadMentionsCount} = await backend.dialogs.getFolderUnreadCount(filterId);
+  const {unreadUnmutedCount, unreadCount, unreadMentionsCount} = await backend.folders.getUnreadCount(filterId);
   return {
     count: filterId === FOLDER_ID_ALL ? unreadUnmutedCount : unreadCount,
     muted: !unreadUnmutedCount && !!unreadCount && !unreadMentionsCount
@@ -178,7 +178,7 @@ export function createFoldersSource(scope, showToast = toastNew) {
   async function makeFolderItemPayload(filter) {
     const [notifications, folder] = await Promise.all([
       getNotificationCountForFilter(filter.id),
-      backend.dialogs.getFolder(filter.id)
+      backend.folders.getState(filter.id)
     ]);
     return {
       id: filter.id,
@@ -234,7 +234,7 @@ export function createFoldersSource(scope, showToast = toastNew) {
     updateItemsOrder(order);
     const requestedOrder = observable.getSnapshot().folderItems.map(({id}) => id);
     try {
-      await backend.dialogs.updateDialogFiltersOrder(requestedOrder);
+      await backend.folders.reorder(requestedOrder);
       return true;
     } catch(error) {
       if(revision === orderRequestRevision) {
@@ -276,7 +276,7 @@ export function createFoldersSource(scope, showToast = toastNew) {
       }
 
       const selectedFolderId = observable.getSnapshot().selectedFolderId;
-      const isFolderAvailable = await backend.dialogs.isFilterIdAvailable(selectedFolderId);
+      const isFolderAvailable = await backend.folders.isIdAvailable(selectedFolderId);
       if(!isFolderAvailable && observable.getSnapshot().selectedFolderId === selectedFolderId) {
         setSelectedFolderId(FOLDER_ID_ALL);
       }

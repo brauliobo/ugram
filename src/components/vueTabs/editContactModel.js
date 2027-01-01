@@ -42,12 +42,12 @@ export async function loadEditContactData(peerId) {
   const userId = peerId.toUserId();
   const [isContact, phonePrivacy, user, fullUser] = await Promise.all([
     backend.users.isContact(userId),
-    backend.privacy.getPrivacy('inputPrivacyKeyPhoneNumber'),
+    backend.privacy.getRule('inputPrivacyKeyPhoneNumber'),
     backend.users.getUser(userId),
     backend.profile.getProfile(userId)
   ]);
   const isNew = !isContact;
-  const notificationsEnabled = isNew ? true : !await backend.account.isPeerLocalMuted({
+  const notificationsEnabled = isNew ? true : !await backend.account.isPeerMuted({
     peerId,
     respectType: false
   });
@@ -87,15 +87,15 @@ export function createEditContactController(options) {
         return reportError({type: 'FIRST_NAME_REQUIRED'});
       saving = true;
       try {
-        await backend.users.addContact(
-          data.userId,
-          validation.firstName,
-          validation.lastName,
-          data.user.phone || '',
-          shouldSharePhone(data) ? draft.sharePhone : undefined
-        );
+        await backend.contacts.add({
+          peerId: data.userId,
+          firstName: validation.firstName,
+          lastName: validation.lastName,
+          phone: data.user.phone || '',
+          sharePhone: shouldSharePhone(data) ? draft.sharePhone : undefined
+        });
         if(draft.note !== undefined && !areTextWithEntitiesEqual(draft.note, data.fullUser?.note))
-          await backend.profile.updateUserNote(data.userId, draft.note);
+          await backend.profile.setUserNote(data.userId, draft.note);
         if(!disposed)
           options.close();
         return true;

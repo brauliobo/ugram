@@ -35,7 +35,7 @@ export default function SuggestedPostRejectPopupContent() {
       if(isFinishing || comment.length > MAX_LENGTH)
         return;
       isFinishing = true;
-      backend.dialogs.toggleSuggestedPostApproval({
+      backend.forums.reviewSuggestedPost({
         messageId: props.messageId,
         parentPeerId: props.peerId,
         reject: true,

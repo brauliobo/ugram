@@ -297,7 +297,7 @@ function createCataloguePage() {
   });
   inputSearch.container.classList.add(styles.BrowserCatalogueSearch);
   content.append(inputSearch.container, list);
-  void Promise.resolve(backend.users.getTopPeers('bots_app')).then((result) => {
+  void Promise.resolve(backend.contacts.getTopPeers('bots_app')).then((result) => {
     peers = (result || []).map((user) => user.id?.toPeerId?.(false) || user.id).filter(Boolean);
     render(inputSearch.value);
   });

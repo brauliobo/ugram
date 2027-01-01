@@ -109,7 +109,7 @@ export default function createChatRemoveFeePlate(topbar, chat) {
 
 export async function openRemoveFeePopup({peerId, parentPeerId, requirePayment}) {
   const userId = peerId.toUserId();
-  const revenue = !requirePayment ? await backend.users.getPaidMessagesRevenue({userId, parentPeerId}) : undefined;
+  const revenue = !requirePayment ? await backend.payments.getPaidMessagesRevenue({peerId: userId, parentPeerId}) : undefined;
   const shouldRefund = await confirmationPopup({
     titleLangKey: requirePayment ? 'PaidMessages.ChargeFee' : 'PaidMessages.RemoveFee',
     descriptionLangKey: requirePayment ? 'PaidMessages.ChargeFeeWarning' : 'PaidMessages.RemoveFeeWarning',

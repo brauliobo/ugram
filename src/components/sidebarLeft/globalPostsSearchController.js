@@ -232,7 +232,7 @@ export function createGlobalPostsSearchController(options = {}) {
     const version = requestVersion;
     update({loading: true});
     try {
-      const flood = await backend.messages.checkSearchPostsFlood(query);
+      const flood = await backend.messages.checkGlobalPostSearchQuota(query);
       if(disposed || version !== requestVersion || query !== observable.getSnapshot().query) return;
       if(!backend.model.message.isSearchQueryPaid(flood)) {
         update({canShowButtonAfterEmpty: true, flood});

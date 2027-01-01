@@ -611,7 +611,7 @@ async function addOption(state) {
   state.pending = true;
   state.render();
   try {
-    await backend.polls.addPollAnswer(makeMessage(state), backend.model.entity.createTextWithEntities(text, []));
+    await backend.polls.addPollAnswer({message: makeMessage(state), text: backend.model.entity.createTextWithEntities(text, [])});
     state.newOption = '';
   } catch(error) {
     const restriction = backend.model.poll.parseVoteRestrictionError(error?.type);

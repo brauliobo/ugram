@@ -243,7 +243,7 @@ async function handleClearDeletedBubble(bubble, clearBtn) {
 
   try {
     if(peerId !== undefined && mids.length) {
-      await backend.history.clearMessageDeletions(peerId, mids);
+      await backend.localHistory.clearDeletions(peerId, mids);
     }
   } catch(_err) {
     if(clearBtn) {
@@ -282,7 +282,7 @@ async function handleClearErrorBubble(bubble, clearBtn) {
 
   try {
     if(peerId !== undefined && mids.length) {
-      await backend.messages.deleteMessages(peerId, mids, false);
+      await backend.messages.delete({peerId, messageIds: mids, forEveryone: false});
     }
   } catch(_err) {
     // Still dismiss local error bubble from the UI even if server/manager rejects.

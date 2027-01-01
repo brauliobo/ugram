@@ -22,10 +22,10 @@ export default class PopupPinMessage {
                     let promise;
                     if (unpin && !mid) {
                         if (canUnpin) {
-                            promise = backend.messages.unpinAllMessages(peerId);
+                            promise = backend.messages.unpinAll(peerId);
                         }
                         else {
-                            promise = backend.messages.hidePinnedMessages(peerId);
+                            promise = backend.messages.hidePinnedBar(peerId);
                         }
                     }
                     else {
@@ -42,7 +42,7 @@ export default class PopupPinMessage {
                     if (canUnpin) {
                         title = 'Popup.Unpin.AllTitle';
                         description = 'Chat.UnpinAllMessagesConfirmation';
-                        descriptionArgs = ['' + ((await backend.messages.getPinnedMessagesCount(peerId)) || 1)];
+                        descriptionArgs = ['' + ((await backend.messages.getPinnedCount(peerId)) || 1)];
                     }
                     else {
                         title = 'Popup.Unpin.HideTitle';

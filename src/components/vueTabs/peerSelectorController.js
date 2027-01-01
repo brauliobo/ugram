@@ -50,7 +50,7 @@ export function createPeerSelectorController(options) {
   async function canSendAllActions(peerId, actions, requestRevision) {
     for(const action of actions) {
       if(!isCurrent(requestRevision)) return false;
-      const allowed = await backend.messages.canSendToPeer(peerId, undefined, action);
+      const allowed = await backend.messages.canSend({peerId, action});
       if(!allowed) return false;
     }
     return true;
@@ -109,7 +109,7 @@ export function createPeerSelectorController(options) {
     if(!targetState.contacts.length && !targetState.contactsOffset) {
       const [local, remote] = await Promise.all([
         backend.users.getContactsPeerIds(query),
-        query ? backend.users.searchContacts(query) : undefined
+        query ? backend.contacts.search(query) : undefined
       ]);
       if(!isCurrent(requestRevision)) return;
       const includeGlobalResults = !options.contactsDialogFallback && !options.chatRightsActions?.length;

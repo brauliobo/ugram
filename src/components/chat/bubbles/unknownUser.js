@@ -59,7 +59,7 @@ function createCommonChats({count, middleware, peerId}) {
   commonChats.addEventListener('click', onClick);
   middleware.onClean(() => commonChats.removeEventListener('click', onClick));
 
-  backend.users.getCommonChats(peerId.toUserId(), 3, 0).then(result => {
+  backend.contacts.getCommonChats({peerId, limit: 3, cursor: 0}).then(result => {
     if(!middleware()) return;
     avatars.render(result.chats.map(chat => chat.id.toPeerId(true)));
   }, () => undefined);

@@ -2,7 +2,7 @@ import {defineSwrQuery} from '@stores/swr';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 export const globalPrivacyStore = defineSwrQuery({
-  get: () => backend.privacy.getGlobalPrivacySettings(),
+  get: () => backend.privacy.getGlobalSettings(),
   key: () => 'global',
   name: 'globalPrivacy',
   subscribe: (invalidate) => backend.events.on(BACKEND_EVENTS.GLOBAL_PRIVACY_UPDATE, () => invalidate('global'))

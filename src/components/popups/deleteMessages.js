@@ -54,16 +54,16 @@ export default class PopupDeleteMessages {
             const callback = (e, checked, revoke) => {
                 onConfirm === null || onConfirm === void 0 ? void 0 : onConfirm();
                 if (type === ChatType.Scheduled) {
-                    backend.messages.deleteScheduledMessages(peerId, mids);
+                    backend.messages.deleteScheduled(peerId, mids);
                 }
                 else {
                     const needRevoke = !!checked.size || revoke;
                     if (peerId.isUser() && needRevoke && canRevoke.length !== mids.length) {
-                        backend.messages.deleteMessages(peerId, canRevoke, true);
-                        backend.messages.deleteMessages(peerId, mids.filter((mid) => !canRevoke.includes(mid)), false);
+                        backend.messages.delete({peerId, messageIds: canRevoke, forEveryone: true});
+                        backend.messages.delete({peerId, messageIds: mids.filter((mid) => !canRevoke.includes(mid)), forEveryone: false});
                     }
                     else {
-                        backend.messages.deleteMessages(peerId, mids, needRevoke);
+                        backend.messages.delete({peerId, messageIds: mids, forEveryone: needRevoke});
                     }
                 }
             };

@@ -541,7 +541,7 @@ export const BubblesPeerSetupMixin = {
           });
           if(chatType === ChatType.Chat && !this.chat.isForumTopic) {
               const dialog = await m(monoforumThreadId ?
-                  backend.dialogs.getMonoforumDialogByParent(peerId, monoforumThreadId) :
+                  backend.monoforums.getDialogByParent(peerId, monoforumThreadId) :
                   backend.messages.getDialogOnly(peerId));
               if(backend.model.dialog.isUnreadMark(dialog)) {
                   backend.messages.markDialogUnread({peerId, monoforumThreadId: this.chat.monoforumThreadId, read: true});

@@ -106,7 +106,7 @@ export default class AppSearch {
             // console.log('input search result:', this.peerId, query, null, maxId, 20, res);
             let { count, messages, history } = res;
             if (!messages) {
-                messages = history.map((mid) => backend.messages.peekMessageByPeer(this.peerId, mid));
+                messages = history.map((mid) => backend.messages.peek(this.peerId, mid));
             }
             // * a mid can have no message behind it (deleted, or a synthetic bound), skip such holes
             messages = res.messages = messages.filter(Boolean);

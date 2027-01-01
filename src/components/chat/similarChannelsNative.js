@@ -220,7 +220,7 @@ export function createSimilarChannels(options) {
 
   const render = async() => {
     const currentGeneration = ++generation;
-    const hidden = backend.session.peekIsPremiumFeaturesHidden();
+    const hidden = backend.session.peekPremiumFeaturesHidden();
     const recommendations = readSwrThenFetch(channelRecommendationsStore, chatId);
     const appConfig = backend.session.peekAppConfig();
     if(!notified) {

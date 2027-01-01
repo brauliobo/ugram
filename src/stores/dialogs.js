@@ -275,7 +275,7 @@ export function createDialogsStore(options = {}) {
 }
 
 export const dialogsStore = createDialogsStore({
-  getDialogs: () => backend.dialogs.peekAllDialogs(),
+  getDialogs: () => backend.dialogs.peekAll(),
   getExtras: () => backend.dialogs.peekDialogLists()
 });
 
@@ -287,7 +287,7 @@ export function initDialogsBackendSync() {
   }
   dialogsStore.notifyDialogsChange(undefined);
   dialogsBackendUnsubscribes = [
-    backend.dialogs.subscribeDialogs((change) => {
+    backend.dialogs.subscribe((change) => {
       dialogsStore.notifyDialogsChange(change);
     }),
     backend.dialogs.subscribeDialogLists((change) => {

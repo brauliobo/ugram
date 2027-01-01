@@ -2,26 +2,26 @@ import {createManagerService} from '../transport';
 
 export const privacyBindings = Object.freeze({
   buildPasswordCheck: ['passwordManager', 'getInputCheckPassword'],
-  cancelPasswordEmail: ['passwordManager', 'cancelPasswordEmail'],
+  cancelRecoveryEmail: ['passwordManager', 'cancelPasswordEmail'],
   checkPassword: ['passwordManager', 'check'],
-  confirmPasswordEmail: ['passwordManager', 'confirmPasswordEmail'],
+  confirmRecoveryEmail: ['passwordManager', 'confirmPasswordEmail'],
   confirmPasswordResetEmail: ['passwordManager', 'confirmPasswordResetEmail'],
   declinePasswordReset: ['passwordManager', 'declinePasswordReset'],
   getContentSettings: ['appPrivacyManager', 'getContentSettings'],
   getDefaultAutoDeletePeriod: ['appPrivacyManager', 'getDefaultAutoDeletePeriod'],
-  getGlobalPrivacySettings: ['appPrivacyManager', 'getGlobalPrivacySettings'],
-  getPasswordState: ['passwordManager', 'getState'],
-  getPrivacy: ['appPrivacyManager', 'getPrivacy'],
-  getTmpPassword: ['passwordManager', 'getTmpPassword'],
+  getGlobalSettings: ['appPrivacyManager', 'getGlobalPrivacySettings'],
+  getTwoFactorState: ['passwordManager', 'getState'],
+  getRule: ['appPrivacyManager', 'getPrivacy'],
+  getTemporaryPassword: ['passwordManager', 'getTmpPassword'],
   requestPasswordRecovery: ['passwordManager', 'requestRecovery'],
-  resendPasswordEmail: ['passwordManager', 'resendPasswordEmail'],
-  resetPassword: ['passwordManager', 'resetPassword'],
-  setAutoDeletePeriodFor: ['appPrivacyManager', 'setAutoDeletePeriodFor'],
+  resendRecoveryEmail: ['passwordManager', 'resendPasswordEmail'],
+  resetTwoFactorPassword: ['passwordManager', 'resetPassword'],
+  setPeerAutoDeletePeriod: ['appPrivacyManager', 'setAutoDeletePeriodFor'],
   setContentSettings: ['appPrivacyManager', 'setContentSettings'],
   setDefaultAutoDeletePeriod: ['appPrivacyManager', 'setDefaultAutoDeletePeriod'],
-  setGlobalPrivacySettings: ['appPrivacyManager', 'setGlobalPrivacySettings'],
-  setPrivacy: ['appPrivacyManager', 'setPrivacy'],
-  updatePasswordSettings: ['passwordManager', 'updateSettings']
+  setGlobalSettings: ['appPrivacyManager', 'setGlobalPrivacySettings'],
+  setRule: ['appPrivacyManager', 'setPrivacy'],
+  updateTwoFactorSettings: ['passwordManager', 'updateSettings']
 });
 
 export function createPrivacyService(context) {

@@ -363,7 +363,7 @@ export function createExportDataController(options) {
       await finishPromise;
       return;
     }
-    finishPromise = Promise.resolve(backend.account.finishExportSession(success)).catch(() => undefined).finally(() => {
+    finishPromise = Promise.resolve(backend.account.finishExport(success)).catch(() => undefined).finally(() => {
       finishPromise = undefined;
     });
     await finishPromise;
@@ -499,7 +499,7 @@ export function createExportDataController(options) {
         messageChannels: true
       };
 
-      await backend.account.startExportSession(takeoutParams);
+      await backend.account.startExport(takeoutParams);
       takeoutActive = true;
       if(cancelled || disposed) return false;
 

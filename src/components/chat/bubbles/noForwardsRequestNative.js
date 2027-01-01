@@ -39,11 +39,11 @@ export function createNoForwardsRequestReplyMarkup(options) {
     text.append(Icon(icon), i18n(key));
     button.append(text);
     const onClick = () => {
-      backend.profile.toggleNoForwards(
-        options.message.peerId,
-        !accept,
-        options.message.mid
-      );
+      backend.profile.setNoForwards({
+        peerId: options.message.peerId,
+        enabled: !accept,
+        requestMessageId: options.message.mid
+      });
     };
     button.addEventListener('click', onClick);
     options.middleware.onClean(() => button.removeEventListener('click', onClick));

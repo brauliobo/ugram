@@ -163,7 +163,7 @@ export function createGroupStickersController(options) {
         if (set && isEmoji && chatLevel < requiredLevel)
             return 'level-required';
         try {
-            await backend.chats.setGroupStickerSet(options.payload.chatId, set, isEmoji);
+            await backend.chats.setStickerSet({peerId: options.payload.chatId.toPeerId(true), stickerSet: set, isEmoji});
             if (disposed)
                 return 'disposed';
             const nextQuery = (set === null || set === void 0 ? void 0 : set.short_name) || '';

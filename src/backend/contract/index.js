@@ -24,6 +24,19 @@ import {statisticsContract} from './statistics';
 import {translationsContract} from './translations';
 import {aiContract} from './ai';
 import {historyContract} from './history';
+import {invitesContract} from './invites';
+import {channelsContract} from './channels';
+import {forumsContract} from './forums';
+import {foldersContract} from './folders';
+import {monoforumsContract} from './monoforums';
+import {localHistoryContract} from './localHistory';
+import {draftsContract} from './drafts';
+import {threadsContract} from './threads';
+import {contactsContract} from './contacts';
+import {i18nContract} from './i18n';
+import {themesContract} from './themes';
+import {gifsContract} from './gifs';
+import {usernamesContract} from './usernames';
 
 export const BACKEND_CONTRACT = Object.freeze({
   auth: authContract,
@@ -51,7 +64,21 @@ export const BACKEND_CONTRACT = Object.freeze({
   statistics: statisticsContract,
   translations: translationsContract,
   ai: aiContract,
-  history: historyContract
+  history: historyContract,
+  invites: invitesContract,
+  channels: channelsContract,
+  forums: forumsContract,
+  folders: foldersContract,
+  monoforums: monoforumsContract,
+  localHistory: localHistoryContract,
+  drafts: draftsContract,
+  threads: threadsContract,
+  contacts: contactsContract,
+  i18n: i18nContract,
+  themes: themesContract,
+  gifs: gifsContract,
+  usernames: usernamesContract
+
 });
 
 export const BACKEND_DOMAINS = Object.freeze(Object.keys(BACKEND_CONTRACT));

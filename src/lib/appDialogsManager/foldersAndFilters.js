@@ -154,7 +154,7 @@ export const foldersAndFiltersMethods = {
   async canOpenFolder(filterId) {
     const available = this.filterId === -1 ||
       REAL_FOLDERS.has(filterId) ||
-      ((await backend.dialogs.isFilterIdAvailable(filterId)) ?? true);
+      ((await backend.folders.isIdAvailable(filterId)) ?? true);
     if(!available) {
       showLimitPopup('folders');
       return false;
@@ -312,7 +312,7 @@ export const foldersAndFiltersMethods = {
           icon: 'hide',
           text: 'HideAboveTheList',
           onClick: () => {
-            backend.dialogs.hideChatlistUpdates(filterRendered.id).then(() => {
+            backend.folders.dismissUpdates(filterRendered.id).then(() => {
               if(this.filterId === filterRendered.id) {
                 this.fetchChatlistUpdates?.();
               }

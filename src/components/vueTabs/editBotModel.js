@@ -6,7 +6,7 @@ export async function loadEditBotData(payload) {
   const [bioMaxLength, user, botInfo, joinedCommunities] = await Promise.all([
     Promise.resolve(payload.bioMaxLength),
     backend.users.getUser(botId),
-    backend.profile.getBotInfo(botId),
+    backend.bots.getInfo(botId),
     backend.communities.getJoinedCommunities().catch(() => [])
   ]);
 
@@ -109,7 +109,7 @@ export function createEditBotUsernamesController(options) {
         return false;
       }
       try {
-        await backend.users.toggleUsername({
+        await backend.usernames.toggle({
           peerId: options.peerId,
           username: username.username,
           active
@@ -123,7 +123,7 @@ export function createEditBotUsernamesController(options) {
     async reorder(usernames) {
       if(disposed) return false;
       try {
-        await backend.users.reorderUsernames({
+        await backend.usernames.reorder({
           peerId: options.peerId,
           order: usernames.filter((username) => username.active).map((username) => username.username)
         });
@@ -230,15 +230,15 @@ export function createEditBotController(options) {
         !!saveOptions.uploadAvatar
       )) return false;
       saving = true;
-      const operations = [backend.profile.setBotInfo(
-        options.data.botId,
-        saveOptions.draft.firstName,
-        saveOptions.draft.about
-      )];
+      const operations = [backend.bots.setInfo({
+        botPeerId: options.data.botId,
+        name: saveOptions.draft.firstName,
+        about: saveOptions.draft.about
+      })];
       if(saveOptions.uploadAvatar) {
         const {file: fileFn, video: videoFn, videoStartTs} = saveOptions.uploadAvatar;
         operations.push(Promise.all([fileFn(), videoFn?.()]).then(([file, video]) => {
-          return backend.profile.uploadProfilePhoto({
+          return backend.profile.uploadPhoto({
             file,
             video,
             videoStartTs,

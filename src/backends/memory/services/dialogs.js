@@ -15,15 +15,10 @@ export function createMemoryDialogsService(store, _events, context) {
     getDialogOnly: (peerId) => store.dialogs.get(peerId),
     getAnyDialog: (peerId) => store.dialogs.get(peerId),
     getFolderDialogs: (folderId = 0) => listDialogs(folderId),
-    getFolderUnreadCount: (folderId = 0) => {
-      const list = listDialogs(folderId);
-      const unreadCount = list.reduce((sum, d) => sum + d.unreadCount, 0);
-      return {unreadCount, unreadUnmutedCount: list.filter((d) => !d.notifyMuted).reduce((sum, d) => sum + d.unreadCount, 0)};
-    },
     getUnreadDialogs: () => [...store.dialogs.values()].filter((d) => d.unreadCount > 0 || d.flags.unreadMark),
     isDialogPinned: (peerId) => Boolean(store.dialogs.get(peerId)?.flags?.pinned),
     isDialogsLoaded: () => true,
-    subscribeDialogs: (listener) => {
+    subscribe: (listener) => {
       store.dialogSubscribers.add(listener);
       return () => store.dialogSubscribers.delete(listener);
     },
@@ -32,9 +27,8 @@ export function createMemoryDialogsService(store, _events, context) {
       return () => store.dialogSubscribers.delete(listener);
     }
   }, {
-    peekDialog: (peerId) => store.dialogs.get(peerId),
-    peekAllDialogs: () => [...store.dialogs.values()],
-    peekDialogLists: () => Object.freeze({0: listDialogs(0)}),
-    peekForumTopic: () => undefined
+    peek: (peerId) => store.dialogs.get(peerId),
+    peekAll: () => [...store.dialogs.values()],
+    peekDialogLists: () => Object.freeze({0: listDialogs(0)})
   });
 }

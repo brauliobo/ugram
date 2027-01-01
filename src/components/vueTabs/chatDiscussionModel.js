@@ -63,7 +63,7 @@ export function createChatDiscussionController(options) {
         emit();
     };
     const setDiscussionGroup = (chatId, groupId) => {
-        const promise = () => Promise.resolve(backend.chats.setDiscussionGroup(chatId, groupId));
+        const promise = () => Promise.resolve(backend.channels.setDiscussionGroup(chatId.toPeerId(true), groupId?.toPeerId(true)));
         return options.handleChannelsTooMuch ? options.handleChannelsTooMuch(promise) : promise();
     };
     const updateLinkedRow = async(chatId) => {
@@ -124,7 +124,7 @@ export function createChatDiscussionController(options) {
             ]);
             if (disposed)
                 return false;
-            const groups = isBroadcast ? await backend.chats.getGroupsForDiscussion() : [];
+            const groups = isBroadcast ? await backend.channels.getDiscussionCandidates() : [];
             if (disposed)
                 return false;
             sourceChat = chat;

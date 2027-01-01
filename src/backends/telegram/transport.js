@@ -222,8 +222,10 @@ export function invokeTelegramManager(managerName, methodName, args, context) {
 
 export function createManagerService(bindings, context) {
   const service = {};
-  for(const [contractMethod, [managerName, managerMethod]] of Object.entries(bindings)) {
-    service[contractMethod] = (...args) => invokeTelegramManager(managerName, managerMethod, args, context);
+  for(const [contractMethod, [managerName, managerMethod, toManagerArgs]] of Object.entries(bindings)) {
+    service[contractMethod] = toManagerArgs ?
+      (...args) => invokeTelegramManager(managerName, managerMethod, toManagerArgs(...args), context) :
+      (...args) => invokeTelegramManager(managerName, managerMethod, args, context);
   }
   return service;
 }

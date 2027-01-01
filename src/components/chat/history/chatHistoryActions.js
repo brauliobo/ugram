@@ -86,14 +86,14 @@ export async function getPeerHistoryStatsSafe(peerId) {
   }
   let rawStats;
   try {
-    rawStats = await backend.history.getPeerHistoryStats(peerId);
+    rawStats = await backend.localHistory.getPeerStats(peerId);
   } catch(_err) {
     rawStats = undefined;
   }
   const normalized = normalizePeerHistoryStats(rawStats);
   if(!rawStats || typeof rawStats.keepFullHistory !== 'boolean') {
     try {
-      normalized.keepFullHistory = Boolean(await backend.history.isKeepFullChatHistory(peerId));
+      normalized.keepFullHistory = Boolean(await backend.localHistory.isKeepFull(peerId));
     } catch(_err) {
       // keep default false
     }
@@ -268,11 +268,11 @@ export async function toggleKeepFullHistory({
 } = {}) {
   let nextValue = enabled;
   if(typeof nextValue !== 'boolean') {
-    const current = Boolean(await backend.history.isKeepFullChatHistory(peerId));
+    const current = Boolean(await backend.localHistory.isKeepFull(peerId));
     nextValue = !current;
   }
   let effective = nextValue;
-  const result = await backend.history.setKeepFullChatHistory(peerId, nextValue);
+  const result = await backend.localHistory.setKeepFull(peerId, nextValue);
   if(typeof result === 'boolean') {
     effective = result;
   }
@@ -325,7 +325,7 @@ export async function removeDeletedMessagesWithConfirmation({
     return {confirmed: false, removed: 0};
   }
 
-  const removedRaw = await backend.history.clearMessageDeletions(peerId);
+  const removedRaw = await backend.localHistory.clearDeletions(peerId);
   const removed = typeof removedRaw === 'number' ? toNonNegativeCount(removedRaw) : resolvedCount;
   purgeDeletedBubblesFromOpenChats(peerId, chat);
   notify({
@@ -354,7 +354,7 @@ export async function clearEditHistoryWithConfirmation({
     return {confirmed: false, cleared: 0};
   }
 
-  const clearedRaw = await backend.history.clearMessageEdits(peerId);
+  const clearedRaw = await backend.localHistory.clearEdits(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : 0;
   invalidateUgramHistorySummaryCache(peerId);
   notify({langPackKey: 'ChatHistory.ClearEditsDone'});
@@ -386,7 +386,7 @@ export async function clearOfflineCopyWithConfirmation({
     return {confirmed: false, cleared: 0};
   }
 
-  const clearedRaw = await backend.history.clearPeerCachedMessages(peerId);
+  const clearedRaw = await backend.localHistory.clearCachedMessages(peerId);
   const cleared = typeof clearedRaw === 'number' ? toNonNegativeCount(clearedRaw) : resolvedCount;
   notify({langPackKey: 'ChatHistory.ClearOfflineCopyDone'});
   return {confirmed: true, cleared};
@@ -412,7 +412,7 @@ export async function clearAllSavedHistoryWithConfirmation({
     return {confirmed: false, result: undefined};
   }
 
-  const result = await backend.history.clearAllPeerSavedHistory(peerId);
+  const result = await backend.localHistory.clearPeer(peerId);
   purgeDeletedBubblesFromOpenChats(peerId, chat);
   notify({langPackKey: 'ChatHistory.ClearAllSavedDone'});
   return {confirmed: true, result};

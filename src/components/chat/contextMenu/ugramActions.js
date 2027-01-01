@@ -26,7 +26,7 @@ export async function hasUgramMessageHistory(ctx) {
     return false;
   }
   const mid = ctx.isTargetAGroupedItem ? ctx.mid : ctx.message.mid;
-  return Boolean(await backend.history.hasMessageHistory(ctx.messagePeerId, mid));
+  return Boolean(await backend.localHistory.hasMessageHistory(ctx.messagePeerId, mid));
 }
 
 export function onUgramHistoryClick(ctx) {

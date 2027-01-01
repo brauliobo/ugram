@@ -51,17 +51,17 @@ async function handleAvatarEditorResult(opts) {
             return; // cancelled or upload failed
         }
         if (mode === 'self') {
-            await backend.profile.uploadProfilePhoto({
+            await backend.profile.uploadPhoto({
                 file, video, videoStartTs: payload.videoStartTs
             });
         }
         else if (mode === 'fallback') {
-            await backend.profile.uploadProfilePhoto({
+            await backend.profile.uploadPhoto({
                 file, video, videoStartTs: payload.videoStartTs, fallback: true
             });
         }
         else {
-            await backend.profile.uploadContactProfilePhoto({
+            await backend.profile.uploadContactPhoto({
                 userId: mode.userId,
                 file, video, videoStartTs: payload.videoStartTs,
                 // "Set photo for X" (personal photo, only the current user sees it) needs

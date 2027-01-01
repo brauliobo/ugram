@@ -14,7 +14,7 @@ export default function createEmailSetupSuggestion(options = {}) {
     const currentRequest = ++request;
     const [data, passwordState] = await Promise.all([
       backend.account.getPromoData(true),
-      backend.privacy.getPasswordState()
+      backend.privacy.getTwoFactorState()
     ]);
     if(disposed || currentRequest !== request) return;
     if(passwordState.login_email_pattern && !passwordState.email_unconfirmed_pattern) return;

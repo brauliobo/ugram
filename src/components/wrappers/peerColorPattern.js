@@ -62,7 +62,7 @@ export default function wrapPeerColorPattern(options) {
         div.classList.add('reply-collectible');
         container.classList.add('has-collectible');
         container.appendChild(div);
-        backend.stickers.getCustomEmojiDocument(details.giftEmojiId).then((doc) => {
+        backend.stickers.getCustomEmoji(details.giftEmojiId).then((doc) => {
             if (middleware && !middleware())
                 return;
             if (!doc)

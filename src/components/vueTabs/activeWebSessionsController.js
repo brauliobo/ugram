@@ -25,7 +25,7 @@ export function createActiveWebSessionsController(options) {
     isResetting = true;
     emit();
     try {
-      await backend.account.resetWebAuthorizations();
+      await backend.account.terminateAllWebSessions();
       if(disposed) return false;
       rows = [];
       emit();
@@ -45,7 +45,7 @@ export function createActiveWebSessionsController(options) {
     pendingRows.add(row.id);
     emit();
     try {
-      await backend.account.resetWebAuthorization(row.authorization.hash);
+      await backend.account.terminateWebSession(row.authorization.hash);
       if(disposed) return false;
       rows = rows.filter((currentRow) => currentRow.id !== row.id);
       emit();

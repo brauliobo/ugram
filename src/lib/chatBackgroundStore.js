@@ -62,7 +62,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
             if (err.type !== 'NO_ENTRY_FOUND') {
                 throw err;
             }
-            const wallPaper = await backend.settings.getWallPaperBySlug(slug);
+            const wallPaper = await backend.themes.getWallpaperBySlug(slug);
             let url = await appDownloadManager.downloadMediaURL({
                 media: wallPaper.document
             });
@@ -136,7 +136,7 @@ class ChatBackgroundStore extends StaticUtilityClass {
     static async preloadWallPapers(appDownloadManager) {
         let wallPapers;
         try {
-            wallPapers = await backend.settings.getWallPapers();
+            wallPapers = await backend.themes.getWallpapers();
         }
         catch (err) {
             return; // best-effort prefetch — give up silently if the list can't be fetched

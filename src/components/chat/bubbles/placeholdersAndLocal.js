@@ -398,7 +398,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
               renderPromise = this.renderEmptyPlaceholder('saved', bubble, message, elements);
           }
           else if(this.peerId.isUser() && !isBot && (await m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {
-              const requirement = await backend.users.getRequirementToContact(this.peerId.toUserId());
+              const requirement = await backend.payments.getContactRequirement(this.peerId.toUserId());
               const requirementKind = backend.model.privacy.contactRequirementKind(requirement);
               if(requirementKind === ContactRequirementKind.PREMIUM) {
                   renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
@@ -511,7 +511,7 @@ export const BubblesPlaceholdersAndLocalMixin = {
           return;
       const log = this.log.bindPrefix('sponsored-' + (Math.random() * 1000 | 0));
       const middleware = this.getMiddleware(() => this.getSponsoredMessagePromise === promise);
-      const promise = this.getSponsoredMessagePromise = backend.messages.getSponsoredMessage(this.peerId)
+      const promise = this.getSponsoredMessagePromise = backend.messages.getSponsored(this.peerId)
           .then((sponsoredMessages) => {
           if(!middleware() || !backend.model.message.hasSponsoredMessages(sponsoredMessages)) {
               return;

@@ -54,7 +54,7 @@ function subtitle(row) {
 
 async function loadFolderSubtitles() {
   const result = new Map();
-  const filters = await backend.dialogs.getDialogFilters();
+  const filters = await backend.folders.list();
   await Promise.all(filters.filter((filter) => !REAL_FOLDERS.has(filter.id)).map(async(filter) => {
     const dialogs = await backend.dialogs.getFolderDialogs(filter.id);
     const title = filter.title?.text || String(filter.title || '');

@@ -88,7 +88,7 @@ export const inputHandlerMethods = {
     const middleware = this.getMiddleware(() => {
       return this.chat.peerId === peerId && this.toggleControlButtonDisability === toggle;
     });
-    backend.users.toggleBlock(peerId, false).then(() => {
+    backend.users.setBlocked({peerId, blocked: false}).then(() => {
       if(middleware()) {
         toggle();
         this.toggleControlButtonDisability = undefined;
@@ -105,7 +105,7 @@ export const inputHandlerMethods = {
         this.startParam === startParam &&
         this.toggleControlButtonDisability === toggle;
     });
-    backend.messages.startBot(peerId.toUserId(), undefined, startParam).then(() => {
+    backend.bots.start({botPeerId: peerId, startParam}).then(() => {
       if(middleware()) {
         toggle();
         this.toggleControlButtonDisability = undefined;
@@ -192,7 +192,7 @@ export const inputHandlerMethods = {
     const isEmpty = !richValue.trim();
     if(isEmpty) {
       if(this.lastTimeType) {
-        backend.messages.setTyping(this.chat.peerId, backend.model.input.typingAction(TypingActionKind.CANCEL), undefined, this.chat.threadId);
+        backend.messages.setTyping({peerId: this.chat.peerId, action: backend.model.input.typingAction(TypingActionKind.CANCEL), threadId: this.chat.threadId});
       }
       MarkupTooltip.getInstance().hide();
       if(document.activeElement === this.messageInput && !IS_MOBILE) {
@@ -208,7 +208,7 @@ export const inputHandlerMethods = {
       const time = Date.now();
       if(!this.ephemeralComposer && (time - this.lastTimeType) >= 6000 && e?.isTrusted) {
         this.lastTimeType = time;
-        backend.messages.setTyping(this.chat.peerId, backend.model.input.typingAction(TypingActionKind.TYPING), undefined, this.chat.threadId);
+        backend.messages.setTyping({peerId: this.chat.peerId, action: backend.model.input.typingAction(TypingActionKind.TYPING), threadId: this.chat.threadId});
       }
       this.botCommands?.toggle(true);
     }

@@ -106,7 +106,7 @@ export const BubblesRenderMediaExtrasMixin = {
                             isPremium: () => backend.session.peekPremium(),
                             showPremium: () => PopupPremium.show(),
                             toast: toastNew,
-                            updateTodo: options => backend.messages.updateTodo(options),
+                            updateTodo: options => backend.messages.toggleChecklistItems(options),
                             wrapPeerTitle
                         },
                         messageController,

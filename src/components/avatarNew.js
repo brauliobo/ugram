@@ -657,7 +657,7 @@ export function AvatarNew(inputProps = {}) {
     updateStoriesSegments: async() => {
       if(!props.withStories || (props.peerId === backend.session.peekMyId() && props.isDialog)) return;
       const result = props.storyId
-        ? {cached: true, result: Promise.resolve([{length: 1, type: await backend.stories.getUnreadType(props.peerId, props.storyId)}])}
+        ? {cached: true, result: Promise.resolve([{length: 1, type: await backend.stories.getUnreadType({peerId: props.peerId, storyId: props.storyId})}])}
         : readSwrThenFetch(peerStoriesSegmentsStore, props.peerId);
       const segments = await result.result;
       avatar.setStoriesSegments(segments);

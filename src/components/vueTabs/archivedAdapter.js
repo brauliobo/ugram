@@ -43,7 +43,7 @@ export function createArchivedAdapter(options = {}) {
     getCurrentFilterId: () => appDialogsManager.filterId,
     createDialogList,
     setActiveFilter: (filterId) => appDialogsManager.setFilterIdAndChangeTab(filterId),
-    markAllAsRead: () => backend.dialogs.markFolderAsRead(FOLDER_ID_ARCHIVE, true),
+    markAllAsRead: () => backend.folders.markRead(FOLDER_ID_ARCHIVE, true),
     openSettings: () => options.openSettings?.()
   };
 }

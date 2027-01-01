@@ -57,7 +57,7 @@ export default class GifsTab extends EmoticonsTabC {
                     }
                     // prevent multiple requests
                     data.nextOffset = undefined;
-                    backend.stickers.searchGifs(data.query, nextOffset).then((result) => {
+                    backend.gifs.search(data.query, nextOffset).then((result) => {
                         // * this view is what the results were rendered into - once it is gone the page
                         // * has nowhere to go, so put the offset back and let the next view ask again,
                         // * otherwise the rebuilt view would carry on past a page it never got
@@ -103,7 +103,7 @@ export default class GifsTab extends EmoticonsTabC {
         // * the promise is cached too so the pending query is never requested twice, and it is
         // * swapped for the plain results afterwards - a repeat of the query then resolves
         // * synchronously and the search input skips its debounce for it
-        const promise = backend.stickers.searchGifs(query).then((result) => {
+        const promise = backend.gifs.search(query).then((result) => {
             const results = Object.assign(Object.assign({}, result), { query });
             // * the search may have been cancelled (dropping the cache) while this was in flight -
             // * results of a search that is over must not reappear in the next one
@@ -141,7 +141,7 @@ export default class GifsTab extends EmoticonsTabC {
             masonry.update(gifs);
             rendered = gifs.length;
         };
-        backend.stickers.getGifs().then((docs) => {
+        backend.gifs.getSaved().then((docs) => {
             masonry.addBatch(docs);
             rendered = docs.length;
             preloader.remove();

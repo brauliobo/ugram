@@ -12,7 +12,7 @@ async function uploadContactAvatar({editorResult, suggest, userId}) {
   if(!payload)
     return false;
   const [file, video] = await Promise.all([payload.file(), payload.video?.()]);
-  await backend.profile.uploadContactProfilePhoto({
+  await backend.profile.uploadContactPhoto({
     userId,
     file,
     video,

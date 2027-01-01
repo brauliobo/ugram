@@ -136,7 +136,7 @@ export default class ChatSendAs {
                         executeButtonsUpdate();
                     }
                     if(!this.forPaidReaction) {
-                        backend.messages.saveDefaultSendAs(currentPeerId, sendAsPeerId);
+                        backend.channels.setDefaultSendAs(currentPeerId, sendAsPeerId);
                     }
                 } : undefined,
                 textElement
@@ -270,8 +270,8 @@ export default class ChatSendAs {
             if (!middleware())
                 return;
             Promise.all([
-                backend.chats.getSendAs(chatId, this.forPaidReaction),
-                backend.session.peekIsPremiumFeaturesHidden()
+                backend.channels.getSendAsPeers(chatId.toPeerId(true), this.forPaidReaction),
+                backend.session.peekPremiumFeaturesHidden()
             ]).then(([sendAsPeers, isPremiumFeaturesHidden]) => {
                 if (!middleware())
                     return;

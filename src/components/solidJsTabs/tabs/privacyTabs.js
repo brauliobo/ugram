@@ -332,8 +332,8 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
 
 const getPrivacyAndSecurityInitArgs = (fromTab) => ({
   appConfig: backend.session.getAppConfig(),
-  globalPrivacy: backend.privacy.getGlobalPrivacySettings(),
-  webAuthorizations: backend.account.getWebAuthorizations()
+  globalPrivacy: backend.privacy.getGlobalSettings(),
+  webAuthorizations: backend.account.getWebSessions()
 });
 
 function createPrivacyAndSecurityNavigation(tab) {

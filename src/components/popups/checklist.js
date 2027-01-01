@@ -56,7 +56,7 @@ async function submit({popup, chat, editMessage, appending, payload}) {
   try {
     if(appending) {
       const maxId = editMessage.media.todo.list.reduce((max, item) => Math.max(max, item.id), 0);
-      await backend.messages.appendTodo({
+      await backend.messages.appendChecklist({
         peerId: chat.peerId,
         mid: editMessage.mid,
         tasks: tasks.map((task, index) => backend.model.input.todoItem({

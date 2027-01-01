@@ -80,7 +80,7 @@ export function createNewAuthorizationController(options = {}) {
   async function openActiveSessions() {
     if(actions.openActiveSessions) return actions.openActiveSessions();
     const appSidebarLeft = await getAppSidebarLeft();
-    const authorizations = await backend.account.getAuthorizations();
+    const authorizations = await backend.account.getSessions();
     appSidebarLeft.openActiveSessions(authorizations.authorizations);
   }
 
@@ -126,8 +126,8 @@ export function createNewAuthorizationController(options = {}) {
     observable.setSnapshot({...snapshot, processing: true});
     try {
       const result = action === 'confirm' ?
-        await backend.account.confirmUnconfirmedAuthorization(authorization.hash) :
-        await backend.account.resetAuthorization(authorization.hash);
+        await backend.account.confirmSession(authorization.hash) :
+        await backend.account.terminateSession(authorization.hash);
       if(!result) throw new Error('Authorization action failed');
       if(action === 'confirm') showAuthorizationConfirmed();
       else setTimeout(() => {

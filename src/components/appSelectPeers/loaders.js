@@ -96,7 +96,7 @@ export async function getMoreContacts(selector) {
     const promise = Promise.all([
       isGlobalSearch ? backend.users.getContactsPeerIds(selector.query) : [],
       (selector.query && !offline) ?
-        backend.users.searchContacts(selector.query).catch(() => undefined) :
+        backend.contacts.search(selector.query).catch(() => undefined) :
         undefined
     ]);
     promise.catch(() => {

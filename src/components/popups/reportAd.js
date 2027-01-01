@@ -84,7 +84,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
 export function showAdReport(sponsoredMessage, onAdHide) {
   showReportAdPopup(
     'ad',
-    (option) => backend.messages.reportSponsoredMessage(sponsoredMessage.random_id, option),
+    (option) => backend.messages.reportSponsored(sponsoredMessage.random_id, option),
     onAdHide
   );
 }
@@ -92,7 +92,7 @@ export function showAdReport(sponsoredMessage, onAdHide) {
 export function showMessageReport(peerId, mids, onFinish) {
   showReportAdPopup(
     'message',
-    (option, text) => backend.messages.reportMessages(peerId, mids, option, text),
+    (option, text) => backend.messages.report({peerId, messageIds: mids, option, comment: text}),
     onFinish
   );
 }
@@ -101,7 +101,7 @@ export function showPeerReport(peerId) {
   let selecting = false;
   showReportAdPopup(
     'peer',
-    (option, text) => backend.messages.reportMessages(peerId, [], option, text),
+    (option, text) => backend.messages.report({peerId, messageIds: [], option, comment: text}),
     undefined,
     (err, option, text) => {
       if(err?.type !== 'MESSAGE_ID_REQUIRED') {
@@ -124,7 +124,7 @@ export function showPeerReport(peerId) {
 export function showSelectedMessagesReport(peerId, mids, option, text, onFinish) {
   showReportAdPopup(
     'peer',
-    (opt, txt) => backend.messages.reportMessages(peerId, mids, opt, txt),
+    (opt, txt) => backend.messages.report({peerId, messageIds: mids, option: opt, comment: txt}),
     onFinish,
     undefined,
     {option, text}

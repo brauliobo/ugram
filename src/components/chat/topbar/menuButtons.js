@@ -46,7 +46,7 @@ export function buildTopbarMenuButtons(topbar) {
   const onAddBotToChat = () => showAddBotToChat({botId: topbar.peerId.toUserId()});
   const verifyAddBotToChat = (text) => () => getBotAddToChatAction()?.text === text;
   const canToggleMute = () => topbar.chat.type === ChatType.Chat && !topbar.chat.monoforumThreadId && backend.session.peekMyId() !== topbar.peerId;
-  const isLocalMuted = () => backend.account.isPeerLocalMuted({
+  const isLocalMuted = () => backend.account.isPeerMuted({
     peerId: topbar.peerId,
     respectType: false,
     threadId: topbar.chat.threadId
@@ -282,7 +282,7 @@ export function buildTopbarMenuButtons(topbar) {
     icon: 'lockoff',
     text: 'Unblock',
     onClick: () => {
-      backend.users.toggleBlock(topbar.peerId, false).then(() => {
+      backend.users.setBlocked({peerId: topbar.peerId, blocked: false}).then(() => {
         toastNew({langPackKey: 'UserUnblocked'});
       });
     },
@@ -298,7 +298,7 @@ export function buildTopbarMenuButtons(topbar) {
         PopupPremium.show({feature: 'pm_noforwards'});
         return;
       }
-      const cb = () => backend.profile.toggleNoForwards(topbar.peerId, true);
+      const cb = () => backend.profile.setNoForwards({peerId: topbar.peerId, enabled: true});
       if(topbar.chat.appSettings.seenTooltips.noForwards) {
         cb();
       } else {
@@ -328,7 +328,7 @@ export function buildTopbarMenuButtons(topbar) {
           }
         });
       }
-      backend.profile.toggleNoForwards(peerId, false);
+      backend.profile.setNoForwards({peerId, enabled: false});
     },
     verify: async() => {
       const userFull = getSharingUserFull();

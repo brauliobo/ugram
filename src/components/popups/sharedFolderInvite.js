@@ -40,7 +40,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
             this.title.append(i18n(deleting ? 'SharedFolder.Link.TitleRemove' : (isJoining ? 'SharedFolder.Link.TitleAdd' : 'SharedFolder.Link.Title')));
             let leaveSuggestionsPeerIds;
             if (deleting) {
-                const peers = await backend.dialogs.getLeaveChatlistSuggestions(this.filter.id);
+                const peers = await backend.folders.getLeaveSuggestions(this.filter.id);
                 leaveSuggestionsPeerIds = peers.map((peer) => backend.model.peer.peerId(peer));
             }
             const makeItem = () => {
@@ -190,10 +190,10 @@ export default class PopupSharedFolderInvite extends PopupElement {
                 const toggle = toggleDisability([this.btnConfirm], true);
                 const peerIds = [...this.selector.selected];
                 if (updating) {
-                    promise = backend.dialogs.joinChatlistUpdates(this.filter.id, peerIds);
+                    promise = backend.folders.joinUpdates(this.filter.id, peerIds);
                 }
                 else if (chatlistInvite) {
-                    promise = backend.dialogs.joinChatlistInvite(this.slug, peerIds).catch((error) => {
+                    promise = backend.folders.joinInvite(this.slug, peerIds).catch((error) => {
                         if (error.type === 'DIALOG_FILTERS_TOO_MUCH') {
                             showLimitPopup('folders');
                             this.hide();
@@ -204,7 +204,7 @@ export default class PopupSharedFolderInvite extends PopupElement {
                     });
                 }
                 else {
-                    promise = backend.dialogs.leaveChatlist(this.filter.id, peerIds);
+                    promise = backend.folders.leave(this.filter.id, peerIds);
                 }
                 promise.then(() => {
                     this.hide();

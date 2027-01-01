@@ -140,7 +140,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   const reactions = ctx.message.reactions;
   const recentReactions = reactions?.recent_reactions;
   const isViewingReactions = !!recentReactions?.length;
-  const canViewReadParticipants = await backend.messages.canViewMessageReadParticipants(ctx.message);
+  const canViewReadParticipants = await backend.messages.canViewReadParticipants(ctx.message);
   if(!middleware()) {
     return;
   }
@@ -174,7 +174,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   const PADDING_PER_AVATAR = 1.125;
   i18nElem.element.style.visibility = 'hidden';
   i18nElem.element.style.paddingRight = isViewingReactions ? PADDING_PER_AVATAR * Math.min(MAX_AVATARS, recentReactions.length) + 'rem' : '1rem';
-  backend.messages.getMessageReactionsListAndReadParticipants(ctx.message).then((result) => {
+  backend.messages.getReactionsAndReadParticipants({message: ctx.message}).then((result) => {
     if(!middleware()) {
       return;
     }
@@ -285,7 +285,7 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
     [ctx.reactionElement.reactionCount.reaction.document_id] :
     ctx.getUniqueCustomEmojisFromMessage();
   const inputsPromise = ctx.emojiInputsPromise = deferredPromise();
-  await backend.stickers.getCachedCustomEmojiDocuments(docIds).then(async(docs) => {
+  await backend.stickers.getCachedCustomEmojis(docIds).then(async(docs) => {
     if(!middleware()) {
       return;
     }
@@ -315,7 +315,7 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
     };
     if(docs.some((doc) => !doc)) {
       setPadding();
-      backend.stickers.getCustomEmojiDocuments(docIds).then(renderPacks);
+      backend.stickers.getCustomEmojisByIds(docIds).then(renderPacks);
     } else {
       return renderPacks(docs);
     }

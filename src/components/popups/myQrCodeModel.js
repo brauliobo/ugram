@@ -164,10 +164,10 @@ export function createMyQrCodeModel(options, dependencies = {}) {
     if(options.peerId !== myId || username)
       return;
     try {
-      const rules = await backend.privacy.getPrivacy('inputPrivacyKeyAddedByPhone');
+      const rules = await backend.privacy.getRule('inputPrivacyKeyAddedByPhone');
       if(rules.some((rule) => backend.model.privacy.ruleKind(rule) === PrivacyRuleKind.ALLOW_ALL))
         return;
-      const token = await backend.users.exportContactToken();
+      const token = await backend.contacts.exportToken();
       if(!disposed && token?.url) {
         contactTokenUrl = token.url;
         publish();
@@ -178,7 +178,7 @@ export function createMyQrCodeModel(options, dependencies = {}) {
   }
 
   async function load() {
-    const loadThemes = backend.settings.getThemes().then((loadedThemes) => {
+    const loadThemes = backend.themes.getThemes().then((loadedThemes) => {
       if(!disposed) {
         themes = loadedThemes || [];
         publish();

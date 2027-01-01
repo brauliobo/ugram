@@ -88,7 +88,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 promise.then(async(chosenPeerId) => {
                     const threadId = peerId === chosenPeerId ? chat.threadId : undefined;
                     await chat.appImManager.setInnerPeer({ peerId: chosenPeerId, threadId });
-                    backend.bots.switchInlineQuery(chosenPeerId, threadId, botId, button.query);
+                    backend.bots.switchInlineQuery({peerId: chosenPeerId, threadId, botId, query: button.query});
                 });
             };
             break;
@@ -149,7 +149,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
         }
         case KeyboardButtonKind.CALLBACK: {
             onClick = () => {
-                backend.bots.callbackButtonClick(peerId, messageMid, button)
+                backend.bots.callbackButtonClick({peerId, mid: messageMid, button})
                     .then((callbackAnswer) => {
                     if (typeof callbackAnswer.message === 'string' && callbackAnswer.message.length) {
                         if (backend.model.keyboard.isCallbackAlert(callbackAnswer)) {
@@ -219,7 +219,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                                     return false;
                                 }
                                 const user = createBotResult.user;
-                                await backend.messages.sendBotRequestedPeer(peerId, buttonId, [user.id.toPeerId()], { mid: messageMid });
+                                await backend.bots.sendRequestedPeer({peerId, buttonId, requestedPeerIds: [user.id.toPeerId()], source: { mid: messageMid }});
                                 return true;
                             }
                             catch (_b) {
@@ -236,7 +236,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
                 catch (_a) {
                     return;
                 }
-                backend.messages.sendBotRequestedPeer(peerId, buttonId, requestedPeerIds, { mid: messageMid }).catch((err) => {
+                backend.bots.sendRequestedPeer({peerId, buttonId, requestedPeerIds, source: { mid: messageMid }}).catch((err) => {
                     if (err.type === 'CHAT_ADMIN_INVITE_REQUIRED') {
                         toastNew({
                             langPackKey: peerTypeKind === RequestPeerKind.BROADCAST ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'

@@ -156,7 +156,7 @@ function createProductionActionController(peerId, close) {
           descriptionLangArgs: [getProfileName(backend.users.peekUser(peerId.toUserId()))],
           button: {langKey: 'BlockUser', isDanger: true}
         });
-        await backend.users.toggleBlock(peerId, true);
+        await backend.users.setBlocked({peerId, blocked: true});
         toastNew({langPackKey: 'UserBlocked'});
       },
       call: () => appImManager.callUser(peerId.toUserId(), 'voice'),
@@ -203,7 +203,7 @@ function createProductionActionController(peerId, close) {
         mute
       }),
       unblock: async() => {
-        await backend.users.toggleBlock(peerId, false);
+        await backend.users.setBlocked({peerId, blocked: false});
         toastNew({langPackKey: 'UserUnblocked'});
       }
     }
@@ -223,9 +223,9 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   const [peerResult, fullUserResult, countersResult, isContactResult, mutedResult] = await Promise.allSettled([
     initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer(peerId)),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getProfileByPeerId(peerId)),
-    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters(peerId, getMediaCounterFilters())),
+    initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters({peerId, filters: getMediaCounterFilters()})),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.peers.isContact(peerId)),
-    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerLocalMuted({
+    initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerMuted({
       peerId,
       respectType: false
     }))

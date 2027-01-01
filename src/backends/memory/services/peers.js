@@ -32,13 +32,13 @@ export function createMemoryPeersService(store, _events, context) {
     canManageDirectMessages: () => false,
     resolvePeerRef: (peerId) => makeMemoryPeerRef(peerId),
     resolveOutputPeer: (peerId) => makeMemoryPeerRef(peerId),
-    subscribePeers: (listener) => {
+    subscribe: (listener) => {
       store.peerSubscribers.add(listener);
       return () => store.peerSubscribers.delete(listener);
     }
   }, {
     peekPeer,
-    peekAllPeers: () => {
+    peekAll: () => {
       const all = {};
       for(const [id, user] of store.users) all[id] = user;
       for(const [id, chat] of store.chats) all[-Math.abs(id)] = chat;

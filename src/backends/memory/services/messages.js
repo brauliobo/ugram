@@ -35,8 +35,8 @@ export function createMemoryMessagesService(store, events, context) {
       return {dialogs, isEnd: true, count: dialogs.length};
     },
     generateMessageId: () => store.allocateMessageId(),
-    canSendToPeer: (peerId) => Boolean(store.getPeer(peerId)),
-    canEditMessage: (msg) => Boolean(msg && msg.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing),
+    canSend: ({peerId}) => Boolean(store.getPeer(peerId)),
+    canEdit: (msg) => Boolean(msg && msg.entityType === MEMORY_ENTITY_TYPES.MESSAGE && msg.flags.outgoing),
     canDeleteMessage: (msg) => Boolean(msg),
     isMessageUnread: (msg) => Boolean(msg?.flags?.unread),
     isDialogUnread: (dialog) => Boolean(dialog && (dialog.unreadCount > 0 || dialog.flags.unreadMark)),
@@ -129,7 +129,7 @@ export function createMemoryMessagesService(store, events, context) {
       });
       return updated;
     },
-    deleteMessages: (peerId, mids = []) => {
+    delete: ({peerId, messageIds: mids = []}) => {
       const map = store.getMessagesMap(peerId);
       const deleted = new Set();
       for(const mid of mids) {
@@ -195,7 +195,7 @@ export function createMemoryMessagesService(store, events, context) {
       events.dispatch(BACKEND_EVENTS.DIALOG_UNREAD, {dialog: updatedDialog});
       return updatedDialog;
     },
-    setTyping: (peerId, action = {entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind: 'typing'}) => {
+    setTyping: ({peerId, action = {entityType: MEMORY_ENTITY_TYPES.TYPING_ACTION, actionKind: 'typing'}}) => {
       const list = deepFreeze([{userId: store.myId, action}]);
       store.typingsByPeer.set(peerId, list);
       events.dispatch(BACKEND_EVENTS.PEER_TYPINGS, {peerId, typings: list});
@@ -204,9 +204,10 @@ export function createMemoryMessagesService(store, events, context) {
     subscribeHistoryStorages: (listener) => {
       store.historySubscribers.add(listener);
       return () => store.historySubscribers.delete(listener);
-    }
+    },
+    getTypings: (peerId) => store.typingsByPeer.get(peerId) ?? []
   }, {
-    peekMessageByPeer: getMessageByPeer,
+    peek: getMessageByPeer,
     peekMessageById: getMessageById,
     peekMessageFromStorage: (storage, mid) => storage?.get?.(mid) ?? getMessageById(mid),
     peekHistoryMessagesStorageKey: (peerId) => `memory:${peerId}`,

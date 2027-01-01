@@ -58,11 +58,11 @@
       "kind": "peek"
     },
     "getDialog": {
-      "target": "backend.dialogs.peekDialog",
+      "target": "backend.dialogs.peek",
       "kind": "peek"
     },
     "getForumTopic": {
-      "target": "backend.dialogs.peekForumTopic",
+      "target": "backend.forums.peekTopic",
       "kind": "peek"
     },
     "getGlobalHistoryMessagesStorage": {
@@ -86,7 +86,7 @@
       "kind": "peek"
     },
     "getMessageByPeer": {
-      "target": "backend.messages.peekMessageByPeer",
+      "target": "backend.messages.peek",
       "kind": "peek"
     },
     "getMessageFromStorage": {
@@ -130,7 +130,7 @@
       "kind": "peek"
     },
     "hasSomeonePremium": {
-      "target": "backend.session.hasSomeonePremium",
+      "target": "backend.session.hasAnyAccountPremium",
       "kind": "method"
     },
     "hasTabOpenFor": {
@@ -194,11 +194,11 @@
       "kind": "peek"
     },
     "isPremiumFeaturesHidden": {
-      "target": "backend.session.peekIsPremiumFeaturesHidden",
+      "target": "backend.session.peekPremiumFeaturesHidden",
       "kind": "peek"
     },
     "isPremiumPurchaseBlocked": {
-      "target": "backend.session.peekIsPremiumPurchaseBlocked",
+      "target": "backend.session.peekPremiumPurchaseBlocked",
       "kind": "peek"
     },
     "isServiceWorkerOnline": {

@@ -11,7 +11,7 @@ export default class PopupSendNow {
         testId: 'send-now-confirm',
         callback: () => {
           onConfirm?.();
-          return backend.messages.sendScheduledMessages(peerId, mids);
+          return backend.messages.sendScheduledNow(peerId, mids);
         }
       }]),
       className: 'popup-delete-chat popup-send-now',

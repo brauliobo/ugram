@@ -7,7 +7,7 @@ import rootScope from '@lib/rootScope';
 import backend from '@backend';
 
 export async function showChannelsTooMuchPopup() {
-  const inactiveChannels = await backend.chats.getInactiveChannels();
+  const inactiveChannels = await backend.channels.getInactive();
   const deferred = deferredPromise();
 
   showLimitPopup('channels', async(popup) => {
@@ -33,7 +33,7 @@ export async function showChannelsTooMuchPopup() {
             mainButton.callback = async() => {
               const peerIds = selector.getSelected();
               for(const peerId of peerIds) {
-                await backend.chats.leave(peerId.toChatId());
+                await backend.chats.leave(peerId);
               }
               deferred.resolve();
             };

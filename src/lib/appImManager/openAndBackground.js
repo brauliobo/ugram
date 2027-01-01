@@ -213,7 +213,7 @@ export const openAndBackgroundMethods = {
    */
   async openComment(options) {
     try {
-      const message = await backend.messages.getDiscussionMessage(options.peerId, options.msgId);
+      const message = await backend.threads.getDiscussion(options.peerId, options.msgId);
       if(!message || this.isPeerForbidden(message.peerId)) {
         toastNew({langPackKey: this.getInaccessibleChatLangKey(message?.peerId, true)});
         return;

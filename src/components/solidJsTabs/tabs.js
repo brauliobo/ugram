@@ -316,7 +316,7 @@ function createArchivedTabBridge(tab) {
 function getChatFoldersInitArgs() {
   return {
     animationData: lottieLoader.loadAnimationFromURLManually('Folders_1'),
-    filters: backend.dialogs.getDialogFilters()
+    filters: backend.folders.list()
   };
 }
 

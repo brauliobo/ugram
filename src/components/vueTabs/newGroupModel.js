@@ -38,7 +38,7 @@ export function createNewGroupController(options) {
         const userIds = submission.userIds;
         let result;
         if(submission.isGeoChat) {
-          const chatId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
+          const chatId = await options.handleChannelsTooMuch(() => backend.channels.create({
             title,
             about: '',
             geo_point: backend.model.input.geoPoint({
@@ -53,7 +53,7 @@ export function createNewGroupController(options) {
             [];
           result = {chatId, missingInvitees};
         } else if(submission.asChannel) {
-          const chatId = await options.handleChannelsTooMuch(() => backend.chats.createChannel({
+          const chatId = await options.handleChannelsTooMuch(() => backend.channels.create({
             megagroup: true,
             title,
             about: ''
@@ -63,10 +63,10 @@ export function createNewGroupController(options) {
             [];
           result = {chatId, missingInvitees};
         } else {
-          result = await backend.chats.createChat(title, userIds);
+          result = await backend.chats.create(title, userIds);
         }
         void uploadCreationAvatar(
-          (chatId, inputFile) => backend.chats.editPhoto(chatId, inputFile),
+          (chatId, inputFile) => backend.chats.editPhoto(chatId.toPeerId(true), inputFile),
           result.chatId,
           submission.uploadAvatar,
           options.onError

@@ -69,7 +69,7 @@ export default function createParticipantContextMenu(options) {
                         if (bannedParticipantAdapter) {
                             return bannedParticipantAdapter.unban(participantPeerId, participant);
                         }
-                        backend.chats.editBanned(chatId, participant, backend.model.input.chatBannedRights());
+                        backend.chats.editBanned({peerId: chatId.toPeerId(true), memberPeerId: participant, bannedRights: backend.model.input.chatBannedRights()});
                     }
                 },
                 verify: () => {

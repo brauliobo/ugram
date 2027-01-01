@@ -211,19 +211,19 @@ export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) 
     addContact: (_value, profile) => {
       const peer = profile?.peer;
       const userId = profile?.peerId?.toUserId?.() || profile?.peerId || peerId?.toUserId?.() || peerId;
-      return backend.users.addContact(
-        userId,
-        peer?.first_name || '',
-        peer?.last_name || '',
-        peer?.phone || '',
-        false
-      );
+      return backend.contacts.add({
+        peerId: userId,
+        firstName: peer?.first_name || '',
+        lastName: peer?.last_name || '',
+        phone: peer?.phone || '',
+        sharePhone: false
+      });
     },
     copy: (value) => copyTextToClipboard(value),
     copyPeerId: (id) => copyPeerId(id),
     leaveChat: () => {
       if(!peerId?.isAnyChat?.()) return;
-      return backend.chats.leave(peerId.toChatId());
+      return backend.chats.leave(peerId);
     },
     location: (value) => value ? copyTextToClipboard(value) : undefined,
     manage: (_value, profile) => {
@@ -275,8 +275,8 @@ export function createPeerProfileActions({actions = {}, peerId, threadId} = {}) 
     },
     qr: () => showMyQrCodePopup(peerId),
     toggleMute: (mute) => backend.messages.togglePeerMute({peerId, threadId, mute}),
-    block: () => backend.users.toggleBlock(peerId, true),
-    unblock: () => backend.users.toggleBlock(peerId, false)
+    block: () => backend.users.setBlocked({peerId, blocked: true}),
+    unblock: () => backend.users.setBlocked({peerId, blocked: false})
   };
   return {...defaults, ...actions};
 }
@@ -495,7 +495,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     if(!options.deferSharedMediaCounters) {
       promises.push(
         Promise.resolve()
-          .then(() => backend.messages.getSearchCounters(peerId, getSharedMediaCounterFilters(), true, threadId))
+          .then(() => backend.messages.getSearchCounters({peerId, filters: getSharedMediaCounterFilters(), canCache: true, threadId}))
           .then((counters) => {
             if(version !== requestVersion || disposed || !Array.isArray(counters)) return;
             setSharedMediaCounters(extractSharedMediaCounterMap(counters));
@@ -526,7 +526,7 @@ export function createPeerProfileController(options, dependencies = {}) {
         (fullPeer ? Promise.resolve(fullPeer) : Promise.resolve().then(() => backend.profile.getProfileByPeerId(peerId)));
       const mutedPromise = initiallyDeleted ?
         Promise.resolve(false) :
-        Promise.resolve().then(() => backend.account.isPeerLocalMuted({peerId, threadId, respectType: false}));
+        Promise.resolve().then(() => backend.account.isPeerMuted({peerId, threadId, respectType: false}));
       const contactPromise = !initiallyDeleted && isUser(peer, peerId) ?
         Promise.resolve().then(() => backend.peers.isContact(peerId)) :
         Promise.resolve(undefined);

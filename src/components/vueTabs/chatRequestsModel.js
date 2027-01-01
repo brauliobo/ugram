@@ -63,12 +63,12 @@ export function createChatRequestsController(options) {
         isLoading = true;
         emit();
         try {
-            const result = await backend.chats.getChatInviteImporters({
-                chatId: options.chatId,
+            const result = await backend.invites.getImporters({
+                peerId: options.chatId.toPeerId(true),
                 limit: PAGE_SIZE,
                 offsetDate: lastRow?.date,
-                offsetUserId: lastRow?.peerId,
-                q: query,
+                offsetPeerId: lastRow?.peerId,
+                query,
                 requested: true
             });
             if(disposed || requestGeneration !== generation)
@@ -111,7 +111,7 @@ export function createChatRequestsController(options) {
                 actionPeerId = peerId;
                 emit();
                 try {
-                    await backend.chats.hideChatJoinRequest(options.chatId, peerId, approved);
+                    await backend.invites.reviewJoinRequest({peerId: options.chatId.toPeerId(true), userPeerId: peerId, approved});
                     rows = rows.filter((row) => row.peerId !== peerId);
                     changedLength++;
                     return true;

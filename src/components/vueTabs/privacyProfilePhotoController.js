@@ -98,7 +98,7 @@ export function createPrivacyProfilePhotoController(options) {
       return false;
     publish({error: undefined, isRemoving: true});
     try {
-      await backend.profile.clearFallbackProfilePhoto();
+      await backend.profile.clearFallbackPhoto();
       if(lifecycle.disposed)
         return false;
       publish({fallback: undefined, isRemoving: false});

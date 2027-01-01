@@ -285,7 +285,7 @@ export default function createChatPinnedMessage(topbar, chat) {
                 })
             ];
             if(!pinnedMaxMid) {
-                const promise = backend.messages.getPinnedMessage(chat.peerId, chat.threadId).then((p) => {
+                const promise = backend.messages.getPinned(chat.peerId, chat.threadId).then((p) => {
                     if(destroyed || !p.maxId)
                         return;
                     pinnedMaxMid = p.maxId;

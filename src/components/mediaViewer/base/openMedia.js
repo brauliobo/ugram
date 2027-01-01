@@ -36,7 +36,7 @@ import {THUMB_TYPE_FULL} from '@backend/constants';
 
 export async function loadQualityLevelsDownloadOptions(viewer, doc, tempId = viewer.tempId) {
   viewer.removeQualityOptions();
-  const altDocs = await backend.files.getAltDocsByDocument(doc.id);
+  const altDocs = await backend.files.getAltDocuments(doc.id);
   if(!altDocs) {
     return;
   }

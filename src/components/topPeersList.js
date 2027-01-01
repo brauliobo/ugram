@@ -14,7 +14,7 @@ export default function createTopPeersList({ middleware, onFound, group, modifyP
         scrollableX: true,
         clickable: !!onFound
     }));
-    const promise = backend.users.getTopPeers('correspondents').then((peers) => {
+    const promise = backend.contacts.getTopPeers('correspondents').then((peers) => {
         if (!middleware())
             return;
         if (modifyPeers) {

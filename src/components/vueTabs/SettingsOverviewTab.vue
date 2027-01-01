@@ -126,7 +126,7 @@ function getAuthorizations(overwrite = false) {
   if(getAuthorizationsPromise && !overwrite) {
     return getAuthorizationsPromise;
   }
-  const promise = getAuthorizationsPromise = backend.account.getAuthorizations();
+  const promise = getAuthorizationsPromise = backend.account.getSessions();
   void promise.finally(() => {
     if(getAuthorizationsPromise === promise) {
       getAuthorizationsPromise = undefined;

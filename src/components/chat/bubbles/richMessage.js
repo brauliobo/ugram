@@ -565,7 +565,7 @@ export function createRichMessageBubble(options) {
       more.disabled = true;
       more.replaceChildren(i18n('Loading'));
       try {
-        fullPagePromise ||= backend.messages.getRichMessage(options.message.peerId, options.message.mid)
+        fullPagePromise ||= backend.messages.getRichPage(options.message.peerId, options.message.mid)
           .then((richMessage) => richMessage && richMessageToPage(richMessage));
         fullPage = await fullPagePromise;
         if(fullPage) openInstantViewInAppBrowser({webPageId: options.message.mid, cachedPage: fullPage});

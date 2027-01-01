@@ -37,7 +37,7 @@ export default class InlineHelper extends AutocompleteHelper {
                 const { peerId, botId, queryId } = this.list.dataset;
                 return this.chat.input.getReadyToSend(() => {
                     const queryAndResultIds = backend.model.keyboard.inlineQueryId(queryId, target.dataset.resultId);
-                    backend.bots.sendInlineResult(peerId.toPeerId(), botId, queryAndResultIds, Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { clearDraft: true }));
+                    backend.bots.sendInlineResult({peerId: peerId.toPeerId(), botId, queryAndResultIds, options: Object.assign(Object.assign({}, this.chat.getMessageSendingParams()), { clearDraft: true })});
                     this.chat.input.onMessageSent(true, true);
                 });
             }
@@ -73,7 +73,7 @@ export default class InlineHelper extends AutocompleteHelper {
                 throw 'NO_INLINES';
             }
             const botId = peer.id;
-            const renderPromise = backend.bots.getInlineResults(peerId, botId, query).then((botResults) => {
+            const renderPromise = backend.bots.getInlineResults({peerId, botId, query}).then((botResults) => {
                 if(!isCurrent()) {
                     throw 'PEER_CHANGED';
                 }
@@ -229,7 +229,7 @@ export default class InlineHelper extends AutocompleteHelper {
                         attachClickEvent(btnSwitchTo, async(e) => {
                             if(backend.model.keyboard.isInlineSwitchPm(switchTo)) {
                                 await this.chat.appImManager.setInnerPeer({peerId});
-                                backend.bots.switchToPM(peerId, botId, switchTo.start_param);
+                                backend.bots.switchToPM({fromPeerId: peerId, botId, startParam: switchTo.start_param});
                             }
                             else {
                                 this.chat.openWebApp({

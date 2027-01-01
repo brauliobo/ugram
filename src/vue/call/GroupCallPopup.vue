@@ -103,7 +103,7 @@ async function removeParticipant(participant, block = false) {
       descriptionLangArgs: [peerTitle],
       button: {langKey: block ? 'VoiceChat.BlockPeer' : 'VoiceChat.RemovePeer', isDanger: true}
     });
-    if(block) await backend.users.toggleBlock(peerId, true);
+    if(block) await backend.users.setBlocked({peerId, blocked: true});
     await backend.chats.kickFromChat(props.instance.chatId, peerId);
   }
   catch(error) {

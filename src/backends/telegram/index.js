@@ -1,3 +1,4 @@
+import {BACKEND_FEATURES} from '@backend/contract/index';
 import {MODEL_FEATURES} from '@backend/model/contract.js';
 import telegramModel from './model/index.js';
 import {buildTelegramEntityTypes} from './model/entityTypes.js';
@@ -30,6 +31,19 @@ import {createStatisticsService, statisticsBindings} from './services/statistics
 import {createTranslationsService, translationsBindings} from './services/translations';
 import {createAiService, aiBindings} from './services/ai';
 import {createHistoryService, historyBindings} from './services/history';
+import {createInvitesService, invitesBindings} from './services/invites';
+import {createChannelsService, channelsBindings} from './services/channels';
+import {createForumsService, forumsBindings} from './services/forums';
+import {createFoldersService, foldersBindings} from './services/folders';
+import {createMonoforumsService, monoforumsBindings} from './services/monoforums';
+import {createLocalHistoryService, localHistoryBindings} from './services/localHistory';
+import {createDraftsService, draftsBindings} from './services/drafts';
+import {createThreadsService, threadsBindings} from './services/threads';
+import {createContactsService, contactsBindings} from './services/contacts';
+import {createI18nService, i18nBindings} from './services/i18n';
+import {createThemesService, themesBindings} from './services/themes';
+import {createGifsService, gifsBindings} from './services/gifs';
+import {createUsernamesService, usernamesBindings} from './services/usernames';
 
 const SERVICE_FACTORIES = Object.freeze({
   messages: createMessagesService,
@@ -55,7 +69,21 @@ const SERVICE_FACTORIES = Object.freeze({
   statistics: createStatisticsService,
   translations: createTranslationsService,
   ai: createAiService,
-  history: createHistoryService
+  history: createHistoryService,
+  invites: createInvitesService,
+  channels: createChannelsService,
+  forums: createForumsService,
+  folders: createFoldersService,
+  monoforums: createMonoforumsService,
+  localHistory: createLocalHistoryService,
+  drafts: createDraftsService,
+  threads: createThreadsService,
+  contacts: createContactsService,
+  i18n: createI18nService,
+  themes: createThemesService,
+  gifs: createGifsService,
+  usernames: createUsernamesService
+
 });
 
 export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
@@ -84,10 +112,25 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
   statistics: statisticsBindings,
   translations: translationsBindings,
   ai: aiBindings,
-  history: historyBindings
+  history: historyBindings,
+  invites: invitesBindings,
+  channels: channelsBindings,
+  forums: forumsBindings,
+  folders: foldersBindings,
+  monoforums: monoforumsBindings,
+  localHistory: localHistoryBindings,
+  drafts: draftsBindings,
+  threads: threadsBindings,
+  contacts: contactsBindings,
+  i18n: i18nBindings,
+  themes: themesBindings,
+  gifs: gifsBindings,
+  usernames: usernamesBindings
+
 });
 
-export const TELEGRAM_FEATURES = Object.freeze([
+export const TELEGRAM_FEATURES = Object.freeze([...new Set([
+  ...BACKEND_FEATURES,
   ...Object.keys(MODEL_FEATURES),
   'calls.debugReport',
   'calls.group.joinAs',
@@ -98,7 +141,7 @@ export const TELEGRAM_FEATURES = Object.freeze([
   'calls.e2e',
   'calls.livestream',
   'localHistory'
-]);
+])]);
 
 export {createTelegramAccountRef} from './accountRef';
 

@@ -107,7 +107,7 @@ export default class PopupJoinChatInvite extends PopupPeer {
         appImManager.open({ peerId });
     }
     static import(hash, chatTitle) {
-        backend.chats.importChatInvite(hash)
+        backend.invites.join(hash)
             .then((result) => {
             if (typeof (result) === 'object') {
                 void appImManager.openJoinChatWebView(result, chatTitle);
@@ -127,7 +127,7 @@ export default class PopupJoinChatInvite extends PopupPeer {
             const inviteKind = backend.model.chatInvite.kind(chatInvite);
             if (inviteKind === ChatInviteKind.ALREADY) {
                 // load missing chat
-                await backend.chats.checkChatInvite(hash);
+                await backend.invites.check(hash);
                 this.openChat(chatInvite.chat.id);
             }
             else if (inviteKind === ChatInviteKind.PEEK) {

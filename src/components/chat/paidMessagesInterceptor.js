@@ -139,12 +139,12 @@ class PaidMessagesInterceptor {
         }
         this.pendingUndoableMessage.softReset();
         this.pendingUndoableMessage.signal.addEventListener('abort', () => {
-            backend.messages.cancelQueuedPaidMessages(peerId);
+            backend.payments.cancelQueuedPaid(peerId);
             this.pendingUndoableMessage.resetGlobalReserved();
             this.pendingUndoableMessage.reset();
         });
         this.pendingUndoableMessage.timeoutId = self.setTimeout(() => {
-            backend.messages.sendQueuedPaidMessages(peerId);
+            backend.payments.flushQueuedPaid(peerId);
             this.pendingUndoableMessage.reset();
         }, SEND_PAID_WITH_STARS_DELAY);
     }

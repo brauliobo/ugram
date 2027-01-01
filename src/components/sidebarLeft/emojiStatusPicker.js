@@ -32,17 +32,17 @@ export function openEmojiStatusPicker(options) {
       const convertEmojiList = (emojiList) => emojiList.document_id || [];
 
       const channelDefaultStatuses = peerId ?
-        backend.account.getChannelDefaultEmojiStatuses().then(convertEmojiStatuses) :
+        backend.account.getChannelEmojiStatuses().then(convertEmojiStatuses) :
         Promise.resolve([]);
       const channelRestrictedStatuses = peerId ?
-        backend.account.getChannelRestrictedStatusEmojis().then(convertEmojiList) :
+        backend.account.getRestrictedChannelEmojiStatuses().then(convertEmojiList) :
         Promise.resolve([]);
 
       return [
         Promise.all([
           defaultStatuses,
-          peerId ? Promise.resolve([]) : backend.users.getRecentEmojiStatuses().then(convertEmojiStatuses),
-          peerId ? Promise.resolve([]) : backend.users.getDefaultEmojiStatuses().then(convertEmojiStatuses),
+          peerId ? Promise.resolve([]) : backend.profile.getRecentEmojiStatuses().then(convertEmojiStatuses),
+          peerId ? Promise.resolve([]) : backend.profile.getDefaultEmojiStatuses().then(convertEmojiStatuses),
           channelDefaultStatuses,
           channelRestrictedStatuses,
           backend.stickers.getRecentEmojis('custom')

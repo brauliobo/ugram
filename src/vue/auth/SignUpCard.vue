@@ -46,7 +46,7 @@ function openAvatar() {
 async function sendAvatar() {
   if(!uploadAvatar) return;
   const inputFile = await uploadAvatar();
-  await backend.profile.uploadProfilePhoto(inputFile);
+  await backend.profile.uploadPhoto(inputFile);
 }
 
 async function submit() {

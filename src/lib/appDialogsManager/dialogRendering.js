@@ -79,7 +79,7 @@ export const dialogRenderingMethods = {
       }
       lastMessage = dialog.topMessage;
       if(lastMessage?.mid !== dialog.top_message) {
-        const trueLastMessage = backend.messages.peekMessageByPeer(dialog?.parentPeerId || peerId, dialog.top_message);
+        const trueLastMessage = backend.messages.peek(dialog?.parentPeerId || peerId, dialog.top_message);
         if(trueLastMessage && backend.model.message.actionKind(trueLastMessage) !== MessageActionKind.CHANNEL_JOINED) {
           lastMessage = trueLastMessage;
         }
@@ -139,7 +139,7 @@ export const dialogRenderingMethods = {
     const dialogs = await backend.dialogs.getFolderDialogs(peerId, true);
     const topics = dialogs.filter((d) => backend.model.dialog.isForumTopic(d));
     return projectRecentForumTopics(topics, (topic) => {
-      return backend.messages.peekMessageByPeer(peerId, topic.top_message)?.date || topic.date;
+      return backend.messages.peek(peerId, topic.top_message)?.date || topic.date;
     });
   },
 
@@ -422,7 +422,7 @@ export const dialogRenderingMethods = {
       const promises = Promise.all([
         localMuted !== undefined ?
           localMuted :
-          backend.account.isPeerLocalMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
+          backend.account.isPeerMuted({peerId: peerId, respectType: true, threadId: isTopic ? dialog.id : undefined}),
         !isSaved ? this.getLastMessageForDialog(dialog) : undefined,
         localPinned !== undefined ? localPinned : backend.dialogs.isDialogPinned(peerId, activeFilterId),
         localUnread,
@@ -432,7 +432,7 @@ export const dialogRenderingMethods = {
           }
           const topics = getForumTopics(peerId);
           const localCount = topics.length ? readForumUnreadCount(topics) : {count: 0, hasUnmuted: false};
-          void backend.dialogs.getForumUnreadCount(peerId, true).then((fresh) => {
+          void backend.forums.getUnreadCount(peerId, true).then((fresh) => {
             if(!fresh || (fresh.count === localCount.count && fresh.hasUnmuted === localCount.hasUnmuted)) {
               return;
             }
@@ -536,7 +536,7 @@ export const dialogRenderingMethods = {
     if(typeof dialog !== 'object') {
       let originalDialog;
       if(monoforumParentPeerId) {
-        originalDialog = await backend.dialogs.getMonoforumDialogByParent(monoforumParentPeerId, dialog);
+        originalDialog = await backend.monoforums.getDialogByParent(monoforumParentPeerId, dialog);
         if(!originalDialog) {
           return {
             peerId: dialog || NULL_PEER_ID,
@@ -736,7 +736,7 @@ export const dialogRenderingMethods = {
         popup = p;
       }
     }).then(() => {
-      backend.messages.cancelPendingMessage(randomId).then((wasCanceled) => {
+      backend.messages.cancelPending(randomId).then((wasCanceled) => {
         if(!wasCanceled) {
           onSent();
         }

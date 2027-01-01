@@ -55,7 +55,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
       if(!granted) {
         status = 'cancelled';
       } else {
-        await backend.messages.unblockBot(botId);
+        await backend.bots.unblock(botId);
         await requireDelivery(backend.messages.sendContact({
           peerId: botPeerId,
           contactPeerId: backend.session.peekMyId()
@@ -116,7 +116,7 @@ export function createPermissionsAndEmojiHandlers(webApp) {
     }
 
     const doc = custom_emoji_id ?
-      await backend.stickers.getCustomEmojiDocument(custom_emoji_id).catch(() => undefined) :
+      await backend.stickers.getCustomEmoji(custom_emoji_id).catch(() => undefined) :
       undefined;
     if(!doc) {
       dispatchWebViewEvent(webApp, 'emoji_status_failed', {error: 'SUGGESTED_EMOJI_INVALID'});

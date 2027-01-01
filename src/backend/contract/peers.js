@@ -9,11 +9,10 @@ export const peersContract = defineDomainContract({
     getDialogType: query({feature: 'core'}),
     getPeer: query({feature: 'core'}),
     getPeerId: query({feature: 'core'}),
-    getPeerMigratedTo: query({feature: 'core'}),
     getPeerPhoto: query({feature: 'core'}),
     getPeerString: query({feature: 'core'}),
     getPeerUsername: query({feature: 'core'}),
-    getStarsAmount: query({feature: 'core'}),
+    getStarsAmount: query({feature: 'payments.stars'}),
     isAnyGroup: query({feature: 'core'}),
     isBot: query({feature: 'core'}),
     isBotforum: query({feature: 'core'}),
@@ -27,7 +26,7 @@ export const peersContract = defineDomainContract({
     isRegularUser: query({feature: 'core'}),
     isSavedDialog: query({feature: 'core'}),
     noForwards: query({feature: 'core'}),
-    peekAllPeers: peek({feature: 'core'}),
+    peekAll: peek({feature: 'core'}),
     peekCanManageBotforumTopics: peek({feature: 'core'}),
     peekCanManageDirectMessages: peek({feature: 'core'}),
     peekIsAnonymousSending: peek({feature: 'core'}),
@@ -43,6 +42,6 @@ export const peersContract = defineDomainContract({
     peekPeer: peek({feature: 'core'}),
     resolveOutputPeer: query({feature: 'core'}),
     resolvePeerRef: query({feature: 'core'}),
-    subscribePeers: subscribe({feature: 'core'})
+    subscribe: subscribe({feature: 'core'})
   }
 });

@@ -8,7 +8,7 @@ import {FOLDER_ID_ALL, FOLDER_ID_ARCHIVE} from '@backend/constants';
 export const log = logger('AddToFolderDropdownMenu', LogTypes.Debug);
 
 export async function fetchDialogFilters() {
-  const filters = await backend.dialogs.getDialogFilters();
+  const filters = await backend.folders.list();
   return filters
     .filter((filter) => filter.id !== FOLDER_ID_ARCHIVE && filter.id !== FOLDER_ID_ALL)
     .sort((a, b) => {
@@ -34,7 +34,7 @@ export async function addToFilter(filter, peerId) {
     filter.include_peers = [...(filter.include_peers || []).filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
   }
   log.debug('addToFilter after', filter);
-  await backend.dialogs.updateDialogFilter(filter);
+  await backend.folders.update({folder: filter});
 }
 
 export async function removeFromFilter(filter, peerId) {
@@ -49,7 +49,7 @@ export async function removeFromFilter(filter, peerId) {
     filter.exclude_peers = [...(filter.exclude_peers || []).filter((inputPeer) => p(backend.model.peer.peerId(inputPeer)) !== p(peerId)), await backend.peers.resolvePeerRef(peerId)];
   }
   log.debug('removeFromFilter after', filter);
-  await backend.dialogs.updateDialogFilter(filter);
+  await backend.folders.update({folder: filter});
 }
 
 export function wrapFolderTitleInSpan(title, middleware) {

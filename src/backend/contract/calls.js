@@ -10,15 +10,12 @@ export const callsContract = defineDomainContract({
     accept: command({feature: 'calls', description: '[page] Accept an incoming 1:1 call'}),
     end: command({feature: 'calls', description: '[page] Decline, cancel (during start/accept), or hang up a 1:1 call'}),
     sendSignal: command({feature: 'calls', description: '[page] Send a neutral WebRTC signal (offer/answer/candidates/media_state)'}),
-
     // Optional 1:1 features
     sendDebugReport: command({feature: 'calls.debugReport', description: 'Upload post-call diagnostic fields; the provider names its own call'}),
     getCallHistory: query({feature: 'calls.history'}),
     getCall: query({feature: 'calls.history'}),
-
     // Optional E2E verification & frame crypto
     getVerificationEmojis: query({feature: 'calls.e2e', description: 'Derive SAS verification emojis for an active call'}),
-
     // Group calls (core)
     createEmptyConferenceCall: command({feature: 'calls.group'}),
     createGroupCall: command({feature: 'calls.group'}),
@@ -44,7 +41,6 @@ export const callsContract = defineDomainContract({
     startScheduledGroupCall: command({feature: 'calls.group'}),
     toggleGroupCallSettings: command({feature: 'calls.group'}),
     toggleGroupCallStartSubscription: command({feature: 'calls.group'}),
-
     // Granular group sub-features
     getGroupCallJoinAs: query({feature: 'calls.group.joinAs'}),
     getPreferredGroupCallJoinAs: query({feature: 'calls.group.joinAs'}),
@@ -59,7 +55,6 @@ export const callsContract = defineDomainContract({
     saveGroupCallMessage: command({feature: 'calls.group.messages'}),
     sendGroupCallEncryptedMessage: command({feature: 'calls.e2e'}),
     sendGroupCallMessage: command({feature: 'calls.group.messages'}),
-
     // Livestream (RTMP)
     fetchRtmpPart: query({feature: 'calls.livestream'}),
     fetchRtmpState: query({feature: 'calls.livestream'}),

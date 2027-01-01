@@ -204,7 +204,7 @@ export class ThemeController {
         });
     }
     setWorkerThemeParams() {
-        backend.session.setThemeParams(backend.model.payment.createDataJson(JSON.stringify(this.getThemeParamsForWebView())));
+        backend.account.setThemeParams(backend.model.payment.createDataJson(JSON.stringify(this.getThemeParamsForWebView())));
     }
     get themeColorElem() {
         if (this._themeColorElem !== undefined) {

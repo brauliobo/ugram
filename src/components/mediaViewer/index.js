@@ -130,7 +130,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
                 catch (_a) {
                     return;
                 }
-                await backend.chats.editPhoto(target.peerId.toChatId());
+                await backend.chats.editPhoto(target.peerId);
                 this.target = { element: this.content.media };
                 this.close();
                 return;
@@ -450,7 +450,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
         }
         return this.searchContext?.isScheduled ?
             backend.messages.peekMessageFromStorage(`${target.peerId}_scheduled`, target.mid) :
-            backend.messages.peekMessageByPeer(target.peerId, target.mid);
+            backend.messages.peek(target.peerId, target.mid);
     }
     getAlbumKey(target) {
         const groupedId = this.getTargetMessage(target)?.grouped_id;
@@ -578,7 +578,7 @@ export default class AppMediaViewer extends AppMediaViewerBase {
             isChatPhotoEdit ?
                 backend.chats.hasRights(message.peerId.toChatId(), 'change_info') :
                 backend.messages.canDeleteMessage(message),
-            canOpenEditor ? backend.messages.canEditMessage(message, 'text') : Promise.resolve(false)
+            canOpenEditor ? backend.messages.canEdit(message, 'text') : Promise.resolve(false)
         ]);
         this.removeTimestamps();
         this.setCaption(message);

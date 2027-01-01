@@ -212,14 +212,14 @@ export function createEditProfileController(options) {
                 }
                 saving = true;
                 try {
-                    const operations = [backend.profile.updateProfile(saveOptions.draft.firstName, saveOptions.draft.lastName, saveOptions.draft.bio)];
+                    const operations = [backend.profile.updateOwn({firstName: saveOptions.draft.firstName, lastName: saveOptions.draft.lastName, bio: saveOptions.draft.bio})];
                     if (saveOptions.uploadAvatar) {
                         const { file: fileFn, video: videoFn, videoStartTs } = saveOptions.uploadAvatar;
                         const file = fileFn();
                         const video = videoFn === null || videoFn === void 0 ? void 0 : videoFn();
                         (_a = options.onAvatarUpload) === null || _a === void 0 ? void 0 : _a.call(options, { file, video });
                         operations.push(Promise.all([file, video]).then(([uploadedFile, uploadedVideo]) => {
-                            return backend.profile.uploadProfilePhoto({
+                            return backend.profile.uploadPhoto({
                                 file: uploadedFile,
                                 video: uploadedVideo,
                                 videoStartTs
@@ -230,7 +230,7 @@ export function createEditProfileController(options) {
                         operations.push(backend.users.updateUsername(saveOptions.username));
                     }
                     if (personalChannelChanged) {
-                        operations.push(backend.profile.updatePersonalChannel(saveOptions.personalChannelId || undefined));
+                        operations.push(backend.profile.setPersonalChannel((saveOptions.personalChannelId || undefined)?.toPeerId(true)));
                     }
                     await Promise.all(operations);
                     if (!disposed)

@@ -85,9 +85,9 @@ export function createPasskeysController(options) {
       ++pendingRegistrations;
       update({creating: true});
       try {
-        const registrationOptions = await backend.account.initPasskeyRegistration();
+        const registrationOptions = await backend.account.beginPasskeyRegistration();
         const credential = await (options.createCredential || createBrowserCredential)(registrationOptions);
-        const passkey = await backend.account.registerPasskey(backend.model.input.passkeyCredential(credential));
+        const passkey = await backend.account.finishPasskeyRegistration(backend.model.input.passkeyCredential(credential));
         if(!disposed) {
           ++mutationVersion;
           update({passkeys: upsertPasskey(observable.getSnapshot().passkeys, passkey)});

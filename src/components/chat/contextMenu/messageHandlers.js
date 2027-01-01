@@ -33,7 +33,7 @@ import {InputMediaKind, MediaKind} from '@backend/model';
 export async function createChecklistItemSubmenu(ctx, {middleware}) {
   const {item, completion} = ctx.checklistItem;
   const message = ctx.message;
-  const canEdit = await backend.messages.canEditMessage(message, 'text');
+  const canEdit = await backend.messages.canEdit(message, 'text');
   const buttons = [
     {
       icon: 'check',
@@ -47,7 +47,7 @@ export async function createChecklistItemSubmenu(ctx, {middleware}) {
       text: completion ? 'ChecklistUncheck' : 'ChecklistCheck',
       verify: () => backend.model.media.isTodoOthersCanComplete(message.media.todo) || message.fromId === backend.session.peekMyId(),
       onClick: () => {
-        backend.messages.updateTodo({
+        backend.messages.toggleChecklistItems({
           peerId: message.peerId,
           mid: message.mid,
           taskId: item.id,
@@ -173,7 +173,7 @@ export async function createTranscriptionRatingSubmenu(ctx, {middleware}) {
 
 export function rateTranscription(ctx, good) {
   const message = ctx.message;
-  backend.messages.rateTranscribedAudio(message, good).then((rated) => {
+  backend.messages.rateTranscription(message, good).then((rated) => {
     if(rated) {
       toastNew({langPackKey: 'Chat.AudioTranscription.FeedbackTip'});
     }
@@ -215,7 +215,7 @@ export function onFaveStickerClick(ctx, unfave) {
   const document = ctx.message.media.document;
   const docId = document.id;
   if(document.type === 'gif') {
-    backend.stickers.saveGif(docId, unfave);
+    backend.gifs.save(docId, unfave);
   } else {
     backend.stickers.faveSticker(docId, unfave);
   }
@@ -279,7 +279,7 @@ export async function onEditFactCheckClick(ctx) {
   if(factCheck && deepEqual(factCheck.text, newTextWithEntities)) {
     return;
   }
-  backend.messages.updateFactCheck(message.peerId, message.mid, newTextWithEntities).then(() => {
+  backend.messages.updateFactCheck({peerId: message.peerId, messageId: message.mid, text: newTextWithEntities}).then(() => {
     toastNew({
       langPackKey: text ? 'FactCheckEdited' : 'FactCheckDeleted'
     });
@@ -320,7 +320,7 @@ export async function onMessageAuthorClick(ctx) {
     return;
   }
   try {
-    const author = await backend.messages.getMessageAuthor(message.peerId.toChatId(), message.mid);
+    const author = await backend.messages.getAuthor(message.peerId, message.mid);
     if(author) {
       ctx.chat.appImManager.setInnerPeer({peerId: author.id.toPeerId(false)});
     }
@@ -455,5 +455,5 @@ export async function handleRepay(ctx) {
   if(preparedPaymentResult === PAYMENT_REJECTED) {
     return;
   }
-  backend.messages.confirmRepayRequest(ctx.message.repayRequest.id, preparedPaymentResult);
+  backend.payments.confirmRepay(ctx.message.repayRequest.id, preparedPaymentResult);
 }

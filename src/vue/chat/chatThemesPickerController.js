@@ -163,7 +163,7 @@ export function createChatThemesPickerController(options) {
         });
 };
     const loadThemes = async() => {
-        const themes = await backend.settings.getThemes();
+        const themes = await backend.themes.getThemes();
         if(!disposed && themes)
             await buildThemes(themes);
 };

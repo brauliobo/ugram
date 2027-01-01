@@ -478,7 +478,7 @@ export default class Chat extends EventListenerBase {
       if(this.type === ChatType.Scheduled && peerId === this.peerId) {
         return backend.messages.peekMessageFromStorage(this.messagesStorageKey, _mid);
       }
-      return backend.messages.peekMessageByPeer(peerId, _mid);
+      return backend.messages.peek(peerId, _mid);
     }
     return backend.messages.peekMessageFromStorage(this.messagesStorageKey, mid);
   }
@@ -487,7 +487,7 @@ export default class Chat extends EventListenerBase {
     if(!this.query) {
       return this.getMessage(mid);
     }
-    return backend.messages.peekMessageByPeer(peerId, mid);
+    return backend.messages.peek(peerId, mid);
   }
 
   async getMidsByMid(peerId, mid) {

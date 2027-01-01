@@ -79,7 +79,7 @@ class PriceChangedInterceptor {
         const preparedPaymentResult = await this.chat.input.paidMessageInterceptor.prepareStarsForPayment(messageCount);
         if (preparedPaymentResult === PAYMENT_REJECTED)
             return;
-        await Promise.all(pendingRequests.map(({ id }) => backend.messages.confirmRepayRequest(id, preparedPaymentResult)));
+        await Promise.all(pendingRequests.map(({ id }) => backend.payments.confirmRepay(id, preparedPaymentResult)));
     }
     cleanup() {
         this.pendingRequests = [];

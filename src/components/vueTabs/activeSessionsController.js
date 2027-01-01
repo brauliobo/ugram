@@ -81,7 +81,7 @@ export function createActiveSessionsController(options) {
     isLoadingTtl = true;
     emit();
     try {
-      const result = await backend.account.getAuthorizations();
+      const result = await backend.account.getSessions();
       if(lifecycle.disposed) return authorizationTtlDays;
       const nextDays = normalizeAuthorizationTtlDays(result?.authorization_ttl_days);
       if(nextDays !== null) {
@@ -108,7 +108,7 @@ export function createActiveSessionsController(options) {
     isSavingTtl = true;
     emit();
     try {
-      const value = await backend.account.setAuthorizationTTL(normalized);
+      const value = await backend.account.setSessionTtlDays(normalized);
       if(lifecycle.disposed) return false;
       if(value === false) {
         authorizationTtlDays = previousDays;
@@ -129,7 +129,7 @@ export function createActiveSessionsController(options) {
   async function terminateAuthorization(row) {
     if(row.kind !== 'authorization' || !row.authorization || !beginRowMutation(row)) return false;
     try {
-      const value = await backend.account.resetAuthorization(String(row.authorization.hash));
+      const value = await backend.account.terminateSession(String(row.authorization.hash));
       if(lifecycle.disposed) return false;
       if(!value) {
         onError(undefined);
@@ -166,7 +166,7 @@ export function createActiveSessionsController(options) {
     isTerminatingAll = true;
     emit();
     try {
-      const value = await backend.account.resetAuthorizations();
+      const value = await backend.account.terminateOtherSessions();
       if(lifecycle.disposed) return false;
       if(!value) {
         onError(undefined);

@@ -316,14 +316,14 @@ function openChatInviteDetail(slider, chatId, chatInvite) {
       void openChatInviteEditor(slider, chatId, chatInvite);
     },
     revokeLink: () => {
-      void backend.chats.editExportedChatInvite({
-        chatId,
+      void backend.invites.edit({
+        peerId: chatId.toPeerId(true),
         link: chatInvite.link,
         revoked: true
       });
     },
     deleteLink: () => {
-      void backend.chats.deleteExportedChatInvite(chatId, chatInvite.link);
+      void backend.invites.delete(chatId.toPeerId(true), chatInvite.link);
     }
   };
   return detail.open({

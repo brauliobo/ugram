@@ -133,7 +133,7 @@ export function createEditTopicController(options) {
       return inDefault;
     }
     try {
-      return await backend.stickers.getCustomEmojiDocument(normalized);
+      return await backend.stickers.getCustomEmoji(normalized);
     } catch{
       return undefined;
     }
@@ -277,7 +277,7 @@ export function createEditTopicController(options) {
       const normalizedIconId = normalizeTopicIconEmojiId(draft.iconEmojiId);
       try {
         if(options.payload.threadId) {
-          await backend.messages.editForumTopic({
+          await backend.forums.editTopic({
             peerId: options.payload.peerId,
             topicId: options.payload.threadId,
             title: draft.title,
@@ -286,7 +286,7 @@ export function createEditTopicController(options) {
           });
           options.close?.();
         } else {
-          const threadId = await backend.messages.createForumTopic({
+          const threadId = await backend.forums.createTopic({
             peerId: options.payload.peerId,
             iconColor: draft.iconColor,
             iconEmojiId: normalizedIconId,

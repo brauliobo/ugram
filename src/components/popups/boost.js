@@ -40,7 +40,7 @@ export default class PopupBoost extends PopupPeer {
                 backend.payments.getBoostsStatus(this.peerId).catch(() => undefined),
                 backend.payments.getMyBoosts(),
                 backend.session.getAppConfig(),
-                backend.session.peekIsPremiumPurchaseBlocked(),
+                backend.session.peekPremiumPurchaseBlocked(),
                 backend.peers.isBroadcast(this.peerId)
             ]);
             if (!boostsStatus) {

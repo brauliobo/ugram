@@ -31,7 +31,7 @@ export class SingleInstance extends EventListenerBase {
         };
         this.onOtherClient = () => {
             this.deactivateInstance('otherClient');
-            backend.all.session.stopAll();
+            backend.all.session.stop();
             this.log.warn('deactivated our client');
         };
         this.clearInstance = () => {
@@ -55,7 +55,7 @@ export class SingleInstance extends EventListenerBase {
                 const build = (await sessionStorage.get('k_build', false)) ?? App.build;
                 if(build > App.build) {
                     this.masterInstance = false;
-                    backend.all.session.stopAll();
+                    backend.all.session.stop();
                     this.deactivateInstance('version');
                     backend.security.toggleStorages(false, false);
                     return;
@@ -74,7 +74,7 @@ export class SingleInstance extends EventListenerBase {
             ]);
             if(build > App.build) {
                 this.masterInstance = false;
-                backend.all.session.stopAll();
+                backend.all.session.stop();
                 this.deactivateInstance('version');
                 backend.security.toggleStorages(false, false);
                 return;
@@ -94,7 +94,7 @@ export class SingleInstance extends EventListenerBase {
             }
             else if (this.masterInstance) {
                 this.masterInstance = false;
-                backend.all.session.stopAll();
+                backend.all.session.stop();
                 this.log.warn('now idle instance', newInstance);
                 this.deactivateTimeout || (this.deactivateTimeout = window.setTimeout(() => this.deactivateInstance('tabs'), DEACTIVATE_TIMEOUT));
             }

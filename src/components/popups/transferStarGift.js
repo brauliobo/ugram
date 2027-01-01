@@ -104,7 +104,7 @@ export default function transferStarGift(gift, toPeerId) {
       handleSubmit: async() => {
         const inputPeer = await backend.peers.resolvePeerRef(peerId);
         if(Number(saved?.transfer_stars ?? '0') === 0) {
-          await backend.payments.transferStarGift(gift.input, peerId, gift.ownerId);
+          await backend.payments.transferStarGift({input: gift.input, toId: peerId, fromId: gift.ownerId});
           deferred.resolve(true);
         } else {
           const popup = await PopupPayment.create({

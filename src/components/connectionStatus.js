@@ -110,7 +110,7 @@ class ConnectionStatusComponent {
           : status?.status;
         const online = !this.browserOffline && Boolean(status) && effectiveStatus === ConnectionStatus.Connected;
         if(this.connecting && online) {
-          backend.session.syncUpdates();
+          backend.session.sync();
         }
         if(online && !this.hadConnect) {
           this.hadConnect = true;

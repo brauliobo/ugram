@@ -50,7 +50,7 @@ function patchUsersService() {
     const originalGetUser = backend.users.getUser;
     const originalGetUserStatusForSort = backend.users.getUserStatusForSort;
     const originalGetBlocked = backend.users.getBlocked;
-    const originalToggleBlock = backend.users.toggleBlock;
+    const originalSetBlocked = backend.users.setBlocked;
     backend.users.getContactsPeerIds = async(query) => {
       if(query)
         return [11];
@@ -60,7 +60,7 @@ function patchUsersService() {
     backend.users.getUser = async(userId) => users.get(Number(userId));
     backend.users.getUserStatusForSort = () => 1;
     backend.users.getBlocked = async() => ({count: 2, peerIds: [22]});
-    backend.users.toggleBlock = async(peerId, blocked) => {
+    backend.users.setBlocked = async({peerId, blocked}) => {
       rootScope.dispatchEvent('peer_block', {peerId, blocked});
     };
     return () => {
@@ -69,7 +69,7 @@ function patchUsersService() {
       backend.users.getUser = originalGetUser;
       backend.users.getUserStatusForSort = originalGetUserStatusForSort;
       backend.users.getBlocked = originalGetBlocked;
-      backend.users.toggleBlock = originalToggleBlock;
+      backend.users.setBlocked = originalSetBlocked;
     };
 }
 function createTab(middleware) {

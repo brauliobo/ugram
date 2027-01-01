@@ -110,7 +110,7 @@ export function createLinkHandlers(processor) {
     },
 
     processJoinChatLink: (link) => {
-      return backend.chats.checkChatInvite(link.invite).then(async(chatInvite) => {
+      return backend.invites.check(link.invite).then(async(chatInvite) => {
         const inviteKind = backend.model.chatInvite.kind(chatInvite);
         if(inviteKind === ChatInviteKind.ALREADY || inviteKind === ChatInviteKind.PEEK) {
           appImManager.open({
@@ -173,7 +173,7 @@ export function createLinkHandlers(processor) {
     },
 
     processUserPhoneNumberLink: (link) => {
-      return backend.users.resolvePhone(link.phone).then((user) => {
+      return backend.contacts.resolvePhone(link.phone).then((user) => {
         const peerId = user.id.toPeerId(false);
         if(!link.text) {
           openPeerProfile(peerId);
@@ -290,7 +290,7 @@ export function createLinkHandlers(processor) {
     processListLink: async(link) => {
       let chatlistInvite;
       try {
-        chatlistInvite = await backend.dialogs.checkChatlistInvite(link.slug);
+        chatlistInvite = await backend.folders.checkInvite(link.slug);
       } catch(err) {
         if(err.type === 'INVITE_SLUG_EXPIRED') {
           toastNew({langPackKey: 'SharedFolder.Link.Expired'});

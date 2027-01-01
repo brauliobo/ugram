@@ -68,11 +68,11 @@ export function createSharingAndFilesHandlers(webApp) {
     fileDownloadPending = true;
     const botId = getBotId(webApp);
     try {
-      const allowed = await backend.bots.checkBotDownloadFileParams(
+      const allowed = await backend.bots.checkBotDownloadFileParams({
         botId,
-        file_name,
+        fileName: file_name,
         url
-      );
+      });
       if(!allowed) {
         fileDownloadPending = false;
         dispatchWebViewEvent(webApp, 'file_download_requested', {status: 'cancelled'});
@@ -189,7 +189,7 @@ export function createSharingAndFilesHandlers(webApp) {
     }
 
     if(peerId !== undefined) {
-      backend.bots.switchInlineQuery(peerId, threadId, botId, query);
+      backend.bots.switchInlineQuery({peerId, threadId, botId, query});
     }
   };
 

@@ -59,7 +59,7 @@ export function createPrivacyAndSecurityNavigationController(options) {
       if(backend.model.auth.hasPassword(state)) {
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorEnter, {state});
       } else if(state.email_unconfirmed_pattern) {
-        void backend.privacy.resendPasswordEmail();
+        void backend.privacy.resendRecoveryEmail();
         open(PRIVACY_NAVIGATION_TARGETS.twoFactorConfirm, {
           state,
           email  : options.formatEmailPattern(state.email_unconfirmed_pattern),

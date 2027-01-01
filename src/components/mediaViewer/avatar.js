@@ -49,7 +49,7 @@ export default class AppMediaViewerAvatar extends AppMediaViewerBase {
                 await backend.profile.deletePhotos([photoId]);
             }
             else {
-                await backend.chats.editPhoto(peerId.toChatId());
+                await backend.chats.editPhoto(peerId);
             }
             this.target = { element: this.content.media };
             this.close();

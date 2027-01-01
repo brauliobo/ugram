@@ -148,7 +148,7 @@ export default class UsernamesSection extends SettingSection {
                 return;
             }
             const newActive = !active;
-            const promise = backend.users.toggleUsername({
+            const promise = backend.usernames.toggle({
                 peerId,
                 username,
                 active: newActive
@@ -176,7 +176,7 @@ export default class UsernamesSection extends SettingSection {
                 // can't just update particular element, have to change indexes
                 // sortedList.update(username.username);
                 const usernames = _usernames.filter((username) => backend.model.peer.isUsernameActive(username)).map((username) => username.username);
-                backend.users.reorderUsernames({ peerId, order: usernames });
+                backend.usernames.reorder({ peerId, order: usernames });
             }
         });
         section.content.append(list);

@@ -654,7 +654,7 @@ export default class AppSearchSuper {
           const ids = history.slice(used, used + loadCount);
           used += ids.length;
           slicedLength += ids.length;
-          const notFilteredMessages = ids.map((m) => backend.messages.peekMessageByPeer(m.peerId, m.mid)).filter(Boolean);
+          const notFilteredMessages = ids.map((m) => backend.messages.peek(m.peerId, m.mid)).filter(Boolean);
           messages.push(...this.filterMessagesByType(notFilteredMessages, inputFilter));
         } while(slicedLength < loadCount && used < history.length);
         this.usedFromHistory[inputFilter] = used;
@@ -684,7 +684,7 @@ export default class AppSearchSuper {
       const value = await backend.messages.getHistory(reqOptions);
       let messages = value.messages;
       if(!messages && value.history) {
-        messages = value.history.map((mid) => backend.messages.peekMessageByPeer(reqOptions.peerId, mid));
+        messages = value.history.map((mid) => backend.messages.peek(reqOptions.peerId, mid));
       }
       messages = messages.filter(Boolean);
       history.push(...messages.map((m) => ({mid: m.mid, peerId: m.peerId})));
@@ -752,7 +752,7 @@ export default class AppSearchSuper {
 
   getSearchCounters(filters, canCache = true) {
     const {peerId, threadId} = this.searchContext;
-    return backend.messages.getSearchCounters(peerId, filters, canCache, threadId);
+    return backend.messages.getSearchCounters({peerId, filters, canCache, threadId});
   }
 
   loadFirstTime() {

@@ -146,7 +146,7 @@ export const topbarActionMethods = {
     }
     const {chat, dialog} = await namedPromises({
       chat: this.chat.peer,
-      dialog: backend.dialogs.getMonoforumDialogByParent(this.peerId, this.chat.monoforumThreadId)
+      dialog: backend.monoforums.getDialogByParent(this.peerId, this.chat.monoforumThreadId)
     });
     if(!backend.model.peer.isChannel(chat) || backend.model.peer.isForbidden(chat) || !chat?.send_paid_messages_stars) {
       return false;
@@ -179,7 +179,7 @@ export const topbarActionMethods = {
     const isChannel = await backend.chats.isChannel(chatId);
     const promise = handleChannelsTooMuch(() => {
       return isChannel ?
-        backend.chats.joinChannel(chatId) :
+        backend.channels.join(chatId.toPeerId(true)) :
         backend.chats.addChatUser(chatId, backend.session.peekMyId());
     });
     promise.then((result) => {
@@ -258,7 +258,7 @@ export const topbarActionMethods = {
     const promise = Promise.all([
       reportSpam && backend.messages.reportSpam(peerId),
       deleteChat && backend.messages.flushHistory({peerId, justClear: false, revoke: true}),
-      backend.users.toggleBlock(peerId, true)
+      backend.users.setBlocked({peerId, blocked: true})
     ]);
     onConfirmed?.(promise);
     await promise;
@@ -275,7 +275,7 @@ export const topbarActionMethods = {
           iconElement: option.value === 0 ? Icon('auto_delete_circle_off') : createAutoDeleteIcon(option.value),
           regularText: option.label(),
           onClick: () => {
-            backend.privacy.setAutoDeletePeriodFor(this.peerId, option.value);
+            backend.privacy.setPeerAutoDeletePeriod(this.peerId, option.value);
           }
         })),
         {

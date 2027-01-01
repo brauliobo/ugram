@@ -27,7 +27,7 @@ async function loadDocument() {
 
   const targetDocId = props.docId;
   try {
-    const document = await backend.stickers.getCustomEmojiDocument(targetDocId);
+    const document = await backend.stickers.getCustomEmoji(targetDocId);
     if(currentRequest !== requestId)
       return;
     if(!document) {

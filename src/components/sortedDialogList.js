@@ -104,7 +104,7 @@ export default class SortedDialogList {
             if(key === this.virtualFilterId && key !== backend.session.peekMyId())
                 return 0;
             if(this.monoforumParentPeerId) {
-                const monoforumDialog = dialog || await backend.dialogs.getMonoforumDialogByParent(this.monoforumParentPeerId, key);
+                const monoforumDialog = dialog || await backend.monoforums.getDialogByParent(this.monoforumParentPeerId, key);
                 return backend.model.dialog.getIndex(monoforumDialog);
             }
             if(dialog) {

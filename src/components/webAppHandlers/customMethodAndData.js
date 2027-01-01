@@ -21,11 +21,11 @@ export function createCustomMethodAndDataHandlers(webApp) {
       let result;
       let error;
       try {
-        const rawResult = await backend.bots.invokeWebViewCustomMethod(
+        const rawResult = await backend.bots.invokeWebViewCustomMethod({
           botId,
-          method,
+          customMethod: method,
           params
-        );
+        });
         result = parseCustomMethodResult(rawResult);
       } catch(err) {
         error = err?.type || err?.message || 'UNKNOWN_ERROR';
@@ -43,11 +43,11 @@ export function createCustomMethodAndDataHandlers(webApp) {
       }
       const botId = getBotId(webApp);
       webApp.forceHide?.();
-      return backend.bots.sendWebViewData(
+      return backend.bots.sendWebViewData({
         botId,
-        webApp.webViewOptions.buttonText,
+        buttonText: webApp.webViewOptions.buttonText,
         data
-      );
+      });
     },
 
     web_app_device_storage_save_key: async({req_id, key, value} = {}) => {

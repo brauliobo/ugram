@@ -73,12 +73,12 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
         }, {
             icon: isGif ? 'gifs' : 'favourites',
             text: isGif ? 'SaveToGIFs' : 'AddToFavorites',
-            onClick: () => isGif ? backend.stickers.saveGif(doc.id, false) : backend.stickers.faveSticker(doc.id, false),
+            onClick: () => isGif ? backend.gifs.save(doc.id, false) : backend.stickers.faveSticker(doc.id, false),
             verify: () => verifyFavoriteSticker(true)
         }, {
             icon: isGif ? 'crossgif' : 'crossstar',
             text: isGif ? 'Message.Context.RemoveGif' : 'DeleteFromFavorites',
-            onClick: () => isGif ? backend.stickers.saveGif(doc.id, true) : backend.stickers.faveSticker(doc.id, true),
+            onClick: () => isGif ? backend.gifs.save(doc.id, true) : backend.stickers.faveSticker(doc.id, true),
             verify: () => verifyFavoriteSticker(false)
         }, {
             icon: 'delete',

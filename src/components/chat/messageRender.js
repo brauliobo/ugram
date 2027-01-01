@@ -356,7 +356,7 @@ export var MessageRender;
             (replyTo.reply_to_peer_id ?
                 backend.model.peer.peerId(replyTo.reply_to_peer_id) :
                 message.peerId);
-        const originalMessage = !isStoryReply && backend.messages.peekMessageByPeer(replyToPeerId, message.reply_to_mid);
+        const originalMessage = !isStoryReply && backend.messages.peek(replyToPeerId, message.reply_to_mid);
         const originalStory = isStoryReply && fromLocalThenFetch(getCachedStory(replyToPeerId, replyTo.story_id), () => requestStory(replyToPeerId, replyTo.story_id));
         let originalPeerTitle;
         let isReplyFromAnotherPeer = false;
@@ -374,7 +374,7 @@ export var MessageRender;
         }
         if (isStoryReply) {
             if (!originalStory.cached) {
-                backend.messages.fetchMessageReplyTo(message);
+                backend.messages.getReplyTarget(message);
                 // needUpdate.push(forUpdate = {replyToPeerId, replyStoryId: replyTo.story_id, mid: message.mid, peerId: message.peerId});
                 originalPeerTitle = i18n('Loading');
             }
@@ -406,7 +406,7 @@ export var MessageRender;
             }
             else {
                 // needUpdate.push(forUpdate = {replyToPeerId, replyMid: message.reply_to_mid, mid: message.mid, peerId: message.peerId});
-                backend.messages.fetchMessageReplyTo(message);
+                backend.messages.getReplyTarget(message);
                 originalPeerTitle = i18n('Loading');
             }
         }

@@ -232,7 +232,7 @@ async function loadReactionsSettings() {
         syncReactions(settingsValue);
 }
 async function loadContactSetting() {
-    const enabled = await backend.account.getContactSignUpNotification();
+    const enabled = await backend.account.getContactJoinedNotify();
     if(lifecycle.disposed)
         return;
     contactJoined.value = enabled;

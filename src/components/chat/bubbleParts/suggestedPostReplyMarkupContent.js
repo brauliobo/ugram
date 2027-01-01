@@ -47,7 +47,7 @@ export default function SuggestedPostReplyMarkupContent() {
           'SuggestedPosts.AcceptOfferDescription.ForSubscriber',
         titleLangKey: 'SuggestedPosts.AcceptOffer'
       });
-      await backend.dialogs.toggleSuggestedPostApproval({
+      await backend.forums.reviewSuggestedPost({
         messageId: props.message.mid,
         parentPeerId: props.message.peerId
       });

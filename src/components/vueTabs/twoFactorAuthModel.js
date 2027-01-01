@@ -65,7 +65,7 @@ export function createTwoFactorEmailController(options) {
         if (!validateTwoFactorEmail(email))
             return { status: 'invalid' };
         try {
-            await backend.privacy.updatePasswordSettings({
+            await backend.privacy.updateTwoFactorSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
@@ -90,7 +90,7 @@ export function createTwoFactorEmailController(options) {
     };
     const skip = async() => {
         try {
-            await backend.privacy.updatePasswordSettings({
+            await backend.privacy.updateTwoFactorSettings({
                 hint: payload.hint,
                 currentPassword: payload.plainPassword,
                 newPassword: payload.newPassword,
@@ -117,7 +117,7 @@ export function createTwoFactorEmailConfirmationController(options) {
                 options.tab.close();
             }
             else {
-                await backend.privacy.confirmPasswordEmail(code);
+                await backend.privacy.confirmRecoveryEmail(code);
                 await options.navigation.openSet({ messageFor: payload.justSetPasssword ? 'password' : 'email' });
             }
             return { status: 'confirmed' };
@@ -133,9 +133,9 @@ export function createTwoFactorEmailConfirmationController(options) {
     };
     const resend = () => payload.forPasswordReset ?
         backend.privacy.requestPasswordRecovery() :
-        backend.privacy.resendPasswordEmail();
+        backend.privacy.resendRecoveryEmail();
     const changeEmail = async() => {
-        await backend.privacy.cancelPasswordEmail();
+        await backend.privacy.cancelRecoveryEmail();
         await options.navigation.sliceToEmail(options.tab);
         options.tab.close();
     };
@@ -211,7 +211,7 @@ export function createForgotPasswordController(options) {
             return false;
         pending = true;
         try {
-            const result = await backend.privacy.resetPassword();
+            const result = await backend.privacy.resetTwoFactorPassword();
             switch(backend.model.auth.resetPasswordResultKind(result)) {
                 case ResetPasswordResultKind.FAILED_WAIT:
                     options.onToast('ResetPassword.Wait');

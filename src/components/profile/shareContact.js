@@ -21,7 +21,7 @@ export default function showShareContactPicker({contactPeerId, appImManager}) {
         backend.messages.sendContact({
           peerId,
           contactPeerId,
-          confirmedPaymentResult,
+          payment: confirmedPaymentResult,
           monoforumThreadId
         });
         appImManager.setInnerPeer({peerId});

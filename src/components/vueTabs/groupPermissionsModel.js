@@ -352,20 +352,20 @@ export function createGroupPermissionsController(options) {
       try {
         const current = currentDraft();
         if(!deepEqual(current.rights, initial.rights)) {
-          await backend.chats.editChatDefaultBannedRights(currentChatId, current.rights);
+          await backend.chats.editDefaultPermissions(currentChatId.toPeerId(true), current.rights);
         }
         if(current.paidMessageStars !== initial.paidMessageStars) {
-          await backend.chats.updateChannelPaidMessagesPrice(currentChatId, current.paidMessageStars);
+          await backend.payments.setChannelMessagePrice({peerId: currentChatId.toPeerId(true), stars: current.paidMessageStars});
         }
         if(current.slowModeSeconds !== initial.slowModeSeconds) {
-          await options.actions.limit(() => backend.chats.toggleSlowMode(
-            currentChatId,
+          await options.actions.limit(() => backend.chats.setSlowMode(
+            currentChatId.toPeerId(true),
             current.slowModeSeconds
           ));
         }
         if(current.boostersUnrestrict !== initial.boostersUnrestrict) {
-          await backend.chats.setBoostsToUnblockRestrictions(
-            currentChatId,
+          await backend.chats.setBoostsToUnblock(
+            currentChatId.toPeerId(true),
             current.boostersUnrestrict
           );
         }
