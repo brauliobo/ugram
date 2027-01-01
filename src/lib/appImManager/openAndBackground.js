@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import host, {HOST_EVENTS} from '@/host';
 import {ChatType} from '@components/chat/chatType';
 import PopupNewMedia from '@components/popups/newMedia';
@@ -152,9 +153,9 @@ export const openAndBackgroundMethods = {
     return backend.usernames.resolve({username: userName}).then((peer) => {
       return this.op(Object.assign({peer}, options));
     }, (err) => {
-      if(err.type === 'USERNAME_NOT_OCCUPIED') {
+      if(backend.model.error.kind(err) === BackendErrorKind.HANDLE_NOT_FOUND) {
         toastNew({langPackKey: 'NoUsernameFound'});
-      } else if(err.type === 'USERNAME_INVALID') {
+      } else if(backend.model.error.kind(err) === BackendErrorKind.INVALID_HANDLE) {
         toastNew({langPackKey: 'Alert.UserDoesntExists'});
       }
     });

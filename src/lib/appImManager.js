@@ -50,7 +50,7 @@ import {wrapSlowModeLeftDuration} from '@components/wrappers/wrapDuration';
 import showChatToast from '@components/chat/chatToast';
 import anchorCallback from '@helpers/dom/anchorCallback';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {JoinChatBotResultKind, TypingActionKind} from '@backend/model';
+import {BackendErrorKind, JoinChatBotResultKind, TypingActionKind} from '@backend/model';
 import PopupPremium from '@components/popups/premium';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import ChatBackgroundStore from '@lib/chatBackgroundStore';
@@ -359,8 +359,8 @@ export class AppImManager extends EventListenerBase {
       }
     });
     backend.events.on(BACKEND_EVENTS.MESSAGE_ERROR, ({peerId, error}) => {
-      if(error.type.includes('SLOWMODE_WAIT')) {
-        const time = +error.type.split('_').pop();
+      if(backend.model.error.kind(error) === BackendErrorKind.SLOW_MODE) {
+        const time = backend.model.error.retryAfterSeconds(error);
         confirmationPopup({
           titleLangKey: 'Slowmode',
           peerId,

@@ -9,7 +9,7 @@ import wrapPeerTitle from '@components/wrappers/peerTitle';
 import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import {AppMediaViewerRtmp} from '@components/mediaViewer/rtmp';
 import backend from '@backend';
-import {ChatRight, PeerFullKind} from '@backend/model';
+import {BackendErrorKind, ChatRight, PeerFullKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const callMethods = {
@@ -183,12 +183,7 @@ export const callMethods = {
         joinVideo: false
       });
     } catch(err) {
-      const type = err?.type;
-      if(
-        type === 'GROUPCALL_INVALID' || type === 'GROUPCALL_FORBIDDEN' ||
-        type === 'INVITE_HASH_EXPIRED' || type === 'INVITE_SLUG_EXPIRED' ||
-        type === 'GROUPCALL_SSRC_DUPLICATE_MUCH'
-      ) {
+      if(backend.model.error.kind(err) === BackendErrorKind.LINK_UNAVAILABLE) {
         toastNew({langPackKey: 'LinkNotFound'});
       } else {
         toastNew({langPackKey: 'Error.AnError'});

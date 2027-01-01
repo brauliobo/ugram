@@ -23,7 +23,7 @@ import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser'
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import backend from '@backend';
-import {UrlAuthResultKind} from '@backend/model';
+import {BackendErrorKind, UrlAuthResultKind} from '@backend/model';
 
 export const webAppsAndAuthMethods = {
   async confirmBotWebViewInner({botId, requestWriteAccess, showDisclaimer}) {
@@ -234,7 +234,7 @@ export const webAppsAndAuthMethods = {
       if(joinChat) {
         joinChat.flow.isWebAppOpen = false;
       }
-      if(err.type === 'PEER_ID_INVALID' && options.attachMenuBot) {
+      if(backend.model.error.kind(err) === BackendErrorKind.INVALID_PEER && options.attachMenuBot) {
         toastNew({
           langPackKey: 'BotAlreadyAddedToAttachMenu'
         });

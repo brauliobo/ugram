@@ -28,7 +28,7 @@ import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
 import showAddBotToChat from '@components/popups/addBotToChat';
 import {isBarePeerMessageLink, openPeerProfile, openPeerProfileByUsername} from '@components/chat/userProfileRouting';
 import backend from '@backend';
-import {ChatInviteKind, GroupCallRefKind, InvoiceKind, StickerSetRefKind} from '@backend/model';
+import {BackendErrorKind, ChatInviteKind, GroupCallRefKind, InvoiceKind, StickerSetRefKind} from '@backend/model';
 
 export function createLinkHandlers(processor) {
   return {
@@ -134,7 +134,7 @@ export function createLinkHandlers(processor) {
         }
         return PopupElement.createPopup(PopupJoinChatInvite, link.invite, chatInvite);
       }, (err) => {
-        if(err.type === 'INVITE_HASH_EXPIRED') {
+        if(backend.model.error.kind(err) === BackendErrorKind.LINK_UNAVAILABLE) {
           toastNew({langPackKey: 'InviteExpired'});
         }
       });
@@ -181,7 +181,7 @@ export function createLinkHandlers(processor) {
           text: link.text
         });
       }).catch((err) => {
-        if(err.type === 'PHONE_NOT_OCCUPIED') {
+        if(backend.model.error.kind(err) === BackendErrorKind.CONTACT_NOT_FOUND) {
           toastNew({langPackKey: 'Alert.UserDoesntExists'});
         }
       });
@@ -195,7 +195,7 @@ export function createLinkHandlers(processor) {
       return backend.payments.getPaymentForm(inputInvoice).then((paymentForm) => {
         return PopupPayment.create({inputInvoice, paymentForm});
       }, (err) => {
-        if(err.type === 'SLUG_INVALID') {
+        if(backend.model.error.kind(err) === BackendErrorKind.INVALID_INVOICE) {
           toastNew({langPackKey: 'PaymentInvoiceLinkInvalid'});
         }
         throw err;
@@ -262,7 +262,7 @@ export function createLinkHandlers(processor) {
       try {
         messagesBotApp = await backend.bots.getBotApp(botId, link.appname);
       } catch(err) {
-        if(err.type === 'BOT_APP_INVALID') {
+        if(backend.model.error.kind(err) === BackendErrorKind.APP_UNAVAILABLE) {
           toastNew({langPackKey: 'Alert.BotAppDoesntExist'});
           return;
         }
@@ -293,7 +293,7 @@ export function createLinkHandlers(processor) {
       try {
         chatlistInvite = await backend.folders.checkInvite(link.slug);
       } catch(err) {
-        if(err.type === 'INVITE_SLUG_EXPIRED') {
+        if(backend.model.error.kind(err) === BackendErrorKind.LINK_UNAVAILABLE) {
           toastNew({langPackKey: 'SharedFolder.Link.Expired'});
           return;
         }
@@ -316,7 +316,7 @@ export function createLinkHandlers(processor) {
       try {
         peer = await backend.usernames.resolve({username: link.domain});
       } catch(err) {
-        if(err.type === 'USERNAME_NOT_OCCUPIED') {
+        if(backend.model.error.kind(err) === BackendErrorKind.HANDLE_NOT_FOUND) {
           toastNew({langPackKey: 'NoUsernameFound'});
         } else {
           console.error(err);

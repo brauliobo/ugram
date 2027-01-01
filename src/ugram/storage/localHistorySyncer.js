@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import idleController from '@helpers/idleController';
 import userPreferences from '@lib/userPreferences';
@@ -20,33 +21,13 @@ const MAX_TRACKED_SYNCED_PEERS = 200;
 const ACTIVITY_EVENTS = ['wheel', 'scroll', 'keydown', 'input', 'pointerdown'];
 
 export function parseFloodWaitMs(error) {
-  if(!error) {
-    return 0;
-  }
-  const typeStr = String(error.type || error.message || '');
-  const match = typeStr.match(/FLOOD_(?:PREMIUM_)?WAIT_(\d+)/i);
-  if(match) {
-    const seconds = Number(match[1]);
-    if(Number.isFinite(seconds) && seconds > 0) {
-      return Math.min(MAX_FLOOD_WAIT_MS, seconds * 1000);
-    }
-  }
-  if(/FLOOD_WAIT/i.test(typeStr)) {
-    const seconds = Number(error.seconds);
-    if(Number.isFinite(seconds) && seconds > 0) {
-      return Math.min(MAX_FLOOD_WAIT_MS, seconds * 1000);
-    }
-    return DEFAULT_FLOOD_WAIT_FALLBACK_MS;
-  }
-  return 0;
+  if(backend.model.error.kind(error) !== BackendErrorKind.RATE_LIMIT) return 0;
+  const seconds = backend.model.error.retryAfterSeconds(error);
+  return seconds ? Math.min(MAX_FLOOD_WAIT_MS, seconds * 1000) : DEFAULT_FLOOD_WAIT_FALLBACK_MS;
 }
 
 function isNetworkFailureError(error) {
-  if(!error) {
-    return false;
-  }
-  const msg = String(error.type || error.message || '');
-  return /NETWORK_ERROR|OFFLINE|CONNECTION_CLOSED|ERR_INTERNET_DISCONNECTED|Failed to fetch/i.test(msg);
+  return backend.model.error.kind(error) === BackendErrorKind.OFFLINE || /Failed to fetch/i.test(error?.message);
 }
 
 export function isAppOffline() {

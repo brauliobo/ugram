@@ -1,3 +1,4 @@
+import {BackendErrorKind} from '@backend/model';
 import {toastNew} from '@components/toast';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import {INTERNAL_LINK_TYPE} from '@lib/internalLink';
@@ -47,9 +48,9 @@ export class InternalLinkProcessor {
   }
 
   showUsernameResolveError(err) {
-    if(err?.type === 'USERNAME_NOT_OCCUPIED') {
+    if(backend.model.error.kind(err) === BackendErrorKind.HANDLE_NOT_FOUND) {
       toastNew({langPackKey: 'NoUsernameFound'});
-    } else if(err?.type === 'USERNAME_INVALID') {
+    } else if(backend.model.error.kind(err) === BackendErrorKind.INVALID_HANDLE) {
       toastNew({langPackKey: 'Alert.UserDoesntExists'});
     }
   }
