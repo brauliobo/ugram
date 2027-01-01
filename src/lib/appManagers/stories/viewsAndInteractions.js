@@ -103,6 +103,17 @@ export class StoriesViewsAndInteractionsMixin {
     });
   }
 
+  exportStoryLink(peerId, id) {
+    return this.apiManager.invokeApiSingleProcess({
+      method: 'stories.exportStoryLink',
+      params: {
+        peer: this.appPeersManager.getInputPeerById(peerId),
+        id
+      },
+      processResult: (result) => result.link
+    });
+  }
+
   getStoriesViews(peerId, ids) {
     return this.apiManager.invokeApiSingleProcess({
       method: 'stories.getStoriesViews',
@@ -209,6 +220,17 @@ export class StoriesViewsAndInteractionsMixin {
         else
           this.appChatsManager.saveApiChats([newPeer]);
         this.appNotificationsManager.toggleStoriesMute(peerId, hidden, true);
+      }
+    });
+  }
+
+  toggleAllStoriesHidden(hidden) {
+    return this.apiManager.invokeApiSingleProcess({
+      method: 'stories.toggleAllStoriesHidden',
+      params: {hidden},
+      processResult: (result) => {
+        this.rootScope.dispatchEvent('stories_all_hidden', {hidden});
+        return result;
       }
     });
   }
