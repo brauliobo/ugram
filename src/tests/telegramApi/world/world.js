@@ -29,7 +29,7 @@ export class World extends Entities {
   account(userId) {
     let account = this.accounts.get(userId);
     if(!account) {
-      account = {pts: 1, nextMessageId: 1, messages: [], log: [], dialogs: new Map(), pinnedOrders: new Map()};
+      account = {pts: 1, nextMessageId: 1, nextScheduledId: 1, messages: [], scheduled: [], log: [], dialogs: new Map(), pinnedOrders: new Map()};
       this.accounts.set(userId, account);
     }
     return account;
@@ -138,7 +138,7 @@ export class World extends Entities {
   }
 
   /** Returns the sender's copy and the pts its box or channel reached. */
-  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, savedPeerId, suggestedPost, mentioned = false, date, factcheck} = {}) {
+  send(fromId, peer, {text = '', entities, media, richMessage, replyTo, quoteText, quoteEntities, quoteOffset, topicId, groupedId, action, fwdFrom, replyMarkup, savedPeerId, suggestedPost, mentioned = false, date, factcheck, silent, fromScheduled, effect} = {}) {
     const content = {
       uid: this.nextUid++,
       fromId,
@@ -158,7 +158,10 @@ export class World extends Entities {
       ...(savedPeerId && {savedPeerId}),
       ...(suggestedPost && {suggestedPost}),
       ...(mentioned && {mentioned: true}),
-      ...(factcheck && {factcheck})
+      ...(factcheck && {factcheck}),
+      ...(silent && {silent}),
+      ...(fromScheduled && {fromScheduled}),
+      ...(effect && {effect})
     };
     const reply = replyTo && this.replyHeader(fromId, peer, replyTo);
 
@@ -235,6 +238,77 @@ export class World extends Entities {
     }
 
     return edited;
+  }
+
+  scheduledHistory(userId, peer) {
+    return this.account(userId).scheduled
+    .filter((message) => peerKey(message.peer) === peerKey(peer))
+    .slice()
+    .sort((a, b) => b.date - a.date || b.id - a.id);
+  }
+
+  scheduledMessage(userId, peer, id) {
+    return this.scheduledHistory(userId, peer).find((message) => message.id === id);
+  }
+
+  schedule(fromId, peer, {text = '', entities, replyTo, scheduleDate, repeatPeriod, effect, silent} = {}) {
+    const account = this.account(fromId);
+    const replied = replyTo && this.replyHeader(fromId, peer, replyTo);
+    const message = {
+      uid: this.nextUid++,
+      id: account.nextScheduledId++,
+      peer,
+      fromId,
+      date: scheduleDate,
+      message: text,
+      ...(entities?.length && {entities}),
+      ...(replied && {replyTo: replied.id}),
+      ...(repeatPeriod && {scheduleRepeatPeriod: repeatPeriod}),
+      ...(effect && {effect}),
+      ...(silent && {silent}),
+      fromScheduled: true
+    };
+    account.scheduled.push(message);
+    return message;
+  }
+
+  editScheduled(userId, peer, id, {text, entities, scheduleDate, scheduleRepeatPeriod}) {
+    const message = this.scheduledMessage(userId, peer, id);
+    Object.assign(message, {
+      message: text,
+      entities: entities?.length ? entities : undefined,
+      ...(scheduleDate !== undefined && {date: scheduleDate}),
+      scheduleRepeatPeriod: scheduleRepeatPeriod || undefined
+    });
+    return message;
+  }
+
+  sendScheduled(userId, peer, ids) {
+    const account = this.account(userId);
+    const toSend = account.scheduled.filter((message) => peerKey(message.peer) === peerKey(peer) && ids.includes(message.id));
+    account.scheduled = account.scheduled.filter((message) => !(peerKey(message.peer) === peerKey(peer) && ids.includes(message.id)));
+    const updates = [];
+    const sentIds = [];
+    const updateType = this.isChannel(peer) ? 'updateNewChannelMessage' : 'updateNewMessage';
+    for(const item of toSend) {
+      const sent = this.send(userId, peer, {
+        text: item.message,
+        entities: item.entities,
+        silent: item.silent,
+        fromScheduled: true,
+        effect: item.effect
+      });
+      sentIds.push(sent.message.id);
+      updates.push({_: updateType, message: sent.message, pts: sent.pts, pts_count: 1});
+    }
+    updates.unshift({_: 'updateDeleteScheduledMessages', pFlags: {}, peer, messages: ids, sent_messages: sentIds});
+    return updates;
+  }
+
+  deleteScheduled(userId, peer, ids) {
+    const account = this.account(userId);
+    account.scheduled = account.scheduled.filter((message) => !(peerKey(message.peer) === peerKey(peer) && ids.includes(message.id)));
+    return [{_: 'updateDeleteScheduledMessages', pFlags: {}, peer, messages: ids}];
   }
 
   /** Private and basic group messages; `revoke` also removes the other accounts' copies. */
@@ -419,13 +493,13 @@ export class World extends Entities {
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, factcheck} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, factcheck, silent, fromScheduled, effect, scheduleRepeatPeriod} = message;
     const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
     const out = fromId === viewerId && !post;
     const base = {
-      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true}), ...(message.pinned && {pinned: true}), ...(message.mentioned && {mentioned: true})},
+      pFlags: {...(out && {out: true}), ...(post && {post: true}), ...(message.mediaUnread && {media_unread: true}), ...(message.pinned && {pinned: true}), ...(message.mentioned && {mentioned: true}), ...(silent && {silent: true}), ...(fromScheduled && {from_scheduled: true})},
       id,
       ...(!post && (out || peer._ !== 'peerUser') && {from_id: peerUser(fromId)}),
       peer_id: peer,
@@ -454,6 +528,8 @@ export class World extends Entities {
       ...(replyMarkup && {reply_markup: replyMarkup}),
       ...(suggestedPost && {suggested_post: suggestedPost}),
       ...(factcheck && {factcheck}),
+      ...(effect && {effect}),
+      ...(scheduleRepeatPeriod && {schedule_repeat_period: scheduleRepeatPeriod}),
       ...(post && {views: 1, forwards: 0})
     };
   }

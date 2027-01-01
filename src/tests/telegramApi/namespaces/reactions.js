@@ -18,6 +18,10 @@ function chatForPeer(world, peer) {
   if(peer._ === 'peerChannel') return world.chats.get(peer.channel_id);
   return undefined;
 }
+import {gzipSync} from 'node:zlib';
+
+const TGS_BYTES = gzipSync(JSON.stringify({v: '5.5.7', fr: 30, ip: 0, op: 10, w: 512, h: 512, layers: []}));
+
 
 export default {
   'messages.getAvailableReactions'(params, {world}) {
@@ -194,5 +198,26 @@ export default {
     const {updateMessageReactions, updateStarsBalance} = sendPaidReactionToMessage(world, me, target, msg_id, count, privacy, error);
     world.publish(me, updateStarsBalance);
     return server.updates(me, [updateMessageReactions]);
+  },
+
+  'messages.getAvailableEffects'({hash}, {world}) {
+    if(!world.effects) {
+      const icon1 = world.files.sticker('🔥');
+      const icon2 = world.files.sticker('🎉');
+      const tgsAttrs = (emoji) => [
+        {_: 'documentAttributeImageSize', w: 512, h: 512},
+        {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}}
+      ];
+      const tgs1 = world.files.document({mimeType: 'application/x-tgsticker', attributes: tgsAttrs('🔥'), bytes: TGS_BYTES});
+      const tgs2 = world.files.document({mimeType: 'application/x-tgsticker', attributes: tgsAttrs('🎉'), bytes: TGS_BYTES});
+      world.effects = {
+        effects: [
+          {_: 'availableEffect', pFlags: {}, id: '5104841245755180586', emoticon: '🔥', static_icon_id: icon1.id, effect_sticker_id: tgs1.id},
+          {_: 'availableEffect', pFlags: {}, id: '5107584321108051001', emoticon: '🎉', static_icon_id: icon2.id, effect_sticker_id: tgs2.id}
+        ],
+        documents: [icon1, icon2, tgs1, tgs2]
+      };
+    }
+    return {_: 'messages.availableEffects', hash: 1, ...world.effects};
   }
 };

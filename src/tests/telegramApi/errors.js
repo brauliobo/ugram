@@ -262,6 +262,20 @@ const METHOD_ERRORS = {
     MESSAGE_ID_INVALID: 400,
     PEER_ID_INVALID: 400
   },
+  'messages.getAvailableEffects': {},
+  'messages.getScheduledMessages': {
+    CHAT_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.sendScheduledMessages': {
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    SCHEDULE_TOO_MUCH: 400
+  },
+  'messages.deleteScheduledMessages': {
+    MESSAGE_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
   'channels.deleteMessages': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,

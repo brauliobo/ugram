@@ -120,7 +120,30 @@ export default {
   },
 
   'messages.getScheduledHistory'({peer}, context) {
-    return messagesResult(context, peerOf(context, peer), [], 0);
+    const target = peerOf(context, peer);
+    const list = context.world.scheduledHistory(context.me, target);
+    return messagesResult(context, target, list, list.length);
+  },
+
+  'messages.getScheduledMessages'({peer, id}, context) {
+    const {world, me} = context;
+    const target = peerOf(context, peer);
+    const messages = world.scheduledHistory(me, target)
+    .filter((message) => id.includes(message.id))
+    .map((message) => world.messageView(me, message));
+    return {_: 'messages.messages', messages, topics: [], ...world.peersIn(me, target, messages)};
+  },
+
+  'messages.sendScheduledMessages'({peer, id}, context) {
+    const target = peerOf(context, peer);
+    const updates = context.world.sendScheduled(context.me, target, id);
+    return context.server.updates(context.me, updates);
+  },
+
+  'messages.deleteScheduledMessages'({peer, id}, context) {
+    const target = peerOf(context, peer);
+    const updates = context.world.deleteScheduled(context.me, target, id);
+    return context.server.updates(context.me, updates);
   },
 
   'messages.getPeerSettings'({peer}, context) {
@@ -307,12 +330,29 @@ export default {
       ...(params.suggested_post.price && {price: params.suggested_post.price}),
       ...(params.suggested_post.schedule_date && {schedule_date: params.suggested_post.schedule_date})
     } : undefined;
+    const text = textOf(context, params.message);
+    if(params.schedule_date) {
+      const scheduled = world.schedule(me, peer, {
+        text,
+        entities: params.entities,
+        ...dest, savedPeerId, suggestedPost,
+        scheduleDate: params.schedule_date,
+        repeatPeriod: params.schedule_repeat_period,
+        effect: params.effect,
+        silent: !!params.pFlags?.silent
+      });
+      params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
+      return server.updates(me, [
+        {_: 'updateMessageID', id: scheduled.id, random_id: params.random_id},
+        {_: 'updateNewScheduledMessage', message: scheduled}
+      ]);
+    }
     const sent = world.send(me, peer, {
-      text: textOf(context, params.message),
+      text,
       entities: params.entities,
-      ...dest,
-      ...(savedPeerId && {savedPeerId}),
-      ...(suggestedPost && {suggestedPost})
+      ...dest, savedPeerId, suggestedPost,
+      effect: params.effect,
+      silent: !!params.pFlags?.silent
     });
     params.pFlags?.clear_draft && world.saveDraft(me, peer, {});
     const message = world.messageView(me, sent.message);
@@ -336,6 +376,17 @@ export default {
   'messages.editMessage'(params, context) {
     const {world, me, server, error} = context;
     const peer = peerOf(context, params.peer);
+    const scheduledMsg = world.scheduledMessage(me, peer, params.id);
+    if(scheduledMsg) {
+      const text = textOf(context, params.message ?? scheduledMsg.message);
+      const edited = world.editScheduled(me, peer, params.id, {
+        text,
+        entities: params.entities,
+        scheduleDate: params.schedule_date,
+        scheduleRepeatPeriod: params.schedule_repeat_period
+      });
+      return server.updates(me, [{_: 'updateNewScheduledMessage', message: edited}]);
+    }
     const message = world.message(me, peer, params.id);
     if(!message) {
       throw error('MESSAGE_ID_INVALID');
