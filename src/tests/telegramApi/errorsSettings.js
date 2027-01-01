@@ -1,5 +1,6 @@
 /** Documented errors of the settings, privacy, notifications, business and bot methods (core.telegram.org/api/errors). */
 export const SETTINGS_ERRORS = {
+  'account.getTheme': {THEME_INVALID: 400},
   'bots.canSendMessage': {BOT_INVALID: 400},
   'bots.allowSendMessage': {BOT_INVALID: 400},
   'account.changeAuthorizationSettings': {HASH_INVALID: 400},

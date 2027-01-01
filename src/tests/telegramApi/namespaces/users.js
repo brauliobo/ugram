@@ -63,6 +63,8 @@ export default {
         ...(user.photo && {profile_photo: user.photo}),
         ...(user.fallbackPhoto && {fallback_photo: user.fallbackPhoto}),
         ...userFullSettings(world, userId),
+        theme: world.dialogState(me, peerUser(userId)).theme,
+        wallpaper: world.dialogState(me, peerUser(userId)).wallpaper,
         ...(user.birthday && {birthday: user.birthday}),
         ...(contactNote && {note: contactNote}),
         ...(botInfo && {bot_info: botInfo}),

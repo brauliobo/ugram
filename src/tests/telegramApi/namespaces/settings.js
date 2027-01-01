@@ -139,15 +139,30 @@ export default {
     return found;
   },
 
-  'account.saveWallPaper'() {
+  'account.getMultiWallPapers'({wallpapers}, {world, me}) {
+    const list = extrasFor(world).wallPapersByUser.get(me);
+    return wallpapers.map((input) => list.find((item) => String(item.id) === String(input.id)));
+  },
+
+  'account.saveWallPaper'({wallpaper, settings, unsave}, {world, me}) {
+    const store = extrasFor(world).wallPapersByUser;
+    const list = store.get(me) || [];
+    const index = list.findIndex((paper) => String(paper.id) === String(wallpaper.id));
+    const [paper] = index < 0 ? [] : list.splice(index, 1);
+    if(!unsave) list.unshift({...paper || {_: 'wallPaperNoFile', id: wallpaper.id, pFlags: {}}, settings});
+    store.set(me, list);
     return true;
   },
 
-  'account.resetWallPapers'() {
+  'account.resetWallPapers'(_, {world, me}) {
+    const store = extrasFor(world).wallPapersByUser;
+    store.set(me, (store.get(me) || []).filter((paper) => paper.pFlags.default));
+    delete settingsState(world, me).installedWallpaper;
     return true;
   },
 
-  'account.installTheme'() {
+  'account.installTheme'({theme, pFlags}, {world, me}) {
+    settingsState(world, me)[pFlags?.dark ? 'nightTheme' : 'dayTheme'] = theme;
     return true;
   },
 
