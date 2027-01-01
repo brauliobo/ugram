@@ -4,6 +4,13 @@ import {createManagerService, invokeTelegramManager} from '../transport';
 import {mapDelivery} from './auth/code';
 import {mapTelegramAuthError} from './auth/errors';
 
+function termsUpdate({expires, terms_of_service: terms}) {
+  return {
+    expires,
+    terms: terms && {id: terms.id.data, text: terms.text, entities: terms.entities, minimumAge: terms.min_age_confirm}
+  };
+}
+
 function phoneChallenge(result) {
   return {
     challenge: result.phone_code_hash,
@@ -25,6 +32,8 @@ export const accountBindings = Object.freeze({
   confirmPhone: ['appAccountManager', 'confirmPhone'],
   linkDevice: ['appAccountManager', 'acceptLoginToken', (token) => [base64ToBytes(token)]],
   checkLoginMatch: ['appSeamlessLoginManager', 'checkUrlAuthMatchCode'],
+  getTermsUpdate: ['appAccountManager', 'getTermsOfServiceUpdate', undefined, termsUpdate],
+  acceptTerms: ['appAccountManager', 'acceptTermsOfService', (id) => [{_: 'dataJSON', data: id}]],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite, matchCode}) => [url, peerId, messageId, buttonId, allowWrite, matchCode]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

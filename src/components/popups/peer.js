@@ -72,7 +72,7 @@ export default class PopupPeer extends PopupElement {
                                 c.add(o.text);
                             }
                         });
-                        original(e, c);
+                        return original(e, c);
                     };
                 }
                 const checkbox = button.onlyWithCheckbox;

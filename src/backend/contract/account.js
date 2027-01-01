@@ -13,6 +13,8 @@ export const accountContract = defineDomainContract({
     confirmPhone: command({feature: 'account.phone'}),
     linkDevice: command({feature: 'account.linkDevice'}),
     checkLoginMatch: command({feature: 'account.webAuth'}),
+    getTermsUpdate: query({feature: 'account.terms'}),
+    acceptTerms: command({feature: 'account.terms'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),
