@@ -10,6 +10,7 @@ import chatlists from './chatlists';
 import communities from './communities';
 import contacts from './contacts';
 import contactsActions from './contactsActions';
+import cdn from './cdn';
 import dataSettings from './dataSettings';
 import ephemeral from './ephemeral';
 import fragment from './fragment';
@@ -42,4 +43,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [account, aicompose, auth, bots, business, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, dataSettings, ephemeral, fragment, gifts, groupSettings, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, settings, shell, stats, stickers, stories, takeout, topics, translations, updates, upload, users];
+export const namespaces = [account, aicompose, auth, bots, business, channels, channelsGroups, chatlist, chatlists, communities, contacts, contactsActions, cdn, dataSettings, ephemeral, fragment, gifts, groupSettings, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, saved, settings, shell, stats, stickers, stories, takeout, topics, translations, updates, upload, users];

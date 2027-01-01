@@ -108,7 +108,7 @@ export class Authorizer {
         let deserializer;
         try {
             const promise = this.sendPlainRequest(auth.transport, request.getBytes(true));
-            rsaKeysManager.prepare();
+            (this.rsaKeys || rsaKeysManager).prepare();
             deserializer = await promise;
         }
         catch (error) {
@@ -141,7 +141,7 @@ export class Authorizer {
         if (DEBUG) {
             this.log('Got ResPQ', bytesToHex(auth.serverNonce), bytesToHex(auth.pq), auth.fingerprints);
         }
-        const publicKey = await rsaKeysManager.select(auth.fingerprints);
+        const publicKey = await (this.rsaKeys || rsaKeysManager).select(auth.fingerprints);
         if (!publicKey) {
             throw new Error('[MT] No public key found');
         }
@@ -429,7 +429,8 @@ export class Authorizer {
             dcId,
             nonce: randomBytes(16),
             temp,
-            transport: this.dcConfigurator.chooseServer(dcId, 'client', this.transportType, !temp),
+            transport: this.rsaKeys ? this.dcConfigurator.chooseServer(dcId, 'cdn', 'websocket') :
+                this.dcConfigurator.chooseServer(dcId, 'client', this.transportType, !temp),
             media: false
         };
         return this.sendReqPQ(auth);

@@ -11,7 +11,7 @@ import bytesFromHex from '@helpers/bytes/bytesFromHex';
 import bytesToHex from '@helpers/bytes/bytesToHex';
 import bigInt from 'big-integer';
 export class RSAKeysManager {
-    constructor() {
+    constructor(keys) {
         /**
          *  Server public key, obtained from here: https://core.telegram.org/api/obtaining_api_id
          *
@@ -66,9 +66,8 @@ export class RSAKeysManager {
         this.publicKeysParsed = {};
         this.prepared = false;
         this.preparePromise = null;
-        if (Modes.test) {
-            this.publisKeysHex = this.testPublicKeysHex;
-        }
+        if(keys) this.publisKeysHex = keys;
+        else if(Modes.test) this.publisKeysHex = this.testPublicKeysHex;
     }
     prepare() {
         if (this.preparePromise)

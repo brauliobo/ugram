@@ -1,3 +1,4 @@
+import {redirectFile} from '../world/cdn';
 import {groupCallsOf} from '../world/groupCalls';
 import {mediaOf} from '../world/media';
 import {stickersOf} from '../world/stickers';
@@ -5,7 +6,7 @@ import {stickersOf} from '../world/stickers';
 const KB = 1024;
 
 export default {
-  'upload.getFile'({location, offset, limit}, {server, world, me, error}) {
+  'upload.getFile'({location, offset, limit, pFlags}, {server, world, me, error, request}) {
     if(location?._ === 'inputGroupCallStream') {
       return {
         _: 'upload.file',
@@ -37,6 +38,9 @@ export default {
     }
 
     const {bytes, fileType} = world.files.readWithType(location, error, me);
+    if(pFlags?.cdn_supported && world.cdn?.files.has(String(location.id))) {
+      return redirectFile(world, location, request.dcId, bytes);
+    }
     if(Number(offset) < 0 || Number(offset) % KB) {
       throw error('OFFSET_INVALID');
     }

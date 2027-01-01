@@ -31,11 +31,17 @@ export function assertValidDcId(dcId) {
     }
     return id;
 }
+function validateConnectionId(dcId, connectionType) {
+    if(connectionType !== 'cdn') return assertValidDcId(dcId);
+    if(!Number.isSafeInteger(dcId) || dcId <= 0 || dcId > 65535) throw new Error('Invalid CDN id');
+    return dcId;
+}
+
 export function constructTelegramWebSocketUrl(_dcId, connectionType, premium) {
     if (!import.meta.env.VITE_MTPROTO_HAS_WS) {
         return;
     }
-    const dcId = assertValidDcId(_dcId);
+    const dcId = validateConnectionId(_dcId, connectionType);
     const suffix = getTelegramConnectionSuffix(connectionType);
     const path = connectionType !== 'client' ? 'apiws' + TEST_SUFFIX + (premium ? PREMIUM_SUFFIX : '') : ('apiws' + TEST_SUFFIX);
     const chosenServer = `wss://${App.suffix.toLowerCase()}ws${dcId}${suffix}.web.telegram.org/${path}`;
@@ -101,9 +107,10 @@ export class DcConfigurator {
         /* if(transportType === 'websocket' && !Modes.multipleConnections) {
           connectionType = 'client';
         } */
-        dcId = assertValidDcId(dcId);
+        dcId = validateConnectionId(dcId, connectionType);
         if (!this.chosenServers.hasOwnProperty(transportType)) {
             this.chosenServers[transportType] = {
+                cdn: {},
                 client: {},
                 download: {},
                 upload: {}

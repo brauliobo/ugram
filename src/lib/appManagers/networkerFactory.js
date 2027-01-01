@@ -29,21 +29,29 @@ export class NetworkerFactory extends AppManager {
         this.updatesProcessor = callback;
     }
     getNetworker(options) {
-        const networker = new MTPNetworker(Object.assign(Object.assign({}, options), { timeManager: this.timeManager, getInitConnectionParams: () => ({
+        const networker = new MTPNetworker({
+            ...options,
+            timeManager: this.timeManager,
+            getInitConnectionParams: () => ({
                 id: App.id,
-                deviceModel: getEnvironment().USER_AGENT || 'Unknown UserAgent',
-                systemVersion: navigator.platform || 'Unknown Platform',
-                version: App.version + (App.isMainDomain ? ' ' + App.suffix : ''),
-                systemLangCode: navigator.language || 'en',
-                langPack: App.langPack,
-                langCode: this.language
-            }), getBaseDcId: () => this.apiManager.getBaseDcId(), createLogger: this.createLogger.bind(this), isForcedStopped: () => this.akStopped, updatesProcessor: (obj) => { var _a; return (_a = this.updatesProcessor) === null || _a === void 0 ? void 0 : _a.call(this, obj); }, onConnectionStatus: (status) => {
-                this.rootScope.dispatchEvent('connection_status_change', status);
-            }, onServerSalt: (serverSalt) => {
+                deviceModel: options.isCdn ? 'n/a' : getEnvironment().USER_AGENT || 'Unknown UserAgent',
+                systemVersion: options.isCdn ? 'n/a' : navigator.platform || 'Unknown Platform',
+                version: App.version + (App.isMainDomain && !options.isCdn ? ' ' + App.suffix : ''),
+                systemLangCode: options.isCdn ? 'en' : navigator.language || 'en',
+                langPack: options.isCdn ? '' : App.langPack,
+                langCode: options.isCdn ? 'en' : this.language
+            }),
+            getBaseDcId: () => this.apiManager.getBaseDcId(),
+            createLogger: this.createLogger.bind(this),
+            isForcedStopped: () => this.akStopped,
+            updatesProcessor: options.isCdn ? undefined : (obj) => this.updatesProcessor?.(obj),
+            onConnectionStatus: (status) => this.rootScope.dispatchEvent('connection_status_change', status),
+            onServerSalt: options.isCdn ? undefined : (serverSalt) => {
                 AccountController.update(this.getAccountNumber(), {
                     [`dc${options.dcId}_server_salt`]: bytesToHex(serverSalt)
                 });
-            } }));
+            }
+        });
         this.networkers.push(networker);
         return networker;
     }
