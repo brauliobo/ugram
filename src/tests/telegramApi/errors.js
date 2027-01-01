@@ -7,6 +7,7 @@ import {SHELL_ERRORS} from './errorsShell';
 import {POLL_ERRORS} from './errorsPolls';
 import {REACTION_ERRORS} from './errorsReactions';
 import {RICH_TEXT_ERRORS} from './errorsRichText';
+import {STORY_ERRORS} from './errorsStories';
 
 /**
  * Documented Telegram API RPC errors by method (core.telegram.org/api/errors).
@@ -43,6 +44,7 @@ const METHOD_ERRORS = {
   ...POLL_ERRORS,
   ...REACTION_ERRORS,
   ...RICH_TEXT_ERRORS,
+  ...STORY_ERRORS,
   'auth.sendCode': {
     PHONE_NUMBER_INVALID: 400,
     PHONE_NUMBER_BANNED: 400,
@@ -371,6 +373,9 @@ export class TelegramRpcError extends Error {
 }
 
 export function createRpcError(method, type) {
+  if(method === 'stories.sendStory' && /^STORY_SEND_FLOOD_\d+$/.test(type)) {
+    return new TelegramRpcError(420, type);
+  }
   for(const u of UNIVERSAL_ERROR_PATTERNS) {
     if(u.pattern.test(type)) {
       return new TelegramRpcError(u.code, type);

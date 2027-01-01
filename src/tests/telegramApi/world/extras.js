@@ -1,3 +1,4 @@
+import {peerUser} from './entities';
 import {setDialogFilter} from './chatlist';
 
 const worldExtras = new WeakMap();
@@ -9,8 +10,7 @@ export function extrasFor(world) {
       ringtonesByUser: new Map(),
       wallPapersByUser: new Map(),
       tones: new Map(),
-      savedTonesByUser: new Map(),
-      chatStoriesByPeer: new Map()
+      savedTonesByUser: new Map()
     };
     worldExtras.set(world, state);
   }
@@ -73,52 +73,9 @@ export function savedTonesFor(world, userId) {
   return set;
 }
 
-export function peerStoriesList(world, peerId) {
-  if(peerId > 0) {
-    const account = world.account(peerId);
-    account.stories ??= [];
-    return account.stories;
-  }
-  const state = extrasFor(world);
-  let list = state.chatStoriesByPeer.get(peerId);
-  if(!list) {
-    list = [];
-    state.chatStoriesByPeer.set(peerId, list);
-  }
-  return list;
-}
-
-export function addStory(world, peerId, {
-  id = 1,
-  out = true,
-  pinned = false,
-  date = world.now,
-  caption = 'Story text',
-  expireDate = world.now + 86400
-} = {}) {
-  const photo = world.files.media.photo({width: 240, height: 320, thumb: true, stripped: true});
-  const story = {
-    _: 'storyItem',
-    pFlags: {
-      out: out || undefined,
-      pinned: pinned || undefined,
-      public: true
-    },
-    id,
-    date,
-    expire_date: expireDate,
-    caption,
-    media: {
-      _: 'messageMediaPhoto',
-      pFlags: {},
-      photo
-    }
-  };
-  const list = peerStoriesList(world, peerId);
-  const idx = list.findIndex((item) => item.id === id);
-  if(idx !== -1) list[idx] = story;
-  else list.push(story);
-  return story;
+export function addStory(world, id, options) {
+  const peer = id > 0 ? peerUser(id) : world.chats.get(-id).peer;
+  return world.stories.addStory(peer, {pinned: false, notify: false, ...options});
 }
 
 export function addDialogFilter(world, userId, {id = 2, title = 'Work'} = {}) {

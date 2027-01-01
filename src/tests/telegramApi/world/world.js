@@ -1,4 +1,5 @@
 import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
+import {StoriesWorld} from './stories';
 import {Files} from './files';
 import {stickersOf} from './stickers';
 import {replyHeaderView} from './topics';
@@ -17,6 +18,7 @@ export class World extends Entities {
   nextUid = 1;
   publish = () => {};
   files = new Files(this);
+  stories = new StoriesWorld(this);
   /** What Telegram offers to greet someone with in a new chat. */
   greetingStickers = [this.files.sticker('👋')];
 

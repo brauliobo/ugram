@@ -193,26 +193,7 @@ export function setGlobalPrivacy(world, userId, settings) {
 }
 
 export function addStory(world, author, {notify = true} = {}) {
-  const account = world.account(author.id);
-  account.stories ??= [];
-  const story = {
-    _: 'storyItem',
-    pFlags: {},
-    id: account.stories.length + 1,
-    date: ++world.now,
-    expire_date: world.now + 86400,
-    media: {_: 'messageMediaPhoto', pFlags: {}, photo: {_: 'photoEmpty', id: 0}}
-  };
-  account.stories.push(story);
-  if(notify) {
-    const peer = peerUser(author.id);
-    world.accounts.forEach((_, accountId) => {
-      if(accountId !== author.id) {
-        world.publish(accountId, {_: 'updateStory', peer, story});
-      }
-    });
-  }
-  return story;
+  return world.stories.addStory(peerUser(author.id), {pinned: false, notify});
 }
 
 export function toInputPeer(world, viewerId, peer) {
