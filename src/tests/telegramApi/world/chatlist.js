@@ -130,7 +130,7 @@ export function setNotifySettings(world, userId, peer, settings, {notify = true}
 }
 
 export function getPeerTypeNotifySettings(world, userId, type) {
-  return world.account(userId).peerTypeNotify?.[type] ?? {_: 'peerNotifySettings', pFlags: {}};
+  return world.account(userId).peerTypeNotify?.[type] ?? {_: 'peerNotifySettings', pFlags: {}, show_previews: true};
 }
 
 export function setUnreadMark(world, userId, peer, unread, {notify = true} = {}) {
