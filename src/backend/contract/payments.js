@@ -9,6 +9,7 @@ export const paymentsContract = defineDomainContract({
     checkGiftCode: query({feature: 'payments.premium'}),
     clearSavedInfo: command({feature: 'payments.checkout'}),
     connectStarRefBot: command({feature: 'payments.stars'}),
+    checkGiftAvailability: query({feature: 'payments.gifts'}),
     craftStarGift: command({feature: 'payments.gifts'}),
     createCollection: command({feature: 'payments.gifts'}),
     createGiftOffer: command({feature: 'payments.gifts'}),

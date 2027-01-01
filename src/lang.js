@@ -3535,6 +3535,7 @@ const lang = {
     'StarGiftDefaultMessageUpgradeOut': '%s can turn this gift into a unique collectible.',
     'StarGiftReceivedTitle': 'Received Gift',
     'StarGiftTitle': 'Gift',
+    'StarGiftPriceChanged': 'The price changed. Reopen the gift to review the new price.',
     'StarGiftAuction': 'Gift auction',
     'StarGiftAuctionBid': 'Place bid',
     'StarGiftAuctionCurrentBid': 'Current bid',

@@ -135,6 +135,7 @@ function chooseStarGift(item) {
 }
 
 function back() {
+  paymentError.value = '';
   chosen.value = undefined;
   message.value = '';
   anonymous.value = false;
@@ -142,11 +143,15 @@ function back() {
   withUpgrade.value = false;
 }
 
+const paymentError = ref('');
+
 async function submit() {
+  paymentError.value = '';
   if(!chosen.value || sending.value) return;
   sending.value = true;
   try {
     await props.popupProps.onSubmit({
+      amount: chosenTotalStars.value,
       gift: chosen.value,
       message: message.value,
       anonymous: anonymous.value,
@@ -154,7 +159,7 @@ async function submit() {
       withUpgrade: withUpgrade.value
     });
   } catch(error) {
-    props.controller.setError(error);
+    paymentError.value = error.message || error.type || t('Error.AnError');
   } finally {
     sending.value = false;
   }
@@ -256,6 +261,7 @@ PopupLayout.send-gift-popup(
         :on-click="chooseStarGift"
       )
   form.send-gift-form(v-else="" data-testid="send-gift-confirm-form" @submit.prevent="submit")
+    p(v-if="paymentError" role="alert") {{ paymentError }}
     Stack.send-gift-preview(direction="column" align="center" gap="sm")
       StarGiftSticker.send-gift-preview-sticker(
         :gift="chosen.type === 'stargift' ? chosen : undefined"

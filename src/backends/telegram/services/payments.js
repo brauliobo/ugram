@@ -7,6 +7,7 @@ export const paymentsBindings = Object.freeze({
   checkGiftCode: ['appPaymentsManager', 'checkGiftCode'],
   clearSavedInfo: ['appPaymentsManager', 'clearSavedInfo'],
   connectStarRefBot: ['appPaymentsManager', 'connectStarRefBot'],
+  checkGiftAvailability: ['appGiftsManager', 'checkCanSendGift', undefined, (result) => result.reason?.text],
   craftStarGift: ['appGiftsManager', 'craftStarGift'],
   createCollection: ['appGiftsManager', 'createCollection'],
   createGiftOffer: ['appGiftsManager', 'createGiftOffer'],
