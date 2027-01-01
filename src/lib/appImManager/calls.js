@@ -115,7 +115,7 @@ export const callMethods = {
       }
       let joinAsPeerId;
       let rememberJoinAs = false;
-      const joinAs = await backend.calls.getGroupCallJoinAs(chatId).catch(() => undefined);
+      const joinAs = await backend.calls.getGroupCallJoinAs(peerId).catch(() => undefined);
       const defaultJoinAs = joinAs?.defaultPeerId && joinAs.peerIds.some((peerId) => String(peerId) === String(joinAs.defaultPeerId)) ?
         joinAs.defaultPeerId :
         undefined;
@@ -133,7 +133,7 @@ export const callMethods = {
       }
       groupCallsController.joinGroupCall(chatId, call.id, true, false, undefined, joinAsPeerId);
       if(rememberJoinAs && joinAsPeerId !== undefined) {
-        void backend.calls.saveDefaultGroupCallJoinAs(chatId, joinAsPeerId).catch(() => undefined);
+        void backend.calls.saveDefaultGroupCallJoinAs(peerId, joinAsPeerId).catch(() => undefined);
       }
     };
     if(groupCallId) {

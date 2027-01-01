@@ -82,7 +82,7 @@ export class GroupCallsController extends EventListenerBase {
         this.audioAsset.createAudio();
         this.log(`joinGroupCall chatId=${chatId} id=${groupCallId} muted=${muted} rejoin=${rejoin}`);
         if (!rejoin && joinAsPeerId === undefined && chatId !== NULL_PEER_ID) {
-            joinAsPeerId = await backend.calls.getPreferredGroupCallJoinAs(chatId)
+            joinAsPeerId = await backend.calls.getPreferredGroupCallJoinAs(chatId.toPeerId(true))
                 .catch((error) => {
                 this.log.warn('getPreferredGroupCallJoinAs failed; using self', error);
                 return undefined;
@@ -434,7 +434,7 @@ export class GroupCallsController extends EventListenerBase {
         const streamManager = await createMainStreamManager((_a = opts.muted) !== null && _a !== void 0 ? _a : true, opts.joinVideo);
         let joinAsPeerId;
         if (opts.chatId !== undefined && opts.chatId !== NULL_PEER_ID) {
-            joinAsPeerId = await backend.calls.getPreferredGroupCallJoinAs(opts.chatId)
+            joinAsPeerId = await backend.calls.getPreferredGroupCallJoinAs(opts.chatId.toPeerId(true))
                 .catch((error) => {
                 this.log.warn('getPreferredGroupCallJoinAs conference failed; using self', error);
                 return undefined;
