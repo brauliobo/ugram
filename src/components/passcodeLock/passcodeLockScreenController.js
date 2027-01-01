@@ -126,7 +126,14 @@ class PasscodeLockScreenController extends StaticUtilityClass {
           element.remove();
         };
         if(document.startViewTransition && document.visibilityState === 'visible') {
-          document.startViewTransition(remove);
+          const ignoreSkipped = (err) => {
+            if(err?.name !== 'AbortError') {
+              throw err;
+            }
+          };
+          const transition = document.startViewTransition(remove);
+          transition.ready?.catch(ignoreSkipped);
+          transition.finished?.catch(ignoreSkipped);
         } else {
           void remove();
         }

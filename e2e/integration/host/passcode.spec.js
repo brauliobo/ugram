@@ -51,6 +51,7 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
   // Open Tab 2 in the same browser context; it shares the unlocked session key from the worker.
   const page2 = await page.context().newPage();
   await page2.goto(page.url());
+  await expect(page2.locator('body')).not.toHaveAttribute('data-ugram-cold-snapshot', '1');
   await expect(page2.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
 
   // Lock from Tab 1 -> both Tab 1 and Tab 2 lock.
@@ -68,8 +69,8 @@ test('enables passcode, locks across two tabs, stays locked on reload, and unloc
 
   await page.locator('[data-testid="passcode-lock-input"]').fill('1234');
   await page.locator('[data-testid="passcode-lock-submit"]').click();
-  await expect(page.locator('[data-testid="passcode-lock-screen"]')).toBeHidden();
-  await expect(page2.locator('[data-testid="passcode-lock-screen"]')).toBeHidden();
+  await expect(page.locator('[data-testid="passcode-lock-screen"]')).toHaveCount(0);
+  await expect(page2.locator('[data-testid="passcode-lock-screen"]')).toHaveCount(0);
   await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
 
   await page2.close();
