@@ -291,7 +291,7 @@ export function createTelegramPrivateCallTransport() {
         const g_a = call.g_a_or_b;
         const g_a_hash = await requireTelegramProxy('calls.invokeCrypto').invokeCrypto('sha256', g_a);
         if(!bytesCmpConstTime(dh.g_a_hash, g_a_hash)) {
-          log.error('Incorrect g_a_hash', dh.g_a_hash, g_a_hash);
+          log.error('Incorrect g_a_hash');
           await fail(entry, 'disconnect');
           break;
         }
@@ -299,12 +299,12 @@ export function createTelegramPrivateCallTransport() {
         try {
           ({key, key_fingerprint} = await invoke('appCallsManager', 'computeKey', [g_a, dh.b, dh.p]));
         } catch(err) {
-          log.error('computeKey failed (invalid DH public value)', err, g_a, dh);
+          log.error('computeKey failed (invalid DH public value)', err);
           await fail(entry, 'disconnect');
           break;
         }
         if(call.key_fingerprint !== key_fingerprint) {
-          log.error('Incorrect key fingerprint', call.key_fingerprint, key_fingerprint, g_a, dh);
+          log.error('Incorrect key fingerprint');
           await fail(entry, 'disconnect');
           break;
         }
