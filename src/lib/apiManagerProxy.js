@@ -357,6 +357,10 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     }
   }
 
+  startLinkAuthorization() {
+    return telegramMeWebManager.startAuthorization();
+  }
+
   peekExternalLinkAction(urlString) {
     const appConfig = this.appConfig;
     if(!appConfig) {

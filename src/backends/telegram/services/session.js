@@ -32,6 +32,7 @@ export function createSessionService(context) {
         invokeTelegramManager('apiUpdatesManager', 'attach', [], context)
       ]);
     },
+    startLinkAuthorization: () => requireTelegramProxy('session.startLinkAuthorization').startLinkAuthorization(),
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
     peekAvailability: () => requireTelegramProxy('session.peekAvailability').peekAvailability(),

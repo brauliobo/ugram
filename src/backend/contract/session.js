@@ -23,6 +23,7 @@ export const sessionContract = defineDomainContract({
     peekMyId: peek({feature: 'core'}),
     peekPremium: peek({feature: 'session.premium'}),
     start: command({feature: 'core'}),
+    startLinkAuthorization: command({feature: 'session.linkAuthorization'}),
     stop: command({feature: 'core'}),
     sync: command({feature: 'session.reconnect'})
   }

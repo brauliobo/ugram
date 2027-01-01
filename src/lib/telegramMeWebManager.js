@@ -10,11 +10,20 @@ import Modes from '@config/modes';
 import loadScript from '@helpers/dom/loadScript';
 import tsNow from '@helpers/tsNow';
 import sessionStorage from '@lib/sessionStorage';
+const REFRESH_SECONDS = 86400;
+
 export class TelegramMeWebManager {
     constructor() {
         this.disabled = (Modes.test || !App.domains.includes(location.hostname));
     }
+    startAuthorization() {
+        if(this.disabled) return;
+        clearInterval(this.refresh);
+        this.refresh = setInterval(() => this.setAuthorized(true), REFRESH_SECONDS * 1000);
+        return this.setAuthorized(true);
+    }
     setAuthorized(canRedirect) {
+        if(!canRedirect) clearInterval(this.refresh);
         if (this.disabled) {
             return;
         }
@@ -22,7 +31,7 @@ export class TelegramMeWebManager {
             const ts = tsNow(true);
             if (canRedirect &&
                 (curValue === null || curValue === void 0 ? void 0 : curValue.canRedirect) === canRedirect &&
-                (curValue.ts + 86400) > ts) {
+                (curValue.ts + REFRESH_SECONDS) > ts) {
                 return;
             }
             sessionStorage.set({

@@ -675,6 +675,9 @@ export class AppImManager extends EventListenerBase {
         lottieLoader.nudgeOffscreenPlayers();
       });
     }
+    if(backend.supports('session.linkAuthorization')) {
+      backend.session.startLinkAuthorization();
+    }
     if(backend.supports('reactions.savedTags')) {
       backend.reactions.getSavedTags().then((tags) => {
         savedReactionTags.splice(0, savedReactionTags.length, ...tags);
