@@ -486,7 +486,7 @@ export const dialogRenderingMethods = {
       }
       const transitionDuration = isBatch ? 0 : BADGE_TRANSITION_TIME;
       dom.listEl.classList.toggle('no-unmuted-topic', !isPeerMuted && hasUnmutedTopic !== undefined && !hasUnmutedTopic);
-      setSendingStatus(dom.statusSpan, isTopic && backend.model.dialog.isClosed(dialog) ? 'premium_lock' : setStatusMessage, true);
+      setSendingStatus(dom.statusSpan, isTopic && backend.model.dialog.isClosed(dialog) ? 'premium_lock' : setStatusMessage);
       const hasPinnedBadge = isPinned && !isMonoforumThread && !isAllChats;
       const hasUnreadBadge = isDialogUnread;
       const hasUnreadAvatarBadge = dialogElement.isMainList !== false &&
