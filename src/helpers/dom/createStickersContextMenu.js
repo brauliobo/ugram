@@ -13,10 +13,13 @@ export default function createStickersContextMenu({ listenTo, chatInput, isPack,
     let target, doc;
     let contextMenuAddon;
     const verifyFavoriteSticker = async (toAdd) => {
-        const favedStickers = isGif ? getCachedSavedGifs() : getCachedFavedStickers();
+        let favedStickers = isGif ? getCachedSavedGifs() : getCachedFavedStickers();
         if (!favedStickers) {
-            void (isGif ? savedGifsStore.request() : favedStickersStore.request());
-            return false;
+            await (isGif ? savedGifsStore.request() : favedStickersStore.request());
+            favedStickers = isGif ? getCachedSavedGifs() : getCachedFavedStickers();
+            if (!favedStickers) {
+                return false;
+            }
         }
         const found = favedStickers.some((_doc) => _doc.id === doc.id);
         return toAdd ? !found : found;

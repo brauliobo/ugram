@@ -389,7 +389,7 @@ export default class EmojiTab extends EmoticonsTabC {
       this.additionalLocalStickerSet?.(),
       !this.noRegularEmoji && backend.stickers.getEmojiVariants()
     ]).then(([_, recent, recentCustom, sets, mainSets, additionalSets, additionalLocalStickerSet, emojiVariants]) => {
-      this.emojiVariants = emojiVariants || {};
+      this.emojiVariants = Object.assign({}, emojiVariants);
       this.applySavedEmojiVariants();
       preloader.remove();
       if(IS_EMOJI_SUPPORTED && liteMode.isAvailable('animations')) {

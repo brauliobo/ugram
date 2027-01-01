@@ -287,7 +287,7 @@ export class AppStickersManager extends AppManager {
             return this.recentStickers;
         return this.getRecentStickers(overwrite).then(() => this.recentStickers);
     }
-    async saveRecentSticker(docId, unsave, attached) {
+    async saveRecentSticker(docId, unsave = false, attached) {
         await this.getRecentStickersStickers();
         const doc = this.appDocsManager.getDoc(docId);
         findAndSplice(this.recentStickers, (_doc) => _doc.id === docId);
