@@ -231,11 +231,16 @@ export class ScrollableBase {
         const b = scrollPosition / (scrollSize - clientSize);
         const maxValue = clientSize - thumbSize;
         if(clientSize < scrollSize) {
-            this.thumb.style.height = thumbSize + 'px';
+            const nextHeight = thumbSize + 'px';
+            if(this._lastThumbHeight !== nextHeight) {
+                this._lastThumbHeight = nextHeight;
+                this.thumb.style.height = nextHeight;
+            }
             // this.thumb.style.top = `${Math.min(maxValue, value - thumbSize * b)}px`;
             this.thumb.style.transform = `translateY(${Math.min(maxValue, value - thumbSize * b)}px)`;
         }
-        else {
+        else if(this._lastThumbHeight !== '0px') {
+            this._lastThumbHeight = '0px';
             this.thumb.style.height = '0px';
         }
     }
