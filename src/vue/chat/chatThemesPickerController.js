@@ -136,10 +136,11 @@ export function createChatThemesPickerController(options) {
                     loadPromises,
                     middleware,
                     play: false,
-                    group: 'none'
-                }).then(({render}) => render).then((player) => {
-                    item.player = player;
-                }, (error) => {
+                    group: 'none',
+                    onLottiePlayer: (player) => {
+                        item.player = player;
+                    }
+                }).then(({render}) => render).catch((error) => {
                     if(!disposed && middleware() && error?.message !== 'no sticker') {
                         throw error;
                     }

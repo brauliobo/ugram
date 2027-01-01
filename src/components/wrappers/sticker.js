@@ -391,6 +391,7 @@ export default async function wrapSticker({ doc, div, middleware, loadStickerMid
                 if (emoji) {
                     backend.stickers.preloadAnimatedEmojiStickerAnimation(emoji);
                 }
+                options.onLottiePlayer?.(animation);
                 return animation;
                 // return deferred;
                 // await new Promise((resolve) => setTimeout(resolve, 5e3));
