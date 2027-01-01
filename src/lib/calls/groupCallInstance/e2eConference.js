@@ -14,7 +14,7 @@ export const e2eConferenceMethods = {
   // ===== E2E (conference) hookup =====
   attachE2e(worker, selfUserId) {
     this.e2e = worker;
-    this.selfUserId = selfUserId;
+    this.selfUserId = Number(selfUserId);
     this.unsubscribeEncryptedMessages = backend.events.on(BACKEND_EVENTS.GROUP_CALL_ENCRYPTED_MESSAGE, (event) => {
       if(String(event.groupCallId) !== String(this.id) || !this.e2e) return;
       void this.receiveEncryptedGroupCallMessage(event.fromId, event.encryptedMessage);
@@ -86,10 +86,9 @@ export const e2eConferenceMethods = {
     this.encryptedMessageIds.set(key, id);
     let from = fromId;
     if(self) {
-      const numericId = Number(this.selfUserId);
       from = {
         _: 'peerUser',
-        user_id: Number.isSafeInteger(numericId) ? numericId : String(this.selfUserId)
+        user_id: this.selfUserId
       };
     }
     backend.calls.saveGroupCallMessage({_: 'inputGroupCall', id: this.id}, {

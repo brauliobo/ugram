@@ -300,7 +300,7 @@ export class GroupCallsController extends EventListenerBase {
                 }
                 await this.joinConference({
                     input: conferenceInput,
-                    selfUserId,
+                    selfUserId: BigInt(selfUserId),
                     chatId,
                     muted: true,
                     joinVideo
