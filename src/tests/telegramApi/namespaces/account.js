@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {checkPassword, passwordChallenge} from '../world/srp';
-import {globalPrivacy} from '../world/chatlist';
+import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 
 export default {
   'account.getPassword'(params, {world, me, session, error}) {
@@ -44,7 +44,6 @@ export default {
     };
   },
 
-<<<<<<< HEAD
   'account.getWebAuthorizations'() {
     return {_: 'account.webAuthorizations', authorizations: [], users: []};
   },
@@ -62,7 +61,15 @@ export default {
       const target = world.peerFromInput(me, peer.peer, error);
       return world.dialogState(me, target).notifySettings ?? {_: 'peerNotifySettings'};
     }
-    return {_: 'peerNotifySettings'};
+    const notifyType = {
+      inputNotifyUsers: 'notifyUsers',
+      inputNotifyChats: 'notifyChats',
+      inputNotifyBroadcasts: 'notifyBroadcasts'
+    }[peer?._];
+    if(!notifyType) {
+      throw error('PEER_ID_INVALID');
+    }
+    return getPeerTypeNotifySettings(world, me, notifyType);
   },
 
   'account.getThemes'() {

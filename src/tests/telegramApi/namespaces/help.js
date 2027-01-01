@@ -53,16 +53,34 @@ export default {
   },
 
   'help.getAppConfig'() {
-    return {
-      _: 'help.appConfig',
-      hash: 1,
-      config: {
-        _: 'jsonObject',
-        value: [
-          {_: 'jsonObjectValue', key: 'stargifts_pinned_to_top_limit', value: {_: 'jsonNumber', value: 6}}
-        ]
-      }
+    const entries = {
+      stargifts_pinned_to_top_limit: 6,
+      dialog_filters_enabled: true,
+      dialog_filters_limit_default: 10,
+      dialog_filters_limit_premium: 30,
+      dialog_filters_chats_limit_default: 100,
+      dialog_filters_chats_limit_premium: 200,
+      dialogs_pinned_limit_default: 5,
+      dialogs_pinned_limit_premium: 10,
+      dialogs_folder_pinned_limit_default: 100,
+      dialogs_folder_pinned_limit_premium: 200,
+      chatlist_invites_limit_default: 3,
+      chatlist_invites_limit_premium: 100,
+      chatlists_joined_limit_default: 2,
+      chatlists_joined_limit_premium: 20,
+      chatlist_update_period: 3600,
+      topics_pinned_limit: 5,
+      channels_limit_default: 500,
+      channels_limit_premium: 1000,
+      saved_dialogs_pinned_limit_default: 5,
+      saved_dialogs_pinned_limit_premium: 100
     };
+    const value = Object.entries(entries).map(([key, v]) => ({
+      _: 'jsonObjectValue',
+      key,
+      value: typeof v === 'boolean' ? {_: 'jsonBool', value: v} : {_: 'jsonNumber', value: v}
+    }));
+    return {_: 'help.appConfig', hash: 1, config: {_: 'jsonObject', value}};
   },
 
   'help.getPremiumPromo'() {

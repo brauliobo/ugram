@@ -97,14 +97,28 @@ export function reorderPinned(world, userId, folderId, peers, {force = true, not
 }
 
 export function setNotifySettings(world, userId, peer, settings, {notify = true} = {}) {
-  const state = world.dialogState(userId, peer);
-  state.notifySettings = {
+  const notifySettings = {
     _: 'peerNotifySettings',
     pFlags: {},
     ...(settings.show_previews !== undefined && {show_previews: settings.show_previews}),
     ...(settings.silent !== undefined && {silent: settings.silent}),
     ...(settings.mute_until !== undefined && {mute_until: settings.mute_until})
   };
+  if(typeof peer === 'string') {
+    const account = world.account(userId);
+    account.peerTypeNotify ??= {};
+    account.peerTypeNotify[peer] = notifySettings;
+    if(notify) {
+      world.publish(userId, {
+        _: 'updateNotifySettings',
+        peer: {_: peer},
+        notify_settings: notifySettings
+      });
+    }
+    return notifySettings;
+  }
+  const state = world.dialogState(userId, peer);
+  state.notifySettings = notifySettings;
   if(notify) {
     world.publish(userId, {
       _: 'updateNotifySettings',
@@ -113,6 +127,10 @@ export function setNotifySettings(world, userId, peer, settings, {notify = true}
     });
   }
   return state.notifySettings;
+}
+
+export function getPeerTypeNotifySettings(world, userId, type) {
+  return world.account(userId).peerTypeNotify?.[type] ?? {_: 'peerNotifySettings', pFlags: {}};
 }
 
 export function setUnreadMark(world, userId, peer, unread, {notify = true} = {}) {
@@ -129,7 +147,7 @@ export function setUnreadMark(world, userId, peer, unread, {notify = true} = {})
 
 export function moveToFolder(world, userId, peer, folderId, {notify = true} = {}) {
   const state = world.dialogState(userId, peer);
-  const oldFolderId = state.folderId ?? 0;
+  const oldFolderId = state.folderId;
   if(oldFolderId !== folderId) {
     const oldOrder = pinnedOrder(world, userId, oldFolderId);
     const idx = oldOrder.indexOf(peerKey(peer));
@@ -193,26 +211,49 @@ export function addStory(world, author, {notify = true} = {}) {
 }
 
 export function toInputPeer(world, viewerId, peer) {
-  if(!peer) return {_: 'inputPeerEmpty'};
-  if(peer._?.startsWith('inputPeer')) return peer;
-  if(peer._ === 'peerUser') {
+  if(peer?._?.startsWith('inputPeer')) return peer;
+  if(peer?._ === 'peerUser') {
     return peer.user_id === viewerId ?
       {_: 'inputPeerSelf'} :
       {_: 'inputPeerUser', user_id: peer.user_id, access_hash: world.accessHash(viewerId, peer.user_id)};
   }
-  if(peer._ === 'peerChat') {
+  if(peer?._ === 'peerChat') {
     return {_: 'inputPeerChat', chat_id: peer.chat_id};
   }
-  if(peer._ === 'peerChannel') {
+  if(peer?._ === 'peerChannel') {
     return {_: 'inputPeerChannel', channel_id: peer.channel_id, access_hash: world.accessHash(viewerId, peer.channel_id)};
   }
-  return peer;
+  throw new Error(`Unexpected peer: ${peer?._}`);
 }
 
 export function dialogFilters(world, userId) {
   const account = world.account(userId);
   account.filters ??= [];
   return account.filters;
+}
+
+export function suggestedFilters(world, userId) {
+  const account = world.account(userId);
+  account.suggestedFilters ??= [];
+  return account.suggestedFilters;
+}
+
+function buildDialogFilter(world, userId, id, spec) {
+  return {
+    _: spec._ || 'dialogFilter',
+    pFlags: {...(spec.pFlags || {})},
+    id,
+    title: typeof spec.title === 'string' ?
+      {_: 'textWithEntities', text: spec.title, entities: []} :
+      (spec.title ?? {_: 'textWithEntities', text: '', entities: []}),
+    ...(spec.emoticon !== undefined && {emoticon: spec.emoticon}),
+    ...(spec.color !== undefined && {color: spec.color}),
+    pinned_peers: (spec.pinned_peers ?? []).map((peer) => toInputPeer(world, userId, peer)),
+    include_peers: (spec.include_peers ?? []).map((peer) => toInputPeer(world, userId, peer)),
+    ...(spec._ !== 'dialogFilterChatlist' && {
+      exclude_peers: (spec.exclude_peers ?? []).map((peer) => toInputPeer(world, userId, peer))
+    })
+  };
 }
 
 export function setDialogFilter(world, userId, id, spec, {notify = true, notifyList = false} = {}) {
@@ -228,21 +269,7 @@ export function setDialogFilter(world, userId, id, spec, {notify = true, notifyL
     return undefined;
   }
 
-  const filter = {
-    _: spec._ || 'dialogFilter',
-    pFlags: {...(spec.pFlags || {})},
-    id,
-    title: typeof spec.title === 'string' ?
-      {_: 'textWithEntities', text: spec.title, entities: []} :
-      (spec.title ?? {_: 'textWithEntities', text: '', entities: []}),
-    ...(spec.emoticon !== undefined && {emoticon: spec.emoticon}),
-    ...(spec.color !== undefined && {color: spec.color}),
-    pinned_peers: (spec.pinned_peers ?? []).map((peer) => toInputPeer(world, userId, peer)),
-    include_peers: (spec.include_peers ?? []).map((peer) => toInputPeer(world, userId, peer)),
-    ...(spec._ !== 'dialogFilterChatlist' && {
-      exclude_peers: (spec.exclude_peers ?? []).map((peer) => toInputPeer(world, userId, peer))
-    })
-  };
+  const filter = buildDialogFilter(world, userId, id, spec);
   if(idx !== -1) {
     list[idx] = filter;
   } else {
@@ -251,6 +278,12 @@ export function setDialogFilter(world, userId, id, spec, {notify = true, notifyL
   if(notify) {
     world.publish(userId, notifyList ? {_: 'updateDialogFilters'} : {_: 'updateDialogFilter', id, filter});
   }
+  return filter;
+}
+
+export function addSuggestedFilter(world, userId, id, spec, description = '') {
+  const filter = buildDialogFilter(world, userId, id, spec);
+  suggestedFilters(world, userId).push({_: 'dialogFilterSuggested', filter, description});
   return filter;
 }
 

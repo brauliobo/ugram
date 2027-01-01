@@ -1,4 +1,4 @@
-import {dialogFilters, moveToFolder, pinnedOrder, reorderPinned, setGlobalPrivacy, setNotifySettings, setPinned, setUnreadMark} from '../world/chatlist';
+import {dialogFilters, moveToFolder, pinnedOrder, reorderDialogFilters, reorderPinned, setDialogFilter, setGlobalPrivacy, setNotifySettings, setPinned, setUnreadMark, suggestedFilters} from '../world/chatlist';
 
 const MAX_PINNED_DIALOGS = 5;
 
@@ -20,7 +20,49 @@ export default {
   },
 
   'messages.getSuggestedDialogFilters'(params, {world, me}) {
-    return world.account(me).suggestedFilters ?? [];
+    return suggestedFilters(world, me);
+  },
+
+  'messages.updateDialogFilter'({id, filter}, {world, me, error}) {
+    if(!filter) {
+      if(id < 2 || !dialogFilters(world, me).some((item) => item.id === id)) {
+        throw error('FILTER_ID_INVALID');
+      }
+      setDialogFilter(world, me, id, undefined, {notify: false});
+      return true;
+    }
+    if(id < 2 || filter.id !== id) {
+      throw error('FILTER_ID_INVALID');
+    }
+    if(!filter.title?.text?.trim()) {
+      throw error('FILTER_TITLE_EMPTY');
+    }
+    const pFlags = filter.pFlags || {};
+    const hasCategory = pFlags.contacts || pFlags.non_contacts || pFlags.groups || pFlags.broadcasts || pFlags.bots;
+    if(!filter.include_peers?.length && !filter.pinned_peers?.length && !hasCategory) {
+      throw error('FILTER_INCLUDE_EMPTY');
+    }
+    setDialogFilter(world, me, id, filter, {notify: false});
+    const suggested = suggestedFilters(world, me);
+    const idx = suggested.findIndex((item) => item.filter.id === id);
+    if(idx !== -1) {
+      suggested.splice(idx, 1);
+    }
+    return true;
+  },
+
+  'messages.updateDialogFiltersOrder'({order = []}, {world, me, error}) {
+    const existing = new Set(dialogFilters(world, me).map((item) => item.id));
+    if(order.some((id) => id !== 0 && !existing.has(id))) {
+      throw error('FILTER_ID_INVALID');
+    }
+    reorderDialogFilters(world, me, order, {notify: false});
+    return true;
+  },
+
+  'messages.toggleDialogFilterTags'({enabled}, {world, me}) {
+    world.account(me).filterTagsEnabled = !!enabled;
+    return true;
   },
 
   'messages.toggleDialogPin'({pFlags, peer}, context) {
@@ -35,18 +77,27 @@ export default {
     return true;
   },
 
-  'messages.reorderPinnedDialogs'({pFlags, folder_id = 0, order = []}, context) {
+  'messages.reorderPinnedDialogs'({pFlags, folder_id, order}, context) {
     const peers = order.map((input) => dialogPeer(context, input));
     reorderPinned(context.world, context.me, folder_id, peers, {force: !!pFlags?.force});
     return true;
   },
 
   'account.updateNotifySettings'({peer, settings}, {world, me, error}) {
-    if(peer?._ !== 'inputNotifyPeer') {
+    if(peer?._ === 'inputNotifyPeer') {
+      const target = world.peerFromInput(me, peer.peer, error);
+      setNotifySettings(world, me, target, settings);
       return true;
     }
-    const target = world.peerFromInput(me, peer.peer, error);
-    setNotifySettings(world, me, target, settings);
+    const notifyType = {
+      inputNotifyUsers: 'notifyUsers',
+      inputNotifyChats: 'notifyChats',
+      inputNotifyBroadcasts: 'notifyBroadcasts'
+    }[peer?._];
+    if(!notifyType) {
+      throw error('PEER_ID_INVALID');
+    }
+    setNotifySettings(world, me, notifyType, settings);
     return true;
   },
 
