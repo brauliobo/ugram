@@ -19,7 +19,7 @@ import findUpClassName from '@helpers/dom/findUpClassName';
 import {getMiddleware} from '@helpers/middleware';
 import noop from '@helpers/noop';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
-import {SimulatedClickSymbol, TOPIC_ICON_SIZE, getBubbleFullMid, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
+import {PEER_CHANGED_ERROR, SimulatedClickSymbol, TOPIC_ICON_SIZE, getBubbleFullMid, makeFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
 import {MessageActionKind, SearchFilterKind, SpecialPeerKind} from '@backend/model';
 
@@ -711,7 +711,11 @@ export const BubblesMediaAndLookupMixin = {
           // inflates scrollHeight so the reveal animation owns the scroll.
           this.chat.cancelPreservePaddingScroll();
       }
-      const promise = this.performHistoryResult({history: [message]}, false);
+      const promise = this.performHistoryResult({history: [message]}, false).catch((err) => {
+          if(err !== PEER_CHANGED_ERROR) {
+              throw err;
+          }
+      });
       if(scrolledDown) {
           promise.then(() => {
               if(!middleware())
@@ -803,7 +807,11 @@ export const BubblesMediaAndLookupMixin = {
               originalPromise = processResult(originalPromise, bubble);
           }
           const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), {updatePosition, canAnimateLadder}) : undefined));
-          this.renderMessagesQueue(promise.catch(() => undefined));
+          this.renderMessagesQueue(promise.catch(() => undefined)).catch((err) => {
+              if(err !== PEER_CHANGED_ERROR) {
+                  throw err;
+              }
+          });
           result = await promise;
           if(!realMiddleware()) {
               return;
