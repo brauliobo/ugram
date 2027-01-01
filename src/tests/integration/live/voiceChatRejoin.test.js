@@ -39,4 +39,6 @@ test('Alice rejoins the voice chat automatically when the server drops her local
   expect(JSON.parse(rejoinReq.params.params.data).ssrc).not.toBe(firstSsrc);
 
   await user.see('.pinned-call:not(.hide) .topbar-call-title', 'Daily Standup');
+  await user.click('.topbar-call-title');
+  await user.see(`${GROUP_CALL} p[role="status"]`, '2 participants');
 });
