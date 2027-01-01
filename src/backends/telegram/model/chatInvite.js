@@ -1,5 +1,5 @@
 import {ChatInviteKind, JoinChatBotResultKind} from '@backend/model/kinds.js';
-import {userPeerId} from './values';
+import {refPeerId, userPeerId} from './values';
 
 const CHAT_INVITE_KIND_MAP = Object.freeze({
   chatInvite: ChatInviteKind.INVITE,
@@ -52,5 +52,11 @@ export default Object.freeze({
     }
   },
   subscriptionFormId: (invite) => invite?.subscription_form_id,
-  importerPeerId: (importer) => userPeerId(importer?.user_id)
+  importerPeerId: (importer) => userPeerId(importer?.user_id),
+  joinWebViewDecisionDetails: (update) => update && {
+    queryId: update.query_id,
+    peerId: refPeerId(update.peer),
+    result: update.result,
+    url: update.result?.url
+  }
 });

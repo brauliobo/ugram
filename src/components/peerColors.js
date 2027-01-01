@@ -1,10 +1,8 @@
 import { getRgbColorFromTelegramColor, rgbIntToHex } from '@helpers/color';
 import themeController from '@helpers/themeController';
-import {getPeerColorsByPeer, getPeerColorIndexByPeer} from '@appManagers/utils/peers/getPeerColorById';
 import {makeColorsGradient} from '@helpers/dom/setPeerColors';
 import backend from '@backend';
 export function setPeerColorToElement({ peerId, element, messageHighlighting, colorAsOut, color }) {
-    var _a;
     const colorProperty = '--peer-color-rgb';
     const borderBackgroundProperty = '--peer-border-background';
     // if(!peerId) {
@@ -14,10 +12,10 @@ export function setPeerColorToElement({ peerId, element, messageHighlighting, co
     // }
     const peer = backend.peers.peek(peerId);
     if(!color && backend.model.peer.isUser(peer))
-        color = peer.color;
+        color = backend.model.peer.profileColor(peer);
     let peerColorRgbValue, peerBorderBackgroundValue;
     if (messageHighlighting || colorAsOut) {
-        const colors = getPeerColorsByPeer(peer);
+        const colors = backend.model.peer.colors(peer);
         const length = colors.length;
         const property = messageHighlighting ? 'message-empty' : 'message-out';
         peerColorRgbValue = `var(--${property}-primary-color-rgb)`;
@@ -37,7 +35,7 @@ export function setPeerColorToElement({ peerId, element, messageHighlighting, co
         peerBorderBackgroundValue = makeColorsGradient(colors.map(it => rgbIntToHex(it)));
     }
     else {
-        const colorIndex = (_a = color === null || color === void 0 ? void 0 : color.color) !== null && _a !== void 0 ? _a : getPeerColorIndexByPeer(peer);
+        const colorIndex = (color ? backend.model.peer.colorDetails(color)?.colorId : undefined) ?? backend.model.peer.colorIndex(peer);
         if (colorIndex === -1) {
             element.style.removeProperty(colorProperty);
             element.style.removeProperty(borderBackgroundProperty);

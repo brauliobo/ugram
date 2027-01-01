@@ -24,21 +24,18 @@ import appSidebarRight from '@components/sidebarRight';
 import pause from '@helpers/schedulers/pause';
 import namedPromises from '@helpers/namedPromises';
 import {openInstantViewInAppBrowser} from '@components/browser';
-import {getStickerSetInputByShortName} from '@lib/appManagers/utils/stickers/getStickerSetInput';
 import {AppMyStoriesTab} from '@components/solidJsTabs/tabs';
 import showAddBotToChat from '@components/popups/addBotToChat';
-import getBotAddToChatScope from '@appManagers/utils/bots/getBotAddToChatScope';
-import parseBotAdminRights from '@appManagers/utils/bots/parseBotAdminRights';
 import {isBarePeerMessageLink, openPeerProfile, openPeerProfileByUsername} from '@components/chat/userProfileRouting';
 import backend from '@backend';
-import {ChatInviteKind, GroupCallRefKind, InvoiceKind} from '@backend/model';
+import {ChatInviteKind, GroupCallRefKind, InvoiceKind, StickerSetRefKind} from '@backend/model';
 
 export function createLinkHandlers(processor) {
   return {
     processMessageLink: (link) => {
       if(link.startgroup !== undefined || link.startchannel !== undefined) {
-        const requestedRights = parseBotAdminRights(link.admin);
-        const scope = getBotAddToChatScope(link, requestedRights);
+        const requestedRights = backend.model.peer.parseBotAdminRights(link.admin);
+        const scope = backend.model.peer.botAddToChatScope(link, requestedRights);
         return backend.usernames.resolve({username: link.domain}).then(async(peer) => {
           if(backend.model.peer.isBot(peer)) {
             await showAddBotToChat({
@@ -106,7 +103,7 @@ export function createLinkHandlers(processor) {
     },
 
     processStickerSetLink: (link) => {
-      return showStickersPopup(getStickerSetInputByShortName(link.set), link.type === INTERNAL_LINK_TYPE.EMOJI_SET);
+      return showStickersPopup(backend.model.input.stickerSetRef({kind: StickerSetRefKind.SHORT_NAME, shortName: link.set}), link.type === INTERNAL_LINK_TYPE.EMOJI_SET);
     },
 
     processJoinChatLink: (link) => {
@@ -118,7 +115,7 @@ export function createLinkHandlers(processor) {
           });
           return;
         }
-        if(chatInvite.subscription_pricing && !backend.model.chatInvite.canRefulfillSubscription(chatInvite)) {
+        if(backend.model.chatInvite.linkDetails(chatInvite).subscription && !backend.model.chatInvite.canRefulfillSubscription(chatInvite)) {
           const inputInvoice = backend.model.input.invoice({
             kind: InvoiceKind.CHAT_INVITE_SUBSCRIPTION,
             hash: link.invite

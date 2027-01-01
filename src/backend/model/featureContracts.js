@@ -62,9 +62,9 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'addBotToChatAction', 'botAdminRightsForChat', 'attachMenuPeerKind', 'guardBotPeerId', 'botActiveUsers',
-        'inlinePlaceholder', 'botProfile', 'botAppColors', 'attachMenuBot'
+        'inlinePlaceholder', 'botProfile', 'botAppColors', 'attachMenuBot', 'botAddToChatScope'
       ],
-      build: ['mergeBotAdminRights'],
+      build: ['mergeBotAdminRights', 'parseBotAdminRights'],
       emptyList: ['botInfos']
     },
     message: {
@@ -84,7 +84,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'markupKind', 'buttonKind', 'requestPeerKind', 'inlineQueryPeerKind', 'inlineResultKind',
-        'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules'
+        'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules', 'webViewQueryId'
       ],
       build: ['inlineQueryId']
     }
@@ -192,14 +192,15 @@ export const FEATURE_MODEL = {
         'isChannel', 'isBroadcast', 'isPublic', 'isMegagroup', 'isRequestNeeded', 'isVerified', 'isScam', 'isFake',
         'isRevoked', 'canRefulfillSubscription', 'isExported'
       ],
-      undefined: ['kind', 'joinBotResultKind', 'participantsCount', 'linkDetails', 'subscriptionFormId', 'importerPeerId'],
+      undefined: ['kind', 'joinBotResultKind', 'participantsCount', 'linkDetails', 'subscriptionFormId', 'importerPeerId', 'joinWebViewDecisionDetails'],
       build: ['toTitlePeer']
     }
   },
   communities: {
     peer: {
       false: [
-        'isCommunity', 'isHidden', 'isCommunityRequestVisible', 'isCommunityAdminCandidate', 'isCollapsedInDialogs'
+        'isCommunity', 'isHidden', 'isCommunityRequestVisible', 'isCommunityAdminCandidate', 'isCollapsedInDialogs',
+        'canRemoveCommunityPeer'
       ],
       undefined: [
         'linkedCommunityId', 'communityLinkedPeerKind', 'communityAddMode', 'pendingLinkRequestsCount',
@@ -222,6 +223,7 @@ export const FEATURE_MODEL = {
         'hasFolderFlag'
       ],
       undefined: ['folderKind', 'folderFlags', 'folderPeers'],
+      emptyList: ['chatlistMissingPeers'],
       build: [
         'createChatlistInviteAlready', 'createEmptyFolder', 'toggleFolderFlag', 'applyFolderCategoryFlags',
         'toChatlistFilter', 'withFolderPeers'

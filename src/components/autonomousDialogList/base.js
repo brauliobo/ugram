@@ -11,7 +11,7 @@ import { logger } from '@lib/logger';
 import rootScope from '@lib/rootScope';
 import {DIALOG_LIST_ROW_HEIGHT} from '@components/autonomousDialogList/constants';
 import {readLocalDialogsPage} from '@components/autonomousDialogList/localDialogsPage';
-import {getColdStartHydrationPromise} from '@appManagers/utils/state/loadState';
+import {getColdStartHydrationPromise} from '@/ugram/storage/localCacheHydrator';
 import {getFolderDialogs, isFolderLoaded} from '@stores/dialogs';
 import {dismissColdStartSnapshot, scheduleColdStartSnapshotSave} from '@/ugram/coldStartSnapshot';
 import backend from '@backend';

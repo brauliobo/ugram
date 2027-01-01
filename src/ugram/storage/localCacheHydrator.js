@@ -25,6 +25,19 @@ export const LOCAL_CACHE_HYDRATOR_DEFAULTS = {
 
 const pendingQueues = new Map();
 const protectedPeersByAccount = new Map();
+let coldStartHydrationPromise;
+
+export function getColdStartHydrationPromise() {
+  return coldStartHydrationPromise || Promise.resolve();
+}
+
+export function setColdStartHydrationPromise(promise) {
+  coldStartHydrationPromise = promise;
+}
+
+export function hasColdStartHydrationPromise() {
+  return Boolean(coldStartHydrationPromise);
+}
 
 function scheduleAfterIdle(callback) {
   if(typeof requestIdleCallback === 'function') {

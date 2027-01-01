@@ -257,6 +257,7 @@ function actionDetails(source) {
     expiresAt: action.expires_at,
     subscriptionUntil: action.subscription_until_date,
     totalAmount: action.total_amount,
+    currency: action.currency,
     cryptoAmount: action.crypto_amount,
     cryptoCurrency: action.crypto_currency,
     transactionId: action.transaction_id,
@@ -538,6 +539,11 @@ export default Object.freeze({
   historyStorageKey: (options) => getHistoryStorageKey(options),
   historyStorageType: (options) => getHistoryStorageType(options),
   actionDetails,
+  typingActionDetails: (action) => action && {
+    messageId: action.msg_id,
+    emoticon: action.emoticon,
+    interactionData: action.interaction?.data
+  },
   forwardInfo,
   replyInfo,
   groupedId: (msg) => msg?.grouped_id,

@@ -13,7 +13,7 @@ export const CORE_MODEL = {
     'createHistoryStorage', 'historyStorageKey', 'historyStorageType', 'canSeeMedia', 'canSaveMedia',
     'isOutAlwaysRead', 'isUnreadByReadCursor', 'isMentionUnread', 'searchFilterKind', 'searchFilterType',
     'isEmptySearchFilter', 'filterMessages', 'serviceActionLabel', 'replyHeaderKind', 'serverId', 'clearId', 'isTempId', 'pendingId',
-    'actionDetails', 'editDate', 'replyInfo'
+    'actionDetails', 'typingActionDetails', 'editDate', 'replyInfo'
   ],
   media: [
     'kind', 'isEmpty', 'isUnsupported', 'isPhoto', 'isDocument', 'documentKind', 'isVideo', 'isAudio', 'isVoice',
@@ -23,7 +23,7 @@ export const CORE_MODEL = {
     'isAnimated', 'isLocationBig', 'isSticker', 'isCustomEmoji', 'mimeType'
   ],
   dialog: [
-    'kind', 'isDialog', 'getIndex', 'getIndexKey', 'key', 'draftsAreEqual', 'topMessageId', 'unreadCount',
+    'kind', 'isDialog', 'getIndex', 'getIndexKey', 'pinnedIndex', 'key', 'draftsAreEqual', 'topMessageId', 'unreadCount',
     'readInboxMaxId', 'readOutboxMaxId', 'folderId', 'notifySettings'
   ],
   entity: ['kind', 'create', 'createTextWithEntities', 'isInPassMap', 'expandBlockquotes', 'mentionPeerId'],

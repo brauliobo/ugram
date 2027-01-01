@@ -139,7 +139,7 @@ export class AppDialogsManager {
               if(this.filterId !== filterId || this.filtersRendered[filterId] !== filterRendered) {
                 return;
               }
-              const length = chatlistUpdates ? chatlistUpdates.missing_peers.length : 0;
+              const length = chatlistUpdates ? backend.model.dialog.chatlistMissingPeers(chatlistUpdates).length : 0;
               if(length) {
                 this.createTopNotification(filterRendered);
                 filterRendered.topNotificationData = {

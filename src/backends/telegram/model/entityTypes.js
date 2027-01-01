@@ -159,6 +159,7 @@ const ENTITY_TYPES = {
   checkedGiftCode: ['payments.CheckedGiftCode'],
   participantUpdate: ['Update'],
   notifySettingsUpdate: ['Update'],
+  joinWebViewUpdate: ['Update'],
   chatInviteImporter: ['ChatInviteImporter']
 };
 

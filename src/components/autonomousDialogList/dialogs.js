@@ -9,7 +9,6 @@ var __rest = (this && this.__rest) || function (s, e) {
         }
     return t;
 };
-import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import ArchiveDialog, { createArchiveDialogState } from '@components/archiveDialog';
 import { AutonomousDialogListBase } from '@components/autonomousDialogList/base';
 import { BADGE_TRANSITION_TIME, DIALOG_LIST_ROW_HEIGHT } from '@components/autonomousDialogList/constants';
@@ -718,7 +717,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
                 if (!backend.model.dialog.isPinned(dialog)) {
                     return dialog.sortDate * 0x10000;
                 }
-                return getPinnedIndexByPosition(dialog.pinnedOrderIndex >= 0 ? dialog.pinnedOrderIndex : 0);
+                return backend.model.dialog.pinnedIndex(dialog.pinnedOrderIndex >= 0 ? dialog.pinnedOrderIndex : 0);
             }
         });
     }

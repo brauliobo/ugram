@@ -1,4 +1,5 @@
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import canVideoBeAnimated from '@appManagers/utils/docs/canVideoBeAnimated';
 import isUnreadByReadCursor from '@appManagers/utils/messages/isUnreadByReadCursor';
 import deepEqual from '@helpers/object/deepEqual';
@@ -190,6 +191,7 @@ export const memoryMessageModel = Object.freeze({
     const {actionType, ...details} = action;
     return details;
   },
+  typingActionDetails: () => undefined,
   serviceActionLabel: (msg) => msg?.serviceAction?.actionType || 'Service message',
   canSaveMedia: (msg, noForwards) => Boolean(msg?.attachment) && !noForwards && !msg.flags.noForwards,
   canSeeMedia: (msg) => Boolean(msg?.attachment) && !msg.attachment.ttlSeconds,
@@ -303,6 +305,7 @@ export const memoryDialogModel = Object.freeze({
   isDialog: (dialog) => dialog?.entityType === MEMORY_ENTITY_TYPES.DIALOG,
   getIndex: (dialog) => dialog && memoryDialogIndex(dialog),
   getIndexKey: getDialogIndexKey,
+  pinnedIndex: getPinnedIndexByPosition,
   key: (dialog) => dialog?.peerId,
   draftsAreEqual: (draft1, draft2) => deepEqual(draft1, draft2, ['date']),
   topMessageId: (dialog) => dialog?.topMessageId,

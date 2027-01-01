@@ -190,6 +190,11 @@ export function stickerSetRef(spec) {
         access_hash: set.access_hash
       };
     }
+    case StickerSetRefKind.SHORT_NAME:
+      return {
+        _: 'inputStickerSetShortName',
+        short_name: spec.shortName
+      };
     case StickerSetRefKind.EMOJI_DEFAULT_STATUSES:
       return {_: 'inputStickerSetEmojiDefaultStatuses'};
     case StickerSetRefKind.DEFAULT_TOPIC_ICONS:

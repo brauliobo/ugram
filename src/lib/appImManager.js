@@ -193,20 +193,21 @@ export class AppImManager extends EventListenerBase {
     };
     backend.events.on(BACKEND_EVENTS.PREMIUM_TOGGLE, onPremiumToggle);
     backend.events.on(BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION, (update) => {
-      const flow = this.joinChatFlowsByQueryId.get(String(update.query_id));
+      const decision = backend.model.chatInvite.joinWebViewDecisionDetails(update);
+      const flow = this.joinChatFlowsByQueryId.get(String(decision.queryId));
       if(!flow) {
         return;
       }
-      const resultKind = backend.model.chatInvite.joinBotResultKind(update.result);
+      const resultKind = backend.model.chatInvite.joinBotResultKind(decision.result);
       if(resultKind === JoinChatBotResultKind.WEB_VIEW) {
         if(!flow.isWebAppOpen) {
-          flow.pendingWebViewUrl = update.result.url;
+          flow.pendingWebViewUrl = decision.url;
         }
         return;
       }
       const hadOpenWebApp = flow.isWebAppOpen;
       this.closeJoinChatFlow(flow);
-      const peerId = backend.model.peer.peerId(update.peer);
+      const peerId = decision.peerId;
       const peer = backend.peers.peek(peerId);
       const isBroadcast = backend.model.peer.isBroadcast(peer) && !backend.model.peer.isForbidden(peer);
       const langPackKey = resultKind === JoinChatBotResultKind.APPROVED ?
@@ -302,12 +303,12 @@ export class AppImManager extends EventListenerBase {
         return;
       }
       const typing = typings.find((typing) => backend.model.message.typingActionKind(typing.action) === TypingActionKind.EMOJI_INTERACTION);
-      if(typing && backend.model.message.typingActionKind(typing.action) === TypingActionKind.EMOJI_INTERACTION) {
-        const action = typing.action;
-        const bubble = chat.bubbles.getBubble(peerId, typing.action.msg_id);
+      if(typing) {
+        const details = backend.model.message.typingActionDetails(typing.action);
+        const bubble = chat.bubbles.getBubble(peerId, details.messageId);
         if(bubble && bubble.classList.contains('emoji-big') && getVisibleRect(bubble, chat.bubbles.scrollable.container)) {
           const stickerWrapper = bubble.querySelector('.media-sticker-wrapper:not(.bubble-hover-reaction-sticker):not(.reaction-sticker)');
-          const data = JSON.parse(action.interaction.data);
+          const data = JSON.parse(details.interactionData);
           data.a.forEach((a) => {
             setTimeout(() => {
               simulateClickEvent(stickerWrapper);
@@ -316,7 +317,7 @@ export class AppImManager extends EventListenerBase {
           backend.messages.setTyping({
             peerId,
             action: backend.model.input.typingAction(TypingActionKind.EMOJI_INTERACTION_SEEN, {
-              emoticon: action.emoticon
+              emoticon: details.emoticon
             })
           });
         }
@@ -383,11 +384,11 @@ export class AppImManager extends EventListenerBase {
       if(!message) {
         return;
       }
-      const action = receiptMessage.action;
+      const actionDetails = backend.model.message.actionDetails(receiptMessage);
       toastNew({
         langPackKey: 'PaymentInfoHint',
         langPackArguments: [
-          paymentsWrapCurrencyAmount(action.total_amount, action.currency),
+          paymentsWrapCurrencyAmount(actionDetails.totalAmount, actionDetails.currency),
           wrapEmojiText(message.media.title)
         ]
       });

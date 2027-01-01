@@ -1,6 +1,6 @@
 import {getHexColorFromTelegramColor, hexToRgb} from '@helpers/color';
 import themeController from '@helpers/themeController';
-import {DEFAULT_DIALOG_COLORS_FG, DialogColorsFg, getPeerColorsByPeer} from '@appManagers/utils/peers/getPeerColorById';
+import {DEFAULT_DIALOG_COLORS_FG, DialogColorsFg, getPeerColorsByPeer} from '@helpers/peerColorPalette';
 import backend from '@backend';
 
 function replaceColors(writeIn, peerColorOptions, dark) {

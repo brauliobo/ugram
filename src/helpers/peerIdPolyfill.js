@@ -1,5 +1,5 @@
-import isAnyChat from '@appManagers/utils/peers/isAnyChat';
-import isUser from '@appManagers/utils/peers/isUser';
+const isUser = (peerId) => +peerId >= 0;
+const isAnyChat = (peerId) => +peerId < 0;
 String.prototype.toUserId = function () {
     return (+this).toUserId();
 };

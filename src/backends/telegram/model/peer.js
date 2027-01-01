@@ -4,7 +4,10 @@ import getBotExistingAdminRights from '@appManagers/utils/bots/getBotExistingAdm
 import hasBotAdminRights from '@appManagers/utils/bots/hasBotAdminRights';
 import limitBotAdminRightsUtil from '@appManagers/utils/bots/limitBotAdminRights';
 import mergeBotAdminRights from '@appManagers/utils/bots/mergeBotAdminRights';
+import getBotAddToChatScopeUtil from '@appManagers/utils/bots/getBotAddToChatScope';
+import parseBotAdminRightsUtil from '@appManagers/utils/bots/parseBotAdminRights';
 import combineParticipantBannedRights from '@appManagers/utils/chats/combineParticipantBannedRights';
+import canRemoveCommunityPeerUtil from '@appManagers/utils/communities/canRemovePeer';
 import {CHAT_LEGACY_ADMIN_RIGHTS} from '@appManagers/utils/chats/constants';
 import deepEqual from '@helpers/object/deepEqual';
 import {
@@ -781,6 +784,9 @@ export default Object.freeze({
   botExistingAdminRights: getBotExistingAdminRights,
   hasBotAdminRights,
   mergeBotAdminRights,
+  botAddToChatScope: (link, requestedRights) => getBotAddToChatScopeUtil(link, requestedRights),
+  parseBotAdminRights: (value) => parseBotAdminRightsUtil(value),
+  canRemoveCommunityPeer: (community, peer) => !!(community && peer && canRemoveCommunityPeerUtil(community, peer)),
   areAllGiftsDisallowed: (userFull) => {
     const disallowed = userFull?.disallowed_gifts?.pFlags;
     return !!disallowed &&

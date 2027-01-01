@@ -15,7 +15,6 @@ import appImManager from '@lib/appImManager';
 import createSubmenuTrigger from '@components/createSubmenuTrigger';
 import memoizeAsyncWithTTL from '@helpers/memoizeAsyncWithTTL';
 import { openRemoveFeePopup } from '@components/chat/removeFee';
-import canRemoveCommunityPeer from '@appManagers/utils/communities/canRemovePeer';
 import leaveCommunityWithConfirmation, { canLeaveCommunity } from '@components/communities/leaveCommunity';
 import clearHistoryWithConfirmation from '@components/clearHistory';
 import removeChatFromCommunityWithConfirmation from '@components/communities/removeChatFromCommunity';
@@ -269,7 +268,7 @@ export default class DialogsContextMenu {
                 this.canManageTopics = backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
-                    canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peek(this.peerId));
+                    backend.model.peer.canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peek(this.peerId));
             })(),
             onOpenBefore: () => (async() => {
                 var _a;

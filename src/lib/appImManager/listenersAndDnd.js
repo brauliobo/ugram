@@ -222,23 +222,23 @@ export const listenersAndDndMethods = {
         // * a .mov counts as media — it gets converted to mp4 in the send popup
         const [foundMedia, foundDocuments] = partition(types, (t) => MEDIA_MIME_TYPES_SUPPORTED.has(t) || t === 'video/quicktime');
         const [foundPhotos, foundVideos] = partition(foundMedia, (t) => IMAGE_MIME_TYPES_SUPPORTED.has(t));
-        if(!rights.send_docs) {
+        if(!rights[ChatRight.SEND_DOCUMENTS]) {
           foundDocuments.length = 0;
         } else {
           foundDocuments.push(...foundMedia);
         }
-        if(!rights.send_photos) {
+        if(!rights[ChatRight.SEND_PHOTOS]) {
           foundPhotos.forEach((mimeType) => indexOfAndSplice(foundMedia, mimeType));
           foundPhotos.length = 0;
         }
-        if(!rights.send_videos) {
+        if(!rights[ChatRight.SEND_VIDEOS]) {
           foundVideos.forEach((mimeType) => indexOfAndSplice(foundMedia, mimeType));
           foundVideos.length = 0;
         }
         log('drag files', types, foundMedia, foundDocuments, foundPhotos, foundVideos);
         if(newMediaPopup) {
           newMediaPopup.appendDrops(_dropsContainer);
-          const length = (rights.send_docs ? [foundDocuments] : [foundPhotos, foundVideos]).reduce((acc, v) => acc + v.length, 0);
+          const length = (rights[ChatRight.SEND_DOCUMENTS] ? [foundDocuments] : [foundPhotos, foundVideos]).reduce((acc, v) => acc + v.length, 0);
           if(length || force) {
             _drops.push(new ChatDragAndDrop(_dropsContainer, {
               header: 'Preview.Dragging.AddItems',

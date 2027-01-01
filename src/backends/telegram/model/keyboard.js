@@ -72,6 +72,7 @@ export default Object.freeze({
   isWebViewResultUrl: (entity) => entity?._ === 'webViewResultUrl',
   isWebViewFullscreen: (result) => !!result?.pFlags?.fullscreen,
   isWebViewSameOrigin: (result) => !!result?.pFlags?.same_origin,
+  webViewQueryId: (result) => result?.query_id,
   inlineQueryId: generateQId,
   matchesInlinePeerTypes: (peer, peerTypes, botId) => {
     if(!peer || !peerTypes?.length) return false;

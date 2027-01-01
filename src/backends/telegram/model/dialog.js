@@ -8,6 +8,7 @@ import {
 } from '@appManagers/utils/dialogs/isDialog';
 import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
+import {getPinnedIndexByPosition} from '@appManagers/utils/dialogs/getDialogPinnedIndex';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
 import {EMPTY_LIST} from './values';
@@ -46,6 +47,8 @@ export default Object.freeze({
   isChatlistUpdates: (entity) => entity?._ === 'chatlistUpdates',
   getIndex: getDialogIndex,
   getIndexKey: getDialogIndexKey,
+  pinnedIndex: getPinnedIndexByPosition,
+  chatlistMissingPeers: (entity) => entity?.missing_peers || EMPTY_LIST,
   isChatlistInviteAlready: (invite) => invite?._ === 'chatlists.chatlistInviteAlready',
   draftsAreEqual: (draft1, draft2) => !!draftsAreEqual(draft1, draft2),
   isClosed: (dialog) => !!dialog?.pFlags?.closed,

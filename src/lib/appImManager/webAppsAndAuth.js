@@ -196,15 +196,16 @@ export const webAppsAndAuthMethods = {
       if(joinChat && !joinChat.flow.active) {
         return;
       }
-      if(joinChat && webViewResultUrl.query_id !== undefined) {
-        this.addJoinChatQueryId(joinChat.flow, webViewResultUrl.query_id);
+      const webViewQueryId = backend.model.keyboard.webViewQueryId(webViewResultUrl);
+      if(joinChat && webViewQueryId !== undefined) {
+        this.addJoinChatQueryId(joinChat.flow, webViewQueryId);
       }
       if(joinChat?.flow.pendingWebViewUrl) {
         webViewResultUrl.url = joinChat.flow.pendingWebViewUrl;
         joinChat.flow.pendingWebViewUrl = undefined;
       }
       const joinChatQueryIds = joinChat ?
-        [joinChat.queryId, webViewResultUrl.query_id].filter((queryId) => queryId !== undefined) :
+        [joinChat.queryId, webViewQueryId].filter((queryId) => queryId !== undefined) :
         undefined;
       const webAppOnClose = joinChat ? () => {
         try {
@@ -446,7 +447,7 @@ export const webAppsAndAuthMethods = {
     if(!sponsoredMessage) {
       return;
     }
-    backend.messages.clickSponsored(sponsoredMessage.random_id);
+    backend.messages.clickSponsored(backend.model.message.sponsoredDetails(sponsoredMessage).id);
   },
 
   async openStoriesFromAvatar(avatar) {

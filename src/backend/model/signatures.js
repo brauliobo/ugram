@@ -138,6 +138,9 @@ export const MODEL_SIGNATURES = {
     botExistingAdminRights: ['peer?', 'participant?'],
     hasBotAdminRights: ['chatRights?'],
     mergeBotAdminRights: ['chatRights?', 'chatRights?'],
+    botAddToChatScope: [],
+    parseBotAdminRights: [],
+    canRemoveCommunityPeer: ['peer?', 'peer?'],
     areAllGiftsDisallowed: ['fullPeer?'],
     colorIndex: ['peer?'],
     defaultColorIndex: ['peer?'],
@@ -343,6 +346,7 @@ export const MODEL_SIGNATURES = {
     historyStorageKey: [],
     historyStorageType: [],
     actionDetails: ['message|messageAction?'],
+    typingActionDetails: ['typingAction?'],
     editDate: ['message?'],
     replyInfo: ['message|draft|replyHeader?'],
     sponsoredDetails: ['sponsoredMessage?'],
@@ -483,6 +487,8 @@ export const MODEL_SIGNATURES = {
     isChatlistUpdates: ['chatlistUpdates?'],
     getIndex: ['dialog?'],
     getIndexKey: [],
+    pinnedIndex: [],
+    chatlistMissingPeers: ['chatlistUpdates|chatlistInvite?'],
     isChatlistInviteAlready: ['chatlistInvite?'],
     draftsAreEqual: ['draft?', 'draft?'],
     isClosed: ['dialog?'],
@@ -790,6 +796,7 @@ export const MODEL_SIGNATURES = {
     isWebViewResultUrl: ['webViewResult?'],
     isWebViewFullscreen: ['webViewResult?'],
     isWebViewSameOrigin: ['webViewResult?'],
+    webViewQueryId: ['webViewResult?'],
     inlineQueryId: [],
     matchesInlinePeerTypes: ['peer?'],
     resolveEphemeralCommand: [],
@@ -897,7 +904,8 @@ export const MODEL_SIGNATURES = {
     participantsCount: ['chatInvite?'],
     linkDetails: ['chatInvite?'],
     subscriptionFormId: ['chatInvite?'],
-    importerPeerId: ['chatInviteImporter?']
+    importerPeerId: ['chatInviteImporter?'],
+    joinWebViewDecisionDetails: ['joinWebViewUpdate?']
   },
 
   wallpaper: {

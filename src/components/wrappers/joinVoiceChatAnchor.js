@@ -1,6 +1,5 @@
 import wrapUrl from '@lib/richTextProcessor/wrapUrl';
 import { attachClickEvent } from '@helpers/dom/clickEvent';
-import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import backend from '@backend';
 import {GroupCallRefKind} from '@backend/model';
 import host, {HOST_EVENTS} from '@/host';
@@ -16,7 +15,7 @@ export default function wrapJoinVoiceChatAnchor(message) {
     if (message.peerId.isUser()) {
         const inviteInput = backend.model.input.groupCallRef({
             kind: GroupCallRefKind.INVITE_MESSAGE,
-            msgId: getServerMessageId(message.mid)
+            msgId: backend.model.message.serverId(message.mid)
         });
         const a = document.createElement('a');
         a.classList.add('anchor-join-conference');

@@ -104,6 +104,7 @@ export const NotifyScopeKind = Object.freeze({
 
 export const StickerSetRefKind = Object.freeze({
   ID: 'id',
+  SHORT_NAME: 'short_name',
   EMOJI_DEFAULT_STATUSES: 'emoji_default_statuses',
   DEFAULT_TOPIC_ICONS: 'default_topic_icons',
   TON_GIFTS: 'ton_gifts'
