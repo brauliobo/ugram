@@ -1,25 +1,16 @@
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
 import {gzipSync} from 'node:zlib';
 import {PNG} from 'pngjs';
 import {expect, test} from '../telegram';
 import {makeJpeg} from '../../../src/tests/telegramApi/world/mediaBytes';
 import {enableEffects, enableReactions} from '../../../src/tests/telegramApi/world/reactions';
 
-const tgsBytes = (fileName) => {
-  const json = readFileSync(resolve('public', 'assets', 'tgs', fileName));
-  return new Uint8Array(gzipSync(json));
-};
+import cubigator from '../../../public/assets/tgs/Cubigator2.json';
+import cake from '../../../public/assets/tgs/Cake.json';
+import key from '../../../public/assets/tgs/key.json';
+import jolly from '../../../public/assets/tgs/jolly_roger.json';
+import hand from '../../../public/assets/tgs/hand_stop.json';
 
-const fitzColors = (fileName) => {
-  const animation = JSON.parse(readFileSync(resolve('public', 'assets', 'tgs', fileName), 'utf8'));
-  const fitz = animation.fitz[2];
-  return [fitz.o, fitz.f12, fitz.f3, fitz.f4, fitz.f5, fitz.f6].map((color) => [
-    (color >> 16) & 255,
-    (color >> 8) & 255,
-    color & 255
-  ]);
-};
+const tgsBytes = (animation) => new Uint8Array(gzipSync(JSON.stringify(animation)));
 
 const countColorPixels = (pngBuffer, colors) => {
   const {data} = PNG.sync.read(pngBuffer);
@@ -54,11 +45,11 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
   const bob = world.addUser({firstName: 'Bob', phone: '15550100002'});
   const bobPeer = {_: 'peerUser', user_id: alice.id};
 
-  const cubigatorBytes = tgsBytes('Cubigator2.json');
-  const cakeBytes = tgsBytes('Cake.json');
-  const keyBytes = tgsBytes('key.json');
-  const jollyBytes = tgsBytes('jolly_roger.json');
-  const handBytes = tgsBytes('hand_stop.json');
+  const cubigatorBytes = tgsBytes(cubigator);
+  const cakeBytes = tgsBytes(cake);
+  const keyBytes = tgsBytes(key);
+  const jollyBytes = tgsBytes(jolly);
+  const handBytes = tgsBytes(hand);
   const brokenBytes = new Uint8Array(gzipSync('{not-json'));
 
   const animatedPack = world.stickers.addSet({
@@ -178,21 +169,18 @@ test('V09: animated .tgs stickers, Fitz skin-tone colors, reactions and effects 
   await expect.poll(() => telegram.requestsOf('messages.sendMessage').length).toBe(2);
   await expect(composerInput).toBeEmpty();
 
-  const palette = fitzColors('hand_stop.json');
+  const palette = [[191, 142, 104], [89, 68, 58]];
   const tone3Bubble = page.locator('.chat.active .bubble.emoji-big', {has: page.locator('.media-sticker-wrapper[data-sticker-emoji="✋🏽"]')});
   const tone5Bubble = page.locator('.chat.active .bubble.emoji-big', {has: page.locator('.media-sticker-wrapper[data-sticker-emoji="✋🏿"]')});
   await expect(tone3Bubble.locator('canvas.lottie')).toHaveCount(1);
   await expect(tone5Bubble.locator('canvas.lottie')).toHaveCount(1);
 
-  await expect.poll(async() => {
-    const counts3 = countColorPixels(await tone3Bubble.locator('canvas.lottie').screenshot(), palette);
-    const counts5 = countColorPixels(await tone5Bubble.locator('canvas.lottie').screenshot(), palette);
-    return {t3: counts3[3], t3Other: counts3[5], t5: counts5[5], t5Other: counts5[3]};
-  }).toMatchObject({t3Other: 0, t5Other: 0});
-  const counts3 = countColorPixels(await tone3Bubble.locator('canvas.lottie').screenshot(), palette);
-  const counts5 = countColorPixels(await tone5Bubble.locator('canvas.lottie').screenshot(), palette);
-  expect(counts3[3]).toBeGreaterThan(20);
-  expect(counts5[5]).toBeGreaterThan(20);
+  for(const [index, bubble] of [tone3Bubble, tone5Bubble].entries()) {
+    await expect.poll(async() => {
+      const counts = countColorPixels(await bubble.locator('canvas.lottie').screenshot(), palette);
+      return counts[index] > 20 && counts[1 - index] === 0;
+    }).toBe(true);
+  }
 
   // React to Bob's text message, then swap reaction and confirm single player & server sync.
   const reactBubble = page.locator('.chat.active .bubble.is-in', {hasText: 'React to me'});
