@@ -62,7 +62,10 @@ test('Alice records a live stream, picks output device, forwards invite, rejoins
   await vi.waitFor(() => expect(document.querySelector(`${VIEWER} video`)?.sinkId).toBe('default-audiooutput'));
 
   // Forward the private channel invite link from the live viewer header.
-  await user.click(`${VIEWER} .media-viewer-buttons > button:first-child`);
+  const forward = `${VIEWER} .media-viewer-buttons button[aria-label="Forward"]`;
+  const mobileMenu = `${VIEWER} .media-viewer-topbar > .btn-menu-toggle`;
+  expect(document.querySelector(mobileMenu)).toBeTruthy();
+  await user.click(forward);
   await user.click('.popup-forward .selector-recipient-grid-card', 'Bob');
   await user.click('.popup-forward .popup-footer-button', 'Send');
   const forwarded = await server.request('messages.sendMessage');
@@ -92,7 +95,8 @@ test('Alice records a live stream, picks output device, forwards invite, rejoins
   const firstJoin = await server.request('phone.joinGroupCall', (p) => String(p.call.id) === String(worldCall.id));
   await user.see(VIEWER);
   await user.see(`${VIEWER} .left-controls-watching`, '2 watching');
-  expect(document.querySelector(`${VIEWER} .media-viewer-buttons .tgico-forward`)).toBeNull();
+  expect(document.querySelector(forward)).toBeNull();
+  expect(document.querySelector(mobileMenu)).toBeNull();
 
   await user.click(`${VIEWER} .media-viewer-buttons > button:last-child`);
   await server.request('phone.leaveGroupCall', (p) => String(p.call.id) === String(worldCall.id));

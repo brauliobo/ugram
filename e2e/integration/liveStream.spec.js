@@ -32,6 +32,17 @@ function trackRtmpRequests(page) {
   };
 }
 
+async function openStreamPopup(page, channel, message) {
+  await page.locator('.chatlist-chat', {hasText: channel}).click();
+  const chat = page.locator('.chat.active');
+  await expect(chat.locator('.bubble', {hasText: message})).toBeVisible();
+  await chat.getByRole('button', {name: 'Start Video Chat'}).click();
+  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Stream With...'}).click();
+  const popup = page.getByTestId('rtmp-start-stream-popup');
+  await expect(popup).toBeVisible();
+  return popup;
+}
+
 test('runs RTMP live stream in browser with ServiceWorker fetch and clean teardown', async({page, bundle, telegram, boot}) => {
   const {world} = telegram;
   const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
@@ -44,12 +55,7 @@ test('runs RTMP live stream in browser with ServiceWorker fetch and clean teardo
 
   await boot([alice]);
 
-  await page.locator('.chatlist-chat', {hasText: 'News Live'}).click();
-  await page.locator('.chat.active .chat-utils > .btn-menu-toggle:not(.hide)').first().click();
-  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Stream With...'}).click();
-
-  const popup = page.getByTestId('rtmp-start-stream-popup');
-  await expect(popup).toBeVisible();
+  const popup = await openStreamPopup(page, 'News Live', 'Stream starting');
   await expect(popup.getByTestId('rtmp-admin-stream-url')).toContainText('rtmps://dc2-1.rtmp.t.me/s/');
   await popup.locator('.rtmp-popup-button', {hasText: 'START STREAMING'}).click();
 
@@ -114,12 +120,7 @@ test('places live admin panel cleanly when opening animation ends before media l
   await expect(page.getByTestId('power-saving-all')).toBeChecked();
   await page.locator('[data-navigation-id="chats"]').click();
 
-  await page.locator('.chatlist-chat', {hasText: 'Fast Animation Live'}).click();
-  await page.locator('.chat.active .chat-utils > .btn-menu-toggle:not(.hide)').first().click();
-  await page.locator('.btn-menu.active .btn-menu-item', {hasText: 'Stream With...'}).click();
-
-  const popup = page.getByTestId('rtmp-start-stream-popup');
-  await expect(popup).toBeVisible();
+  const popup = await openStreamPopup(page, 'Fast Animation Live', 'Fast open');
   await popup.locator('.rtmp-popup-button', {hasText: 'START STREAMING'}).click();
 
   const viewer = page.locator('.media-viewer-whole.live');
