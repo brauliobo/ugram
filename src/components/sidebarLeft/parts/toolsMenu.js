@@ -35,6 +35,7 @@ import filterAsync from '@helpers/array/filterAsync';
 import pause from '@helpers/schedulers/pause';
 import AccountsLimitPopup from '@components/sidebarLeft/accountsLimitPopup';
 import {changeAccount, supportsNativeTelegramAccountSwitch} from '@lib/accounts/changeAccount';
+import {rememberPreviousAccount} from '@lib/accounts/rememberPreviousAccount';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
 import DeferredIsUsingPasscode from '@lib/passcode/deferredIsUsingPasscode';
 import {saveEncryptionKeyForHandoff} from '@lib/passcode/keyHandoff';
@@ -53,7 +54,7 @@ export async function addAccount(e) {
     new AccountsLimitPopup().show();
     return;
   }
-  await sessionStorage.set({previous_account: getCurrentAccount()});
+  await rememberPreviousAccount(getCurrentAccount());
   const isUsingPasscode = await DeferredIsUsingPasscode.isUsingPasscode();
   const openTabs = backend.session.peekOpenTabsCount();
   const hasNativeAccountSwitch = supportsNativeTelegramAccountSwitch();

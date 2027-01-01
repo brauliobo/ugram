@@ -122,7 +122,7 @@ export class WebPushApiManager extends EventListenerBase {
         }
         this.log('unsubscribing');
         return navigator.serviceWorker.getRegistration().then((reg) => {
-            if(!reg?.pushManager) {
+            if(!reg) {
                 return;
             }
             return reg.pushManager.getSubscription().then((subscription) => {
@@ -139,8 +139,6 @@ export class WebPushApiManager extends EventListenerBase {
                 this.log.error('error thrown while unsubscribing from ' +
                     'push messaging.', e);
             });
-        }).catch((e) => {
-            this.log.error('error getting service worker registration while unsubscribing', e);
         });
     }
     setSettings(newSettings) {

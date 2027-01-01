@@ -477,23 +477,19 @@ export class AppNavigationController {
         this.navigations.forEach((item) => {
             item.removed = true;
         });
-        this.navigations.length = 0; // * clear the stack
+        this.navigations.length = 0; // * clear the stack without triggering back traversal
         if (typeof (urlOrRemoveHash) === 'boolean') {
             urlOrRemoveHash && this.overrideHash();
         }
-        else if ((typeof (urlOrRemoveHash) === 'string' || urlOrRemoveHash instanceof URL) && String(urlOrRemoveHash).length) {
-            const nextUrl = String(urlOrRemoveHash);
-            const resolved = new URL(nextUrl, location.href);
-            if(resolved.origin === location.origin &&
-                (resolved.pathname !== location.pathname || resolved.search !== location.search)) {
-                if(USE_NAVIGATION_API) {
-                    navigation.removeEventListener('navigate', this.onNavigate);
-                }
-                location.replace(resolved.toString());
+        else if (urlOrRemoveHash) {
+            const nextUrl = new URL(urlOrRemoveHash, location.href);
+            if(nextUrl.origin === location.origin &&
+                (nextUrl.pathname !== location.pathname || nextUrl.search !== location.search)) {
+                location.replace(nextUrl.href);
                 return;
             }
             this.modifyHistoryFromEvent(() => {
-                this.replaceState(nextUrl);
+                this.replaceState(nextUrl.href);
             });
         }
         this.modifyHistoryFromEvent(() => {

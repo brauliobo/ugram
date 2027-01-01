@@ -1,4 +1,5 @@
 import backend from '@backend';
+import {rememberPreviousAccount} from '@lib/accounts/rememberPreviousAccount';
 
 const TELEGRAM_ACCOUNTS_STATE_KEY = Symbol.for('ugram.telegramAccounts.state');
 
@@ -372,14 +373,7 @@ export async function addTelegramAccount(options = {}) {
     throw new Error(`Maximum Telegram accounts (${summary.maxAccounts}) reached`);
   }
 
-  try {
-    if(typeof localStorage !== 'undefined') {
-      const {default: sessionStorage} = await import('@lib/sessionStorage');
-      await sessionStorage.set({previous_account: currentAccount});
-    }
-  } catch(err) {
-    // Ignore storage errors
-  }
+  await rememberPreviousAccount(currentAccount);
 
   await getServices().changeAccount(nextSlot, Boolean(options.newTab), Boolean(options.preserveHash));
   return {
