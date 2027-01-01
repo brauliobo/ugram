@@ -9,10 +9,7 @@ import backend from '@backend';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    navigation: {type: Object, required: true},
-    confirmDisable: {type: Function, required: false},
-    onToast: {type: Function, required: false},
-    staticVisuals: {type: Boolean, required: false}
+    navigation: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -38,7 +35,7 @@ async function defaultConfirmDisable() {
     }
 }
 async function disablePassword() {
-    const confirmed = await (props.confirmDisable || defaultConfirmDisable)();
+    const confirmed = await defaultConfirmDisable();
     if(!confirmed)
         return;
     try {
@@ -47,7 +44,7 @@ async function disablePassword() {
         props.tab.close();
     }
     catch(_a) {
-        (props.onToast || ((key) => toastNew({langPackKey: key})))('Error.AnError');
+        toastNew({langPackKey: 'Error.AnError'});
     }
 }
 function openSetPassword() {
@@ -72,7 +69,7 @@ function openEmail() {
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-main" :caption="caption" test-id="two-factor-main")
-  TwoFactorIllustration(kind="lock" :static-visuals="props.staticVisuals" test-id="two-factor-main-illustration")
+  TwoFactorIllustration(kind="lock" test-id="two-factor-main-illustration")
   .input-wrapper(v-if="!hasPassword")
     button.btn-primary.btn-color-primary.btn-large(type="button" data-testid="two-factor-main-set" @click="openSetPassword") {{ t('TwoStepVerificationSetPassword') }}
   template(v-else)

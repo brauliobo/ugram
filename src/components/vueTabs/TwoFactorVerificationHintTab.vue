@@ -7,9 +7,7 @@ import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    navigation: {type: Object, required: true},
-    onToast: {type: Function, required: false},
-    staticVisuals: {type: Boolean, required: false}
+    navigation: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -20,7 +18,7 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function showToast(key) {
-    (props.onToast || ((nextKey) => toastNew({langPackKey: nextKey})))(key);
+    toastNew({langPackKey: key});
 }
 function openEmail(saveHint) {
     const nextHint = saveHint ? hint.value : undefined;
@@ -52,7 +50,7 @@ onBeforeUnmount(() => {
 
 <template lang="pug">
 TwoFactorSection(:tab="props.tab" variant="two-step-verification-hint" test-id="two-factor-hint")
-  TwoFactorIllustration(kind="hint" :static-visuals="props.staticVisuals" test-id="two-factor-hint-illustration")
+  TwoFactorIllustration(kind="hint" test-id="two-factor-hint-illustration")
   form(autocomplete="off" @submit.prevent="openEmail(!!hint)")
     .input-wrapper
       .input-field

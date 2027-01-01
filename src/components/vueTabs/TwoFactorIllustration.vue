@@ -3,7 +3,6 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import wrapStickerEmoji from '@components/wrappers/stickerEmoji';
 const props = defineProps({
     kind: {type: String, required: true},
-    staticVisuals: {type: Boolean, required: false, default: false},
     testId: {type: String, required: false}
 });
 const host = ref();
@@ -25,10 +24,6 @@ onMounted(() => {
     if(!host.value)
         return;
     host.value.classList.add('media-sticker-wrapper');
-    if(props.staticVisuals) {
-        host.value.textContent = emoji[props.kind];
-        return;
-    }
     if(props.kind === 'lock' || props.kind === 'hint' || props.kind === 'party') {
         void wrapStickerEmoji({
             div: host.value,

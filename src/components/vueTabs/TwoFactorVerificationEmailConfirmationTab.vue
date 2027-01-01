@@ -10,9 +10,7 @@ import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    navigation: {type: Object, required: true},
-    onToast: {type: Function, required: false},
-    staticVisuals: {type: Boolean, required: false}
+    navigation: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
@@ -30,7 +28,7 @@ function t(key) {
     return i18nAdapter.t(key);
 }
 function showToast(key) {
-    (props.onToast || ((nextKey) => toastNew({langPackKey: nextKey})))(key);
+    toastNew({langPackKey: key});
 }
 async function confirm() {
     if(submitting.value)
@@ -104,7 +102,7 @@ TwoFactorSection(
   :caption-args="[emailText]"
   test-id="two-factor-email-confirmation"
 )
-  TwoFactorIllustration(kind="mailbox" :static-visuals="props.staticVisuals" test-id="two-factor-email-confirmation-illustration")
+  TwoFactorIllustration(kind="mailbox" test-id="two-factor-email-confirmation-illustration")
   .input-wrapper
     TwoFactorCodeInput(
       v-model="code"

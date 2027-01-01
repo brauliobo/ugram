@@ -13,18 +13,18 @@ export function validateTwoFactorPasswordConfirmation(expected, value) {
 export function validateTwoFactorHint(hint, password) {
     return !hint || hint !== password;
 }
-export function validateTwoFactorEmail(email) {
+function validateTwoFactorEmail(email) {
     const trimmed = email.trim();
     const match = matchEmail(trimmed);
     return !!match && match[0].length === trimmed.length;
 }
-export function validateTwoFactorCode(code, length) {
+function validateTwoFactorCode(code, length) {
     return code.length === length && /^\d+$/.test(code);
 }
-export function getTwoFactorErrorType(error) {
+function getTwoFactorErrorType(error) {
     return typeof error === 'object' && error && 'type' in error ? String(error.type) : '';
 }
-export function getTwoFactorConfirmationLength(error) {
+function getTwoFactorConfirmationLength(error) {
     const match = getTwoFactorErrorType(error).match(/^EMAIL_UNCONFIRMED_(\d+)$/);
     return match ? Number(match[1]) : undefined;
 }
@@ -144,7 +144,7 @@ export function createTwoFactorEmailConfirmationController(options) {
 function nowInSeconds() {
     return Math.floor(Date.now() / 1000);
 }
-export function getForgotPasswordViewState(state, forEmail, now = nowInSeconds()) {
+function getForgotPasswordViewState(state, forEmail, now = nowInSeconds()) {
     const pendingResetDate = backend.model.auth.passwordDetails(state)?.pendingResetAt;
     if (pendingResetDate && pendingResetDate > now)
         return { mode: 'pending', pendingResetDate };

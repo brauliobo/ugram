@@ -6,8 +6,7 @@ import TwoFactorSection from '@components/vueTabs/TwoFactorSection.vue';
 const props = defineProps({
     tab: {type: Object, required: true},
     payload: {type: Object, required: true},
-    navigation: {type: Object, required: true},
-    staticVisuals: {type: Boolean, required: false}
+    navigation: {type: Object, required: true}
 });
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
