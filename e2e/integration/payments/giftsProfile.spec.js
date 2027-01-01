@@ -19,7 +19,7 @@ async function openGiftsTab(page, chatTitle) {
 
 async function closeRightSidebar(page) {
   await page.locator('.chat.active [data-testid="chat-topbar-sidebar-toggle"][aria-pressed="true"]').click();
-  await expect(page.locator('#column-right .sidebar-slider-item.tabs-tab.active')).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/is-right-column-shown/);
 }
 
 async function assertNoObjectLeak(locator) {
