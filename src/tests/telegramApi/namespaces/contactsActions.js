@@ -146,5 +146,24 @@ export default {
       chats: [],
       users: []
     };
+  },
+
+  'stories.getPeerStories'({peer}, context) {
+    const {world, me, error} = context;
+    const target = world.peerFromInput(me, peer, error);
+    return {
+      _: 'stories.peerStories',
+      stories: {_: 'peerStories', pFlags: {}, peer: target, stories: []},
+      ...world.peersIn(me, target)
+    };
+  },
+
+  'account.getPrivacy'() {
+    return {
+      _: 'account.privacyRules',
+      rules: [{_: 'privacyValueAllowAll'}],
+      chats: [],
+      users: []
+    };
   }
 };
