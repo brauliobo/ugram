@@ -27,7 +27,7 @@ import {MOUNT_CLASS_TO} from '@config/debug';
 import {DEFAULT_BACKGROUND_SLUG, migrateFactoryDefaultWallpaperForSwift} from '@config/app';
 import {appState} from '@stores/appState';
 import {appSettings} from '@stores/appSettings';
-import {getUgramUxPresetId} from '@/ugram/ux';
+import {getUgramUxPresetId} from '@/host/ux/presets';
 import classNames from '@helpers/string/classNames';
 import noop from '@helpers/noop';
 import styles from '@components/chat/bubbles/chatBackground.module.scss';

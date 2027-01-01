@@ -6,7 +6,7 @@ import { getRestrictionReason } from '@helpers/restrictions';
 import limitSymbols from '@helpers/string/limitSymbols';
 import I18n, { i18n, UNSUPPORTED_LANG_PACK_KEY } from '@lib/langPack';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
-import sortEntities from '@lib/richTextProcessor/sortEntities';
+import sortEntities from '@backend/richText/sortEntities';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import wrapPlainText from '@lib/richTextProcessor/wrapPlainText';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';

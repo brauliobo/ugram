@@ -7,9 +7,9 @@
 import { MOUNT_CLASS_TO } from '@config/debug';
 import combineSameEntities from '@lib/richTextProcessor/combineSameEntities';
 import findConflictingEntity from '@lib/richTextProcessor/findConflictingEntity';
-import sortEntities from '@lib/richTextProcessor/sortEntities';
+import sortEntities from '@backend/richText/sortEntities';
 import getRichElementValue, { SELECTION_SEPARATOR } from '@helpers/dom/getRichElementValue';
-import { SINGLE_ENTITY_KINDS } from '@lib/richTextProcessor';
+import { SINGLE_ENTITY_KINDS } from '@backend/richText/kinds';
 import backend from '@backend';
 export function getCaretPos(field) {
     const sel = field.ownerDocument.defaultView.getSelection();

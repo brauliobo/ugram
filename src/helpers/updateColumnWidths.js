@@ -58,7 +58,7 @@ import mediaSizes from '@helpers/mediaSizes';
 import throttle from '@helpers/schedulers/throttle';
 import { getAppWindow } from '@helpers/appWindow';
 import userPreferences from '@lib/userPreferences';
-import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/ugram/ux/shellGeometry';
+import {SHELL_GEOMETRY, clampShellListWidth, getShellScreen} from '@/host/ux/shellGeometry';
 import {calculateMessageGeometry, getMessageGeometryCssVariables} from '@/ugram/ux/messageGeometry';
 import {INTERFACE_SCALE_CHANGE_EVENT} from '@helpers/interfaceAppearance';
 import uiEvents, {UI_EVENTS} from '@/ui/uiEvents';

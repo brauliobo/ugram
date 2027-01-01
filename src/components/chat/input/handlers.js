@@ -14,7 +14,7 @@ import mergeEntities from '@lib/richTextProcessor/mergeEntities';
 import parseEntities from '@lib/richTextProcessor/parseEntities';
 import parseMarkdown from '@lib/richTextProcessor/parseMarkdown';
 import forEachReverse from '@helpers/array/forEachReverse';
-import {MARKDOWN_ENTITY_KINDS} from '@lib/richTextProcessor';
+import {MARKDOWN_ENTITY_KINDS} from '@backend/richText/kinds';
 import IMAGE_MIME_TYPES_SUPPORTED from '@environment/imageMimeTypesSupport';
 import VIDEO_MIME_TYPES_SUPPORTED from '@environment/videoMimeTypesSupport';
 import {ChatType} from '@components/chat/chatType';
