@@ -226,6 +226,7 @@ export const GROUP_ERRORS = {
     CHAT_ID_INVALID: 400,
     PEER_ID_INVALID: 400
   },
+<<<<<<< HEAD
   'contacts.block': {
     CONTACT_ID_INVALID: 400,
     PEER_ID_INVALID: 400,
@@ -410,5 +411,25 @@ export const GROUP_ERRORS = {
     CHAT_NOT_MODIFIED: 400,
     PEER_ID_INVALID: 400,
     TTL_PERIOD_INVALID: 400
+  },
+  'messages.hideChatJoinRequest': {
+    CHANNELS_TOO_MUCH: 400,
+    CHAT_ADMIN_REQUIRED: 400,
+    HIDE_REQUESTER_MISSING: 400,
+    PEER_ID_INVALID: 400,
+    USER_ALREADY_PARTICIPANT: 400,
+    USER_CHANNELS_TOO_MUCH: 400,
+    USER_ID_INVALID: 400
+  },
+  'messages.getFutureChatCreatorAfterLeave': {
+    CHAT_CREATOR_REQUIRED: 403,
+    CHAT_NOT_MODIFIED: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.editChatCreator': {
+    CHAT_CREATOR_REQUIRED: 403,
+    PASSWORD_HASH_INVALID: 400,
+    SRP_ID_INVALID: 400,
+    USER_NOT_PARTICIPANT: 400
   }
 };
