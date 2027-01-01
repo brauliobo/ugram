@@ -84,26 +84,18 @@ export async function processDialogElementForReaction({
 }
 
 export default class PopupReactedList extends VuePopupLifecycle {
-  constructor(message, initialReaction, options = {}) {
+  constructor(message, initialReaction) {
     super({
-      animateApp: options.animateApp,
       className: 'popup-reacted-list popup-reacted-list-native',
       closable: true,
       layoutComponent: ReactedListPopup,
-      layoutProps: {
-        avatarControllerFactory: options.avatarControllerFactory,
-        stickerControllerFactory: options.stickerControllerFactory
-      },
       mode: VueRegionMode.PURE_VAPOR,
-      navigation: options.navigation,
       overlayClosable: true,
-      rtl: options.rtl,
       showAvatar: false,
-      testId: options.testId || 'reacted-list-popup'
+      testId: 'reacted-list-popup'
     });
     this.message = message;
     this.initialReaction = initialReaction;
-    this.appImManager = options.appImManager;
     this.initializeId = 0;
     this.pageRequests = new Map();
     this.reactionDocumentRequests = new Map();
@@ -117,7 +109,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
         tabs: []
       }
     });
-    this.show(options.animate !== false);
+    this.show();
     window.setTimeout(() => void this.init(), 0);
   }
 
@@ -304,10 +296,6 @@ export default class PopupReactedList extends VuePopupLifecycle {
 
   openPeer(peerId) {
     this.hide();
-    if(this.appImManager) {
-      void this.appImManager.setInnerPeer({peerId});
-      return;
-    }
     openPeerProfile(peerId);
   }
 

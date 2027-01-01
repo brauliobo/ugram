@@ -158,7 +158,6 @@ onBeforeUnmount(() => {
           Icon(v-else-if="tab.kind === REACTED_LIST_ALL" name="reactions")
           StickerMedia(
             v-else-if="reactionDocument(tab.reaction)"
-            :controller-factory="popupProps.stickerControllerFactory"
             :document="reactionDocument(tab.reaction)"
             :size="24"
             group="REACTIONS-LIST"
@@ -192,7 +191,6 @@ onBeforeUnmount(() => {
           )
             .row-media.row-media-abitbigger
               SessionAvatar(
-                :controller-factory="popupProps.avatarControllerFactory"
                 :peer-id="row.peerId"
                 :size="54"
                 :middleware="controller.middleware"
@@ -205,7 +203,6 @@ onBeforeUnmount(() => {
             .reacted-list-native__reaction(v-if="row.reaction" aria-hidden="true")
               StickerMedia(
                 v-if="reactionDocument(row.reaction)"
-                :controller-factory="popupProps.stickerControllerFactory"
                 :document="reactionDocument(row.reaction)"
                 :size="24"
                 group="REACTIONS-LIST"

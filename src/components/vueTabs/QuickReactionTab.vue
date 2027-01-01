@@ -7,20 +7,12 @@ import StickerMedia from '@components/vueTabs/StickerMedia.vue';
 import {createQuickReactionController} from '@components/vueTabs/quickReactionController';
 import backend from '@backend';
 
-const props = defineProps({
-  controllerFactory: {type: Function, required: false},
-  eventSource: {type: Object, required: false},
-  onError: {type: Function, required: false}
-});
-
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 
 const languageVersion = ref(0);
-const handleError = props.onError || (() => toastNew({langPackKey: 'Error.AnError'}));
-const controller = (props.controllerFactory || createQuickReactionController)({
-  eventSource: props.eventSource,
-  onError: handleError
+const controller = createQuickReactionController({
+  onError: () => toastNew({langPackKey: 'Error.AnError'})
 });
 const snapshot = ref(controller.getSnapshot());
 const unsubscribe = controller.subscribe((nextSnapshot) => snapshot.value = nextSnapshot);
