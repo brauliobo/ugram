@@ -143,6 +143,8 @@ export default Object.freeze({
   premiumPromoDetails: (promo) => promo && {
     videoSections: promo.video_sections,
     videos: promo.videos,
+    statusText: promo.status_text,
+    statusEntities: promo.status_entities,
     periodOptions: promo.period_options.map((option) => ({
       months: option.months,
       currency: option.currency,

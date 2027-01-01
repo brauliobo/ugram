@@ -66,7 +66,7 @@ export default class WebApp {
       }
     }));
     if(!this.joinChat && backend.model.keyboard.isWebViewResultUrl(this.webViewResultUrl)) {
-      const queryId = this.webViewResultUrl.query_id;
+      const queryId = backend.model.keyboard.webViewQueryId(this.webViewResultUrl);
       this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.WEB_VIEW_RESULT_SENT, (_queryId) => {
         if(queryId === _queryId) {
           this.forceHide();
@@ -79,7 +79,8 @@ export default class WebApp {
   }
 
   onJoinChatWebViewDecision = (update) => {
-    if(!this.joinChat?.queryIds?.some((queryId) => String(queryId) === String(update.query_id))) {
+    const updateQueryId = backend.model.keyboard.webViewQueryId(update);
+    if(!this.joinChat?.queryIds?.some((queryId) => String(queryId) === String(updateQueryId))) {
       return;
     }
     if(this.joinChatDecisionHandled) {
@@ -342,7 +343,7 @@ export default class WebApp {
     if(this.destroyed) return;
     webView.onMount();
     this.listenerSetter.own(host.events.on(HOST_EVENTS.THEME_CHANGED, this.sendTheme));
-    if(this.webViewResultUrl?.query_id && !this.webViewOptions.isSimpleWebView) {
+    if(backend.model.keyboard.webViewQueryId(this.webViewResultUrl) && !this.webViewOptions.isSimpleWebView) {
       this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }
   }
@@ -361,7 +362,7 @@ export default class WebApp {
   }
 
   prolongWebView() {
-    backend.bots.prolongWebView({queryId: this.webViewResultUrl.query_id, ...this.webViewOptions}).then(() => {
+    backend.bots.prolongWebView({queryId: backend.model.keyboard.webViewQueryId(this.webViewResultUrl), ...this.webViewOptions}).then(() => {
       if(!this.destroyed) this.prolongTimeout = setTimeout(() => this.prolongWebView(), 50_000);
     }, (error) => {
       if(error?.type === 'QUERY_ID_INVALID') this.forceHide();

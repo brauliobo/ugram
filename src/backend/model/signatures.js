@@ -469,7 +469,8 @@ export const MODEL_SIGNATURES = {
     customEmojiId: ['messageEntity|reaction|emojiStatus|richText?'],
     stickerSetDetails: ['stickerSet|stickerSetRef?'],
     withStickerSetInstalled: ['stickerSet'],
-    fileLocationDetails: ['fileLocation?']
+    fileLocationDetails: ['fileLocation?'],
+    customEmojiIds: ['any?']
   },
 
   dialog: {
@@ -794,7 +795,8 @@ export const MODEL_SIGNATURES = {
     participantsCount: ['groupCall?'],
     recordingStartedAt: ['groupCall?'],
     scheduledAt: ['groupCall?'],
-    messageSenderPeerId: ['any?']
+    messageSenderPeerId: ['any?'],
+    groupCallStarsDetails: ['any?']
   },
 
   keyboard: {
@@ -825,7 +827,9 @@ export const MODEL_SIGNATURES = {
     buttonDetails: ['keyboardButton?'],
     requestPeerRules: ['requestPeerType?'],
     preparedMessageDetails: ['any?'],
-    inlineResultDetails: ['inlineResult?']
+    inlineResultDetails: ['inlineResult?'],
+    inlineResultsDetails: ['inlineResults?'],
+    inlineSwitchDetails: ['any?']
   },
 
   auth: {
@@ -860,6 +864,7 @@ export const MODEL_SIGNATURES = {
     countryDialCode: [],
     countryLabel: ['country?'],
     countryTranslation: ['country'],
+    countryDefaultName: ['country?'],
     countryCodes: ['country?'],
     needsCountriesRefresh: [],
     resetPasswordDetails: ['resetPasswordResult?'],

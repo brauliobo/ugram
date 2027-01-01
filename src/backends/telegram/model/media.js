@@ -471,5 +471,6 @@ export default Object.freeze({
     volumeId: location.volume_id,
     localId: location.local_id,
     geoPoint: location.geo_point
-  }
+  },
+  customEmojiIds: (emojiList) => (emojiList ? emojiList.document_id : EMPTY_LIST)
 });

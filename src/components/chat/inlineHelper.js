@@ -81,10 +81,11 @@ export default class InlineHelper extends AutocompleteHelper {
                     this.init();
                     this.init = null;
                 }
+                const resultsDetails = backend.model.keyboard.inlineResultsDetails(botResults);
                 const list = this.list.cloneNode();
                 list.dataset.peerId = '' + peerId;
                 list.dataset.botId = '' + botId;
-                list.dataset.queryId = '' + botResults.query_id;
+                list.dataset.queryId = '' + resultsDetails.queryId;
                 const lazyLoadQueue = new LazyLoadQueue();
                 const superStickerRenderer = new SuperStickerRenderer({
                     regularLazyLoadQueue: lazyLoadQueue,
@@ -222,14 +223,14 @@ export default class InlineHelper extends AutocompleteHelper {
                     this.container.classList.toggle('is-gallery', isGallery);
                     const parent = this.list.parentElement;
                     const nextChildren = [];
-                    const switchTo = botResults.switch_pm || botResults.switch_webview;
+                    const switchTo = resultsDetails.switchPm || resultsDetails.switchWebview;
                     if(switchTo) {
                         const btnSwitchTo = Button('btn-primary btn-secondary btn-primary-transparent primary');
                         setInnerHTML(btnSwitchTo, wrapEmojiText(switchTo.text));
                         attachClickEvent(btnSwitchTo, async(e) => {
                             if(backend.model.keyboard.isInlineSwitchPm(switchTo)) {
                                 await this.chat.appImManager.setInnerPeer({peerId});
-                                backend.bots.switchToPM({fromPeerId: peerId, botId, startParam: switchTo.start_param});
+                                backend.bots.switchToPM({fromPeerId: peerId, botId, startParam: backend.model.keyboard.inlineSwitchDetails(switchTo).startParam});
                             }
                             else {
                                 this.chat.openWebApp({

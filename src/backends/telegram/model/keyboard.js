@@ -109,5 +109,15 @@ export default Object.freeze({
   },
   inlineResultDetails: (result) => result && {
     sendMessage: result.send_message
+  },
+  inlineResultsDetails: (results) => results && {
+    queryId: results.query_id,
+    switchPm: results.switch_pm,
+    switchWebview: results.switch_webview
+  },
+  inlineSwitchDetails: (item) => item && {
+    startParam: item.start_param,
+    text: item.text,
+    url: item.url
   }
 });

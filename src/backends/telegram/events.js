@@ -2,11 +2,13 @@ import {connectionState} from './connection';
 import {BACKEND_EVENTS} from '../../backend/contract/events';
 import {
   addTelegramRootScopeListener,
+  getTelegramRootScope,
   removeTelegramRootScopeListener
 } from './transport';
 import {freezeForDev} from './devFreeze';
 import {toNeutralQuickReply} from './services/business';
 import {NOTIFY_PEER_SCOPE_MAP} from './model/notification';
+import telegramPeerModel from './model/peer';
 
 export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.ACCOUNT_LOGGED_IN]: 'account_logged_in',
@@ -168,6 +170,18 @@ const EVENT_PAYLOAD_MAPPERS = Object.freeze({
       throw new Error(`Unknown notify peer type key: ${String(key)}`);
     }
     return {key: NOTIFY_PEER_SCOPE_MAP[key], settings};
+  },
+  [BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE]: (payload) => {
+    const apiCallParams = payload.invokeApiArgs?.[1];
+    const peer = apiCallParams && ('peer' in apiCallParams ? apiCallParams.peer : 'to_peer' in apiCallParams ? apiCallParams.to_peer : undefined);
+    const hasAllowPaidStars = !!(apiCallParams && 'allow_paid_stars' in apiCallParams);
+    const myId = getTelegramRootScope()?.myId;
+    return {
+      requestId: payload.requestId,
+      messageCount: payload.messageCount,
+      reservedStars: payload.reservedStars,
+      peerId: peer && hasAllowPaidStars ? telegramPeerModel.peerId(peer, myId) : undefined
+    };
   }
 });
 

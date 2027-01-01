@@ -48,7 +48,7 @@ export const FEATURE_MODEL = {
       false: ['isCountryHidden', 'needsCountriesRefresh'],
       undefined: [
         'resultKind', 'loginTokenKind', 'sentCodeKind', 'sentCodeDeliveryKind', 'sentCodeTypeName', 'resultTypeName',
-        'sentCodeDetails', 'countryDialCode', 'countryLabel'
+        'sentCodeDetails', 'countryDialCode', 'countryLabel', 'countryDefaultName'
       ],
       emptyList: ['countryCodes'],
       build: ['createSentCode', 'attachAuthCodePhone', 'mapAuthCodeError']
@@ -87,7 +87,7 @@ export const FEATURE_MODEL = {
       undefined: [
         'markupKind', 'buttonKind', 'requestPeerKind', 'inlineQueryPeerKind', 'inlineResultKind',
         'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules', 'webViewQueryId', 'preparedMessageDetails',
-        'inlineResultDetails'
+        'inlineResultDetails', 'inlineResultsDetails', 'inlineSwitchDetails'
       ],
       build: ['inlineQueryId']
     }
@@ -129,7 +129,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt',
-        'messageSenderPeerId'
+        'messageSenderPeerId', 'groupCallStarsDetails'
       ],
       build: ['cloneGroupCall']
     },
@@ -589,6 +589,7 @@ export const FEATURE_MODEL = {
         'stickerEffectThumb', 'stickerSetRefKey', 'customEmojiStickerSet', 'customEmojiId', 'stickerSetDetails',
         'stickerSetThumbDownloadOptions'
       ],
+      emptyList: ['customEmojiIds'],
       build: ['createPlaceholderDocument', 'withStickerSetInstalled']
     },
     input: {build: ['stickerSetRef', 'stickerSetBySet']}

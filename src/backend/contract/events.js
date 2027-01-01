@@ -269,7 +269,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.HISTORY_RELOAD]: 'peerId?: PeerId',
   [BACKEND_EVENTS.HISTORY_REPLY_MARKUP]: 'peerId: PeerId',
   [BACKEND_EVENTS.HISTORY_UPDATE]: '{storageKey: string, mid: number}',
-  [BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE]: '{peerId: PeerId, requiredStars: number}',
+  [BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE]: '{requestId: number, messageCount: number, peerId?: PeerId, reservedStars?: number}',
   [BACKEND_EVENTS.JOIN_CHAT_WEBVIEW_DECISION]: 'decision payload',
   [BACKEND_EVENTS.LANGPACK_UPDATE]: 'langPackDifference entity',
   [BACKEND_EVENTS.LANGPACK_UPDATE_TOO_LONG]: 'langCode: string',

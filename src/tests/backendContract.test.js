@@ -688,6 +688,7 @@ describe('backend contract & Telegram provider', () => {
 
     const listeners = new Map();
     const fakeRootScope = {
+      myId: 100,
       addEventListener: (name, fn) => listeners.set(name, fn),
       removeEventListener: (name, fn) => {
         if(listeners.get(name) === fn) listeners.delete(name);
@@ -702,6 +703,17 @@ describe('backend contract & Telegram provider', () => {
       expect(seen).toEqual([[{shortcutId: 4, shortcut: 'bye', topMessageId: 11, count: 2}]]);
       off();
       expect(listeners.has('quick_replies_update')).toBe(false);
+
+      const insufficientSeen = [];
+      const offInsuff = backend.events.on(BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE, (payload) => insufficientSeen.push(payload));
+      listeners.get('insufficent_stars_for_message')({
+        requestId: 3,
+        messageCount: 1,
+        reservedStars: 10,
+        invokeApiArgs: ['messages.sendMessage', {peer: {_: 'inputPeerUser', user_id: 42}, allow_paid_stars: 10}]
+      });
+      expect(insufficientSeen).toEqual([{requestId: 3, messageCount: 1, reservedStars: 10, peerId: 42}]);
+      offInsuff();
     } finally {
       setTelegramRootScope(prevRootScope);
     }

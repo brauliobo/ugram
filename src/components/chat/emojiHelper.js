@@ -146,7 +146,7 @@ export default class EmojiHelper extends AutocompleteHelper {
             if (!middleware()) {
                 return;
             }
-            let emojis = emojiList.document_id.map((docId) => ({ docId, emoji: '' }));
+            let emojis = backend.model.media.customEmojiIds(emojiList).map((docId) => ({ docId, emoji: '' }));
             // * the result is custom emoji only — drop the ones a non-premium user can't use here,
             // * otherwise render() would show an empty strip instead of hiding it
             if (!backend.session.peekPremium()) {

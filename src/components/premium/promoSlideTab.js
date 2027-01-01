@@ -19,23 +19,18 @@ import showStickersPopup from '@components/popups/stickers';
 import '@components/popups/giftPremium.scss';
 import backend from '@backend';
 import {MessageActionKind} from '@backend/model';
-export function premiumOptionsForm({ periodOptions, onOption, checked = 0, users = 1, discountInTitle }) {
-    const isGiftCode = backend.model.gift.isPremiumGiftCodeOption(periodOptions[0]);
+export function premiumOptionsForm({ periodOptions, onOption, checked = 0, discountInTitle }) {
     const shortestOption = periodOptions.slice().sort((a, b) => a.months - b.months)[0];
     const wrapCurrency = (amount) => paymentsWrapCurrencyAmount(amount, shortestOption.currency, false, true, true);
-    const keys = isGiftCode ? undefined : {
+    const keys = {
         12: 'PremiumTierAnnual',
         6: 'PremiumTierSemiannual',
         1: 'PremiumTierMonthly'
     };
     const rows = periodOptions.map((option, idx) => {
-        const amountPerUser = +option.amount / (isGiftCode ? option.users : 1);
-        let title = keys ? i18n(keys[option.months] || 'Months', [option.months]) : formatMonthsDuration(option.months, false);
+        let title = i18n(keys[option.months] || 'Months', [option.months]);
         let subtitle;
-        if (isGiftCode) {
-            subtitle = i18n('Multiplier', [wrapCurrency(amountPerUser), users]);
-        }
-        else if (option !== shortestOption) {
+        if (option !== shortestOption) {
             subtitle = i18n('PricePerMonth', [wrapCurrency(+option.amount / option.months)]);
         }
         if (option !== shortestOption) {
@@ -64,7 +59,7 @@ export function premiumOptionsForm({ periodOptions, onOption, checked = 0, users
             checkboxField,
             clickable: true,
             subtitle,
-            rightTextContent: wrapCurrency(isGiftCode ? amountPerUser * users : option.amount)
+            rightTextContent: wrapCurrency(option.amount)
         });
         row.container.classList.add('popup-gift-premium-option');
         return row;
@@ -86,7 +81,7 @@ export function getGiftDetails(options) {
     }
     let fromPeerId, toPeerId;
     if(backend.model.gift.isCheckedGiftCode(gift)) {
-      fromPeerId = backend.model.peer.peerId(gift.from_id) || options.peerId;
+      fromPeerId = backend.model.gift.checkedCodeDetails(gift)?.fromPeerId || options.peerId;
     }
     else {
       fromPeerId = options.isOut ? backend.session.peekMyId() : options.peerId;
@@ -94,7 +89,7 @@ export function getGiftDetails(options) {
     toPeerId = options.isOut ? options.peerId : backend.session.peekMyId();
     toPeerId || (toPeerId = backend.session.peekMyId());
     const isOutbound = toPeerId !== backend.session.peekMyId();
-    const isUnclaimed = !backend.model.gift.isCheckedGiftCode(gift) || !gift.used_date;
+    const isUnclaimed = !backend.model.gift.isCheckedGiftCode(gift) || !backend.model.gift.checkedCodeDetails(gift)?.usedAt;
     return { fromPeerId, toPeerId, isOutbound, isUnclaimed, gift };
 }
 export default class PromoSlideTab {
@@ -219,11 +214,12 @@ export default class PromoSlideTab {
             return headingTextContainer;
         }
     createFeaturesContainer() {
+        const promoDetails = backend.model.payment.premiumPromoDetails(this.options.premiumPromo);
         const featuresContainer = document.createElement('div');
         featuresContainer.classList.add('popup-premium-features-container');
         featuresContainer.append(...[
             ...this.createFeatures(this.options.features, this.options.order),
-            this.options.type === 'premium' && this.options.premiumPromo.status_text && this.createStatusText()
+            this.options.type === 'premium' && promoDetails.statusText && this.createStatusText()
         ].filter(Boolean));
         return featuresContainer;
     }
@@ -256,7 +252,8 @@ export default class PromoSlideTab {
     createStatusText() {
         const statusText = document.createElement('div');
         statusText.classList.add('popup-premium-status-text');
-        const wrapped = wrapRichText(this.options.premiumPromo.status_text, { entities: this.options.premiumPromo.status_entities });
+        const promoDetails = backend.model.payment.premiumPromoDetails(this.options.premiumPromo);
+        const wrapped = wrapRichText(promoDetails.statusText, { entities: promoDetails.statusEntities });
         setInnerHTML(statusText, wrapped);
         const onClick = (e) => {
             const callback = onMediaCaptionClick(statusText, e);
@@ -272,8 +269,9 @@ export default class PromoSlideTab {
         return statusText;
     }
     createOptionsForm() {
+        const promoDetails = backend.model.payment.premiumPromoDetails(this.options.premiumPromo);
         return premiumOptionsForm({
-            periodOptions: this.options.premiumPromo.period_options,
+            periodOptions: promoDetails.periodOptions,
             onOption: (option) => {
                 var _a;
                 (_a = this.selectPeriod) === null || _a === void 0 ? void 0 : _a.call(this, option);

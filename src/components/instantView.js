@@ -189,15 +189,17 @@ function renderBlock(block, context, options = {}) {
       element.append(renderBlock(block.cover, context, options));
       return element;
     case RichBlockKind.PHOTO: {
-      const photo = context.page.photos?.find((item) => item.id === block.photo_id);
+      const {photoId, webPageId} = richDocModel.mediaIds(block);
+      const photo = context.page.photos?.find((item) => item.id === photoId);
       if(!photo) return document.createComment('missing instant-view photo');
-      element = renderMedia(photo, {class: styles.Media, withoutPreloader: true, onClick: () => context.openMedia?.(photo, block.caption, block.webpage_id, block.url)}, context, false);
+      element = renderMedia(photo, {class: styles.Media, withoutPreloader: true, onClick: () => context.openMedia?.(photo, block.caption, webPageId, block.url)}, context, false);
       const wrapper = document.createDocumentFragment();
       wrapper.append(element, captionElement(block.caption, context));
       return wrapper;
     }
     case RichBlockKind.VIDEO: {
-      const doc = context.page.documents?.find((item) => item.id === block.video_id);
+      const {videoId} = richDocModel.mediaIds(block);
+      const doc = context.page.documents?.find((item) => item.id === videoId);
       if(!doc) return document.createComment('missing instant-view video');
       element = renderMedia(doc, {class: styles.Media, withoutPreloader: true, withPreview: true, noInfo: true, onClick: () => context.openMedia?.(doc, block.caption)}, context, true);
       const wrapper = document.createDocumentFragment();
@@ -205,9 +207,10 @@ function renderBlock(block, context, options = {}) {
       return wrapper;
     }
     case RichBlockKind.AUDIO: {
-      const doc = context.page.documents?.find((item) => item.id === block.audio_id);
+      const {audioId} = richDocModel.mediaIds(block);
+      const doc = context.page.documents?.find((item) => item.id === audioId);
       if(!doc) return document.createComment('missing instant-view audio');
-      const message = richDocModel.createAudioMessage({id: block.audio_id, document: doc, peerId: NULL_PEER_ID});
+      const message = richDocModel.createAudioMessage({id: audioId, document: doc, peerId: NULL_PEER_ID});
       element = DocumentTsx({class: classNames(styles.Padding, styles.Audio), message, withTime: false, autoDownloadSize: 10 * 1024 * 1024});
       const wrapper = document.createDocumentFragment();
       wrapper.append(element, captionElement(block.caption, context));
@@ -220,7 +223,7 @@ function renderBlock(block, context, options = {}) {
         appendRichText(element, block.author, context);
         element.append(' • ');
       }
-      element.append(block.published_date ? formatFullSentTime(block.published_date, true) : formatDate(new Date()));
+      element.append(richDocModel.publishedAt(block) ? formatFullSentTime(richDocModel.publishedAt(block), true) : formatDate(new Date()));
       return element;
     case RichBlockKind.ANCHOR:
       element = document.createElement('div');

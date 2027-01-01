@@ -35,7 +35,7 @@ export function filterCountries(value, excludeVirtual) {
         }
         const names = [
             c.name,
-            c.default_name,
+            backend.model.auth.countryDefaultName(c),
             c.iso2
         ];
         names.filter(Boolean).forEach((name) => {
@@ -73,8 +73,8 @@ export default class CountryInputField extends InputField {
             const phoneCode = phoneCodeEl === null || phoneCodeEl === void 0 ? void 0 : phoneCodeEl.innerText;
             const countryCode = phoneCode && phoneCode.replace(/\D/g, '');
             this.value = i18n(defaultName);
-            this.lastCountrySelected = countries.find((c) => c.default_name === defaultName);
-            this.lastCountryCodeSelected = countryCode && this.lastCountrySelected.country_codes.find((_countryCode) => backend.model.auth.countryDialCode(_countryCode) === countryCode);
+            this.lastCountrySelected = countries.find((c) => backend.model.auth.countryDefaultName(c) === defaultName);
+            this.lastCountryCodeSelected = countryCode && backend.model.auth.countryCodes(this.lastCountrySelected).find((_countryCode) => backend.model.auth.countryDialCode(_countryCode) === countryCode);
             (_b = (_a = this.options).onCountryChange) === null || _b === void 0 ? void 0 : _b.call(_a, this.lastCountrySelected, this.lastCountryCodeSelected);
             this.hidePicker();
         };
@@ -97,8 +97,9 @@ export default class CountryInputField extends InputField {
                 }
                 const emoji = getCountryEmoji(c.iso2);
                 const liArr = [];
-                for (let i = 0, length = Math.min(c.country_codes.length, options.noPhoneCodes ? 1 : Infinity); i < length; ++i) {
-                    const countryCode = c.country_codes[i];
+                const codes = backend.model.auth.countryCodes(c);
+                for (let i = 0, length = Math.min(codes.length, options.noPhoneCodes ? 1 : Infinity); i < length; ++i) {
+                    const countryCode = codes[i];
                     const li = document.createElement('li');
                     const wrapped = wrapEmojiText(emoji);
                     if (IS_EMOJI_SUPPORTED) {
@@ -109,8 +110,9 @@ export default class CountryInputField extends InputField {
                     else {
                         setInnerHTML(li, wrapped);
                     }
-                    const el = i18n(c.default_name);
-                    el.dataset.defaultName = c.default_name;
+                    const defaultName = backend.model.auth.countryDefaultName(c);
+                    const el = i18n(defaultName);
+                    el.dataset.defaultName = defaultName;
                     li.append(el);
                     if (!options.noPhoneCodes) {
                         const span = document.createElement('span');
@@ -240,7 +242,7 @@ export default class CountryInputField extends InputField {
     }
     override(country, code, countryName) {
         var _a, _b;
-        this.setValueSilently(country ? i18n(country.default_name) : countryName);
+        this.setValueSilently(country ? i18n(backend.model.auth.countryDefaultName(country)) : countryName);
         this.lastCountrySelected = country;
         this.lastCountryCodeSelected = code;
         (_b = (_a = this.options).onCountryChange) === null || _b === void 0 ? void 0 : _b.call(_a, this.lastCountrySelected, this.lastCountryCodeSelected);

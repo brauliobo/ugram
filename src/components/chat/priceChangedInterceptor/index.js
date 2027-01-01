@@ -12,14 +12,9 @@ class PriceChangedInterceptor {
         this.getStarsAmountForUser = memoizeAsyncWithTTL((peerId) => backend.payments.getPeerStarsAmount({peerId, fresh: true}), (peerId) => peerId, 1000);
     }
     init() {
-        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE, async({ requestId, messageCount, invokeApiArgs, reservedStars }) => {
+        this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.INSUFFICIENT_STARS_FOR_MESSAGE, async({ requestId, messageCount, peerId, reservedStars }) => {
             reservedStars && setReservedStars(prev => Math.max(0, prev - reservedStars));
-            const apiCallParams = invokeApiArgs[1];
-            const peer = 'peer' in apiCallParams ? apiCallParams.peer : 'to_peer' in apiCallParams ? apiCallParams.to_peer : undefined;
-            if (!peer || !('allow_paid_stars' in apiCallParams))
-                return;
-            const peerId = backend.model.peer.peerId(peer, backend.session.peekMyId());
-            if (peerId !== this.chat.peerId)
+            if (!peerId || peerId !== this.chat.peerId)
                 return;
             const starsAmount = await this.getAndUpdateStarsAmountIfNecessary(peerId);
             this.chat.updateStarsAmount(starsAmount);

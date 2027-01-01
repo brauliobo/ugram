@@ -134,14 +134,14 @@ async function loadStars() {
 }
 
 function starsTotal() {
-  return Number(stars.value?.total_stars || stars.value?.total || 0);
+  return backend.model.call.groupCallStarsDetails(stars.value)?.totalStars || 0;
 }
 
 function donorEntries() {
-  return (stars.value?.top_donors || stars.value?.topDonors || []).slice(0, 5).map((donor, index) => ({
-    key: `${donor.peer_id || donor.peer || 'anonymous'}-${index}`,
-    peerId: donor.peer_id ? backend.model.peer.peerId(donor.peer_id) : donor.peer ? backend.model.peer.peerId(donor.peer) : undefined,
-    amount: Number(donor.stars || donor.amount || 0)
+  return (backend.model.call.groupCallStarsDetails(stars.value)?.topDonors || []).slice(0, 5).map((donor, index) => ({
+    key: `${donor.peerId ?? 'anonymous'}-${index}`,
+    peerId: donor.peerId,
+    amount: donor.stars
   }));
 }
 

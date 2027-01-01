@@ -1,5 +1,5 @@
 import {CallDiscardReason, CallKind, GroupCallKind} from '@backend/model/kinds.js';
-import {refPeerId} from './values';
+import {EMPTY_LIST, refPeerId} from './values';
 
 const CALL_KIND_MAP = Object.freeze({
   phoneCallRequested: CallKind.REQUESTED,
@@ -58,5 +58,12 @@ export default Object.freeze({
   isHandRaised: (participant) => participant?.raise_hand_rating !== undefined,
   recordingStartedAt: (call) => call?.record_start_date,
   scheduledAt: (call) => call?.schedule_date,
-  messageSenderPeerId: (msg) => refPeerId(msg?.from_id)
+  messageSenderPeerId: (msg) => refPeerId(msg?.from_id),
+  groupCallStarsDetails: (stars) => stars && {
+    totalStars: Number(stars.total_stars || 0),
+    topDonors: stars.top_donors.map((donor) => ({
+      peerId: donor.peer_id ? refPeerId(donor.peer_id) : undefined,
+      stars: Number(donor.stars || 0)
+    }))
+  }
 });
