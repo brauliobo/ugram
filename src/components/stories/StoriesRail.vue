@@ -1,4 +1,7 @@
 <script setup>
+import {i18n} from '@lib/langPack';
+import {toastNew} from '@components/toast';
+import backend from '@backend';
 import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 
 const props = defineProps({
@@ -8,6 +11,27 @@ const props = defineProps({
 const snapshot = shallowRef(props.store.state);
 const list = ref();
 let unsubscribe;
+const menuPeer = ref();
+const busy = ref(false);
+const hidden = props.store.hidden;
+
+function openMenu(peer) {
+  if(peer.peerId !== backend.session.peekMyId()) menuPeer.value = peer;
+}
+
+async function archive(all) {
+  const peerId = menuPeer.value.peerId;
+  busy.value = true;
+  try {
+    if(all) await backend.stories.setAllArchived(!hidden);
+    else await backend.stories.setArchived(peerId, !hidden);
+    menuPeer.value = undefined;
+  } catch{
+    toastNew({langPackKey: 'Error.AnError'});
+  } finally {
+    busy.value = false;
+  }
+}
 
 function select(peer) {
   props.onSelect(peer, list.value?.querySelector(`[data-peer-id="${peer.peerId}"]`));
@@ -30,12 +54,19 @@ onBeforeUnmount(() => {
   :class="{'is-ready': snapshot.ready, 'is-empty': !snapshot.peers.length}"
   :aria-hidden="!snapshot.peers.length || undefined"
 )
+  .story-archive-actions(v-if="menuPeer" role="group" @keydown.esc="menuPeer = undefined")
+    button.btn-menu-item(type="button" :disabled="busy" @click="archive(false)") {{ i18n(hidden ? 'Story.Restore' : 'Story.Hide', [menuPeer.title]).textContent }}
+    button.btn-menu-item(type="button" :disabled="busy" @click="archive(true)") {{ i18n(hidden ? 'Story.RestoreAll' : 'Story.HideAll').textContent }}
+    button.btn-icon(type="button" :aria-label="i18n('Cancel').textContent" @click="menuPeer = undefined") ×
   button.stories-rail-item(
     v-for="peer in snapshot.peers"
     :key="peer.peerId"
     type="button"
     :data-peer-id="peer.peerId"
+    v-show="!menuPeer"
     @click="select(peer)"
+    @contextmenu.prevent="openMenu(peer)"
+    @keydown.shift.f10.prevent="openMenu(peer)"
   )
     .stories-rail-avatar(:class="{'is-read': peer.maxReadId && peer.stories?.at(-1)?.id <= peer.maxReadId}")
       img(v-if="peer.previewUrl" :src="peer.previewUrl" alt="")
@@ -44,6 +75,12 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.story-archive-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+}
+.story-archive-actions .btn-icon { grid-column: 2; grid-row: 1 / span 2; }
 .stories-rail {
   display: flex;
   flex-wrap: wrap;

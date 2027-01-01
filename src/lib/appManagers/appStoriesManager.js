@@ -69,7 +69,7 @@ export default class AppStoriesManager extends AppManager {
         this.onUpdateReadStories = (update) => {
             const peerId = this.appPeersManager.getPeerId(update.peer);
             const cache = this.getPeerStoriesCache(peerId);
-            cache.maxReadId = update.max_id;
+            cache.maxReadId = Math.max(cache.maxReadId ?? 0, update.max_id);
             this.updateListCachePosition(cache);
             this.rootScope.dispatchEvent('stories_read', { peerId, maxReadId: cache.maxReadId });
         };
@@ -449,7 +449,6 @@ export default class AppStoriesManager extends AppManager {
         return storyItems;
     }
     savePeerStories(peerStories) {
-        var _a;
         const peerId = this.appPeersManager.getPeerId(peerStories.peer);
         const cache = this.getPeerStoriesCache(peerId);
         if (TEST_NO_STORIES) {
@@ -467,7 +466,7 @@ export default class AppStoriesManager extends AppManager {
             });
         }
         const cacheType = this.getCacheTypeForPeerId(peerId, true);
-        cache.maxReadId = (_a = peerStories.max_read_id) !== null && _a !== void 0 ? _a : 0;
+        peerStories.max_read_id = cache.maxReadId = Math.max(cache.maxReadId ?? 0, peerStories.max_read_id ?? 0);
         peerStories.stories = this.saveStoryItems(peerStories.stories, cache, cacheType, true);
         if (cache.dispatchStoriesEvent) {
             delete cache.dispatchStoriesEvent;
@@ -547,9 +546,9 @@ export default class AppStoriesManager extends AppManager {
             }
         });
     }
-    getPeerStories(peerId) {
+    getPeerStories(peerId, refresh = false) {
         const cache = this.getPeerStoriesCache(peerId);
-        if (cache.maxReadId !== undefined) {
+        if(!refresh && cache.maxReadId !== undefined) {
             return this.convertPeerStoriesCache(cache);
         }
         return this.apiManager.invokeApiSingleProcess({

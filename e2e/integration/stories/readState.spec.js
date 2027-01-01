@@ -1,0 +1,30 @@
+import {peerUser} from '../../../src/tests/telegramApi/world/entities';
+import {expect, test} from '../telegram';
+
+test('refreshes read cursors and recent stories when returning and counts a channel view', async({page, telegram, boot}) => {
+  const {world} = telegram;
+  const alice = world.addUser({firstName: 'Alice'});
+  const bob = world.addUser({firstName: 'Bob'});
+  world.addContact(alice, bob);
+  const news = world.addChannel({title: 'News', creator: bob, members: [alice]});
+  const owner = peerUser(bob.id);
+  const first = world.stories.addStory(owner, {notify: false});
+  const channelStory = world.stories.addStory(news.peer, {caption: 'News today', notify: false});
+  await boot([alice]);
+  const rail = page.getByTestId('stories-rail');
+  const avatar = rail.locator(`.stories-rail-item[data-peer-id="${bob.id}"] .stories-rail-avatar`);
+  await expect(avatar).toBeVisible();
+  await expect(avatar).not.toHaveClass(/is-read/);
+  const other = await page.context().newPage();
+  await other.bringToFront();
+  world.stories.setReadMax(alice.id, owner, first.id, {notify: false});
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(avatar).toHaveClass(/is-read/);
+  expect(telegram.requestsOf('stories.getAllReadPeerStories').length).toBeGreaterThan(0);
+  await expect.poll(() => telegram.requestsOf('stories.getPeerMaxIDs').length).toBeGreaterThan(0);
+  await other.close();
+  await rail.getByText('News').first().click();
+  await expect(page.getByTestId('story-viewer-caption')).toHaveText('News today');
+  await expect.poll(() => telegram.requestsOf('stories.incrementStoryViews').map(r => r.params.id)).toContainEqual([channelStory.id]);
+});

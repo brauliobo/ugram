@@ -94,7 +94,7 @@ export class StoriesWorld {
 
   isHidden(viewerId, peer) {
     const state = this.viewerState(viewerId);
-    return state.hiddenStoryPeers.has(peerKey(peer)) || this.world.dialogState(viewerId, peer).folderId === 1;
+    return state.hiddenStoryPeers.has(peerKey(peer));
   }
 
   setHidden(viewerId, peer, hidden) {
@@ -102,7 +102,6 @@ export class StoriesWorld {
     const key = peerKey(peer);
     if(hidden) state.hiddenStoryPeers.add(key);
     else state.hiddenStoryPeers.delete(key);
-    this.world.dialogState(viewerId, peer).folderId = hidden ? 1 : 0;
   }
 
   storyView(viewerId, ownerPeer, story, {allowSkipped = false} = {}) {

@@ -186,39 +186,31 @@ export class StoriesViewsAndInteractionsMixin {
     });
   }
 
-  toggleStoriesHidden(peerId, hidden) {
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.togglePeerStoriesHidden',
-      params: {
-        peer: this.appPeersManager.getInputPeerById(peerId),
-        hidden
-      },
-      processResult: () => {
-        const peer = this.getPeer(peerId);
-        const pFlags = Object.assign({}, peer.pFlags);
-        if(hidden)
-          pFlags.stories_hidden = true;
-        else
-          delete pFlags.stories_hidden;
-        const newPeer = Object.assign(Object.assign({}, peer), {pFlags});
-        if(peerId.isUser())
-          this.appUsersManager.saveApiUsers([newPeer]);
-        else
-          this.appChatsManager.saveApiChats([newPeer]);
-        this.appNotificationsManager.toggleStoriesMute(peerId, hidden, true);
-      }
-    });
+  applyArchive(peerId, hidden) {
+    const peer = this.getPeer(peerId);
+    const pFlags = {...peer.pFlags};
+    if(hidden) pFlags.stories_hidden = true;
+    else delete pFlags.stories_hidden;
+    const updated = {...peer, pFlags};
+    if(peerId.isUser()) this.appUsersManager.saveApiUsers([updated]);
+    else this.appChatsManager.saveApiChats([updated]);
+    this.appNotificationsManager.toggleStoriesMute(peerId, hidden, true);
   }
 
-  toggleAllStoriesHidden(hidden) {
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.toggleAllStoriesHidden',
-      params: {hidden},
-      processResult: (result) => {
-        this.rootScope.dispatchEvent('stories_all_hidden', {hidden});
-        return result;
-      }
+  async toggleStoriesHidden(peerId, hidden) {
+    await this.apiManager.invokeApi('stories.togglePeerStoriesHidden', {
+      peer: this.appPeersManager.getInputPeerById(peerId),
+      hidden
     });
+    this.applyArchive(peerId, hidden);
+  }
+
+  async toggleAllStoriesHidden(hidden) {
+    await this.apiManager.invokeApi('stories.toggleAllStoriesHidden', {hidden});
+    const list = hidden ? this.lists.stories : this.lists.archive;
+    for(const peerId of list.slice()) {
+      if(peerId !== this.rootScope.myId) this.applyArchive(peerId, hidden);
+    }
   }
 
   async notifyAboutStory(peerId, story, maxReadId) {

@@ -3,6 +3,10 @@ import {defineDomainContract, command, query} from './declare';
 export const storiesContract = defineDomainContract({
   domain: 'stories',
   methods: {
+    getLatest: query({feature: 'stories'}),
+    refreshReadStories: command({feature: 'stories'}),
+    setAllArchived: command({feature: 'stories'}),
+    setArchived: command({feature: 'stories'}),
     setLiked: command({feature: 'stories'}),
     getViewCounts: query({feature: 'stories'}),
     incrementStoryViews: command({feature: 'stories'}),

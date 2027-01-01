@@ -1,4 +1,4 @@
-import {peerUser} from '../world/entities';
+import {peerUser, peerChannel} from '../world/entities';
 import {mediaOf} from '../world/media';
 import {privacyFlagsFromRules, toOutputPrivacyRules} from '../world/stories';
 
@@ -23,17 +23,49 @@ function pinnedTopOrder(record, stories) {
   });
 }
 
+function storyPeers(world) {
+  return [
+    ...Array.from(world.accounts.keys(), peerUser),
+    ...Array.from(world.chats.values()).filter(chat => chat.kind !== 'group').map(chat => peerChannel(chat.id))
+  ];
+}
+
 export default {
+  'stories.getAllReadPeerStories'(_, {world, me, server}) {
+    const updates = storyPeers(world).map(peer => ({
+      _: 'updateReadStories', peer, max_id: world.stories.maxReadId(me, peer)
+    })).filter(update => update.max_id);
+    return server.updates(me, updates);
+  },
+
+  'stories.getPeerMaxIDs'({id}, {world, me, error}) {
+    return id.map(input => {
+      const peer = world.peerFromInput(me, input, error);
+      const last = peerStoriesFor(world, me, peer).stories.at(-1);
+      return {_: 'recentStory', pFlags: {live: last?.media?._ === 'messageMediaVideoStream'}, max_id: last?.id};
+    });
+  },
+
+  'stories.toggleAllStoriesHidden'({hidden}, {world, me}) {
+    for(const peer of storyPeers(world)) {
+      if(peer.user_id !== me) world.stories.setHidden(me, peer, hidden);
+    }
+    return true;
+  },
+
   'stories.getAllStories'({pFlags}, {world, me}) {
     const sw = world.stories;
     const wantHidden = !!pFlags?.hidden;
     const peerStories = [];
-    for(const [userId, account] of world.accounts) {
-      if(!account.stories?.length) continue;
-      const peer = peerUser(userId);
+    for(const peer of storyPeers(world)) {
+      if(peer.channel_id && !world.chats.get(peer.channel_id).members.has(me)) continue;
       if(sw.isHidden(me, peer) !== wantHidden) continue;
       const entry = peerStoriesFor(world, me, peer);
       if(entry.stories.length) peerStories.push(entry);
+    }
+    const owners = world.peersIn(me, peerStories);
+    for(const owner of [...owners.users, ...owners.chats]) {
+      if(wantHidden) owner.pFlags.stories_hidden = true;
     }
     return {
       _: 'stories.allStories',
@@ -41,7 +73,7 @@ export default {
       count: peerStories.length,
       state: String(world.now),
       peer_stories: peerStories,
-      ...world.peersIn(me, peerStories),
+      ...owners,
       stealth_mode: sw.viewerState(me).stealthMode
     };
   },

@@ -27,6 +27,10 @@ function reactionPage({reactions, count, nextOffset}) {
 }
 
 export const storiesBindings = Object.freeze({
+  getLatest: ['appStoriesManager', 'getPeerMaxStoryIds'],
+  refreshReadStories: ['appStoriesManager', 'refreshReadStories'],
+  setAllArchived: ['appStoriesManager', 'toggleAllStoriesHidden'],
+  setArchived: ['appStoriesManager', 'toggleStoriesHidden'],
   setLiked: ['appStoriesManager', 'sendReaction', ({peerId, storyId, liked}) => [
     peerId, storyId, liked ? {_: 'reactionEmoji', emoticon: '❤'} : undefined
   ]],

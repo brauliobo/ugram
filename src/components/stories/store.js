@@ -1,7 +1,9 @@
+import {toastNew} from '@components/toast';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
 import backend, {BACKEND_EVENTS} from '@backend';
 
-export function createStoriesStore() {
+export function createStoriesStore(hidden = false) {
+  const positions = new Map();
   const state = {peers: [], ready: false};
   const listeners = new Set();
   const peers = new Map();
@@ -18,7 +20,9 @@ export function createStoriesStore() {
   }
 
   function onNew({peerId, story, maxReadId}) {
+    if(!!positions.get(peerId) !== hidden) return;
     const peer = peers.get(peerId);
+    if(peer?.stories.some(item => item.id === story.id)) return;
     if(peer)
       peers.set(peerId, {...peer, stories: [...peer.stories, story]});
     else
@@ -55,7 +59,41 @@ export function createStoriesStore() {
     publish();
   }
 
+  function replacePeer(peerId, result) {
+    if(disposed || !!positions.get(peerId) !== hidden) return;
+    if(result.stories.length) {
+      addPeer({peerId, stories: result.stories, maxReadId: backend.model.story.maxReadId(result)});
+    } else peers.delete(peerId);
+    publish();
+  }
+
+  async function onPosition({peerId, position}) {
+    const archived = position?.type === 'archive';
+    positions.set(peerId, archived);
+    if(!position || archived !== hidden) {
+      if(peers.delete(peerId)) publish();
+    } else if(state.ready && !peers.has(peerId)) {
+      replacePeer(peerId, await backend.stories.getPeerStories(peerId));
+    }
+  }
+
+  async function refresh() {
+    if(document.hidden || !state.ready || !peers.size) return;
+    if(!hidden) await backend.stories.refreshReadStories();
+    const latest = await backend.stories.getLatest([...peers.keys()]);
+    for(const {peerId, maxId} of latest) {
+      const peer = peers.get(peerId);
+      if(peer && peer.stories.at(-1).id !== maxId) {
+        replacePeer(peerId, await backend.stories.getPeerStories(peerId, true));
+      }
+    }
+  }
+
+  const onFocus = () => refresh().catch(() => toastNew({langPackKey: 'Error.AnError'}));
+  window.addEventListener('focus', onFocus);
   const cleanups = [
+    () => window.removeEventListener('focus', onFocus),
+    backend.events.on(BACKEND_EVENTS.STORIES_POSITION, onPosition),
     backend.events.on(BACKEND_EVENTS.STORY_NEW, onNew),
     backend.events.on(BACKEND_EVENTS.STORY_UPDATE, onUpdate),
     backend.events.on(BACKEND_EVENTS.STORY_DELETED, onDelete),
@@ -64,10 +102,14 @@ export function createStoriesStore() {
 
   return {
     state,
+    hidden,
     async load() {
-      const page = await backend.stories.getAllStories({});
+      const page = await backend.stories.getAllStories({hidden});
       if(disposed) return;
-      page.peers.forEach(addPeer);
+      for(const peer of page.peers) {
+        positions.set(peer.peerId, hidden);
+        addPeer(peer);
+      }
       state.ready = true;
       publish();
     },
