@@ -8,7 +8,7 @@ import {
   enableReactions,
   reactToMessage,
   setChatReactions
-} from '../../telegramApi/world/contentReactions';
+} from '../../telegramApi/world/reactions';
 
 function toggleRadio(label) {
   const input = document.querySelector(`input[aria-label="${label}"]`);

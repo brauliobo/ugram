@@ -1,4 +1,4 @@
-import {appConfigReactionValues, configReactionFields} from '../world/contentReactions';
+import {appConfigReactionValues, configReactionFields} from '../world/reactions';
 
 function toJsonValue(value) {
   if(value === null || value === undefined) return {_: 'jsonNull'};

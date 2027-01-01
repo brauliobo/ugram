@@ -1,5 +1,5 @@
 import {expect, test} from '../telegram';
-import {registerWebPage} from '../../../src/tests/telegramApi/world/contentRichText';
+import {registerWebPage} from '../../../src/tests/telegramApi/world/richText';
 
 test('M13: reads formatted UTF-16/RTL/emoji text, expandable quotes, spoilers, code, math rich messages, Instant View, and link warnings', async({page, telegram, boot}) => {
   const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});

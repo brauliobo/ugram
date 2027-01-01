@@ -7,7 +7,7 @@ import {
   pollsOf,
   pollView,
   voteOnPoll
-} from '../world/contentPolls';
+} from '../world/polls';
 
 function pollRecordOf({world, me, error}, peerInput, msgId) {
   const target = world.peerFromInput(me, peerInput, error);

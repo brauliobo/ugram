@@ -1,5 +1,5 @@
 import {destination} from '../world/topics';
-import {sendPollOrTodoMedia} from '../world/contentPolls';
+import {sendPollOrTodoMedia} from '../world/polls';
 import {mediaOf} from '../world/media';
 import {sniffImageDimensions} from '../world/mediaBytes';
 

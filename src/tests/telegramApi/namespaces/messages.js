@@ -2,8 +2,8 @@ import {dialogsPage, messagesResult, orderedDialogPeers, samePeer, window} from 
 import {peerKey, peerUser} from '../world/entities';
 import {destination} from '../world/topics';
 import {getPeerSettings} from '../world/contacts';
-import {chargeStars} from '../world/contentReactions';
-import {applyTodoMediaEdit} from '../world/contentPolls';
+import {chargeStars} from '../world/reactions';
+import {applyTodoMediaEdit} from '../world/polls';
 
 const MAX_LENGTH = 4096;
 

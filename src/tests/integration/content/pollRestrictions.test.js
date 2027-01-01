@@ -2,7 +2,7 @@ import {boot} from '../app';
 import {openChat} from '../chat';
 import {all, until} from '../user';
 import {TelegramServer} from '../../telegramApi/server';
-import {attachPollToMessage, createPollRecord, pollResultsView, pollView} from '../../telegramApi/world/contentPolls';
+import {attachPollToMessage, createPollRecord, pollResultsView, pollView} from '../../telegramApi/world/polls';
 
 it('M16b: answers a quiz for its explanation and shows country and subscriber restriction notices', async() => {
   const server = new TelegramServer();

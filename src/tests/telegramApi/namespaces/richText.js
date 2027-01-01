@@ -1,4 +1,4 @@
-import {deepLinksOf, webPagesOf} from '../world/contentRichText';
+import {deepLinksOf, webPagesOf} from '../world/richText';
 import {messagesResult} from './pages';
 
 export default {

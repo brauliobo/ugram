@@ -2,7 +2,7 @@ import {boot} from '../app';
 import {openChat} from '../chat';
 import {all, until} from '../user';
 import {TelegramServer} from '../../telegramApi/server';
-import {pollsOf, voteOnPoll} from '../../telegramApi/world/contentPolls';
+import {pollsOf, voteOnPoll} from '../../telegramApi/world/polls';
 
 it('M16a: creates a multiple-choice poll, votes, views results and statistics, retracts, adds an option, and closes it', async() => {
   const server = new TelegramServer();

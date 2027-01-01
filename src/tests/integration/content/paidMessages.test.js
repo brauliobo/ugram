@@ -1,7 +1,7 @@
 import {boot} from '../app';
 import {openChat, peerUser, send} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
-import {setStarsBalance, starsBalance} from '../../telegramApi/world/contentReactions';
+import {setStarsBalance, starsBalance} from '../../telegramApi/world/reactions';
 
 it('M19b: sends paid messages and confirms a server price change before resending', async() => {
   const server = new TelegramServer();

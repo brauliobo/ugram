@@ -21,8 +21,10 @@ import messagesMessaging from './messagesMessaging';
 import payments from './payments';
 import phone from './phone';
 import phoneGroup from './phoneGroup';
+import polls from './polls';
 import premium from './premium';
 import reactions from './reactions';
+import richText from './richText';
 import shell from './shell';
 import stats from './stats';
 import stickers from './stickers';
@@ -32,4 +34,4 @@ import updates from './updates';
 import upload from './upload';
 import users from './users';
 
-export const namespaces = [account, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, contentPolls, contentReactions, contentRichText, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, premium, reactions, shell, stats, stickers, stories, topics, updates, upload, users];
+export const namespaces = [account, auth, bots, channels, channelsGroups, chatlist, communities, contacts, contactsActions, contentPolls, contentReactions, contentRichText, gifts, help, hostSettings, langpack, media, messages, messagesGroups, messagesMessaging, payments, phone, phoneGroup, polls, premium, reactions, richText, shell, stats, stickers, stories, topics, updates, upload, users];

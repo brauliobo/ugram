@@ -1,10 +1,12 @@
 import {CALL_ERRORS} from './errorsCalls';
 import {CHATLIST_ERRORS} from './errorsChatlist';
-import {CONTENT_ERRORS} from './errorsContent';
 import {GROUP_ERRORS} from './errorsGroups';
 import {MEDIA_ERRORS} from './errorsMedia';
 import {PAYMENT_ERRORS} from './errorsPayments';
 import {SHELL_ERRORS} from './errorsShell';
+import {POLL_ERRORS} from './errorsPolls';
+import {REACTION_ERRORS} from './errorsReactions';
+import {RICH_TEXT_ERRORS} from './errorsRichText';
 
 /**
  * Documented Telegram API RPC errors by method (core.telegram.org/api/errors).
@@ -34,11 +36,13 @@ const UNIVERSAL_ERROR_PATTERNS = [
 const METHOD_ERRORS = {
   ...CALL_ERRORS,
   ...CHATLIST_ERRORS,
-  ...CONTENT_ERRORS,
   ...GROUP_ERRORS,
   ...MEDIA_ERRORS,
   ...PAYMENT_ERRORS,
   ...SHELL_ERRORS,
+  ...POLL_ERRORS,
+  ...REACTION_ERRORS,
+  ...RICH_TEXT_ERRORS,
   'auth.sendCode': {
     PHONE_NUMBER_INVALID: 400,
     PHONE_NUMBER_BANNED: 400,

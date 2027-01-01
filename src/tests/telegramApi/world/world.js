@@ -3,8 +3,8 @@ import {Files} from './files';
 import {stickersOf} from './stickers';
 import {replyHeaderView} from './topics';
 import {groupView} from './groups';
-import {reactionsView, unreadReactionsCount} from './contentReactions';
-import {pollMediaView} from './contentPolls';
+import {reactionsView, unreadReactionsCount} from './reactions';
+import {pollMediaView} from './polls';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private

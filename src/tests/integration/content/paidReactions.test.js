@@ -9,7 +9,7 @@ import {
   setChatReactions,
   setStarsBalance,
   starsBalance
-} from '../../telegramApi/world/contentReactions';
+} from '../../telegramApi/world/reactions';
 
 it('M19a: previews paid reactions in this tab only, refunds on undo without leaving 0, commits final amount, and toggles privacy', async() => {
   const server = new TelegramServer();
