@@ -8,9 +8,8 @@ import {checkPassword} from '../world/srp';
 const app = {_: 'auth.sentCodeTypeApp', length: 5};
 const sms = {_: 'auth.sentCodeTypeSms', length: 5};
 
-/** The user whose second factor the session still owes. */
 function passwordOwner({world, session, error}) {
-  const user = world.users.get(session.passwordFor);
+  const user = world.users.get(session.userId ?? session.passwordFor);
   if(!user) {
     throw error('AUTH_KEY_UNREGISTERED');
   }

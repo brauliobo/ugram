@@ -37,6 +37,11 @@ export function twoStepPassword(password, {hint, email, prime = PRIME} = {}) {
   return {salt1, salt2, verifier: power(GENERATOR, x), hint, email, prime};
 }
 
+export function passwordFromSettings({new_algo, new_password_hash, hint}, email) {
+  const {salt1, salt2} = new_algo;
+  return {salt1, salt2, verifier: toNumber(new_password_hash), hint, email, prime: toNumber(new_algo.p)};
+}
+
 const algorithm = ({salt1, salt2, prime}) => ({
   _: 'passwordKdfAlgoSHA256SHA256PBKDF2HMACSHA512iter100000SHA256ModPow',
   salt1: new Uint8Array(salt1),

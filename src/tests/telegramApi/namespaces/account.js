@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
-import {unixTime} from '../world/login';
-import {checkPassword, passwordChallenge} from '../world/srp';
+import {HOME_DC, RELYING_PARTY, unixTime} from '../world/login';
+import {checkPassword, passwordChallenge, passwordFromSettings} from '../world/srp';
 import {getPeerTypeNotifySettings, globalPrivacy} from '../world/chatlist';
 import {extrasFor} from '../world/extras';
 import {mediaOf} from '../world/media';
@@ -10,7 +10,7 @@ import {settingsState} from '../world/settings';
 function defaultAuthorization(world, overrides = {}) {
   return {
     _: 'authorization',
-    pFlags: {current: true, ...(overrides.pFlags || {})},
+    pFlags: {},
     hash: 0,
     device_model: 'Browser',
     platform: 'web',
@@ -29,7 +29,7 @@ function defaultAuthorization(world, overrides = {}) {
 
 function accountSessions(world, me) {
   const account = world.account(me);
-  account.authorizations ??= [defaultAuthorization(world)];
+  account.authorizations ??= [defaultAuthorization(world, {pFlags: {current: true}})];
   account.authorizationTtlDays ??= 180;
   return account;
 }
@@ -40,7 +40,35 @@ export default {
     if(!user) {
       throw error('AUTH_KEY_UNREGISTERED');
     }
-    return passwordChallenge(session, user.password);
+    const challenge = passwordChallenge(session, user.password);
+    if(user.pendingPassword) challenge.email_unconfirmed_pattern = user.pendingPassword.email;
+    if(user.loginEmail) challenge.login_email_pattern = user.loginEmail.pattern;
+    return challenge;
+  },
+
+  'account.updatePasswordSettings'({password, new_settings: settings}, {world, me, session, error}) {
+    const user = world.users.get(me);
+    if(user.password) checkPassword(session, user.password, password, error);
+    else if(password._ !== 'inputCheckPasswordEmpty') throw error('PASSWORD_HASH_INVALID');
+    if(settings.new_password_hash) {
+      const email = settings.email ?? user.password?.email;
+      const next = settings.new_password_hash.length ? passwordFromSettings(settings, email) : undefined;
+      if(email && email !== user.password?.email) {
+        user.pendingPassword = next;
+        throw error('EMAIL_UNCONFIRMED_6');
+      }
+      user.password = next;
+    }
+    return true;
+  },
+
+  'account.confirmPasswordEmail'({code}, {world, me, error}) {
+    const user = world.users.get(me);
+    if(!user.pendingPassword) throw error('EMAIL_HASH_EXPIRED');
+    if(code !== '123456') throw error('CODE_INVALID');
+    user.password = user.pendingPassword;
+    delete user.pendingPassword;
+    return true;
   },
 
   'account.deleteAccount'(params, {world, me, session, error}) {
@@ -104,7 +132,26 @@ export default {
   },
 
   'account.getWebAuthorizations'(params, {world, me}) {
-    return {_: 'account.webAuthorizations', authorizations: settingsState(world, me).webAuthorizations, users: []};
+    const authorizations = settingsState(world, me).webAuthorizations;
+    const bots = new Set(authorizations.map((auth) => auth.bot_id));
+    return {
+      _: 'account.webAuthorizations',
+      authorizations,
+      users: Array.from(bots, (id) => world.userView(me, id))
+    };
+  },
+
+  'account.resetWebAuthorization'({hash}, {world, me, error}) {
+    const account = settingsState(world, me);
+    const index = account.webAuthorizations.findIndex((auth) => String(auth.hash) === String(hash));
+    if(index < 0) throw error('HASH_INVALID');
+    account.webAuthorizations.splice(index, 1);
+    return true;
+  },
+
+  'account.resetWebAuthorizations'(params, {world, me}) {
+    settingsState(world, me).webAuthorizations = [];
+    return true;
   },
 
   'account.getGlobalPrivacySettings'(params, {world, me}) {
@@ -137,6 +184,55 @@ export default {
 
   'account.getContentSettings'(params, {world, me}) {
     return settingsState(world, me).contentSettings;
+  },
+
+  'account.sendVerifyEmailCode'({purpose, email}, {session}) {
+    session.emailChange = {purpose: purpose._, email};
+    return {_: 'account.sentEmailCode', email_pattern: email, length: 6};
+  },
+
+  'account.verifyEmail'({purpose, verification}, {world, me, session, error}) {
+    if(session.emailChange?.purpose !== purpose._) throw error('EMAIL_VERIFY_EXPIRED');
+    if(verification.code !== '123456') throw error('CODE_INVALID');
+    const {email} = session.emailChange;
+    delete session.emailChange;
+    world.users.get(me).loginEmail = {pattern: email, resetPeriod: 86400};
+    return {_: 'account.emailVerified', email};
+  },
+
+  'account.initPasskeyRegistration'(params, {world, me, session}) {
+    const user = world.users.get(me);
+    const id = Buffer.from(`${user.dcId ?? HOME_DC}:${me}`).toString('base64url');
+    session.registrationChallenge = randomBytes(32).toString('base64url');
+    const publicKey = {
+      rp: {id: RELYING_PARTY, name: 'Telegram'},
+      user: {id, name: user.firstName, displayName: user.firstName},
+      challenge: session.registrationChallenge,
+      pubKeyCredParams: [{type: 'public-key', alg: -7}]
+    };
+    return {_: 'account.passkeyRegistrationOptions', options: {_: 'dataJSON', data: JSON.stringify({publicKey})}};
+  },
+
+  'account.registerPasskey'({credential}, {world, me, session}) {
+    const {id, response} = credential;
+    const client = JSON.parse(response.client_data.data);
+    if(client.type !== 'webauthn.create' || client.challenge !== session.registrationChallenge ||
+      new URL(client.origin).hostname !== RELYING_PARTY || !response.attestation_data.length) {
+      throw new Error('Invalid WebAuthn registration response');
+    }
+    delete session.registrationChallenge;
+    const passkey = {_: 'passkey', id, name: 'Platform passkey', date: world.now};
+    const passkeys = settingsState(world, me).passkeys;
+    passkeys.push(passkey);
+    return passkey;
+  },
+
+  'account.deletePasskey'({id}, {world, me}) {
+    const passkeys = settingsState(world, me).passkeys;
+    const index = passkeys.findIndex((passkey) => passkey.id === id);
+    if(index < 0) return false;
+    passkeys.splice(index, 1);
+    return true;
   },
 
   'account.getAccountTTL'() {

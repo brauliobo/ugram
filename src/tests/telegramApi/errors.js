@@ -418,6 +418,18 @@ const METHOD_ERRORS = {
     PEER_ID_INVALID: 400,
     SHORTCUT_ID_INVALID: 400
   },
+  'account.sendVerifyEmailCode': {EMAIL_NOT_ALLOWED: 400},
+  'account.verifyEmail': {CODE_INVALID: 400, EMAIL_VERIFY_EXPIRED: 400},
+  'account.updatePasswordSettings': {
+    EMAIL_UNCONFIRMED_6: 400,
+    PASSWORD_HASH_INVALID: 400,
+    SRP_ID_INVALID: 400
+  },
+  'account.confirmPasswordEmail': {
+    CODE_INVALID: 400,
+    EMAIL_HASH_EXPIRED: 400
+  },
+  'account.resetWebAuthorization': {HASH_INVALID: 400},
   'account.resetAuthorization': {
     FRESH_RESET_AUTHORISATION_FORBIDDEN: 406,
     HASH_INVALID: 400
