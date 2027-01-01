@@ -255,15 +255,15 @@ class IDBStorage {
             perf = performance.now();
             this.log(log + ': start');
         }
-        const timeout = setTimeout(() => {
-            this.log.error('transaction not finished', transaction, log);
-        }, 10000);
         const _db = this.idb.openDatabase();
         const db = _db instanceof Promise ? await _db : _db;
         let resolve, reject;
         const promise = new Promise((a, b) => [resolve, reject] = [a, b]);
         // * https://developer.chrome.com/blog/indexeddb-durability-mode-now-defaults-to-relaxed
         const transaction = db.transaction([storeName], mode, { durability: 'relaxed' });
+        const timeout = setTimeout(() => {
+            this.log.error('transaction not finished', transaction, log);
+        }, 10000);
         const onError = () => {
             clearTimeout(timeout);
             reject(transaction.error);
