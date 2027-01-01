@@ -36,6 +36,9 @@ export function installServiceWorker() {
     }
     const callbacks = listeners.get(type);
     callbacks?.forEach((cb) => cb(payload));
+    if(!task.payload.void && task.id !== undefined) {
+      emitToPage({type: 'result', id: seq++, payload: {taskId: task.id, result: undefined}});
+    }
   };
 
   const controller = {

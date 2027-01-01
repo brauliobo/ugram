@@ -120,7 +120,7 @@ export class RtmpCallsController extends EventListenerBase {
             return;
         const currentCall = this.currentCall;
         this.currentCall = undefined;
-        backend.calls.leaveRtmpCallStream(currentCall.call.id, true);
+        await backend.calls.leaveRtmpCallStream(currentCall.call.id, true);
         await backend.calls.hangUp(currentCall.call.id, discard ? true : currentCall.ssrc);
     }
     async isCurrentCallDead(checkJoined = false, triedRejoin = false) {

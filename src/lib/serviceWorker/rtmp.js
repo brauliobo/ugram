@@ -53,9 +53,12 @@ class RtmpStream {
             pendingStreams.delete(this.call.id);
             this.clearClock();
             this.clearDeadTimeout();
+            this._destroyed = true;
+            this._generation = 0;
             for(const timeout of this._timeouts) {
                 clearTimeout(timeout);
             }
+            this._timeouts.clear();
             if(this._opusDecoder !== undefined) {
                 this._opusDecoder.free();
             }
@@ -68,8 +71,6 @@ class RtmpStream {
             for(const reject of this._pendingRejects) {
                 reject(error);
             }
-            this._destroyed = true;
-            this._generation = 0;
             invokeVoidAll('rtmpStreamDestroyed', this.call.id);
         };
         this.onHlsTimeout = () => {
@@ -118,6 +119,9 @@ class RtmpStream {
         });
     }
     async fetchChunk(time, ignoreRequestedTime) {
+        if(this._destroyed) {
+            return;
+        }
         const log = this._log.bindPrefix('fetchChunk-' + time.toString());
         if(time.isNegative()) {
             // chunk does not exist (e.g. stream has just started)
@@ -145,6 +149,9 @@ class RtmpStream {
             }
         });
         const rtt = Date.now() - now;
+        if(this._destroyed) {
+            return;
+        }
         this.updateRtt(rtt);
         log(`ended fetch time=${time}, rtt=${rtt}`);
         // empty chunk (e.g. stream has just started)
@@ -216,6 +223,9 @@ class RtmpStream {
         } while(true);
     }
     async _replenishBuffer(maxChunks = 1, lastReplenishingPromise = this._lastReplenishingPromise) {
+        if(this._destroyed) {
+            return;
+        }
         const log = this._log.bindPrefix('replenishBuffer-' + this._replenishTempId++);
         this.removeStaleChunks();
         const thisGeneration = this._generation;
@@ -337,6 +347,9 @@ class RtmpStream {
         log('buffer replenished');
     }
     replenishBuffer(...args) {
+        if(this._destroyed) {
+            return Promise.resolve();
+        }
         const lastReplenishingPromise = this._lastReplenishingPromise;
         const promise = this._lastReplenishingPromise = (async() => {
             const originalPromise = this._replenishBuffer(...args);
@@ -349,7 +362,7 @@ class RtmpStream {
                 throw err;
             }
 })();
-        if((this._bufferSize - this._buffer.length) > 0 && this._lastRequestedTime.geq(bigInt.zero)) {
+        if(!this._destroyed && (this._bufferSize - this._buffer.length) > 0 && this._lastRequestedTime.geq(bigInt.zero)) {
             return Promise.all([promise, this.replenishBuffer()]).then(() => { });
         }
         return promise;
@@ -368,6 +381,10 @@ class RtmpStream {
         let retries = 0;
         let timeout;
         const retry = () => {
+            if(this._destroyed) {
+                promise.reject(new Error('destroyed'));
+                return;
+            }
             if(retries > 3) {
                 promise.reject(new Error('Failed to fetch state'));
                 return;

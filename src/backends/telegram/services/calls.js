@@ -56,9 +56,8 @@ export function createCallsService(context, privateTransport) {
     updateParticipant: (options) => groupTransport.updateParticipant(options),
     leavePresentation: (options) => groupTransport.leavePresentation(options),
     watchGroupLiveness: (options) => groupTransport.watchGroupLiveness(options),
-    leaveRtmpCallStream: (callId, isEnd) => {
-      requireTelegramProxy('calls.leaveRtmpCallStream').serviceMessagePort.invokeVoid('leaveRtmpCall', [callId, isEnd]);
-    },
+    leaveRtmpCallStream: (callId, isEnd) =>
+      requireTelegramProxy('calls.leaveRtmpCallStream').serviceMessagePort.invoke('leaveRtmpCall', [callId, isEnd]),
     onRtmpStreamDestroyed: (listener) =>
       subscribeTelegramServicePortEvent('rtmpStreamDestroyed', listener),
     onRtmpStreamTime: (listener) =>
