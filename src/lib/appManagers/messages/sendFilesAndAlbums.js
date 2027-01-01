@@ -636,7 +636,6 @@ export class MessagesSendFilesAndAlbumsMixin {
       if(caption) {
           [caption, entities] = parseMarkdown(caption, entities);
       }
-      let sendEntities = this.getInputEntities(entities);
       const log = this.log.bindPrefix('sendGrouped');
       log(options);
       const groupId = options.stars ? undefined : '' + ++this.groupedTempId;
@@ -811,23 +810,19 @@ export class MessagesSendFilesAndAlbumsMixin {
               // @ts-ignore
               inputMedia[property] = (_a = originalInputMedia[property]) !== null && _a !== void 0 ? _a : inputMedia[property];
           });
-          const inputSingleMedia = {
+          return {
               _: 'inputSingleMedia',
               media: inputMedia,
-              random_id: message === null || message === void 0 ? void 0 : message.random_id,
-              message: caption,
-              entities: sendEntities
+              random_id: message.random_id,
+              message: ''
           };
-          // * only 1 caption for all inputs
-          if(caption) {
-              caption = '';
-              sendEntities = undefined;
-          }
-          return inputSingleMedia;
       });
       return Promise.all(promises).then((inputs) => {
           var _a;
           inputs = inputs.filter(Boolean);
+          if(!inputs.length) return;
+          inputs[0].message = caption;
+          inputs[0].entities = this.getInputEntities(entities);
           if(options.stars) {
               const spliced = inputs.splice(1, Infinity);
               inputs[0].media = {
