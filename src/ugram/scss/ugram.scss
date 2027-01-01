@@ -348,6 +348,10 @@ html.is-ugram-ux-swift {
     contain: layout style;
   }
 
+  :is(.ugram-shell-detail-pane, #column-center) {
+    overflow: clip;
+  }
+
   :is(.ugram-shell-list-pane, #column-left, #column-right, #folders-sidebar) {
     background: var(--ugram-shell-sidebar-background);
   }
