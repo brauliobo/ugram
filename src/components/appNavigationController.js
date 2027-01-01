@@ -14,6 +14,9 @@ export class AppNavigationController {
         this.escapeHandlers = [];
         this.onNavigate = (event) => {
             var _a, _b;
+            if(event.navigationType === 'reload') {
+                this.modificationQueue.length = 0;
+            }
             (_a = this.modificationResolve) === null || _a === void 0 ? void 0 : _a.call(this);
             const log = this.log.bindPrefix('navigate');
             // debugger;
@@ -453,7 +456,8 @@ export class AppNavigationController {
         this.modificationBusy = true;
         setTimeout(() => {
             const callback = this.modificationQueue.shift();
-            if (!callback) {
+            if(!callback) {
+                this.modificationBusy = false;
                 return;
             }
             this.modificationResolve = () => {
