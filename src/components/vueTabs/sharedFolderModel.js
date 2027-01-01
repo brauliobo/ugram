@@ -11,10 +11,6 @@ export const SharedFolderRejection = {
   unavailable: 'unavailable'
 };
 
-export function createSharedFolderTabProps(options) {
-  return options;
-}
-
 function peerKey(peerId) {
   return String(peerId);
 }
