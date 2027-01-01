@@ -568,10 +568,6 @@ messages.uploadImportedMedia
 messages.uploadMedia
 messages.viewSponsoredMessage
 payments.applyGiftCode
-payments.assignAppStoreTransaction
-payments.assignPlayMarketTransaction
-payments.botCancelStarsSubscription
-payments.canPurchaseStore
 payments.changeStarsSubscription
 payments.checkCanSendGift
 payments.checkGiftCode
@@ -582,7 +578,6 @@ payments.craftStarGift
 payments.createStarGiftCollection
 payments.deleteStarGiftCollection
 payments.editConnectedStarRefBot
-payments.exportInvoice
 payments.fulfillStarsSubscription
 payments.getBankCardData
 payments.getConnectedStarRefBot
@@ -618,7 +613,6 @@ payments.getSuggestedStarRefBots
 payments.getUniqueStarGift
 payments.getUniqueStarGiftValueInfo
 payments.launchPrepaidGiveaway
-payments.refundStarsCharge
 payments.reorderStarGiftCollections
 payments.resolveStarGiftOffer
 payments.saveStarGift

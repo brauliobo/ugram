@@ -13,6 +13,14 @@ export function createVerificationIframe(options) {
   return result;
 }
 
+export function verifyPayment(url, openPathAfter) {
+  return new Promise((resolve, reject) => {
+    const popup = new PopupPaymentVerification(url, openPathAfter);
+    popup.addEventListener('finish', resolve);
+    popup.addEventListener('close', () => reject(new Error('Payment not finished')));
+  });
+}
+
 export default class PopupPaymentVerification {
   constructor(url, openPathAfter) {
     this.url = url;

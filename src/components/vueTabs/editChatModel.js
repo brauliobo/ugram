@@ -165,6 +165,7 @@ export function createEditChatController(options) {
   let chatFull;
   let title = '';
   let about = '';
+  let affiliateJoin = false;
   let isBroadcastValue = false;
   let topics = false;
   let autotranslation = false;
@@ -234,7 +235,7 @@ export function createEditChatController(options) {
       (!channel || isAdmin || isCreator || (!isBroadcastValue && canViewMembers));
     const canViewRecentActions = !!channel && (isAdmin || isCreator || backend.model.peer.hasRights(currentChat, ChatRight.JUST_ADMIN));
     const canViewKicked = !!channel && (isBroadcastValue || backend.model.peer.isMegagroup(channel)) && (isAdmin || isCreator);
-    const canViewAffiliates = !!channel &&
+    const canViewAffiliates = affiliateJoin && !!channel &&
       isBroadcastValue &&
       !isMonoforum &&
       (backend.model.peer.hasRights(currentChat, ChatRight.POST_MESSAGES) || canChangeInfo);
@@ -410,6 +411,11 @@ export function createEditChatController(options) {
         updateFlags();
 
         const extraRequests = [];
+        if(isBroadcastValue && backend.supports('payments.stars')) {
+          extraRequests.push(backend.session.getAvailability().then((availability) => {
+            affiliateJoin = availability.affiliateJoin;
+          }));
+        }
         const linkedDiscussionPeerId = backend.model.peer.linkedDiscussionPeerId(chatFull);
         if(linkedDiscussionPeerId) {
           extraRequests.push(

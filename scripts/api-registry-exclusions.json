@@ -104,6 +104,30 @@
     "reason": "Bot inline-query result response endpoint; it is called by bot servers, not user-account clients."
   },
   {
+    "method": "payments.assignAppStoreTransaction",
+    "reason": "Requires an Apple App Store purchase receipt."
+  },
+  {
+    "method": "payments.assignPlayMarketTransaction",
+    "reason": "Requires a Google Play Billing purchase receipt."
+  },
+  {
+    "method": "payments.botCancelStarsSubscription",
+    "reason": "The bot subscription protocol requires the receiving bot’s payment charge ID. Subscribers use payments.changeStarsSubscription."
+  },
+  {
+    "method": "payments.canPurchaseStore",
+    "reason": "Preflight for platform store billing. Web checkout uses payment forms."
+  },
+  {
+    "method": "payments.exportInvoice",
+    "reason": "Telegram restricts invoice link creation to bot sessions."
+  },
+  {
+    "method": "payments.refundStarsCharge",
+    "reason": "Telegram restricts Stars charge refunds to the receiving bot."
+  },
+  {
     "method": "smsjobs.finishJob",
     "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
   },

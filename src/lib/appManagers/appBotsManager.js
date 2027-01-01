@@ -273,6 +273,17 @@ export default class AppBotsManager extends AppManager {
             url
         });
     }
+    async getAffiliateProgram(botId) {
+        const [profile, config] = await Promise.all([
+            this.appProfileManager.getProfile(botId, true),
+            this.apiManager.getAppConfig()
+        ]);
+        return {
+            program: profile.starref_program,
+            min: config.starref_min_commission_permille ?? 1,
+            max: config.starref_max_commission_permille ?? 900
+        };
+    }
     updateBotStarRefProgram({botId, commissionPermille, durationMonths} = {}) {
         return this.apiManager.invokeApiSingleProcess({
             method: 'bots.updateStarRefProgram',
@@ -283,6 +294,8 @@ export default class AppBotsManager extends AppManager {
                 duration_months: durationMonths
             },
             processResult: (program) => {
+                const profile = this.appProfileManager.getCachedFullUser(botId);
+                if(profile) profile.starref_program = program;
                 this.rootScope.dispatchEvent('bot_star_ref_program_update', {botId, program});
                 return program;
             }

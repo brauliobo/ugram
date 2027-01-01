@@ -7,7 +7,9 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
-import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
+import StateBlock from '@/vue/common/layout/StateBlock.vue';
+import {formatWalletAmount} from '@/vue/settings/formatWalletAmount';
+import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
@@ -17,14 +19,16 @@ const paymentForm = computed(() => props.popupProps.paymentForm);
 const transaction = computed(() => props.popupProps.transaction);
 const subscription = computed(() => props.popupProps.subscription);
 const chatInvite = computed(() => props.popupProps.chatInvite);
-const amount = computed(() => {
-  if(paymentForm.value) return paymentForm.value.invoice?.prices?.[0]?.amount || 0;
-  if(chatInvite.value) return backend.model.chatInvite.linkDetails(chatInvite.value)?.subscription?.amount || 0;
-  if(subscription.value) return subscription.value.pricing?.amount || 0;
-  return transaction.value ? backend.model.payment.formatStarsAmount(transaction.value.amount) : 0;
+const price = computed(() => {
+  if(subscription.value) return subscription.value.price;
+  const ton = props.popupProps.ton || paymentForm.value?.invoice?.currency === backend.constants.cryptoCurrency;
+  const value = props.popupProps.price;
+  const amount = transaction.value ? formatWalletAmount(transaction.value.amount, ton) :
+    ton ? formatNanoton(value, 9) : value;
+  return amount + (ton ? ' TON' : ' ★');
 });
 const isReceipt = computed(() => props.popupProps.isReceipt);
-const isCancelSubscription = computed(() => !!(subscription.value && !backend.model.payment.isSubscriptionCanceled(subscription.value)));
+const isCancelSubscription = computed(() => subscription.value && !subscription.value.canceled && !subscription.value.canRejoin);
 const titleKey = computed(() => {
   if(subscription.value) return 'Stars.Subscription';
   if(chatInvite.value) return 'Stars.Subscribe.Title';
@@ -36,7 +40,8 @@ const titleKey = computed(() => {
 const confirmKey = computed(() => {
   if(isReceipt.value) return 'OK';
   if(chatInvite.value) return 'Stars.Subscribe.Button';
-  if(subscription.value) return backend.model.payment.isSubscriptionCanceled(subscription.value) ? 'Stars.Subscription.Renew' : 'Stars.Subscription.Cancel';
+  if(subscription.value?.canRejoin) return 'Stars.Subscription.Rejoin';
+  if(subscription.value) return subscription.value.canceled ? 'Stars.Subscription.Renew' : 'Stars.Subscription.Cancel';
   return 'Stars.ConfirmPurchaseButton';
 });
 
@@ -74,20 +79,27 @@ PopupLayout.stars-pay-popup(
   Stack(direction="column" align="center" gap="md" full-width)
     .stars-pay-illustration(aria-hidden="true") ⭐
     h2.stars-pay-title {{ t(titleKey) }}
-    p.stars-pay-subtitle {{ t(isReceipt ? 'Stars.TransactionTOS' : 'StarsConfirmPurchaseText', [numberThousandSplitterForStars(amount)]) }}
-    Section.stars-pay-details(v-if="transaction || subscription" variant="subtle" :padded="false" gap="none")
-      Row(compact bordered :title="t('StarsTransactionDate')" :value="transaction?.date || backend.model.payment.subscriptionUntil(subscription) || ''")
+    strong {{ price }}
+    p.stars-pay-subtitle(v-if="subscription") {{ subscription.name }} · {{ subscription.status }}
+    p(v-if="subscription?.title") {{ subscription.title }}
+    p(v-if="subscription?.ended") {{ t('Stars.Subscription.Ended') }}
+    p(v-if="subscription?.missingBalance") {{ t('Stars.Subscription.Balance') }}
+    p(v-if="transaction?.title || paymentForm?.title") {{ transaction?.title || paymentForm?.title }}
+    StateBlock(v-if="popupProps.failed" kind="error" compact :message="t('Error.AnError')")
+    Section.stars-pay-details(v-if="transaction" variant="subtle" :padded="false" gap="none")
+      Row(compact bordered :title="t('StarsTransactionDate')" :value="new Date(transaction.date * 1000).toLocaleString()")
       Row(v-if="transaction?.id" compact bordered :title="t('StarsTransactionID')" :value="transaction.id")
   template(#footer="")
     Stack(direction="row" justify="center" full-width)
       Button.stars-pay-confirm(
+        v-if="!subscription?.expired && !subscription?.ended"
         :variant="isCancelSubscription ? 'danger-solid' : 'primary'"
         size="lg"
         :disabled="submitting"
         :loading="submitting"
         test-id="stars-pay-confirm"
         @click="submit"
-      ) {{ t(confirmKey, [numberThousandSplitterForStars(amount)]) }}
+      ) {{ t(confirmKey, [price]) }}
 </template>
 
 <style scoped>

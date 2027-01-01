@@ -68,5 +68,7 @@ it('shows zero Stars balance as 0, updates live on top up and server changes, an
   await user.gone('[data-testid="settings-wallet-load-more"]');
   expect(all('[data-testid="settings-wallet-history"] .settings-overview-transaction')).toHaveLength(38);
   await user.see('[data-testid="settings-wallet-history"] .settings-overview-transaction', 'Stars Top Up');
+  pw.creditStars(alice.id, 10, {title: 'New bonus'});
+  await user.see('[data-testid="settings-wallet-balance"]', String(expectedAfterLive + 10));
   expect(server.requestsOf('payments.getStarsTransactions').map((req) => req.params.offset)).toEqual(['', '30']);
 });

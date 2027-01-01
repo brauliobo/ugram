@@ -1,4 +1,6 @@
 <script setup>
+import StarsSubscriptions from '@components/popups/StarsSubscriptions.vue';
+import StarsTransactionRow from '@components/popups/StarsTransactionRow.vue';
 import {computed, nextTick, onBeforeUnmount, ref, watch} from 'vue';
 import appNavigationController from '@components/appNavigationController';
 import {getOverlayRoot} from '@helpers/appWindow';
@@ -205,10 +207,16 @@ Teleport(:to="overlayRoot")
           .settings-overview-balance(data-testid="settings-wallet-balance")
             span {{ t('StarsBalance') }}
             strong {{ state.walletBalance }}
+          StarsSubscriptions(v-if="!state.ton" :t="t")
+          h3 {{ t('StarsTransactionsAll') }}
           .settings-overview-history(v-if="state.history.length" data-testid="settings-wallet-history")
-            .settings-overview-transaction(v-for="transaction in state.history" :key="transaction.id")
-              span {{ transaction.title }}
-              strong(:class="{incoming: transaction.incoming}") {{ transaction.incoming ? '+' : '' }}{{ transaction.amount }}
+            StarsTransactionRow.settings-overview-transaction(
+              v-for="transaction in state.history"
+              :key="transaction.id"
+              :transaction="transaction"
+              :ton="state.ton"
+              :t="t"
+            )
           StateBlock(v-else-if="!state.loading" kind="empty" :message="t('NoResult')" compact)
           Button(
             v-if="state.historyOffset"
@@ -297,8 +305,7 @@ Teleport(:to="overlayRoot")
   text-align: center;
 }
 
-.settings-overview-balance,
-.settings-overview-transaction {
+.settings-overview-balance {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -310,14 +317,6 @@ Teleport(:to="overlayRoot")
   border-radius: var(--ds-radius-lg);
   background: var(--surface-color);
   font-size: var(--ds-text-xl-lg);
-}
-
-.settings-overview-transaction + .settings-overview-transaction {
-  border-top: var(--ds-border);
-}
-
-.settings-overview-transaction .incoming {
-  color: var(--success-color);
 }
 
 .settings-overview-selected-gift {

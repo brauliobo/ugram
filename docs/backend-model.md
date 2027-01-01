@@ -703,10 +703,9 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `invoice.pFlags.phone_requested` | `backend.model.payment.isPhoneRequested` | `boolean` |
 | `invoice.pFlags.email_requested` | `backend.model.payment.isEmailRequested` | `boolean` |
 | `invoice.pFlags.shipping_address_requested` | `backend.model.payment.isShippingAddressRequested` | `boolean` |
-| `starsSubscription.pFlags.canceled` | `backend.model.payment.isSubscriptionCanceled` | `boolean` |
-| `starsSubscription.until_date` | `backend.model.payment.subscriptionUntil` | `number \| undefined` |
 | `starsTransaction.pFlags.gift` | `backend.model.payment.isTransactionGift` | `boolean` |
 | `starsTransaction.pFlags.reaction` | `backend.model.payment.isTransactionReaction` | `boolean` |
+| `starsTransaction.pFlags.refund` | `backend.model.payment.isTransactionRefund` | `boolean` |
 | `starsRevenueStatus.pFlags.withdrawal_enabled` | `backend.model.payment.isWithdrawalEnabled` | `boolean` |
 | `starsTransaction.subscription_period` | `backend.model.payment.transactionSubscriptionPeriod` | `number \| undefined` |
 | `dataJSON` | `backend.model.payment.isDataJson` | `boolean` |
@@ -720,6 +719,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `account.tmpPassword` | `backend.model.payment.temporaryPasswordDetails` | `{tmpPassword, validUntil} \| undefined` |
 | `payments.starsRevenueStatus` fields | `backend.model.payment.revenueStatusDetails` | `{currentBalance, availableBalance, overallRevenue, nextWithdrawalAt} \| undefined` |
 | `payments.connectedStarRefBots` / `payments.suggestedStarRefBots` items | `backend.model.payment.starRefBots` | `Array<{url, botPeerId, revenue}>` |
+| Stars subscriptions and continuation offset | `backend.model.payment.starsSubscriptionsPage` | `{items, nextOffset}` |
 | `payments.starsTransactions` history page | `backend.model.payment.starsTransactionsPage` | `{items, nextOffset}` |
 | `premium.boostsStatus` counts | `backend.model.payment.boostsStatusDetails` | `{level, boosts, currentLevelBoosts, nextLevelBoosts} \| undefined` |
 | `premium.myBoosts` entries | `backend.model.payment.myBoostsList` | `Array<{slot, peerId, expires, cooldownUntilDate}>` |

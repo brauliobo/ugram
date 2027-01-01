@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
+import {SUPPORTED_NATIVE_PROVIDERS} from '@components/popups/paymentCheckoutModel';
 import {createVerificationIframe} from './paymentVerification';
 import cardFormattingPatterns from '@helpers/cards/cardFormattingPatterns';
 import formatInputValueByPattern from '@helpers/cards/formatInputValueByPattern';
@@ -35,7 +36,7 @@ let webView;
 const form = computed(() => props.popupProps.paymentForm);
 const formDetails = computed(() => backend.model.payment.formDetails(form.value));
 const canSaveCredentials = computed(() => backend.model.payment.canSaveCredentials(form.value));
-const native = computed(() => ['stripe', 'smartglocal'].includes(formDetails.value.nativeProvider) && !props.popupProps.method);
+const native = computed(() => SUPPORTED_NATIVE_PROVIDERS.has(formDetails.value.nativeProvider) && !props.popupProps.method);
 const nativeParams = computed(() => formDetails.value.nativeParams || {});
 const countries = computed(() => (I18n.countriesList || []).filter((item) => !backend.model.auth.isCountryHidden(item)));
 const countryOptions = computed(() => countries.value.map((item) => ({

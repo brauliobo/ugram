@@ -6,6 +6,12 @@ export const PAYMENT_ERRORS = {
     SRP_ID_INVALID: 400,
     SRP_PASSWORD_CHANGED: 400
   },
+  'bots.updateStarRefProgram': {
+    BOT_INVALID: 400,
+    STARREF_AWAITING_END: 400,
+    STARREF_PERMILLE_INVALID: 400,
+    STARREF_PERMILLE_TOO_LOW: 400
+  },
   'payments.getGiveawayInfo': {MESSAGE_ID_INVALID: 400},
   'payments.getUniqueStarGiftValueInfo': {STARGIFT_SLUG_INVALID: 400},
   'payments.sendStarGiftOffer': {STARGIFT_SLUG_INVALID: 400},

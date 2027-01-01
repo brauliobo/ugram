@@ -9,6 +9,13 @@ function titleForPeer(botPeerId) {
   return botPeerId ? Promise.resolve(backend.peers.get(botPeerId)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
 }
 
+function affiliateRows(result) {
+  return Promise.all(backend.model.payment.starRefBots(result).map(async(item) => ({
+    ...item,
+    title: await titleForPeer(item.botPeerId)
+  })));
+}
+
 export class StarsRevenueController {
   constructor(options = {}) {
     this.options = options;
@@ -45,6 +52,8 @@ export class StarsRevenueController {
   layoutProps() {
     return {
       ...this.state,
+      tab: this.options.tab,
+      peerId: this.peerId,
       onAds: () => this.openAds(),
       onConnect: (item) => this.connect(item),
       onCurrency: (ton) => this.loadStats(ton),
@@ -125,15 +134,7 @@ export class StarsRevenueController {
         backend.payments.getSuggestedStarRefBots({peerId: this.peerId})
       ]);
       if(version !== this.affiliatesVersion) return;
-      const connected = await Promise.all(backend.model.payment.starRefBots(connectedResult).map(async(item) => ({
-        ...item,
-        title: await titleForPeer(item.botPeerId)
-      })));
-      if(version !== this.affiliatesVersion) return;
-      const suggested = await Promise.all(backend.model.payment.starRefBots(suggestedResult).map(async(item) => ({
-        ...item,
-        title: await titleForPeer(item.botPeerId)
-      })));
+      const [connected, suggested] = await Promise.all([affiliateRows(connectedResult), affiliateRows(suggestedResult)]);
       if(version !== this.affiliatesVersion) return;
       this.update({connected, loadingAffiliates: false, suggested});
     }
@@ -176,6 +177,7 @@ export class StarsRevenueController {
 
   async show() {
     this.popup.show();
+    this.loadTab(this.options.tab);
     await this.loadStats(!!this.options.ton);
     return this;
   }

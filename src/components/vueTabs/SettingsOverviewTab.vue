@@ -71,7 +71,7 @@ const showInterfaceScaleSection = computed(() => matchesSettingsQuery([
 
 const showPremiumRow = computed(() => matchesSettingsQuery(['Premium.Boarding.Title'], settingsSearchQuery.value, t));
 const showBusinessRow = computed(() => matchesSettingsQuery(['Telegram Business'], settingsSearchQuery.value, (value) => value));
-const showStarsRow = computed(() => !!starsBalance.value && matchesSettingsQuery(['MenuTelegramStars'], settingsSearchQuery.value, t));
+const showStarsRow = computed(() => starsBalance.value !== undefined && matchesSettingsQuery(['MenuTelegramStars'], settingsSearchQuery.value, t));
 const showTonRow = computed(() => showTonStars.value && matchesSettingsQuery(['MenuTelegramStarsTon'], settingsSearchQuery.value, t));
 const showSendGiftRow = computed(() => matchesSettingsQuery(['Chat.Menu.SendGift'], settingsSearchQuery.value, t));
 const showServicesSection = computed(() => !premiumBlocked.value && (
@@ -88,9 +88,9 @@ const profileController = createSettingsOverviewProfileController({
   peerId: backend.session.peekMyId()
 });
 
-function t(key) {
+function t(key, args) {
   languageVersion.value;
-  return i18nAdapter.t(key);
+  return i18nAdapter.t(key, args);
 }
 
 function setSetting(path, value) {
@@ -154,6 +154,7 @@ async function updateActiveSessions(overwrite = false) {
 }
 
 async function loadStars(overwrite = false) {
+  if(!backend.supports('payments.stars')) return;
   const [starsStatus, tonStatus] = await Promise.all([
     backend.payments.getStarsStatus(overwrite),
     backend.payments.getStarsStatusTon(overwrite)

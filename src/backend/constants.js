@@ -25,6 +25,8 @@ export const REAL_FOLDERS = new Set([FOLDER_ID_ALL, FOLDER_ID_ARCHIVE]);
 export const START_LOCAL_ID = Math.max(...Array.from(REAL_FOLDERS)) + 1;
 
 export const DEFAULT_SESSION_AVAILABILITY = Object.freeze({
+  affiliateSetup:        false,
+  affiliateJoin:         false,
   ageVerification:       false,
   autoArchive:           false,
   autoTranslate:         false,

@@ -118,6 +118,20 @@ export default {
     };
   },
 
+  'bots.updateStarRefProgram'({bot, commission_permille, duration_months}, {world, me, error}) {
+    const user = getBotUser(world, me, bot, error, 'BOT_INVALID');
+    if(user.ownerId !== me) throw error('BOT_INVALID');
+    if(user.program?.end_date) throw error('STARREF_AWAITING_END');
+    if(commission_permille === 0 && user.program) {
+      user.program.end_date = world.now + 86400;
+    } else {
+      if(commission_permille < 1 || commission_permille > 900) throw error('STARREF_PERMILLE_INVALID');
+      if(commission_permille < user.program?.commission_permille) throw error('STARREF_PERMILLE_TOO_LOW');
+      user.program = {_: 'starRefProgram', bot_id: user.id, commission_permille, duration_months};
+    }
+    return user.program;
+  },
+
   'bots.getBotInfo'({bot}, {world, me, error}) {
     const botUser = bot ? getBotUser(world, me, bot, error) : world.users.get(me);
     const state = settingsState(world, botUser.id);

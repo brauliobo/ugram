@@ -141,6 +141,7 @@ export class PaymentsWorld {
         starsTransactions: [],
         tonTransactions: [],
         subscriptions: [],
+        issuers: new Map(),
         savedInfo: undefined,
         savedCredentials: [],
         savedGifts: []
@@ -292,6 +293,7 @@ export class PaymentsWorld {
     suggestedTipAmounts,
     termsUrl,
     providerId,
+    nativeProvider,
     url = 'about:blank'
   }) {
     return {
@@ -299,6 +301,7 @@ export class PaymentsWorld {
       providerId: providerId ?? botId,
       title,
       description,
+      nativeProvider,
       url,
       invoice: {
         _: 'invoice',

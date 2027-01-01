@@ -16,6 +16,8 @@ it('opens a slug invoice link directly through payments.getPaymentForm and compl
     description: 'Single roast 500g',
     currency: 'USD',
     prices: [{label: 'Espresso', amount: 1500}],
+    suggestedTipAmounts: [100],
+    maxTipAmount: 200,
     nameRequested: true,
     test: true
   });
@@ -59,7 +61,15 @@ it('opens a slug invoice link directly through payments.getPaymentForm and compl
   await user.click('[data-testid="payment-checkout-submit"]');
   await user.see('[data-testid="payment-checkout-popup-content"] [role="alert"]', 'PAYMENT_FAILED');
 
-  await user.click('[data-testid="payment-checkout-submit"]');
+  const hold = server.hold('payments.sendPaymentForm');
+  const pay = await user.click('[data-testid="payment-checkout-submit"]');
+  await hold.next();
+  const tip = await user.see('.payment-item-tips-tip');
+  tip.click();
+  expect(tip.disabled).toBe(true);
+  expect(pay.disabled).toBe(true);
+  pay.click();
+  hold.release();
   await user.gone('[data-testid="payment-checkout-popup-content"]');
 
   const payReqs = server.requestsOf('payments.sendPaymentForm');

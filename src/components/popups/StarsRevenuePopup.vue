@@ -1,4 +1,6 @@
 <script setup>
+import StarsTransactionRow from '@components/popups/StarsTransactionRow.vue';
+import {copyTextToClipboard} from '@helpers/clipboard';
 import {computed, onBeforeUnmount, ref} from 'vue';
 import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
@@ -9,13 +11,12 @@ import Stack from '@/vue/common/layout/Stack.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import TextField from '@/vue/common/inputs/TextField.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
-import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
-import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
+import {formatWalletAmount} from '@/vue/settings/formatWalletAmount';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
-const tab = ref('overview');
+const tab = ref(props.popupProps.tab || 'overview');
 const ton = ref(!!props.popupProps.ton);
 const amount = ref('');
 const withdrawing = ref(false);
@@ -24,18 +25,14 @@ const status = computed(() => stats.value?.status);
 const statusDetails = computed(() => backend.model.payment.revenueStatusDetails(status.value));
 const transactions = computed(() => props.popupProps.transactions || []);
 const connected = computed(() => props.popupProps.connected || []);
+const link = ref();
+const resolving = ref(false);
+const linkError = ref();
 const suggested = computed(() => props.popupProps.suggested || []);
 const loading = computed(() => props.popupProps.loading);
 const error = computed(() => props.popupProps.error);
 const available = computed(() => statusDetails.value?.availableBalance || 0);
-const availableNumber = computed(() => {
-  const value = available.value;
-  if(!value)
-    return 0;
-  if(typeof value === 'object')
-    return Number(value.amount || 0) + Number(value.nanos || 0) / 1e9;
-  return Number(value);
-});
+const availableNumber = computed(() => statusDetails.value ? backend.model.payment.formatStarsAmount(available.value) : 0);
 const withdrawalEnabled = computed(() => backend.model.payment.isWithdrawalEnabled(status.value));
 
 function t(key, args) {
@@ -44,12 +41,24 @@ function t(key, args) {
 }
 
 function formatAmount(value) {
-  if(!value)
-    return '0';
-  if(ton.value)
-    return formatNanoton(String(typeof value === 'object' ? value.amount || 0 : value));
-  const number = typeof value === 'object' ? Number(value.amount || 0) + Number(value.nanos || 0) / 1e9 : Number(value);
-  return numberThousandSplitterForStars(Math.round(number));
+  return formatWalletAmount(value, ton.value);
+}
+
+async function resolveLink(item) {
+  if(resolving.value) return;
+  resolving.value = true;
+  link.value = undefined;
+  linkError.value = undefined;
+  try {
+    const result = await backend.payments.getConnectedStarRefBot(props.popupProps.peerId, item.botPeerId);
+    const current = backend.model.payment.starRefBots(result).find((bot) => bot.url === item.url);
+    if(current) link.value = current.url;
+    else linkError.value = 'AffiliateProgramDisconnected';
+  } catch{
+    linkError.value = 'Error.AnError';
+  } finally {
+    resolving.value = false;
+  }
 }
 
 function selectTab(nextTab) {
@@ -164,13 +173,13 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
     template(v-else-if="tab === 'transactions'")
       StateBlock(v-if="!transactions.length" kind="empty" compact :message="t('StarsRevenueNoTransactions')")
       Stack(v-else gap="xs" full-width)
-        Row.stars-revenue-row(
+        StarsTransactionRow.stars-revenue-row(
           v-for="transaction in transactions"
-          :key="transaction.id || transaction.date"
-          compact
-          single-line
-          :title="transaction.title || t('TelegramStars')"
-          :value="formatAmount(transaction.amount)"
+          :key="transaction.id"
+          :peer-id="props.popupProps.peerId"
+          :transaction="transaction"
+          :ton="ton"
+          :t="t"
         )
       Button(
         v-if="props.popupProps.onLoadMore && props.popupProps.hasMore"
@@ -181,7 +190,9 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
         @click="props.popupProps.onLoadMore()"
       ) {{ t(props.popupProps.loadingMore ? 'Loading' : 'More') }}
     template(v-else)
-      StateBlock(v-if="!connected.length && !suggested.length" kind="empty" compact :message="t('StarsRevenueNoAffiliates')")
+      StateBlock(v-if="resolving || props.popupProps.loadingAffiliates" kind="loading" compact :message="t('Loading')")
+      StateBlock(v-else-if="linkError" kind="error" compact :message="t(linkError)")
+      StateBlock(v-else-if="!connected.length && !suggested.length" kind="empty" compact :message="t('StarsRevenueNoAffiliates')")
       section(v-if="connected.length")
         SectionHeader(variant="accent" :title="t('StarsRevenueConnected')")
         Stack(gap="xs" full-width)
@@ -191,18 +202,25 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
             compact
             single-line
             :title="String(item.title || item.url || item.botPeerId)"
-            :value="formatAmount(item.revenue)"
+            clickable
+            :disabled="resolving"
+            :subtitle="item.url"
+            :value="String(item.revenue)"
+            @click="resolveLink(item)"
           )
-            template(#trailing="")
-              span.stars-revenue-row-value {{ formatAmount(item.revenue) }}
+            template(#actions="")
               Button(
                 variant="danger"
                 size="sm"
                 icon="close"
                 icon-only
                 :aria-label="t('StarsRevenueRevoke')"
-                @click="props.popupProps.onRevoke?.(item)"
+                @click="link = undefined; props.popupProps.onRevoke(item)"
               )
+        Stack(v-if="link && connected.some((item) => item.url === link)" gap="xs" full-width)
+          strong {{ t('AffiliateProgramLink') }}
+          span.stars-revenue-link {{ link }}
+          Button(variant="secondary" @click="copyTextToClipboard(link)") {{ t('CopyLink') }}
       section(v-if="suggested.length")
         SectionHeader(variant="accent" :title="t('StarsRevenueSuggested')")
         Stack(gap="xs" full-width)
@@ -230,7 +248,7 @@ div.stars-revenue-popup(data-testid="stars-revenue-popup")
 .stars-revenue-cards dt { color:var(--secondary-text-color); font-size: var(--ds-text-base); }
 .stars-revenue-cards dd { margin: 0; font-size: var(--ds-text-xl-lg); font-weight:var(--ds-weight-semibold); }
 .stars-revenue-row { background: var(--surface-color); }
-.stars-revenue-row-value { color: var(--secondary-text-color); font-size: var(--ds-text-sm); white-space: nowrap; }
+.stars-revenue-link { overflow-wrap: anywhere; }
 .stars-revenue-next,
 .stars-revenue-permission { margin: 0; color:var(--secondary-text-color); }
 @media (max-width: 32rem) { .stars-revenue-cards { grid-template-columns:1fr; } }

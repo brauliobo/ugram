@@ -1,7 +1,5 @@
-import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
-import {getStarsTransactionTitleKey} from '@helpers/starsTransactionTitleKey';
-import I18n from '@lib/langPack';
-import backend from '@backend';
+import {formatWalletAmount} from '@/vue/settings/formatWalletAmount';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {payForGift} from '@components/stargifts/payForGift';
 import {InvoiceKind} from '@backend/model';
 
@@ -53,17 +51,6 @@ function presentGift(gift) {
   };
 }
 
-function presentTransaction(transaction, ton) {
-  const amount = transaction.stars?.amount ?? transaction.stars ?? transaction.amount?.amount ?? transaction.amount ?? 0;
-  const peer = transaction.peer;
-  return {
-    amount: ton ? formatNanoton(String(amount)) : String(backend.model.payment.formatStarsAmount(amount)),
-    id: transaction.id || `${transaction.date}-${amount}`,
-    incoming: Number(amount) >= 0,
-    title: transaction.title || peer?.title || I18n.format(getStarsTransactionTitleKey(transaction), true)
-  };
-}
-
 export function createSettingsOverviewController(options = {}) {
   const listeners = new Set();
   let disposed = false;
@@ -75,6 +62,10 @@ export function createSettingsOverviewController(options = {}) {
     state = {...state, ...patch};
     [...listeners].forEach((listener) => listener(state));
   };
+
+  const unsubscribeBalance = backend.events.on(BACKEND_EVENTS.STARS_BALANCE, ({balance, ton}) => {
+    if(state.view === 'wallet' && !!ton === state.ton) publish({walletBalance: String(balance)});
+  });
 
   const beginRequest = (patch = {}) => {
     const version = ++requestVersion;
@@ -114,8 +105,7 @@ export function createSettingsOverviewController(options = {}) {
     if(!isCurrent(version)) return;
     const {items, nextOffset} = backend.model.payment.starsTransactionsPage(result);
     publish({
-      history: offset ? [...state.history, ...items.map((item) => presentTransaction(item, state.ton))] :
-        items.map((item) => presentTransaction(item, state.ton)),
+      history: offset ? state.history.concat(items) : items,
       historyOffset: nextOffset,
       loading: false,
       loadingMore: false
@@ -127,7 +117,7 @@ export function createSettingsOverviewController(options = {}) {
     try {
       const status = await (ton ? backend.payments.getStarsStatusTon(true) : backend.payments.getStarsStatus(true));
       if(!isCurrent(version)) return;
-      publish({walletBalance: ton ? formatNanoton(String(status.balance.amount)) : String(backend.model.payment.formatStarsAmount(status.balance))});
+      publish({walletBalance: formatWalletAmount(status.balance, ton)});
       await loadWalletPage(version);
     }
     catch(error) {
@@ -280,6 +270,7 @@ export function createSettingsOverviewController(options = {}) {
       if(disposed) return;
       disposed = true;
       requestVersion++;
+      unsubscribeBalance();
       listeners.clear();
     },
     get disposed() {

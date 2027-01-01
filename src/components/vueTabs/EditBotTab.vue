@@ -2,6 +2,7 @@
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 import verifyBotPeer from '@components/vueTabs/verifyBotPeer';
+import EditBotAffiliate from '@components/vueTabs/EditBotAffiliate.vue';
 import EditBotAvatar from '@components/vueTabs/EditBotAvatar.vue';
 import EditBotCommunitySection from '@components/vueTabs/EditBotCommunitySection.vue';
 import EditBotUsernames from '@components/vueTabs/EditBotUsernames.vue';
@@ -237,6 +238,10 @@ onBeforeUnmount(() => {
           )
             Icon.button-icon(name="check" size="lg")
             | {{ t('BotVerify.Title') }}
+    EditBotAffiliate(
+      v-if="data.affiliateSetup && backend.model.peer.isBotCanEdit(data.user)"
+      :bot-id="data.botId"
+    )
     EditBotCommunitySection(
       v-if="backend.model.peer.isBot(data.user) && backend.model.peer.isBotCanEdit(data.user)"
       :data="data"

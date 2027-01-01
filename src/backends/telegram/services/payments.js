@@ -1,5 +1,13 @@
 import {createManagerService} from '../transport';
 
+function affiliateProgram(program) {
+  return program && {
+    commission: program.commission_permille / 1000,
+    durationMonths: program.duration_months,
+    endsAt: program.end_date
+  };
+}
+
 export const paymentsBindings = Object.freeze({
   applyBoost: ['appBoostsManager', 'applyBoost'],
   applyGiftCode: ['appPaymentsManager', 'applyGiftCode'],
@@ -49,6 +57,21 @@ export const paymentsBindings = Object.freeze({
   getStarsStatus: ['appPaymentsManager', 'getStarsStatus'],
   getStarsStatusTon: ['appPaymentsManager', 'getStarsStatusTon'],
   getStarsTopupOptions: ['appPaymentsManager', 'getStarsTopupOptions'],
+  getStarsSubscriptions: ['appPaymentsManager', 'getStarsSubscriptions'],
+  fulfillStarsSubscription: ['appPaymentsManager', 'fulfillStarsSubscription'],
+  getStarsTransaction: ['appPaymentsManager', 'getStarsTransactionsByID'],
+  getSavedOrderInfo: ['appPaymentsManager', 'getSavedInfo', undefined, (result) => result.saved_info],
+  getBankCardDetails: ['appPaymentsManager', 'getBankCardData', undefined, (result) => ({
+    title: result.title,
+    links: result.open_urls.map(({name, url}) => ({name, url}))
+  })],
+  getAffiliateProgram: ['appBotsManager', 'getAffiliateProgram', undefined, ({program, min, max}) => ({
+    program: affiliateProgram(program), min: min / 1000, max: max / 1000
+  })],
+  updateAffiliateProgram: ['appBotsManager', 'updateBotStarRefProgram', ({botId, commission, durationMonths}) => [{
+    botId, commissionPermille: Math.round(commission * 1000), durationMonths
+  }], affiliateProgram],
+  getConnectedStarRefBot: ['appPaymentsManager', 'getConnectedStarRefBot'],
   getStarsTransactions: ['appPaymentsManager', 'getStarsTransactions', ({offset, inbound, ton, peerId}) => [offset, inbound, ton, peerId]],
   getSuggestedStarRefBots: ['appPaymentsManager', 'getSuggestedStarRefBots'],
   getUpgradePreview: ['appGiftsManager', 'getUpgradePreview'],

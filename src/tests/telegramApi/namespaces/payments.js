@@ -226,6 +226,35 @@ export default {
     };
   },
 
+  'payments.getStarsSubscriptions'({peer, offset, pFlags}, {world, me, error}) {
+    const ledger = paymentsWorld(world).ledger(world.peerFromInput(me, peer, error));
+    const subscriptions = ledger.subscriptions.filter((item) => !pFlags?.missing_balance || item.pFlags.missing_balance);
+    const {slice, nextOffset} = paginate(subscriptions, offset, 2);
+    return {
+      _: 'payments.starsStatus',
+      balance: starsAmount(ledger.starsBalance),
+      subscriptions: slice,
+      subscriptions_next_offset: nextOffset,
+      ...world.peersIn(me, slice)
+    };
+  },
+
+  'payments.changeStarsSubscription'({peer, subscription_id, canceled}, {world, me, error}) {
+    const ledger = paymentsWorld(world).ledger(world.peerFromInput(me, peer, error));
+    const item = ledger.subscriptions.find((sub) => sub.id === subscription_id);
+    if(!item || item.pFlags.bot_canceled || item.until_date <= unixTime()) return false;
+    item.pFlags.canceled = canceled;
+    return true;
+  },
+
+  'payments.fulfillStarsSubscription'({peer, subscription_id}, {world, me, error}) {
+    const ledger = paymentsWorld(world).ledger(world.peerFromInput(me, peer, error));
+    const item = ledger.subscriptions.find((sub) => sub.id === subscription_id);
+    if(!item?.pFlags.can_refulfill || item.until_date <= unixTime()) return false;
+    delete item.pFlags.can_refulfill;
+    return true;
+  },
+
   'payments.getStarsTransactions'({pFlags, peer, offset = '', limit = 30}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const ton = !!pFlags?.ton;
@@ -460,6 +489,10 @@ export default {
         description: inv.description,
         invoice: inv.invoice,
         provider_id: inv.providerId,
+        ...(inv.nativeProvider && {
+          native_provider: inv.nativeProvider,
+          native_params: {_: 'dataJSON', data: '{}'}
+        }),
         url: inv.url,
         ...(ledger.savedInfo && {saved_info: ledger.savedInfo}),
         ...(ledger.savedCredentials.length && {saved_credentials: ledger.savedCredentials}),
@@ -885,6 +918,10 @@ export default {
     return receipt;
   },
 
+  'payments.getBankCardData'({number}, {world, me}) {
+    return paymentsWorld(world).ledger(me).issuers.get(number.slice(0, 6));
+  },
+
   'payments.getSavedInfo'(params, {world, me}) {
     const ledger = paymentsWorld(world).ledger(me);
     return {
@@ -899,11 +936,5 @@ export default {
     if(pFlags?.info) ledger.savedInfo = undefined;
     if(pFlags?.credentials) ledger.savedCredentials = [];
     return true;
-  },
-
-  'payments.getBankCardData'({number}) {
-    const clean = number.replace(/\s+/g, '');
-    const title = clean.startsWith('4') ? 'Visa' : clean.startsWith('5') ? 'Mastercard' : 'Bank Card';
-    return {_: 'payments.bankCardData', title, open_urls: []};
   }
 };
