@@ -408,6 +408,7 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.objectUrls.release({owner: 'o', url: 'blob:x'})).toThrow(/is not registered/i);
       expect(() => host.caches.peekThumbContext({_: 'photo', id: 1})).toThrow(/is not registered/i);
       expect(() => host.caches.peekStickerThumb('1', 0)).toThrow(/is not registered/i);
+      expect(() => host.caches.loadAvatar(1, {}, 'photo_small')).toThrow(/is not registered/i);
       expect(() => host.push.isRegistered()).toThrow(/is not registered/i);
       expect(() => host.security.isLocked()).toThrow(/is not registered/i);
     } finally {

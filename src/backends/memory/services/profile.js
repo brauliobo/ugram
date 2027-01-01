@@ -5,7 +5,6 @@ export function createMemoryProfileService(store, _events, context) {
 
   return buildService('profile', context, {
     getFull: ({peerId} = {}) => peekFull(peerId),
-    loadAvatarCached: (peerId) => store.getPeer(peerId)?.avatar?.url ?? null,
     downloadAvatar: ({peerId}) => store.getPeer(peerId)?.avatar?.url ?? null
   }, {
     peekAvatarURL: (peerId) => store.getPeer(peerId)?.avatar?.url,

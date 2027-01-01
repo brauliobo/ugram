@@ -17,8 +17,6 @@ export const profileContract = defineDomainContract({
     getPeerSettings: query({feature: 'profile.edit'}),
     getSavedMusic: query({feature: 'profile.savedMusic'}),
     dismissPeerSettingsBar: command({feature: 'profile.edit'}),
-    invalidateAvatarCached: command({feature: 'core'}),
-    loadAvatarCached: query({feature: 'core'}),
     peekAvatarURL: peek({feature: 'core'}),
     peekFull: peek({feature: 'core'}),
     peekIsAvatarCached: peek({feature: 'core'}),

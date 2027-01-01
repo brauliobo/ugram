@@ -405,7 +405,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
 
     expect(session.peekMyId()).toBe(1);
     expect(peers.peekPeer(101)?.firstName).toBe('Alice');
-    expect(await profile.loadAvatar(101)).toBe('data:image/png;base64,AA==');
+    expect(await profile.downloadAvatar({peerId: 101})).toBe('data:image/png;base64,AA==');
 
     const sent = await messages.sendText({peerId: 101, text: 'Hello from memory'});
     const sentPhoto = await messages.sendFile({peerId: 101, caption: 'Snap', photo: {width: 320, height: 240}});

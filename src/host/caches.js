@@ -20,8 +20,14 @@ export const caches = Object.freeze({
   getThumbContext(media, thumbSize, key) {
     return rootScope.managers.thumbsStorage.getCacheContext(media, thumbSize, key);
   },
+  invalidateAvatar(peerId, size, failedUrl, options) {
+    return requireHostProxy('caches.invalidateAvatar').invalidateAvatar(peerId, size, failedUrl, options);
+  },
   invalidateThumbUrl(media, thumbSize, failedUrl, options) {
     return requireHostProxy('caches.invalidateThumbUrl').invalidateThumbURL(media, thumbSize, failedUrl, options);
+  },
+  loadAvatar(peerId, photo, size, accountNumber) {
+    return requireHostProxy('caches.loadAvatar').loadAvatar(peerId, photo, size, accountNumber);
   },
   peekStickerThumb(docId, toneIndex) {
     return requireHostProxy('caches.peekStickerThumb').getStickerCachedThumb(docId, toneIndex);

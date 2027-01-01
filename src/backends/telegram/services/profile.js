@@ -34,10 +34,6 @@ export const profileBindings = Object.freeze({
 export function createProfileService(context) {
   const service = createManagerService(profileBindings, context);
   return Object.assign(service, {
-    invalidateAvatarCached: (peerId, size, failedUrl, options) =>
-      requireTelegramProxy('profile.invalidateAvatarCached').invalidateAvatar(peerId, size, failedUrl, options),
-    loadAvatarCached: (peerId, photo, size, accountNumber) =>
-      requireTelegramProxy('profile.loadAvatarCached').loadAvatar(peerId, photo, size, accountNumber),
     peekAvatarURL: (peerId, photo, size) =>
       requireTelegramProxy('profile.peekAvatarURL').getCachedAvatarURL(peerId, photo, size),
     peekFull: (peerId) => requireTelegramProxy('profile.peekFull').getCachedFullPeer(peerId),

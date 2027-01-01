@@ -5,6 +5,7 @@ import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import getAbbreviation from '@lib/richTextProcessor/getAbbreviation';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {SpecialPeerKind} from '@backend/model';
+import host from '@/host';
 
 const MAX_IMAGE_RECOVERY_ATTEMPTS = 2;
 const MAX_VIDEO_RECOVERY_ATTEMPTS = 1;
@@ -231,7 +232,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
       return;
     try {
       const [url, startTs] = await Promise.all([
-        Promise.resolve(profile.loadAvatarCached(options.peerId, photo, 'photo_video')),
+        Promise.resolve(host.caches.loadAvatar(options.peerId, photo, 'photo_video')),
         profile.getAvatarVideoStartTs(options.peerId, photo, false)
       ]);
       if(token !== generation || !middleware())
@@ -372,7 +373,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     }
 
     try {
-      const loadResult = profile.loadAvatarCached(options.peerId, photo, photoSize);
+      const loadResult = host.caches.loadAvatar(options.peerId, photo, photoSize);
       const url = typeof loadResult === 'string' ? loadResult : await loadResult;
       if(token !== generation || !middleware())
         return;
@@ -436,14 +437,14 @@ export function createSessionAvatarController(options, dependencies = {}) {
       recoveringImage = true;
       void (async() => {
         try {
-          await profile.invalidateAvatarCached(options.peerId, photoSize, failedUrl, {
+          await host.caches.invalidateAvatar(options.peerId, photoSize, failedUrl, {
             dropDiskCache: attempt > 0,
             photo
           });
           if(disposed || token !== generation || !middleware()) {
             return;
           }
-          const nextUrl = await Promise.resolve(profile.loadAvatarCached(options.peerId, photo, photoSize));
+          const nextUrl = await Promise.resolve(host.caches.loadAvatar(options.peerId, photo, photoSize));
           if(disposed || token !== generation || !middleware()) {
             return;
           }
@@ -488,11 +489,11 @@ export function createSessionAvatarController(options, dependencies = {}) {
       recoveringVideo = true;
       void (async() => {
         try {
-          await profile.invalidateAvatarCached(options.peerId, 'photo_video', failedUrl, {photo});
+          await host.caches.invalidateAvatar(options.peerId, 'photo_video', failedUrl, {photo});
           if(disposed || token !== generation || !middleware()) {
             return;
           }
-          const nextUrl = await Promise.resolve(profile.loadAvatarCached(options.peerId, photo, 'photo_video'));
+          const nextUrl = await Promise.resolve(host.caches.loadAvatar(options.peerId, photo, 'photo_video'));
           if(disposed || token !== generation || !middleware()) {
             return;
           }
