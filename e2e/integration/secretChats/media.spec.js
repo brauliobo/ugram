@@ -1,4 +1,4 @@
-import {readFile} from 'node:fs/promises';
+import {buffer as readDownload} from 'node:stream/consumers';
 import {expect, test} from '../telegram';
 
 test('sends an encrypted attachment and decrypts it after reload', async({page, telegram, boot}) => {
@@ -37,9 +37,10 @@ test('sends an encrypted attachment and decrypts it after reload', async({page, 
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
   await open();
   await expect(popup).toContainText('note.txt');
+  await expect(popup.locator('.secret-compose input')).toBeEnabled();
   await page.screenshot({path: '/tmp/ugram-gaps/secret-chats/reload.png'});
   await expect(page.locator('html')).toHaveClass(/night/);
   const download = page.waitForEvent('download');
   await popup.getByText('note.txt').click();
-  expect((await readFile(await (await download).path())).equals(buffer)).toBe(true);
+  expect((await readDownload(await (await download).createReadStream())).equals(buffer)).toBe(true);
 });
