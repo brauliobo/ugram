@@ -99,6 +99,36 @@ test('reload with a warm cache paints cached chats without an empty flash, then 
   telegram.device(bob).send(alice, 'Live push after warm reload');
   await expect(page.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'})).toContainText('Live push after warm reload');
 
+  // Enable Passcode Lock and verify reload does not preload cached chats into the cold snapshot
+  await page.getByRole('navigation', {name: 'Main navigation'}).getByRole('button', {name: 'Settings'}).click();
+  await page.getByRole('button', {name: /Privacy and Security/}).click();
+  await page.getByRole('button', {name: /Passcode Lock/}).click();
+  await page.getByTestId('passcode-lock-turn-on').click();
+  await page.getByTestId('passcode-enter-input').first().fill('1234');
+  await page.getByRole('button', {name: 'Next'}).click();
+  await expect(page.getByRole('button', {name: 'Set passcode'})).toBeVisible();
+  await page.getByTestId('passcode-enter-input').last().fill('1234');
+  await page.getByRole('button', {name: 'Set passcode'}).click();
+  await expect(page.getByTestId('passcode-lock-enabled')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => ({
+    hint: JSON.parse(localStorage.getItem('ugram_theme_hint') || '{}'),
+    snap: localStorage.getItem('ugram_cold_snapshot_v3_acc1')
+  }))).toEqual({
+    hint: expect.objectContaining({passcodeEnabled: true}),
+    snap: null
+  });
+
+  await page.reload({waitUntil: 'domcontentloaded'});
+  await expect(page.getByTestId('passcode-lock-screen')).toBeVisible();
+  const lockedTrace = await page.evaluate(() => window.__s01BootTrace);
+  expect(lockedTrace.sawColdShellWithChats).toBe(false);
+  await expect(page.locator('#ugram-cold-shell')).toHaveCount(0);
+
+  await page.getByTestId('passcode-lock-input').fill('1234');
+  await page.getByTestId('passcode-lock-submit').click();
+  await expect(page.getByTestId('passcode-lock-screen')).toHaveCount(0);
+  await expect(page.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'})).toBeVisible();
+
   // Revoked session error logs back out cleanly
   telegram.disconnect();
   telegram.failNext('updates.getDifference', 'AUTH_KEY_UNREGISTERED');
