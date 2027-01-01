@@ -400,23 +400,19 @@ export const BubblesPlaceholdersAndLocalMixin = {
           else if(this.peerId.isUser() && !isBot && (await m(this.chat.canSend())) && this.chat.type === ChatType.Chat) {
               const requirement = await backend.payments.getContactRequirement(this.peerId.toUserId());
               const requirementKind = backend.model.privacy.contactRequirementKind(requirement);
+              let placeholder = 'greeting';
               if(requirementKind === ContactRequirementKind.PREMIUM) {
-                  renderPromise = this.renderEmptyPlaceholder('premiumRequired', bubble, message, elements);
+                  placeholder = 'premiumRequired';
               }
               else if(requirementKind === ContactRequirementKind.PAID_MESSAGES) {
                   const full = await backend.profile.getFull({peerId: this.peerId});
                   const intro = backend.model.peer.businessProfile(full)?.intro;
                   const hasIntro = !!(intro && (intro.title || intro.description || intro.sticker));
                   if(!(hasIntro && this.chat.starsAmount <= +this.chat.stars())) {
-                      renderPromise = this.renderEmptyPlaceholder('paidMessages', bubble, message, elements);
-                  }
-                  else {
-                      renderPromise = this.renderEmptyPlaceholder('greeting', bubble, message, elements);
+                      placeholder = 'paidMessages';
                   }
               }
-              else {
-                  renderPromise = this.renderEmptyPlaceholder('greeting', bubble, message, elements);
-              }
+              renderPromise = this.renderEmptyPlaceholder(placeholder, bubble, message, elements);
           }
           else if((this.chat.isBotforum || this.chat.isForum) && this.chat.threadId) {
               renderPromise = this.renderEmptyPlaceholder('topic', bubble, message, elements);

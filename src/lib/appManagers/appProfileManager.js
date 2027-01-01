@@ -486,10 +486,7 @@ export class AppProfileManager extends AppManager {
         const peerId = id.toPeerId(false);
         return getCachedOrRevalidateFullPeer(this, peerId, this.usersFull[id], override, () => this.fetchFullUser(id, peerId));
     }
-    getFullPeer({peerId, fresh} = {}) {
-        if (!peerId) {
-            return Promise.resolve(undefined);
-        }
+    getFullPeer({peerId, fresh}) {
         return this.getProfileByPeerId(peerId, fresh);
     }
     async getSavedMusic(userId, offset = 0, limit = 50) {
