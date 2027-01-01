@@ -13,11 +13,7 @@ import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
-  payload: {type: Object, required: true},
-  navigation: {type: Object, required: false},
-  handleChannelsTooMuch: {type: Function, required: false},
-  avatarEditor: {type: Object, required: false},
-  reportError: {type: Function, required: false}
+  payload: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -40,23 +36,7 @@ const validation = computed(() => validateNewChannelFields(title.value, about.va
 const titleError = computed(() => !!title.value && !validation.value.titleValid);
 const aboutError = computed(() => !!about.value && !validation.value.aboutValid);
 
-function getLimitHandler() {
-  if(props.handleChannelsTooMuch)
-    return props.handleChannelsTooMuch;
-  return handleChannelsTooMuch;
-}
-
 async function openChannel(channelId) {
-  if(props.navigation) {
-    await props.navigation.appImManager.setInnerPeer({peerId: channelId.toPeerId(true)});
-    props.navigation.appSidebarLeft.removeTabFromHistory(props.tab);
-    await props.navigation.addChatUsers({
-      peerId: channelId.toPeerId(true),
-      slider: props.tab.slider,
-      skippable: true
-    });
-    return;
-  }
   const {default: addChatUsers} = await import('@components/addChatUsers');
   const appSidebarLeft = await getAppSidebarLeft();
   await appImManager.setInnerPeer({peerId: channelId.toPeerId(true)});
@@ -69,12 +49,12 @@ async function openChannel(channelId) {
 }
 
 const controller = createNewChannelController({
-  handleChannelsTooMuch: getLimitHandler(),
+  handleChannelsTooMuch,
   openAfter: props.payload.openAfter ?? true,
   onCreate: props.payload.onCreate,
   close: () => props.tab.close(),
   openChannel,
-  onError: (error) => (props.reportError || console.error)('create channel error', error)
+  onError: (error) => console.error('create channel error', error)
 });
 
 async function submit() {
@@ -122,7 +102,6 @@ div.new-channel-tab(:class="creationStyles.root" data-testid="new-channel-tab" :
         CreationAvatarEditor(
           ref="avatar"
           data-testid="new-channel-avatar"
-          :editor="avatarEditor"
           :label="t('ChatAutomation.EditPhoto')"
         )
         .input-wrapper

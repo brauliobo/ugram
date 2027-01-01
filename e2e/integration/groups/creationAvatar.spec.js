@@ -9,6 +9,7 @@ for(const kind of ['group', 'channel']) {
     world.addContact(alice, bob);
     world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello'});
     await boot([alice]);
+    await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toBeVisible();
     const group = kind === 'group';
     await page.locator('.btn-new-menu').click();
     await page.locator('.btn-menu.active .btn-menu-item', {hasText: group ? 'New Group' : 'New Channel'}).click();
@@ -19,7 +20,8 @@ for(const kind of ['group', 'channel']) {
     }
     await page.getByTestId(`new-${kind}-name`).fill('Book club');
     const chooser = page.waitForEvent('filechooser');
-    await page.locator('.creation-avatar-editor .avatar-edit').click();
+    if(group) await page.locator('.creation-avatar-editor[aria-busy="false"]').press('Enter');
+    else await page.locator('.creation-avatar-editor .avatar-edit').click();
     await (await chooser).setFiles({
       name: 'books.jpg',
       mimeType: 'image/jpeg',

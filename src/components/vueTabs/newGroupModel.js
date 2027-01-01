@@ -19,7 +19,6 @@ export function createNewGroupController(options) {
   const state = createCreationSubmitState(options.onError);
 
   return {
-    getSnapshot: state.getSnapshot,
     subscribe: state.subscribe,
     async submit(submission) {
       if(state.disposed || state.submitting)
@@ -68,7 +67,7 @@ export function createNewGroupController(options) {
         await options.onCreate?.(result.chatId);
         options.close();
         if(options.openAfter)
-          await options.navigation?.openChat(result.chatId);
+          await options.navigation.openChat(result.chatId);
         await options.handleMissingInvitees(result.chatId, result.missingInvitees);
         return true;
       });

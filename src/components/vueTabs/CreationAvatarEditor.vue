@@ -1,21 +1,14 @@
 <script setup>
-import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import {onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 
-const props = defineProps({
-  editor: {type: Object, required: false},
+defineProps({
   label: {type: String, required: true}
 });
-const emit = defineEmits(['change', 'error']);
 const host = shallowRef();
-const isLoading = ref(!props.editor);
+const isLoading = ref(true);
 let disposed = false;
-let editor = props.editor;
+let editor;
 let upload;
-
-function setUpload(payload) {
-  upload = payload;
-  emit('change', payload);
-}
 
 function activate(event) {
   if(event.target !== host.value || event.key !== 'Enter' && event.key !== ' ')
@@ -24,30 +17,17 @@ function activate(event) {
   editor?.container.click();
 }
 
-async function initialize() {
-  if(!editor) {
-    const {default: AvatarEdit} = await import('@components/avatarEdit');
-    if(disposed)
-      return;
-    editor = new AvatarEdit(setUpload);
-  }
-  if(disposed)
-    return;
+defineExpose({getUpload: () => upload});
+
+onMounted(async() => {
+  const {default: AvatarEdit} = await import('@components/avatarEdit');
+  if(disposed) return;
+  editor = new AvatarEdit((payload) => {
+    upload = payload;
+  });
   host.value.append(editor.container);
   isLoading.value = false;
-  await nextTick();
-}
-
-function getUpload() {
-  return editor?.getUpload?.() || upload;
-}
-
-defineExpose({getUpload});
-
-onMounted(() => void initialize().catch((error) => {
-  isLoading.value = false;
-  emit('error', error);
-}));
+});
 onBeforeUnmount(() => {
   disposed = true;
   editor?.clear();

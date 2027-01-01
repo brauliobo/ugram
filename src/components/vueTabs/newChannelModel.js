@@ -19,7 +19,6 @@ export function createNewChannelController(options) {
   const state = createCreationSubmitState(options.onError);
 
   return {
-    getSnapshot: state.getSnapshot,
     subscribe: state.subscribe,
     async submit(submission) {
       if(state.disposed || state.submitting || !validateNewChannelFields(submission.title, submission.about).canSubmit)

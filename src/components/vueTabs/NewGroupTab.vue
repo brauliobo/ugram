@@ -10,19 +10,12 @@ import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import SessionPeerTitle from '@components/vueTabs/SessionPeerTitle.vue';
 import {createNewGroupController, validateNewGroupFields} from '@components/vueTabs/newGroupModel';
 import {handleChannelsTooMuch} from '@components/popups/channelsTooMuch';
-import {appImManager} from '@lib/appImManagerInstance';
 import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  navigation: {type: Object, required: false},
-  handleChannelsTooMuch: {type: Function, required: false},
-  handleMissingInvitees: {type: Function, required: false},
-  avatarEditor: {type: Object, required: false},
-  geocoder: {type: Function, required: false},
-  geolocation: {type: Object, required: false},
-  reportError: {type: Function, required: false}
+  navigation: {type: Object, required: true}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
@@ -80,7 +73,7 @@ async function defaultGeocoder(currentLatitude, currentLongitude) {
 }
 
 function startLocating() {
-  const geolocation = props.geolocation || navigator.geolocation;
+  const geolocation = navigator.geolocation;
   if(!isGeoChat || !geolocation)
     return;
   isLocating.value = true;
@@ -90,7 +83,7 @@ function startLocating() {
     latitude.value = position.coords.latitude;
     longitude.value = position.coords.longitude;
     try {
-      address.value = await (props.geocoder || defaultGeocoder)(latitude.value, longitude.value);
+      address.value = await defaultGeocoder(latitude.value, longitude.value);
     } catch(error) {
       console.error('new group geocoder error', error);
       address.value = '';
@@ -107,35 +100,15 @@ function startLocating() {
   });
 }
 
-function getLimitHandler() {
-  if(props.handleChannelsTooMuch)
-    return props.handleChannelsTooMuch;
-  return handleChannelsTooMuch;
-}
-
-function getMissingInviteesHandler() {
-  if(props.handleMissingInvitees)
-    return props.handleMissingInvitees;
-  return (chatId, missingInvitees) => import('@components/addChatUsers')
-    .then(({handleMissingInvitees}) => handleMissingInvitees(chatId, missingInvitees));
-}
-
-async function openChat(chatId) {
-  if(props.navigation) {
-    await props.navigation.openChat(chatId);
-    return;
-  }
-  await appImManager.setInnerPeer({peerId: chatId.toPeerId(true)});
-}
-
 const controller = createNewGroupController({
-  handleChannelsTooMuch: getLimitHandler(),
-  navigation: {openChat},
+  handleChannelsTooMuch,
+  navigation: props.navigation,
   onCreate: props.payload.onCreate,
   close: () => props.tab.close(),
   openAfter: props.payload.openAfter ?? true,
-  handleMissingInvitees: getMissingInviteesHandler(),
-  onError: (error) => (props.reportError || console.error)('create group error', error)
+  handleMissingInvitees: (chatId, missingInvitees) => import('@components/addChatUsers')
+    .then(({handleMissingInvitees}) => handleMissingInvitees(chatId, missingInvitees)),
+  onError: (error) => console.error('create group error', error)
 });
 
 async function submit() {
@@ -203,7 +176,6 @@ div.new-group-tab(:class="creationStyles.root" data-testid="new-group-tab" :aria
           v-if="backend.supports('chats.admin')"
           ref="avatar"
           data-testid="new-group-avatar"
-          :editor="avatarEditor"
           :label="t('ChatAutomation.EditPhoto')"
         )
         .input-wrapper
