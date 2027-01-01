@@ -28,6 +28,11 @@ export default {
     return {_: 'messages.chats', chats: id.map((input) => world.chatView(me, channelOf(context, input).id))};
   },
 
+  'channels.getChannelRecommendations'({channel}, context) {
+    channelOf(context, channel);
+    return {_: 'messages.chats', chats: []};
+  },
+
   'channels.getFullChannel'({channel}, context) {
     const {world, me} = context;
     const chat = channelOf(context, channel);

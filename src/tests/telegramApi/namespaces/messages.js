@@ -249,5 +249,9 @@ export default {
       cache_time: 60,
       users: []
     };
+  },
+
+  'messages.getSavedHistory'() {
+    return {_: 'messages.messages', messages: [], topics: [], chats: [], users: []};
   }
 };

@@ -86,18 +86,13 @@ export default {
     return inviteView(invite);
   },
 
-<<<<<<< HEAD
   'messages.getExportedChatInvites'({peer, admin_id, pFlags, limit = 50}, context) {
-=======
-  'messages.getExportedChatInvites'({pFlags, peer, admin_id}, context) {
->>>>>>> 573d802 (tests: telegramApi: support getExportedChatInvites, getAdminsWithInvites and editExportedChatInvite)
     const {world, me, error} = context;
     const chat = chatOf(context, peer);
     if(!canAdminister(chat, me, 'invite_users')) {
       throw error('CHAT_ADMIN_REQUIRED');
     }
-<<<<<<< HEAD
-    const adminId = userIdOf(context, admin_id);
+    const adminId = admin_id?._ === 'inputUserSelf' ? me : userIdOf(context, admin_id);
     const revoked = !!pFlags?.revoked;
     const invites = (chat.invites ?? []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
     const slice = invites.slice(0, limit);
@@ -106,15 +101,6 @@ export default {
       count: invites.length,
       invites: slice.map(inviteView),
       users: [...new Set(slice.map((invite) => invite.adminId))].map((id) => world.userView(me, id))
-=======
-    const adminId = admin_id?._ === 'inputUserSelf' ? me : userIdOf(context, admin_id);
-    const revoked = !!pFlags?.revoked;
-    const list = (chat.invites || []).filter((invite) => invite.adminId === adminId && !!invite.revoked === revoked);
-    return {
-      _: 'messages.exportedChatInvites',
-      count: list.length,
-      invites: list.map(inviteView),
-      users: world.users.has(adminId) ? [world.userView(me, adminId)] : []
     };
   },
 
