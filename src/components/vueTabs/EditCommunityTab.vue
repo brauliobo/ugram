@@ -48,7 +48,7 @@ let controller;
 const permissions = computed(() => snapshot.value ? getCommunityEditPermissions(snapshot.value.community) : {canEditInfo: false, canManageChats: false, canDeleteCommunity: false});
 const changes = computed(() => getCommunityEditChanges({title: title.value, savedTitle: savedTitle.value, about: about.value, savedAbout: savedAbout.value, mode: mode.value, savedMode: savedMode.value, hasAvatarPreview: hasAvatarPreview.value, permissions: permissions.value, saving: saving.value}));
 const communityPeerId = computed(() => snapshot.value?.community.id.toPeerId(true));
-const linkedPeers = computed(() => backend.model.peer.communityLinkedPeers(snapshot.value?.full));
+const linkedPeers = computed(() => backend.model.peer.communityLinkedPeers(snapshot.value?.full).map((item) => ({...item})));
 const pendingRequestsCount = computed(() => backend.model.peer.pendingLinkRequestsCount(snapshot.value?.full));
 const aboutInvalid = computed(() => [...about.value].length > COMMUNITY_DESCRIPTION_MAX_LENGTH);
 
@@ -115,10 +115,7 @@ const avatarEdit = createAvatarEditor((payload) => {
 i18n.subscribe(() => languageVersion.value++, lifecycle);
 watch([source.revision, source.community, source.full], ([, community, full]) => {
   if(!community || !full) return;
-  const next = {
-    community: {...community},
-    full: {...full, linked_peers: full.linked_peers.map((item) => ({...item}))}
-  };
+  const next = {community: {...community}, full: {...full}};
   if(!snapshot.value) initialize(next);
   else snapshot.value = next;
 }, {flush: 'post'});
