@@ -1,3 +1,4 @@
+import {i18n} from '@lib/langPack';
 import {mountVueRegion} from '@/vue';
 import {ChatType} from '@components/chat/chatType';
 import PopupElement from '@components/popups';
@@ -10,14 +11,23 @@ import {BackendErrorKind, ReportResultKind} from '@backend/model';
 
 const STICKER_EMOJI = '👮‍♀️';
 
-const getTerminalState = (result) => {
+const describeReport = (result) => {
   const kind = backend.model.message.reportResultKind(result);
   const hasReported = kind === ReportResultKind.REPORTED;
   const hasHidden = kind === ReportResultKind.ADS_HIDDEN;
-  return hasReported || hasHidden ? {hasReported} : undefined;
+  return {
+    ...result,
+    askComment: kind === ReportResultKind.ADD_COMMENT,
+    optional: backend.model.message.isReportOptionOptional(result),
+    terminal: hasReported || hasHidden ? {hasReported} : undefined
+  };
 };
 
-export default function showReportAdPopup(type, report, onAdHide, onError, initial) {
+export default function showReportAdPopup(type, request, onAdHide, onError, initial) {
+  return showReportDialog(type, async(...args) => describeReport(await request(...args)), onAdHide, onError, initial);
+}
+
+function showReportDialog(type, report, onAdHide, onError, initial) {
   preloadAnimatedEmojiSticker(STICKER_EMOJI);
 
   const finishReport = (hasReported) => {
@@ -40,7 +50,7 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
 
   report(initialOption, initialText).then((reportResult) => {
     // * a seeded first request can complete the report right away
-    const terminal = getTerminalState(reportResult);
+    const {terminal} = reportResult;
     if(terminal) {
       finishReport(terminal.hasReported);
       return;
@@ -63,7 +73,6 @@ export default function showReportAdPopup(type, report, onAdHide, onError, initi
         type,
         initialResult: reportResult,
         report,
-        getTerminalState,
         onFinish: finishReport,
         onError: handleError,
         onClose: () => popup.hide()
@@ -94,6 +103,31 @@ export function showMessageReport(peerId, mids, onFinish) {
     (option, text) => backend.messages.report({peerId, messageIds: mids, option, comment: text}),
     onFinish
   );
+}
+
+const reasons = {
+  spam: 'ReportChatSpam',
+  violence: 'ReportChatViolence',
+  pornography: 'ReportChatPornography',
+  childAbuse: 'ReportChatChild',
+  copyright: 'ReportChatCopyright',
+  fake: 'ReportChatFakeAccount',
+  illegalDrugs: 'ReportChatIllegalDrugs',
+  personalDetails: 'ReportChatPersonalDetails',
+  other: 'ReportChatOther'
+};
+
+export function showProfileReport(peerId, photo) {
+  showReportDialog(photo ? 'photo' : 'profile', async(reason, comment) => {
+    if(!reason.length) {
+      return {options: Object.entries(reasons).map(([option, key]) => ({option, text: i18n(key).textContent}))};
+    }
+    if(comment === undefined) return {option: reason, askComment: true, optional: reason !== 'other'};
+    const sent = photo ?
+      await backend.messages.reportProfilePhoto({peerId, photo, reason, comment}) :
+      await backend.messages.reportProfile({peerId, reason, comment});
+    if(!sent) throw new Error('REPORT_NOT_SENT');
+  });
 }
 
 export function showPeerReport(peerId) {

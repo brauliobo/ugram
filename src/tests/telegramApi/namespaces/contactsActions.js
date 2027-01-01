@@ -15,6 +15,39 @@ function isValidUsernameFormat(username) {
 }
 
 export default {
+  'account.reportPeer'({peer, reason, message}, {world, me, error}) {
+    const viewer = world.users.get(me);
+    viewer.reports ??= [];
+    viewer.reports.push({target: world.peerFromInput(me, peer, error), reason, message});
+    return true;
+  },
+
+  'account.reportProfilePhoto'({peer, photo_id, reason, message}, {world, me, error}) {
+    const viewer = world.users.get(me);
+    viewer.reports ??= [];
+    viewer.reports.push({target: world.peerFromInput(me, peer, error), photo_id, reason, message});
+    return true;
+  },
+
+  'contacts.blockFromReplies'({msg_id, pFlags}, {world, me}) {
+    const replies = peerUser(1271266957);
+    const sender = world.message(me, replies, msg_id).fwdFrom.from_id;
+    setPeerBlocked(world, me, peerKey(sender), true);
+    if(pFlags?.report_spam) {
+      const viewer = world.users.get(me);
+      viewer.reports ??= [];
+      viewer.reports.push({target: sender, msg_id});
+    }
+    const ids = world.history(me, replies).filter((item) =>
+      pFlags?.delete_history && item.fwdFrom?.from_id?.user_id === sender.user_id ||
+      pFlags?.delete_message && item.id === msg_id).map((item) => item.id);
+    world.delete(me, ids, false);
+    return {
+      _: 'updates', date: world.now, seq: 0, users: [world.userView(me, sender.user_id)], chats: [],
+      updates: [{_: 'updatePeerBlocked', peer_id: sender, pFlags: {blocked: true}}]
+    };
+  },
+
   'contacts.block'(params, context) {
     const {world, me, error} = context;
     const target = world.peerFromInput(me, params.id, error);

@@ -1,6 +1,18 @@
 import {createManagerService, invokeTelegramManager, requireTelegramProxy} from '../transport';
 import {toTelegramRight} from '../rights';
 
+const reportReasons = {
+  spam: 'inputReportReasonSpam',
+  violence: 'inputReportReasonViolence',
+  pornography: 'inputReportReasonPornography',
+  childAbuse: 'inputReportReasonChildAbuse',
+  copyright: 'inputReportReasonCopyright',
+  fake: 'inputReportReasonFake',
+  illegalDrugs: 'inputReportReasonIllegalDrugs',
+  personalDetails: 'inputReportReasonPersonalDetails',
+  other: 'inputReportReasonOther'
+};
+
 export const messagesBindings = Object.freeze({
   appendChecklist: ['appMessagesManager', 'appendTodo'],
   canEdit: ['appMessagesManager', 'canEditMessage'],
@@ -44,6 +56,13 @@ export const messagesBindings = Object.freeze({
   report: ['appMessagesManager', 'reportMessages', ({peerId, messageIds, option, comment}) => [peerId, messageIds, option, comment]],
   reportMusicListen: ['appMessagesManager', 'reportMusicListen'],
   reportReadMetrics: ['appMessagesManager', 'reportReadMetrics'],
+  blockReplyAuthor: ['appMessagesManager', 'blockFromReplies', ({messageId, ...choices}) => [messageId, choices]],
+  reportProfile: ['appAccountManager', 'reportPeer', ({peerId, reason, comment}) => [
+    peerId, {_: reportReasons[reason]}, comment
+  ]],
+  reportProfilePhoto: ['appAccountManager', 'reportProfilePhoto', ({peerId, photo, reason, comment}) => [
+    peerId, photo, {_: reportReasons[reason]}, comment
+  ]],
   reportSpam: ['appMessagesManager', 'reportSpam'],
   reportSpamMessages: ['appMessagesManager', 'reportSpamMessages', ({peerId, participantPeerId, messageIds}) => [peerId, participantPeerId, messageIds]],
   reportSponsored: ['appMessagesManager', 'reportSponsoredMessage'],

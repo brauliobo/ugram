@@ -7,6 +7,7 @@ import AccountController from '@lib/accounts/accountController';
 import { AppManager } from '@appManagers/manager';
 import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutoconfirmPeriod } from '@appManagers/utils/authorizationAutoconfirmPeriod';
 import { attachAuthCodePhone } from '@appManagers/utils/authCode';
+import getPhotoInput from '@appManagers/utils/photos/getPhotoInput';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import makeError from '@helpers/makeError';
 function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
@@ -787,15 +788,9 @@ export default class AppAccountManager extends AppManager {
         });
     }
     reportProfilePhoto(peerId, photo, reason, message = '') {
-        const inputPhoto = photo?._ === 'inputPhoto' ? photo : {
-            _: 'inputPhoto',
-            id: photo.id,
-            access_hash: photo.access_hash,
-            file_reference: photo.file_reference
-        };
         return this.apiManager.invokeApi('account.reportProfilePhoto', {
             peer: this.appPeersManager.getInputPeerById(peerId),
-            photo_id: inputPhoto,
+            photo_id: getPhotoInput(photo),
             reason,
             message
         });

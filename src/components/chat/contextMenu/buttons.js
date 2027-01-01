@@ -1,3 +1,4 @@
+import {blockReplyAuthor} from '@components/popups/blockUser';
 import {canDeleteMessage} from '@/ui/messages/permissions';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {favedStickersStore, getCachedFavedStickers, getCachedSavedGifs, savedGifsStore} from '@stores/uiQueries';
@@ -652,6 +653,13 @@ export function buildMessageButtons(ctx) {
       verify: () => ctx.isSelected,
       notDirect: () => true,
       withSelection: true
+    },
+    {
+      icon: 'lock',
+      text: 'BlockUser',
+      onClick: () => blockReplyAuthor(ctx.message),
+      verify: () => backend.supports('users.block') && backend.model.peer.specialKind(ctx.peerId) === SpecialPeerKind.REPLIES &&
+        !!backend.model.message.forwardInfo(ctx.message)?.fromPeerId?.isUser()
     },
     {
       icon: 'flag',

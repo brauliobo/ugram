@@ -340,6 +340,9 @@ export function createProfileDetailViewerController(options = {}, dependencies =
     currentPhoto = photo;
     currentThumb = thumb;
     releaseAvatarVideoPin();
+    const peer = getPeer(options.peerId);
+    const avatar = backend.model.peer.photo(peer);
+    const personal = backend.model.peer.isPhotoPersonal(avatar) && backend.model.peer.photoId(avatar) === photo.id;
     const isPublicPhoto = isPublicPhotoId(photo.id, options.fallbackPhotoId);
     const canSetAsMain = isSelfPeer(options.peerId, myId) &&
       avatarIndex > 0 &&
@@ -353,6 +356,8 @@ export function createProfileDetailViewerController(options = {}, dependencies =
       avatarUrl: url,
       avatarVideoUrl: undefined,
       canDownload: true,
+      canReport: backend.supports('messages.report') && !isSelfPeer(options.peerId, myId) &&
+        !backend.model.peer.isSupport(peer) && !personal,
       canSetAsMain,
       error: undefined,
       hasNext: avatarIndex < avatarItems.length - 1,
@@ -661,6 +666,12 @@ export function createProfileDetailViewerController(options = {}, dependencies =
   return {
     close,
     deleteCurrentPhoto,
+    async reportPhoto() {
+      const photo = currentPhoto;
+      close();
+      const {showProfileReport} = await import('@components/popups/reportAd');
+      showProfileReport(options.peerId, photo);
+    },
     dispose,
     download,
     getSnapshot: () => snapshot,

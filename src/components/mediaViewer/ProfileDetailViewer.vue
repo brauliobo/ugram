@@ -292,6 +292,17 @@ onBeforeUnmount(() => {
           test-id="profile-detail-viewer-download"
           @click="downloadPhoto"
         )
+        Button.profile-detail-viewer-action(
+          v-if="snapshot.kind === 'avatar' && snapshot.canReport && snapshot.canDownload"
+          variant="subtle"
+          size="md"
+          icon="flag"
+          icon-size="xl"
+          icon-only
+          :aria-label="t('ReportProfilePhoto')"
+          test-id="profile-detail-viewer-report"
+          @click="controller.reportPhoto()"
+        )
         Button.profile-detail-viewer-action.profile-detail-viewer-action-danger(
           v-if="snapshot.kind === 'avatar' && snapshot.canDelete"
           variant="danger"

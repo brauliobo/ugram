@@ -3,7 +3,7 @@ import {chatWithBob, openChat} from '../chat';
 it('opens a user profile photo viewer and pages through multiple profile photos', async() => {
   const {server, user, bob} = await chatWithBob();
   server.world.files.media.setUserPhoto(bob, {width: 160, height: 160});
-  server.world.files.media.setUserPhoto(bob, {width: 200, height: 200});
+  const second = server.world.files.media.setUserPhoto(bob, {width: 200, height: 200});
   server.world.files.media.setUserPhoto(bob, {width: 240, height: 240});
 
   await openChat(user, 'Bob');
@@ -23,4 +23,14 @@ it('opens a user profile photo viewer and pages through multiple profile photos'
   expect(secondImg.getAttribute('src')).not.toBe(firstSrc);
 
   expect(server.requestsOf('photos.getUserPhotos').length).toBeGreaterThanOrEqual(1);
+  await user.click('[data-testid="profile-detail-viewer-report"]');
+  await user.click('.popup-report-ad-option-row', 'Other');
+  await user.type('[data-testid="report-ad-comment-input"]', 'Example description');
+  await user.click('[data-testid="report-ad-send-button"]');
+  await user.gone('[data-testid="report-ad-popup-content"]');
+  const {params} = await server.request('account.reportProfilePhoto');
+  expect(String(params.photo_id.id)).toBe(String(second.id));
+  expect(params).toMatchObject({
+    peer: {user_id: bob.id}, reason: {_: 'inputReportReasonOther'}, message: 'Example description'
+  });
 });
