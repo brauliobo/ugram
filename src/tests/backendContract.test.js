@@ -328,6 +328,9 @@ describe('backend contract & Telegram provider', () => {
     setActiveProvider(memory.id);
     const message = memory.receiveMessage({peerId: 2, senderId: 2, body: 'Hello'});
     expect(backend.model.message.text(message)).toBe('Hello');
+    expect(() => view.bots.getAttachMenuBots()).toThrow(/does not support feature "bots.miniApps"/);
+    expect(() => view.contacts.getMentions({peerId: 2, query: '@'})).toThrow(/does not support feature "contacts"/);
+    expect(() => view.messages.getTranscriptionState(message)).toThrow(/does not support feature "messages.transcribe"/);
 
     const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
     registerProvider(createTelegramProvider(), {activate: true});

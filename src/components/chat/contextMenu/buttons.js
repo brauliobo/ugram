@@ -524,7 +524,7 @@ export function buildMessageButtons(ctx) {
         text: 'Chat.AudioTranscription.Rate',
         localName: 'rateTranscription',
         verify: async() => {
-          if(!ctx.message || !isTranscribableAudioMessage(ctx.message)) {
+          if(!backend.supports('messages.transcribe') || !ctx.message || !isTranscribableAudioMessage(ctx.message)) {
             return false;
           }
           const state = await backend.messages.getTranscriptionState(ctx.message);

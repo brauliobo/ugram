@@ -12,7 +12,7 @@ export default class MentionsHelper extends AutocompletePeerHelper {
         if (query.length !== trimmed.length)
             return false;
         const middleware = this.controller.getMiddleware();
-        backend.contacts.getMentions({peerId: (peerId && peerId.toChatId())?.toPeerId(true), query: trimmed, threadId: topMsgId, global, includeGuestBots}).then(async(peerIds) => {
+        backend.contacts.getMentions({peerId, query: trimmed, threadId: topMsgId, global, includeGuestBots}).then(async(peerIds) => {
             if (!middleware())
                 return;
             peerIds = peerIds.filter((peerId) => peerId !== backend.session.peekMyId());

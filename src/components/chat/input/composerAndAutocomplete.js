@@ -36,7 +36,6 @@ import {
 } from '@components/chat/input/shared';
 import backend from '@backend';
 import {ChatRight, EntityKind, TypingActionKind, WebPageKind} from '@backend/model';
-import {NULL_PEER_ID} from '@backend/constants';
 
 export const composerAndAutocompleteMethods = {
   notifyChatInputHeight() {
@@ -473,13 +472,13 @@ export const composerAndAutocompleteMethods = {
         !entity.offset) {
         foundHelpers.add(this.stickersHelper);
         this.stickersHelper.checkEmoticon(value);
-      } else if(!foundHelpers.size && firstChar === '@') {
+      } else if(!foundHelpers.size && firstChar === '@' && backend.supports('contacts')) {
         const topMsgId = this.chat.threadId ? backend.model.message.serverId(this.chat.threadId) : undefined;
         const fromStart = !matches[1];
         const includeGuestBots = fromStart && this.canSendGuestChat();
         const result = this.mentionsHelper.checkQuery(
           query,
-          this.chat.peerId.isUser() ? NULL_PEER_ID : this.chat.peerId,
+          this.chat.peerId,
           topMsgId,
           this.globalMentions,
           includeGuestBots
@@ -558,7 +557,7 @@ export const composerAndAutocompleteMethods = {
       });
     };
     const allowGuestChat = this.canSendGuestChat();
-    if(!foundHelper) {
+    if(!foundHelper && backend.supports('bots.inline') && backend.supports('users.usernames')) {
       const inlineMatch = value.match(/^@([a-zA-Z\d_]{3,32})\s/);
       if(inlineMatch && !(allowGuestChat && this.knownGuestBots.has(inlineMatch[1].toLowerCase()))) {
         const username = inlineMatch[1];

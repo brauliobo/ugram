@@ -59,7 +59,7 @@ export const messagesContract = defineDomainContract({
     getSearchCounters: query({feature: 'messages.search'}),
     getSearchCalendar: query({feature: 'messages.search'}),
     getSponsored: query({feature: 'ads'}),
-    getTranscriptionState: query({feature: 'messages.paidMedia'}),
+    getTranscriptionState: query({feature: 'messages.transcribe'}),
     getUploadState: query({
       feature: 'files.upload',
       params: ['{peerId, messageId, uploadId, scheduled?}'],

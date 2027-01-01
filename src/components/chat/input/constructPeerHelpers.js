@@ -358,7 +358,8 @@ export function initPeerHelpersPostControls(input) {
     direction: 'top-right',
     buttons: input.attachMenuButtons,
     onOpenBefore: input.excludeParts.attachMenu ? undefined : async() => {
-      const attachMenuBots = (input.chat.isMonoforum || input.editMsgId) ? [] : await backend.bots.getAttachMenuBots();
+      const showBots = !input.chat.isMonoforum && !input.editMsgId && backend.supports('bots.miniApps');
+      const attachMenuBots = showBots ? await backend.bots.getAttachMenuBots() : [];
       const buttons = attachMenuButtons.slice();
       const attachMenuBotsButtons = attachMenuBots.filter((attachMenuBot) => {
         return backend.model.peer.showInAttachMenu(attachMenuBot);
