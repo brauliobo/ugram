@@ -300,17 +300,16 @@ export class AppEmojiManager extends AppManager {
             return;
         }
         this.getCustomEmojiDocumentsPromise = pause(0).then(() => {
-            const allIds = [...this.getCustomEmojiDocumentPromises.keys()];
+            const pending = new Map(this.getCustomEmojiDocumentPromises);
+            this.getCustomEmojiDocumentPromises.clear();
+            const allIds = [...pending.keys()];
             const promises = [];
             do {
                 const ids = allIds.splice(0, 100);
                 const promise = this.getCustomEmojiDocuments(ids).then((docs) => {
                     const byId = new Map(docs.filter(Boolean).map((doc) => [String(doc.id), doc]));
                     for(const docId of ids) {
-                        const deferred = this.getCustomEmojiDocumentPromises.get(docId);
-                        if(!deferred) continue;
-                        this.getCustomEmojiDocumentPromises.delete(docId);
-                        deferred.resolve(byId.get(String(docId)));
+                        pending.get(docId).resolve(byId.get(String(docId)));
                     }
                 });
                 promises.push(promise);
