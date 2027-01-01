@@ -61,6 +61,7 @@ export default Object.freeze({
     craftChancePermille: gift.craft_chance_permille
   },
   savedDetails: (saved) => saved && {
+    fromPeerId: refPeerId(saved.from_id),
     messageId: saved.msg_id,
     collectionIds: saved.collection_id,
     upgradeStars: saved.upgrade_stars,

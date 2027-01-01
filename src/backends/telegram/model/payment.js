@@ -57,13 +57,13 @@ export default Object.freeze({
   transactionPeerKind: (peer) => (peer && TRANSACTION_PEER_KIND_MAP[peer._]) || TransactionPeerKind.UNKNOWN,
   formatStarsAmount,
   createDataJson: (data) => ({_: 'dataJSON', data}),
-  buildGiftStarsTransaction: ({date, id, isPrize, boostPeer, peerUserId, stars, giveawayMsgId}) => ({
+  buildGiftStarsTransaction: ({date, id, isPrize, boostPeer, boostPeerId, peerUserId, stars, giveawayMsgId}) => ({
     _: 'starsTransaction',
     date,
     id,
     peer: {
       _: 'starsTransactionPeer',
-      peer: isPrize ? boostPeer : {
+      peer: isPrize ? (boostPeer ?? (boostPeerId !== undefined ? (boostPeerId.isUser() ? {_: 'peerUser', user_id: boostPeerId.toUserId()} : {_: 'peerChannel', channel_id: boostPeerId.toChatId()}) : undefined)) : {
         _: 'peerUser',
         user_id: peerUserId
       }

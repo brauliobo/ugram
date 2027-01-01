@@ -228,7 +228,8 @@ function replyInfo(source) {
     quoteOffset: header.quote_offset,
     pollOption: header.poll_option,
     forwardInfo: forwardInfo(header.reply_from),
-    media: header.reply_media
+    media: header.reply_media,
+    deleted: !!header.reply_to_msg_deleted
   };
 }
 
@@ -312,7 +313,11 @@ export default Object.freeze({
       (source?._ === 'message' || source?._ === 'messageService' || source?._ === 'messageEmpty' ? undefined : source);
     return !!replyTo?.pFlags?.forum_topic;
   },
-  isQuoteReply: (replyTo) => !!replyTo?.pFlags?.quote,
+  isQuoteReply: (source) => {
+    const replyTo = source?.reply_to ??
+      (source?._ === 'message' || source?._ === 'messageService' || source?._ === 'messageEmpty' ? undefined : source);
+    return !!replyTo?.pFlags?.quote;
+  },
   isSavedOutForward: (msg) => !!msg?.fwd_from?.pFlags?.saved_out,
   isSuggestedPostAccepted: (msg) => !!msg?.suggested_post?.pFlags?.accepted,
   isSuggestedPostRejected: (msg) => !!msg?.suggested_post?.pFlags?.rejected,
@@ -343,12 +348,15 @@ export default Object.freeze({
   isUrlAuthRequestWriteAccess: (result) => !!result?.pFlags?.request_write_access,
   media: (msg, onlyInner, index) => getMediaFromMessage(msg, onlyInner, index),
   threadId: (msg, isForum) => (msg ? getMessageThreadId(msg, isForum) : undefined),
-  fwdFromName: (fwd) => (fwd ? getFwdFromName(fwd) : undefined),
+  fwdFromName: (source) => {
+    const fwd = source?._ === 'messageFwdHeader' ? source : source?.fwd_from;
+    return fwd ? getFwdFromName(fwd) : undefined;
+  },
   senderPeerId: (msg) => {
     if(!msg) return undefined;
     if(msg.fromId !== undefined) return msg.fromId;
     if(msg.from_id) return getPeerId(msg.from_id);
-    return msg.peerId;
+    return msg.peerId ?? (msg.peer_id ? getPeerId(msg.peer_id) : undefined);
   },
   unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
   isMentionUnread: (msg) => !!(msg && isMentionUnread(msg)),

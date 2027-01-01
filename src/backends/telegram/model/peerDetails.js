@@ -119,6 +119,7 @@ export default {
     peerId: userPeerId(botInfo.user_id),
     menuButton: botInfo.menu_button,
     privacyPolicyUrl: botInfo.privacy_policy_url,
+    description: botInfo.description,
     descriptionPhoto: botInfo.description_photo,
     descriptionDocument: botInfo.description_document
   },

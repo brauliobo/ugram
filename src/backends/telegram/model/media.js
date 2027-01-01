@@ -394,7 +394,7 @@ export default Object.freeze({
   isAllStickersResult: (result) => result?._ === 'messages.allStickers',
   mimeType: (asset) => asset?.mime_type,
   customEmojiId: (source) => source?.document_id,
-  contact: (media) => (media?.phone_number === undefined ? undefined : {
+  contact: (media) => (media?._ !== 'messageMediaContact' && media?.phone_number === undefined ? undefined : {
     phoneNumber: media.phone_number,
     firstName: media.first_name,
     lastName: media.last_name,

@@ -169,7 +169,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.poll.solution` | solution, solution_entities, solution_media | {text, entities, media} |
 | `backend.model.poll.attachedMedia` | attached_media | media |
 | `backend.model.gift.details` | fields of a star gift | {giftId, ownerPeerId, availability, upgradeStars, convertStars, value, offerMinStars, resellMinStars, lockedUntil, lastSaleDate, auctionSlug, craftChancePermille} |
-| `backend.model.gift.savedDetails` | fields of a saved gift | {messageId, collectionIds, upgradeStars, convertStars, transferStars, canExportAt, canTransferAt, prepaidUpgradeHash} |
+| `backend.model.gift.savedDetails` | fields of a saved gift | {fromPeerId, messageId, collectionIds, upgradeStars, convertStars, transferStars, canExportAt, canTransferAt, prepaidUpgradeHash} |
 | `backend.model.gift.collectionId` | collection_id | id |
 | `backend.model.gift.backdropColors` | center_color, edge_color, pattern_color | {center, edge, pattern} |
 | `backend.model.gift.giveawayStatus` | fields of giveaway info | {startDate, finishDate, joinedTooEarlyDate, disallowedChatId, disallowedCountry, giftCodeSlug, activatedCount} |
