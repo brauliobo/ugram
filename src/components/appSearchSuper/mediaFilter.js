@@ -10,14 +10,14 @@ import backend from '@backend';
 import {ChatRight, MediaKind, SearchFilterKind} from '@backend/model';
 
 export const MEDIA_FILTER_PILLS = [
-  {id: 'inputMessagesFilterPhotoVideo', label: 'All', langKey: 'Chart.Tooltip.All'},
-  {id: 'inputMessagesFilterPhotos', label: 'Photos', langKey: 'AutoDownloadPhotos', counterKey: 'photos'},
-  {id: 'inputMessagesFilterVideo', label: 'Videos', langKey: 'AutoDownloadVideos', counterKey: 'videos'},
-  {id: 'inputMessagesFilterGif', label: 'GIFs', counterKey: 'gifs'}
+  {id: SearchFilterKind.PHOTO_VIDEO, label: 'All', langKey: 'Chart.Tooltip.All'},
+  {id: SearchFilterKind.PHOTOS, label: 'Photos', langKey: 'AutoDownloadPhotos', counterKey: 'photos'},
+  {id: SearchFilterKind.VIDEO, label: 'Videos', langKey: 'AutoDownloadVideos', counterKey: 'videos'},
+  {id: SearchFilterKind.GIF, label: 'GIFs', counterKey: 'gifs'}
 ];
 
 export function filterSearchSuperMessagesByType(messages, type) {
-  if(type === 'inputMessagesFilterGif') {
+  if(type === SearchFilterKind.GIF) {
     return messages.filter((message) => {
       if(
         !message ||
@@ -37,7 +37,7 @@ export function filterSearchSuperMessagesByType(messages, type) {
 export function updateMediaFilterBarActive(searchSuper, inputFilter) {
   const bar = searchSuper.mediaFilterBar;
   if(!bar) return;
-  const activeId = inputFilter || 'inputMessagesFilterPhotoVideo';
+  const activeId = inputFilter || SearchFilterKind.PHOTO_VIDEO;
   for(const pill of Array.from(bar.children)) {
     const isActive = pill.dataset.filterId === activeId;
     pill.classList.toggle('is-active', isActive);
@@ -75,7 +75,7 @@ export function attachMediaFilterBar(searchSuper, mediaTab) {
       id: item.id,
       label: item.label,
       langKey: item.langKey,
-      active: item.id === (mediaTab.inputFilter || 'inputMessagesFilterPhotoVideo')
+      active: item.id === (mediaTab.inputFilter || SearchFilterKind.PHOTO_VIDEO)
     });
     if(item.counterKey) {
       pill.dataset.counterKey = item.counterKey;
@@ -162,7 +162,7 @@ export async function setMediaInputFilter(searchSuper, inputFilter) {
   searchSuper.mediaFilterStagingItemsTab = stagingItemsTab;
   mediaTab.inputFilter = inputFilter;
   searchSuper.tabs[inputFilter] = stagingItemsTab;
-  searchSuper.searchContext.inputFilter = backend.model.input.searchFilterFromName(inputFilter);
+  searchSuper.searchContext.inputFilter = backend.model.input.searchFilter(inputFilter || SearchFilterKind.EMPTY);
   searchSuper.historyStorage[inputFilter] = [];
   searchSuper.usedFromHistory[inputFilter] = -1;
   searchSuper.loaded.media = false;
@@ -216,14 +216,14 @@ export async function loadFirstTime(searchSuper) {
   if(!searchSuper.hideEmptyTabs) {
     return;
   }
-  const mediaTabs = searchSuper.mediaTabs.filter((mediaTab) => mediaTab.inputFilter && mediaTab.inputFilter !== 'inputMessagesFilterEmpty');
+  const mediaTabs = searchSuper.mediaTabs.filter((mediaTab) => mediaTab.inputFilter && mediaTab.inputFilter !== SearchFilterKind.EMPTY);
   const filterTypes = new Set(mediaTabs.map((mediaTab) => mediaTab.inputFilter));
   if(searchSuper.mediaTabsMap.has('media')) {
-    filterTypes.add('inputMessagesFilterPhotos');
-    filterTypes.add('inputMessagesFilterVideo');
-    filterTypes.add('inputMessagesFilterGif');
+    filterTypes.add(SearchFilterKind.PHOTOS);
+    filterTypes.add(SearchFilterKind.VIDEO);
+    filterTypes.add(SearchFilterKind.GIF);
   }
-  const filters = Array.from(filterTypes, (inputFilter) => backend.model.input.searchFilterFromName(inputFilter));
+  const filters = Array.from(filterTypes, (inputFilter) => backend.model.input.searchFilter(inputFilter));
   const offline = await isBackendOffline();
   const [
     counters,
@@ -265,7 +265,7 @@ export async function loadFirstTime(searchSuper) {
   let count = 0;
   const messageModel = backend.model.message;
   mediaTabs.forEach((mediaTab) => {
-    const counter = counters.find((c) => messageModel.searchFilterType(c.filter) === mediaTab.inputFilter);
+    const counter = counters.find((c) => messageModel.searchFilterKind(c.filter) === mediaTab.inputFilter);
     const effectiveCount = mediaTab.type === 'media' ? ((counter?.count || 0) || (mediaSubCounters.gifs || 0)) : (counter?.count || 0);
     mediaTab.menuTab.classList.toggle('hide', !effectiveCount);
     mediaTab.menuTab.classList.remove('active');

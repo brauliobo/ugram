@@ -36,7 +36,7 @@ import {toastNew} from '@components/toast';
 import {canSetMainProfileTabForMediaType, getMediaTypeForProfileTab, getProfileTabForMediaType} from '@components/sharedMediaProfileTab';
 import appSidebarRight from '@components/sidebarRight';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {ChatRight} from '@backend/model';
+import {ChatRight, SearchFilterKind} from '@backend/model';
 
 const historiesStorage = {};
 
@@ -64,7 +64,7 @@ export default function initSharedMedia(tab) {
     const {peerId, threadId} = tab;
     const historyStorage = getHistoryStorage(peerId, threadId);
     const savedStorage = getHistoryStorage(backend.session.peekMyId(), peerId);
-    historyStorage.inputMessagesFilterEmpty = savedStorage.inputMessagesFilterEmpty ?? (savedStorage.inputMessagesFilterEmpty = []);
+    historyStorage[SearchFilterKind.EMPTY] = savedStorage[SearchFilterKind.EMPTY] ?? (savedStorage[SearchFilterKind.EMPTY] = []);
     tab.searchSuper.setQuery({
       peerId,
       threadId,
@@ -403,7 +403,7 @@ export default function initSharedMedia(tab) {
         }
       }
     }
-    const filters = Array.from(notFound).map((mediaTab) => backend.model.input.searchFilterFromName(mediaTab.inputFilter));
+    const filters = Array.from(notFound).map((mediaTab) => backend.model.input.searchFilter(mediaTab.inputFilter));
     if(!filters.length) {
       return;
     }
@@ -413,8 +413,7 @@ export default function initSharedMedia(tab) {
         return;
       }
       notFound.forEach((mediaTab) => {
-        const expectedKind = backend.model.message.searchFilterKind(backend.model.input.searchFilterFromName(mediaTab.inputFilter));
-        const counter = counters.find((c) => backend.model.message.searchFilterKind(c.filter) === expectedKind);
+        const counter = counters.find((c) => backend.model.message.searchFilterKind(c.filter) === mediaTab.inputFilter);
         if(counter) {
           tab.searchSuper.setCounter(mediaTab.type, counter.count);
         }
@@ -480,7 +479,7 @@ export default function initSharedMedia(tab) {
   const transitionFirstItem = makeTransitionItem(titleI18n.element, true, tab.title);
   const editBtn = ButtonIcon('edit');
   let lastMediaTabType;
-  let activeMediaInputFilter = 'inputMessagesFilterPhotoVideo';
+  let activeMediaInputFilter = SearchFilterKind.PHOTO_VIDEO;
   const mediaFilters = {
     photos: true,
     videos: true
@@ -493,7 +492,7 @@ export default function initSharedMedia(tab) {
     if(!mediaCounters) {
       return;
     }
-    if(activeMediaInputFilter === 'inputMessagesFilterGif') {
+    if(activeMediaInputFilter === SearchFilterKind.GIF) {
       mediaSubtitle.replaceChildren(i18n('GIFs', [mediaCounters.gifs || 0]));
       return;
     }
@@ -512,8 +511,8 @@ export default function initSharedMedia(tab) {
   };
 
   const applyMediaInputFilter = (inputFilter) => {
-    activeMediaInputFilter = inputFilter || 'inputMessagesFilterPhotoVideo';
-    if(activeMediaInputFilter === 'inputMessagesFilterGif') {
+    activeMediaInputFilter = inputFilter || SearchFilterKind.PHOTO_VIDEO;
+    if(activeMediaInputFilter === SearchFilterKind.GIF) {
       mediaFilters.photos = false;
       mediaFilters.videos = false;
       mediaFilterCheckboxFields.photos.checked = false;
@@ -751,30 +750,30 @@ export default function initSharedMedia(tab) {
       name: 'PeerMedia.Members',
       type: 'members'
     }, {
-      inputFilter: 'inputMessagesFilterPhotoVideo',
+      inputFilter: SearchFilterKind.PHOTO_VIDEO,
       name: 'SharedMediaTab2',
       type: 'media'
     }, {
       name: 'SharedMedia.Gifts',
       type: 'gifts'
     }, {
-      inputFilter: 'inputMessagesFilterEmpty',
+      inputFilter: SearchFilterKind.EMPTY,
       name: 'SharedMedia.Saved',
       type: 'saved'
     }, {
-      inputFilter: 'inputMessagesFilterDocument',
+      inputFilter: SearchFilterKind.DOCUMENT,
       name: 'SharedFilesTab2',
       type: 'files'
     }, {
-      inputFilter: 'inputMessagesFilterUrl',
+      inputFilter: SearchFilterKind.URL,
       name: 'SharedLinksTab2',
       type: 'links'
     }, {
-      inputFilter: 'inputMessagesFilterMusic',
+      inputFilter: SearchFilterKind.MUSIC,
       name: 'SharedMusicTab2',
       type: 'music'
     }, {
-      inputFilter: 'inputMessagesFilterRoundVoice',
+      inputFilter: SearchFilterKind.ROUND_VOICE,
       name: 'SharedVoiceTab2',
       type: 'voice'
     }, {
@@ -810,7 +809,7 @@ export default function initSharedMedia(tab) {
     onMediaCountersChange: (counters) => {
       mediaCounters = counters;
       if(!counters) {
-        activeMediaInputFilter = 'inputMessagesFilterPhotoVideo';
+        activeMediaInputFilter = SearchFilterKind.PHOTO_VIDEO;
         mediaFilters.photos = true;
         mediaFilters.videos = true;
         mediaFilterCheckboxFields.photos.checked = true;

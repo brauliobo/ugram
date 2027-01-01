@@ -1,15 +1,16 @@
 import ButtonIcon from '@components/buttonIcon';
 import cancelEvent from '@helpers/dom/cancelEvent';
+import {SearchFilterKind} from '@backend/model';
 import styles from './searchFiltersPanel.module.scss';
 
 export const SEARCH_MEDIA_FILTERS = [
-  {id: 'inputMessagesFilterEmpty', tabType: 'chats', label: 'All'},
-  {id: 'inputMessagesFilterPhotos', tabType: 'media', label: 'Photos'},
-  {id: 'inputMessagesFilterVideo', tabType: 'media', label: 'Videos'},
-  {id: 'inputMessagesFilterDocument', tabType: 'files', label: 'Files'},
-  {id: 'inputMessagesFilterUrl', tabType: 'links', label: 'Links'},
-  {id: 'inputMessagesFilterMusic', tabType: 'music', label: 'Music'},
-  {id: 'inputMessagesFilterRoundVoice', tabType: 'voice', label: 'Voice'}
+  {id: SearchFilterKind.EMPTY, tabType: 'chats', label: 'All'},
+  {id: SearchFilterKind.PHOTOS, tabType: 'media', label: 'Photos'},
+  {id: SearchFilterKind.VIDEO, tabType: 'media', label: 'Videos'},
+  {id: SearchFilterKind.DOCUMENT, tabType: 'files', label: 'Files'},
+  {id: SearchFilterKind.URL, tabType: 'links', label: 'Links'},
+  {id: SearchFilterKind.MUSIC, tabType: 'music', label: 'Music'},
+  {id: SearchFilterKind.ROUND_VOICE, tabType: 'voice', label: 'Voice'}
 ];
 
 export const SEARCH_CHAT_SCOPES = [
@@ -210,7 +211,7 @@ export function createSearchFiltersPanel({
     setOpen(open) {
       panel.hidden = !open;
     },
-    sync({activeMedia = 'inputMessagesFilterEmpty', activeScope = 'all', datePreset = 'any', customDateLabel = '', hasActiveFilters = false} = {}) {
+    sync({activeMedia = SearchFilterKind.EMPTY, activeScope = 'all', datePreset = 'any', customDateLabel = '', hasActiveFilters = false} = {}) {
       for(const [id, btn] of mediaButtons) {
         btn.classList.toggle('is-active', activeMedia === id);
       }

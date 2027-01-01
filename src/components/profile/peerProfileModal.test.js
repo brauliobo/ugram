@@ -4,6 +4,7 @@ import {compileScript, compileTemplate, parse} from '@vue/compiler-sfc';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {nextTick} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
+import {SearchFilterKind} from '@backend/model';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 
 const state = vi.hoisted(() => {
@@ -205,11 +206,11 @@ function createFakeAvatarController(peerId) {
 function createMockSidebar({peerId, threadId, isShown = false} = {}) {
   const searchSuper = {
     mediaTabs: [
-      {type: 'media', inputFilter: 'inputMessagesFilterPhotoVideo'},
-      {type: 'files', inputFilter: 'inputMessagesFilterDocument'},
-      {type: 'links', inputFilter: 'inputMessagesFilterUrl'},
-      {type: 'music', inputFilter: 'inputMessagesFilterMusic'},
-      {type: 'voice', inputFilter: 'inputMessagesFilterRoundVoice'},
+      {type: 'media', inputFilter: SearchFilterKind.PHOTO_VIDEO},
+      {type: 'files', inputFilter: SearchFilterKind.DOCUMENT},
+      {type: 'links', inputFilter: SearchFilterKind.URL},
+      {type: 'music', inputFilter: SearchFilterKind.MUSIC},
+      {type: 'voice', inputFilter: SearchFilterKind.ROUND_VOICE},
       {type: 'groups'},
       {type: 'stories'}
     ],
@@ -513,8 +514,8 @@ describe('PeerProfileModal & modal-by-default topbar behavior', () => {
     expect(state.overlayRoot.querySelector('[data-testid="peer-profile-modal"]')).toBeNull();
     expect(sidebar.toggleSidebar).toHaveBeenCalledWith(true);
     expect(sidebar.sharedMediaTab.searchSuper.selectTab).toHaveBeenCalledWith(0);
-    expect(sidebar.sharedMediaTab.searchSuper.onMediaFilterChange).toHaveBeenCalledWith('inputMessagesFilterPhotos');
-    expect(sidebar.sharedMediaTab.searchSuper.setMediaInputFilter).toHaveBeenCalledWith('inputMessagesFilterPhotos');
+    expect(sidebar.sharedMediaTab.searchSuper.onMediaFilterChange).toHaveBeenCalledWith(SearchFilterKind.PHOTOS);
+    expect(sidebar.sharedMediaTab.searchSuper.setMediaInputFilter).toHaveBeenCalledWith(SearchFilterKind.PHOTOS);
     expect(sidebar.sharedMediaTab.searchSuper.scrollToStart).toHaveBeenCalled();
 
     // 3. Clicking Subscribers row closes modal and opens AppChatMembersTab in right sidebar

@@ -35,6 +35,7 @@ import {wrapGlobalPostsSearch} from '@components/sidebarLeft/globalPostsSearch';
 import createTopPeersList from '@components/topPeersList';
 import isBackendOffline from '@helpers/isBackendOffline';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {SearchFilterKind} from '@backend/model';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 export function loadChats(searchSuper) {
@@ -43,7 +44,7 @@ export function loadChats(searchSuper) {
   for(const i in searchSuper.searchGroups) {
     const group = searchSuper.searchGroups[i];
     group.clear();
-    searchSuper.tabs.inputMessagesFilterEmpty.append(group.container);
+    searchSuper.tabs[SearchFilterKind.EMPTY].append(group.container);
   }
   const query = searchSuper.searchContext.query;
   const isArchive = searchSuper.searchContext.folderId === FOLDER_ID_ARCHIVE;

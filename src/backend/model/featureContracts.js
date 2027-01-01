@@ -382,7 +382,7 @@ export const FEATURE_MODEL = {
     }
   },
   'messages.search': {
-    input: {build: ['searchCounter', 'searchFilterFromName']}
+    input: {build: ['searchCounter']}
   },
   'messages.threads': {
     message: {false: ['hasComments'], undefined: ['threadId', 'repliesInfo'], build: ['createReplyMediaStub']}

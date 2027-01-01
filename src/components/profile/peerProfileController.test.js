@@ -100,6 +100,7 @@ import {
 } from './profilePresentation';
 import {mockBackend} from '@/tests/helpers/mockBackend';
 import {BACKEND_EVENTS} from '@backend';
+import {SearchFilterKind} from '@backend/model';
 
 function createHost() {
   const classes = new Set();
@@ -277,10 +278,10 @@ describe('peer profile controller', () => {
     spy.mockRestore();
 
     expect(controller.getSnapshot().sharedMediaRows.map((r) => [r.id, r.count, r.mediaFilter])).toEqual([
-      ['photos', 14, 'inputMessagesFilterPhotos'],
-      ['videos', 3, 'inputMessagesFilterVideo'],
+      ['photos', 14, SearchFilterKind.PHOTOS],
+      ['videos', 3, SearchFilterKind.VIDEO],
       ['links', 5, undefined],
-      ['gifs', 2, 'inputMessagesFilterGif']
+      ['gifs', 2, SearchFilterKind.GIF]
     ]);
 
     controller.setSharedMediaCounters({files: 7, voice: 4});

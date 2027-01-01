@@ -41,13 +41,13 @@ export function getSharedMediaCounterFilters() {
 }
 
 const SHARED_MEDIA_ROW_DEFINITIONS = [
-  {id: 'photos', icon: 'image', langKey: 'Photos', mediaTab: 'media', mediaFilter: 'inputMessagesFilterPhotos'},
-  {id: 'videos', icon: 'play', langKey: 'Videos', mediaTab: 'media', mediaFilter: 'inputMessagesFilterVideo'},
+  {id: 'photos', icon: 'image', langKey: 'Photos', mediaTab: 'media', mediaFilter: SearchFilterKind.PHOTOS},
+  {id: 'videos', icon: 'play', langKey: 'Videos', mediaTab: 'media', mediaFilter: SearchFilterKind.VIDEO},
   {id: 'files', icon: 'document', langKey: 'Files', mediaTab: 'files'},
   {id: 'music', icon: 'music', langKey: 'MusicFiles', mediaTab: 'music'},
   {id: 'links', icon: 'link', langKey: 'Links', mediaTab: 'links'},
   {id: 'voice', icon: 'microphone', langKey: 'Voice', mediaTab: 'voice'},
-  {id: 'gifs', icon: 'gifs', langKey: 'GIFs', mediaTab: 'media', mediaFilter: 'inputMessagesFilterGif'}
+  {id: 'gifs', icon: 'gifs', langKey: 'GIFs', mediaTab: 'media', mediaFilter: SearchFilterKind.GIF}
 ];
 
 export function asProfileText(value) {

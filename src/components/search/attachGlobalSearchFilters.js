@@ -7,14 +7,15 @@ import {
   createSearchFiltersPanel,
   formatShortDate
 } from '@components/search/searchFiltersPanel';
+import {SearchFilterKind} from '@backend/model';
 
 const TAB_TO_MEDIA_FILTER = {
-  chats: 'inputMessagesFilterEmpty',
-  media: 'inputMessagesFilterPhotos',
-  files: 'inputMessagesFilterDocument',
-  links: 'inputMessagesFilterUrl',
-  music: 'inputMessagesFilterMusic',
-  voice: 'inputMessagesFilterRoundVoice'
+  chats: SearchFilterKind.EMPTY,
+  media: SearchFilterKind.PHOTOS,
+  files: SearchFilterKind.DOCUMENT,
+  links: SearchFilterKind.URL,
+  music: SearchFilterKind.MUSIC,
+  voice: SearchFilterKind.ROUND_VOICE
 };
 
 export function attachGlobalSearchFilters({
@@ -36,11 +37,11 @@ export function attachGlobalSearchFilters({
 
   const sync = () => {
     const st = getState();
-    const activeMedia = TAB_TO_MEDIA_FILTER[st.mediaTabType] || 'inputMessagesFilterEmpty';
+    const activeMedia = TAB_TO_MEDIA_FILTER[st.mediaTabType] || SearchFilterKind.EMPTY;
     const activeScope = st.selectedArchive ? 'archive' : (st.chatType || 'all');
     const hasDate = Boolean(st.minDate || st.maxDate);
     const hasActiveFilters = Boolean(
-      activeMedia !== 'inputMessagesFilterEmpty' ||
+      activeMedia !== SearchFilterKind.EMPTY ||
       activeScope !== 'all' ||
       hasDate
     );
@@ -55,7 +56,7 @@ export function attachGlobalSearchFilters({
     filterToggle.setState({open: filtersOpen, active: hasActiveFilters});
 
     const chips = [];
-    if(activeMedia !== 'inputMessagesFilterEmpty') {
+    if(activeMedia !== SearchFilterKind.EMPTY) {
       const media = SEARCH_MEDIA_FILTERS.find((m) => m.id === activeMedia);
       if(media) {
         chips.push(createSearchFilterChip({

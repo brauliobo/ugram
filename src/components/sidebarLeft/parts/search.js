@@ -30,6 +30,7 @@ import {
 } from '@components/vueTabs/downloadsModel';
 import {attachGlobalSearchFilters} from '@components/search/attachGlobalSearchFilters';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {SearchFilterKind} from '@backend/model';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
 
 const ARCHIVE_SEARCH_KEY = 'archive';
@@ -322,7 +323,7 @@ export function initSidebarSearch(sidebar) {
 
   const searchSuper = sidebar.searchSuper = new AppSearchSuper({
     mediaTabs: [{
-      inputFilter: 'inputMessagesFilterEmpty',
+      inputFilter: SearchFilterKind.EMPTY,
       name: 'FilterChats',
       type: 'chats'
     }, {
@@ -335,23 +336,23 @@ export function initSidebarSearch(sidebar) {
       name: 'PostsSearch.TabName',
       type: 'posts'
     }, {
-      inputFilter: 'inputMessagesFilterPhotoVideo',
+      inputFilter: SearchFilterKind.PHOTO_VIDEO,
       name: 'SharedMediaTab2',
       type: 'media'
     }, {
-      inputFilter: 'inputMessagesFilterUrl',
+      inputFilter: SearchFilterKind.URL,
       name: 'SharedLinksTab2',
       type: 'links'
     }, {
-      inputFilter: 'inputMessagesFilterDocument',
+      inputFilter: SearchFilterKind.DOCUMENT,
       name: 'SharedFilesTab2',
       type: 'files'
     }, {
-      inputFilter: 'inputMessagesFilterMusic',
+      inputFilter: SearchFilterKind.MUSIC,
       name: 'SharedMusicTab2',
       type: 'music'
     }, {
-      inputFilter: 'inputMessagesFilterRoundVoice',
+      inputFilter: SearchFilterKind.ROUND_VOICE,
       name: 'SharedVoiceTab2',
       type: 'voice'
     }, {
@@ -740,7 +741,7 @@ export function initSidebarSearch(sidebar) {
     });
   };
 
-  searchSuper.tabs.inputMessagesFilterEmpty.addEventListener('mousedown', (e) => {
+  searchSuper.tabs[SearchFilterKind.EMPTY].addEventListener('mousedown', (e) => {
     const target = findUpTag(e.target, DIALOG_LIST_ELEMENT_TAG);
     if(!target) {
       return;

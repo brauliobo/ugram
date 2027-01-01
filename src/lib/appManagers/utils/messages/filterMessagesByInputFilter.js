@@ -1,8 +1,9 @@
 import matchUrl from '@lib/richTextProcessor/matchUrl';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
+import {SearchFilterKind} from '@backend/model/input.js';
 export default function filterMessagesByInputFilter({ inputFilter, messages, limit, savedReaction }) {
     var _a;
-    if (inputFilter === 'inputMessagesFilterEmpty' && !savedReaction) {
+    if ((inputFilter === 'inputMessagesFilterEmpty' || inputFilter === SearchFilterKind.EMPTY) && !savedReaction) {
         return messages.slice(0, limit);
     }
     const foundMsgs = [];
@@ -15,27 +16,33 @@ export default function filterMessagesByInputFilter({ inputFilter, messages, lim
     neededFlags = [];
     switch (inputFilter) {
         case 'inputMessagesFilterPhotos':
+        case SearchFilterKind.PHOTOS:
             neededContents['messageMediaPhoto'] = true;
             break;
         case 'inputMessagesFilterPhotoVideo':
+        case SearchFilterKind.PHOTO_VIDEO:
             neededContents['messageMediaPhoto'] = true;
             neededContents['messageMediaDocument'] = true;
             neededDocTypes.push('video');
             break;
         case 'inputMessagesFilterVideo':
+        case SearchFilterKind.VIDEO:
             neededContents['messageMediaDocument'] = true;
             neededDocTypes.push('video');
             break;
         case 'inputMessagesFilterDocument':
+        case SearchFilterKind.DOCUMENT:
             neededContents['messageMediaDocument'] = true;
             // excludeDocTypes.push('video');
             neededDocTypes.push(undefined, 'photo', 'pdf');
             break;
         case 'inputMessagesFilterVoice':
+        case SearchFilterKind.VOICE:
             neededContents['messageMediaDocument'] = true;
             neededDocTypes.push('voice');
             break;
         case 'inputMessagesFilterRoundVoice':
+        case SearchFilterKind.ROUND_VOICE:
             neededContents['messageMediaDocument'] = true;
             neededDocTypes.push('round', 'voice');
             break;
@@ -44,16 +51,20 @@ export default function filterMessagesByInputFilter({ inputFilter, messages, lim
             neededDocTypes.push('round');
             break;
         case 'inputMessagesFilterMusic':
+        case SearchFilterKind.MUSIC:
             neededContents['messageMediaDocument'] = true;
             neededDocTypes.push('audio');
             break;
         case 'inputMessagesFilterUrl':
+        case SearchFilterKind.URL:
             neededContents['url'] = true;
             break;
         case 'inputMessagesFilterChatPhotos':
+        case SearchFilterKind.CHAT_PHOTOS:
             neededContents['avatar'] = true;
             break;
         case 'inputMessagesFilterPinned':
+        case SearchFilterKind.PINNED:
             neededFlags.push('pinned');
             break;
         /* case 'inputMessagesFilterMyMentions':

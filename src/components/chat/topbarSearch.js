@@ -472,8 +472,8 @@ export function createSearchController(props, inputSearch, results) {
     state.filteringSender = true;
     void api.reset();
   };
-  state.setInputFilter = (filterName) => {
-    state.inputFilter = backend.model.input.searchFilterFromName(filterName);
+  state.setInputFilter = (filterKind) => {
+    state.inputFilter = backend.model.input.searchFilter(filterKind || SearchFilterKind.EMPTY);
     props.onStateChange?.(state);
     void api.reset();
   };

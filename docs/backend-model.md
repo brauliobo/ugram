@@ -781,7 +781,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `wallPaper.pFlags.dark` | `backend.model.wallpaper.isDark` | `boolean` |
 | `theme.pFlags.default` | `backend.model.wallpaper.isDefaultTheme` | `boolean` |
 | `inputMessagesFilter*` (all 13 search filters) | `backend.model.input.searchFilter` | TL `InputMessagesFilter` |
-| `inputMessagesFilter*` by kind or filter name | `backend.model.input.searchFilterFromName` | TL `InputMessagesFilter` |
 | `inputFilter._` wire type string | `backend.model.message.searchFilterType` | `string` |
 | `inputInvoice*` (all 10 invoice types) | `backend.model.input.invoice` | TL `InputInvoice` |
 | `inputStorePayment*` (all 5 store payment purposes) | `backend.model.input.storePayment` | TL `InputStorePaymentPurpose` |

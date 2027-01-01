@@ -20,7 +20,7 @@ import SetTransition from '@components/singleTransition';
 import liteMode from '@helpers/liteMode';
 import {classifyDocumentFileType, syncFilesFilterDOM} from '@components/appSearchSuper/fileTypeFilter';
 import backend from '@backend';
-import {EntityKind, WebPageKind} from '@backend/model';
+import {EntityKind, SearchFilterKind, WebPageKind} from '@backend/model';
 
 export async function processEmptyFilter(searchSuper, {message, searchGroup, mediaTab, stageContainer}) {
   const isSaved = mediaTab.type === 'saved';
@@ -133,7 +133,7 @@ export async function processDocumentFilter(searchSuper, {message, inputFilter, 
   if(['audio', 'voice', 'round'].includes(document.type)) {
     div.classList.add('audio-48');
   }
-  if(inputFilter === 'inputMessagesFilterDocument') {
+  if(inputFilter === SearchFilterKind.DOCUMENT) {
     div.dataset.fileTypeCategory = classifyDocumentFileType(document);
   }
   return {message, element: div};
@@ -256,11 +256,11 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
     return 0;
   }
   let searchGroup;
-  if(inputFilter === 'inputMessagesFilterPhotoVideo' && !!searchSuper.searchContext.query.trim()) {
-    inputFilter = 'inputMessagesFilterEmpty';
+  if(inputFilter === SearchFilterKind.PHOTO_VIDEO && !!searchSuper.searchContext.query.trim()) {
+    inputFilter = SearchFilterKind.EMPTY;
     searchGroup = searchSuper.searchGroupMedia;
     sharedMediaDiv.append(searchGroup.container);
-  } else if(inputFilter === 'inputMessagesFilterEmpty' && !isSaved) {
+  } else if(inputFilter === SearchFilterKind.EMPTY && !isSaved) {
     searchGroup = searchSuper.searchGroups.messages;
   }
   const isPendingClear = !!searchSuper.pendingClearTabs?.has(mediaTab.type);
@@ -290,22 +290,22 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
   };
   let processCallback;
   switch(inputFilter) {
-    case 'inputMessagesFilterEmpty':
+    case SearchFilterKind.EMPTY:
       processCallback = searchSuper.processEmptyFilter;
       break;
-    case 'inputMessagesFilterPhotos':
-    case 'inputMessagesFilterPhotoVideo':
-    case 'inputMessagesFilterVideo':
-    case 'inputMessagesFilterGif':
+    case SearchFilterKind.PHOTOS:
+    case SearchFilterKind.PHOTO_VIDEO:
+    case SearchFilterKind.VIDEO:
+    case SearchFilterKind.GIF:
       processCallback = searchSuper.processPhotoVideoFilter;
       break;
-    case 'inputMessagesFilterVoice':
-    case 'inputMessagesFilterRoundVoice':
-    case 'inputMessagesFilterMusic':
-    case 'inputMessagesFilterDocument':
+    case SearchFilterKind.VOICE:
+    case SearchFilterKind.ROUND_VOICE:
+    case SearchFilterKind.MUSIC:
+    case SearchFilterKind.DOCUMENT:
       processCallback = searchSuper.processDocumentFilter;
       break;
-    case 'inputMessagesFilterUrl':
+    case SearchFilterKind.URL:
       processCallback = searchSuper.processUrlFilter;
       break;
     default:
@@ -393,6 +393,6 @@ export async function performSearchResult(searchSuper, {messages, mediaTab, canA
       }
     }
   }
-  searchSuper.afterPerforming(inputFilter === 'inputMessagesFilterEmpty' ? 1 : length, mediaTab);
+  searchSuper.afterPerforming(inputFilter === SearchFilterKind.EMPTY ? 1 : length, mediaTab);
   return length;
 }

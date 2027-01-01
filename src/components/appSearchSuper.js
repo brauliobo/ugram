@@ -70,6 +70,7 @@ import {
 import {attachFilesFilterBar, resetFilesTypeFilter} from '@components/appSearchSuper/fileTypeFilter';
 import {isAppOffline, subscribeConnectivity} from '@/ugram/storage/localHistorySyncer';
 import backend from '@backend';
+import {SearchFilterKind} from '@backend/model';
 import {FOLDER_ID_ARCHIVE, NULL_PEER_ID} from '@backend/constants';
 
 export default class AppSearchSuper {
@@ -379,9 +380,9 @@ export default class AppSearchSuper {
       return onMediaClick('grid-item', 'grid-item', mediaTab.inputFilter, e);
     }, {listenerSetter: this.listenerSetter});
 
-    this.tabs.inputMessagesFilterDocument && attachClickEvent(
-      this.tabs.inputMessagesFilterDocument,
-      onMediaClick.bind(null, 'document-with-thumb', 'media-container', 'inputMessagesFilterDocument'),
+    this.tabs[SearchFilterKind.DOCUMENT] && attachClickEvent(
+      this.tabs[SearchFilterKind.DOCUMENT],
+      onMediaClick.bind(null, 'document-with-thumb', 'media-container', SearchFilterKind.DOCUMENT),
       {listenerSetter: this.listenerSetter}
     );
 
@@ -428,11 +429,11 @@ export default class AppSearchSuper {
     this.counters[type] = count;
     if(type === 'media') {
       const inputFilter = this.mediaTabsMap.get('media')?.inputFilter;
-      if(inputFilter === 'inputMessagesFilterPhotos') {
+      if(inputFilter === SearchFilterKind.PHOTOS) {
         this.setMediaCounters({photos: count});
-      } else if(inputFilter === 'inputMessagesFilterVideo') {
+      } else if(inputFilter === SearchFilterKind.VIDEO) {
         this.setMediaCounters({videos: count});
-      } else if(inputFilter === 'inputMessagesFilterGif') {
+      } else if(inputFilter === SearchFilterKind.GIF) {
         this.setMediaCounters({gifs: count});
       }
     }
@@ -451,11 +452,11 @@ export default class AppSearchSuper {
   }
 
   updateMediaCountersByMessage(message, difference) {
-    const key = this.filterMessagesByType([message], 'inputMessagesFilterPhotos').length ?
+    const key = this.filterMessagesByType([message], SearchFilterKind.PHOTOS).length ?
       'photos' :
-      this.filterMessagesByType([message], 'inputMessagesFilterVideo').length ?
+      this.filterMessagesByType([message], SearchFilterKind.VIDEO).length ?
         'videos' :
-        this.filterMessagesByType([message], 'inputMessagesFilterGif').length ? 'gifs' : undefined;
+        this.filterMessagesByType([message], SearchFilterKind.GIF).length ? 'gifs' : undefined;
     if(!key || this.mediaCounters[key] === undefined) {
       return;
     }
@@ -484,7 +485,7 @@ export default class AppSearchSuper {
     mediaTab.inputFilter = state.inputFilter;
     mediaTab.scroll = state.scroll;
     this.tabs[state.inputFilter] = itemsTab;
-    this.searchContext.inputFilter = backend.model.input.searchFilterFromName(state.inputFilter);
+    this.searchContext.inputFilter = backend.model.input.searchFilter(state.inputFilter || SearchFilterKind.EMPTY);
     this.loaded.media = state.loaded;
     this.nextRates.media = state.nextRate;
     this.counters.media = state.counter;
@@ -630,7 +631,7 @@ export default class AppSearchSuper {
     }
 
     const history = this.historyStorage[inputFilter] ?? (this.historyStorage[inputFilter] = []);
-    if(inputFilter === 'inputMessagesFilterEmpty' && !history.length && type !== 'saved') {
+    if(inputFilter === SearchFilterKind.EMPTY && !history.length && type !== 'saved') {
       if(!this.loadedChats) {
         this.loadChats();
         this.loadedChats = true;
@@ -672,7 +673,7 @@ export default class AppSearchSuper {
         Object.assign(
           Object.assign({}, this.searchContext),
           {
-            inputFilter: backend.model.input.searchFilterFromName(inputFilter),
+            inputFilter: backend.model.input.searchFilter(inputFilter || SearchFilterKind.EMPTY),
             offsetId,
             offsetPeerId,
             limit: loadCount,
@@ -852,10 +853,10 @@ export default class AppSearchSuper {
     this.mediaFilterStagingItemsTab = undefined;
     const mediaTab = this.mediaTabsMap.get('media');
     if(mediaTab?.itemsTab) {
-      if(mediaTab.inputFilter && mediaTab.inputFilter !== 'inputMessagesFilterPhotoVideo') {
+      if(mediaTab.inputFilter && mediaTab.inputFilter !== SearchFilterKind.PHOTO_VIDEO) {
         delete this.tabs[mediaTab.inputFilter];
       }
-      mediaTab.inputFilter = 'inputMessagesFilterPhotoVideo';
+      mediaTab.inputFilter = SearchFilterKind.PHOTO_VIDEO;
       this.mediaFilterCommittedInputFilter = mediaTab.inputFilter;
       this.tabs[mediaTab.inputFilter] = mediaTab.itemsTab;
       updateMediaFilterBarActive(this, mediaTab.inputFilter);
@@ -941,7 +942,7 @@ export default class AppSearchSuper {
 
   copySearchContext(newInputFilter, nextRate, skipSensitive) {
     const context = copy(this.searchContext);
-    context.inputFilter = backend.model.input.searchFilterFromName(newInputFilter);
+    context.inputFilter = backend.model.input.searchFilter(newInputFilter || SearchFilterKind.EMPTY);
     context.nextRate = nextRate;
     context.skipSensitive = skipSensitive;
     return context;
@@ -959,7 +960,7 @@ export default class AppSearchSuper {
     this.searchContext = {
       peerId,
       query: query || '',
-      inputFilter: backend.model.input.searchFilterFromName(this.mediaTab.inputFilter),
+      inputFilter: backend.model.input.searchFilter(this.mediaTab.inputFilter || SearchFilterKind.EMPTY),
       threadId,
       folderId,
       minDate,
