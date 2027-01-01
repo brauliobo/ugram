@@ -11,6 +11,7 @@ function toInputStickerSet(stickerSet) {
 
 function buildInputStickerSetItem({document, emoji, maskCoords, keywords}) {
   return {
+    _: 'inputStickerSetItem',
     flags: (maskCoords ? 1 : 0) | (keywords ? 2 : 0),
     document: toInputDocument(document),
     emoji,
@@ -86,13 +87,36 @@ export class StickersAuthoringMixin {
     return stickerSet;
   }
 
-  checkShortName(shortName) {
-    return this.apiManager.invokeApi('stickers.checkShortName', {short_name: shortName}).then(() => 'available').catch((error) => {
-      if(error?.type === 'SHORT_NAME_OCCUPIED') {
-        return 'taken';
+  async prepareStickerImage({blob, width, height, emoji}) {
+    const sha256 = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+    const existing = await this.appDocsManager.getDocumentByHash({sha256, size: blob.size, mimeType: blob.type});
+    if(existing) return existing;
+    const file = await this.apiFileManager.upload({file: blob, fileName: 'sticker.webp'});
+    const result = await this.apiManager.invokeApi('messages.uploadMedia', {
+      peer: {_: 'inputPeerSelf'},
+      media: {
+        _: 'inputMediaUploadedDocument',
+        pFlags: {},
+        file,
+        mime_type: blob.type,
+        attributes: [
+          {_: 'documentAttributeSticker', pFlags: {}, alt: emoji, stickerset: {_: 'inputStickerSetEmpty'}},
+          {_: 'documentAttributeImageSize', w: width, h: height}
+        ]
       }
-      return 'invalid';
     });
+    return this.appDocsManager.saveDoc(result.document);
+  }
+
+  async checkShortName(shortName) {
+    try {
+      const available = await this.apiManager.invokeApi('stickers.checkShortName', {short_name: shortName});
+      return available ? 'available' : 'taken';
+    } catch(error) {
+      if(error.type === 'SHORT_NAME_OCCUPIED') return 'taken';
+      if(error.type === 'SHORT_NAME_INVALID') return 'invalid';
+      throw error;
+    }
   }
 
   suggestShortName(title) {
@@ -108,7 +132,7 @@ export class StickersAuthoringMixin {
       title,
       short_name: shortName,
       thumb: thumb ? getDocumentInput(thumb) : undefined,
-      stickers,
+      stickers: stickers.map(buildInputStickerSetItem),
       software
     });
   }
@@ -175,7 +199,8 @@ export class StickersAuthoringMixin {
     }).then((result) => {
       if(result) {
         const cacheKey = this.getCacheKey(input);
-        this.storage.delete(cacheKey, true);
+        this.storage.delete(cacheKey);
+        delete this.names[stickerSet.short_name];
         this.myStickerSets = undefined;
         this.rootScope.dispatchEvent('stickers_deleted', stickerSet?.set || stickerSet);
       }

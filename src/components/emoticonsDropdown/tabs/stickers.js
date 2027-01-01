@@ -291,6 +291,7 @@ class StickersTab extends EmoticonsTabC {
             this.repositionGroupSet();
             backend.events.on(BACKEND_EVENTS.STICKERS_INSTALLED, (set) => {
                 var _a;
+                if(backend.model.media.isStickerSetEmojis(set) || backend.model.media.stickerSetDetails(set).masks) return;
                 if (!this.categories[set.id]) {
                     StickersTab.renderStickerSet(this, this.stickerRenderer, set, true);
                     this.repositionGroupSet();
@@ -320,6 +321,21 @@ class StickersTab extends EmoticonsTabC {
             // there in the panel, so they land at once
             const postpone = data.type === 'recent' && data.faved;
             (postpone ? onStickerUpdatedPostponed : onStickerUpdated)(data);
+        });
+        backend.events.on(BACKEND_EVENTS.STICKER_SET_UPDATED, ({set, documents}) => {
+            const details = backend.model.media.stickerSetDetails(set);
+            if(!details.installedDate || details.masks || backend.model.media.isStickerSetEmojis(set)) return;
+            const category = this.categories[set.id];
+            if(!category) {
+                StickersTab.renderStickerSet(this, this.stickerRenderer, set, true);
+                return;
+            }
+            this.clearCategoryItems(category);
+            category.middlewareHelper.clean();
+            category.set = set;
+            category.elements.title.replaceChildren(wrapEmojiText(set.title));
+            category.elements.menuTabPadding.replaceChildren();
+            StickersTab.fillSet(this, this.stickerRenderer, category, documents);
         });
         backend.events.on(BACKEND_EVENTS.STICKERS_DELETED, ({ id }) => {
             var _a;
@@ -465,15 +481,18 @@ class StickersTab extends EmoticonsTabC {
             title: wrapEmojiText(set.title),
             styles: EmoticonsTabStyles.Stickers
         });
-        const { menuTabPadding } = category.elements;
         const promise = backend.stickers.getStickerSet(backend.model.input.stickerSetRef({kind: StickerSetRefKind.ID, stickerSet: set}));
-        this.categoryAppendStickers(tab, stickerRenderer, set.count, category, promise.then((stickerSet) => stickerSet.documents));
+        this.fillSet(tab, stickerRenderer, category, promise.then((stickerSet) => stickerSet.documents));
         if (prepend !== undefined) {
             tab.positionCategory(category, prepend);
         }
+    }
+    static fillSet(tab, stickerRenderer, category, documents) {
+        const {set} = category;
+        this.categoryAppendStickers(tab, stickerRenderer, set.count, category, documents);
         tab.renderStickerSetThumb({
             set,
-            menuTabPadding,
+            menuTabPadding: category.elements.menuTabPadding,
             middleware: category.middlewareHelper.get()
         });
     }

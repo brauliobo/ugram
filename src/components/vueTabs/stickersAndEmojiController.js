@@ -66,6 +66,10 @@ export function createStickersAndEmojiController(options) {
     if(!set?.id)
       return;
     snapshot.myStickerSets = upsertStickerSet(snapshot.myStickerSets, set);
+    if(backend.model.media.stickerSetDetails(set).installedDate) {
+      if(!snapshot.stickerSets.some((item) => item.id === set.id)) return onInstalled(set);
+      snapshot.stickerSets = snapshot.stickerSets.map((item) => item.id === set.id ? set : item);
+    }
     emit();
   };
   const onQuickReaction = () => void loadQuickReaction();

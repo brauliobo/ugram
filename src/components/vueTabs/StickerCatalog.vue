@@ -131,5 +131,5 @@ async function clearReactions() {
             StateBlock(v-else-if="error" kind="error" :message="t('Error.AnError')" compact)
             StateBlock(v-else-if="!sets.length && !languages.length" kind="empty" :message="t('NoStickersFound')" compact)
             Row(v-if="more && !loading" clickable single-line test-id="older-packs" @click="load(key, '', true)") {{ t('ShowMore') }}
-        Row(clickable single-line test-id="clear-recent-reactions" @click="clearReactions") {{ t('ClearRecentReactions') }}
+        Row(v-if="backend.supports('reactions')" clickable single-line test-id="clear-recent-reactions" @click="clearReactions") {{ t('ClearRecentReactions') }}
 </template>

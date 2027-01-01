@@ -14,6 +14,8 @@ import {
   subscribeReplaceEmoticons
 } from '@helpers/dom/emoticonReplacer';
 import {createAdapterLifecycle, createAppSettingsAdapter, createI18nAdapter} from '@/vue/adapters';
+import Row from '@/vue/common/layout/Row.vue';
+import {canEditPack, showStickerEditor} from '@components/popups/stickerEditor';
 import StickerCatalog from '@components/vueTabs/StickerCatalog.vue';
 import StickerPackRows from '@components/vueTabs/StickerPackRows.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
@@ -215,6 +217,11 @@ div.stickers-emoji-settings(
             span.row-icon.tgico.replace(aria-hidden="true") {{ getIconContent('replace') }}
     .sidebar-left-section-caption {{ t('DynamicPackOrderInfo') }}
 
+  .sidebar-left-section-container(v-if="backend.supports('stickers')")
+    .sidebar-left
+      .sidebar-left-section
+        .sidebar-left-section-content
+          Row(clickable single-line icon="add" test-id="create-pack" @click="showStickerEditor()") {{ t('NewStickerPack') }}
   StickerCatalog(v-if="backend.supports('stickers')" :t="t" @open="previewSet = $event")
   .sidebar-left-section-container(data-testid="stickers-installed-section")
     .sidebar-left
@@ -233,7 +240,7 @@ div.stickers-emoji-settings(
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('GroupStickers.MySets') }}
           StateBlock(v-if="snapshot.myStickersError" kind="error" :message="t('Error.AnError')" test-id="stickers-owned-error" compact)
-          StickerPackRows(group="owned" :sets="snapshot.myStickerSets" :t="t" :media-controller-factory="mediaControllerFactory" @open="previewSet = $event")
+          StickerPackRows(group="owned" :sets="snapshot.myStickerSets" :t="t" :media-controller-factory="mediaControllerFactory" @open="canEditPack($event) ? showStickerEditor({set: $event}) : previewSet = $event")
   StickerSetPreview(
     v-if="previewSet"
     :set="previewSet"

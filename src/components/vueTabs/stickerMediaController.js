@@ -21,7 +21,7 @@ function getDocumentKey(document) {
 
 function getSetKey(set) {
   if(set?.id === undefined) return undefined;
-  return `set:${set.id}`;
+  return `set:${set.id}:${backend.model.media.stickerSetDetails(set).thumbVersion}`;
 }
 
 export function createStickerMediaController(options) {
