@@ -133,9 +133,6 @@ export default function showPickUserPopup(options) {
       onMounted() {
         selector.checkForTriggers();
       },
-      registerFooterButton(element) {
-        options.footerButtonProps?.ref?.(element);
-      },
       selectedCount: selected.length,
       selectionVersion,
       showFooter: multiSelect !== 'disabled' || !!options.footer,

@@ -229,9 +229,11 @@ function hasForwardFooter() {
   return props.popupProps.footer && props.popupProps.footer.type === 'forward-message';
 }
 
+const footerButton = computed(() => props.popupProps.footerButtonProps || {});
+
 function footerLabel() {
-  const button = props.popupProps.footerButtonProps || {};
-  return button.langKey ? t(button.langKey) : t('Send');
+  const {langKey, emptyLangKey} = footerButton.value;
+  return t((!selectedCount.value && emptyLangKey) || langKey || 'Send');
 }
 
 onMounted(() => {
@@ -521,10 +523,11 @@ onBeforeUnmount(() => {
     )
     Button.popup-footer-button.btn-primary(
       v-else=""
+      :class="footerButton.class"
       variant="primary"
       size="lg"
       full-width
-      :disabled="popupProps.busy || !selectedCount"
+      :disabled="popupProps.busy || (!selectedCount && !footerButton.emptyLangKey)"
       @click="controller.runDefaultAction($event)"
     ) {{ footerLabel() }}
 </template>

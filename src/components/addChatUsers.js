@@ -39,10 +39,6 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
             PopupPremium.show();
             popup.hide();
         };
-        let footerButton;
-        const onCountUpdate = (count) => {
-            footerButton.replaceChildren(i18n(cantSendMessages ? 'InviteViaLink.Premium.Subscribe' : (count ? 'InviteViaLink.Send' : 'InviteViaLink.Skip')));
-        };
         const initial = missingInviteeIds.filter((peerId) => !premiumRequireIds.has(peerId));
         const popup = showPickUserPopup({
             peerType: ['custom'],
@@ -68,17 +64,19 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
                     langPackArguments: [length, length > 1 ? undefined : await getTitle(peerIds[0])]
                 });
             },
-            onChange: onCountUpdate,
             multiSelect: true,
             titleLangKey: hasPremiumSection ? 'InviteViaLink.Premium' : 'InviteViaLink.Title',
             initial,
             headerSearch: false,
             noSearch: true,
-            footerButtonProps: /* cantSendMessages ? undefined :  */ { ref: (element) => footerButton = element },
+            footerButtonProps: cantSendMessages ? {
+                langKey: 'InviteViaLink.Premium.Subscribe',
+                emptyLangKey: 'InviteViaLink.Premium.Subscribe',
+                class: 'popup-gift-premium-confirm action-button shimmer'
+            } : { langKey: 'InviteViaLink.Send', emptyLangKey: 'InviteViaLink.Skip' },
             chatRightsActions: ['send_messages'],
             autoHeight: cantSendMessages
         });
-        onCountUpdate(initial.length);
         if (hasPremiumSection) {
             const container = document.createElement('div');
             container.classList.add('popup-add-members-premium-container');
@@ -96,7 +94,6 @@ export async function handleMissingInvitees(chatId, missingInvitees) {
             }
             else {
                 popup.selector.list.remove();
-                footerButton.classList.add('popup-gift-premium-confirm', 'action-button', 'shimmer');
             }
             popup.selector.section.content.prepend(container);
         }
