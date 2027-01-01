@@ -132,9 +132,9 @@ class PasscodeLockScreenController extends StaticUtilityClass {
             }
           };
           const transition = document.startViewTransition(remove);
-          transition.ready?.catch(ignoreSkipped);
-          transition.updateCallbackDone?.catch(ignoreSkipped);
-          transition.finished?.catch(ignoreSkipped);
+          transition.ready.catch(ignoreSkipped);
+          transition.updateCallbackDone.catch(ignoreSkipped);
+          transition.finished.catch(ignoreSkipped);
         } else {
           void remove();
         }

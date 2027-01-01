@@ -344,7 +344,6 @@ export class ThemeController {
         transition.ready.catch(noop);
         transition.finished.catch(noop).then(() => clearTimeout(safetyTimeout));
         if (!coordinates) {
-            transition.ready?.catch(noop);
             _log('view transition is not needed');
             return;
         }
