@@ -152,10 +152,6 @@ const METHOD_ERRORS = {
     CHANNEL_FORUM_MISSING: 400,
     CHANNEL_INVALID: 400
   },
-  'messages.getForumTopicsByID': {
-    CHANNEL_INVALID: 400,
-    TOPICS_EMPTY: 400
-  },
   'messages.getHistory': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 400,

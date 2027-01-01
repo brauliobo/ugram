@@ -404,24 +404,6 @@ export const GROUP_ERRORS = {
     CHAT_ADMIN_REQUIRED: 400,
     CHAT_NOT_MODIFIED: 400
   },
-  'channels.joinChannel': {
-    CHANNEL_INVALID: 400,
-    CHANNEL_PRIVATE: 406,
-    CHANNELS_TOO_MUCH: 400,
-    INVITE_REQUEST_SENT: 400,
-    USERS_TOO_MUCH: 400,
-    USER_BANNED_IN_CHANNEL: 400
-  },
-  'channels.leaveChannel': {
-    CHANNEL_INVALID: 400,
-    CHANNEL_PRIVATE: 406,
-    USER_NOT_PARTICIPANT: 400
-  },
-  'channels.deleteChannel': {
-    CHANNEL_INVALID: 400,
-    CHANNEL_PRIVATE: 406,
-    CHAT_ADMIN_REQUIRED: 400
-  },
   'messages.setHistoryTTL': {
     CHAT_ADMIN_REQUIRED: 400,
     CHAT_ID_INVALID: 400,
