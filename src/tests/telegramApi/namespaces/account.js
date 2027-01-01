@@ -278,6 +278,12 @@ export default {
     return true;
   },
 
+  'account.invalidateSignInCodes'({codes}, {world, me, server}) {
+    const {phone} = world.users.get(me);
+    if(codes.includes(server.loginCode(phone))) server.codes.delete(phone);
+    return true;
+  },
+
   'account.getAccountTTL'(_, {world, me}) {
     const account = world.account(me);
     account.inactivityDays ??= 730;

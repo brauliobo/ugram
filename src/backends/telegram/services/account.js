@@ -34,6 +34,7 @@ export const accountBindings = Object.freeze({
   checkLoginMatch: ['appSeamlessLoginManager', 'checkUrlAuthMatchCode'],
   getTermsUpdate: ['appAccountManager', 'getTermsOfServiceUpdate', undefined, termsUpdate],
   acceptTerms: ['appAccountManager', 'acceptTermsOfService', (id) => [{_: 'dataJSON', data: id}]],
+  invalidateSharedCodes: ['appAccountManager', 'invalidateSignInCodes'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite, matchCode}) => [url, peerId, messageId, buttonId, allowWrite, matchCode]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

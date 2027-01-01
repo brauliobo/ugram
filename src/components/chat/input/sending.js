@@ -99,6 +99,12 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
     return false;
   }
   sendingParams.confirmedPaymentResult = preparedPaymentResult;
+  if(backend.supports('account.loginProtection')) {
+    const forwarded = forwarding?.[backend.constants.servicePeerId];
+    if(forwarded || /\d[\d-]{4}/.test(value)) {
+      void backend.account.invalidateSharedCodes({text: value, forwarded});
+    }
+  }
   if(trimmedValue || sendingParams.suggestedPost?.hasMedia) {
     if(trimmedValue) {
       recordRecentHashtags(value);

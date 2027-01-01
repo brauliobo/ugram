@@ -1,3 +1,4 @@
+import {SERVICE_PEER_ID} from '@appManagers/constants';
 import App from '@config/app';
 import ctx from '@environment/ctx';
 import { bigIntFromBytes } from '@helpers/bigInt/bigIntConversion';
@@ -9,6 +10,10 @@ import { DEFAULT_AUTHORIZATION_AUTOCONFIRM_PERIOD, normalizeAuthorizationAutocon
 import { attachAuthCodePhone } from '@appManagers/utils/authCode';
 import getDocumentInput from '@appManagers/utils/docs/getDocumentInput';
 import makeError from '@helpers/makeError';
+function loginCodes(text) {
+    return (text.match(/\d[\d-]*/g) || []).map((code) => code.replaceAll('-', '')).filter((code) => code.length >= 5 && code.length <= 7);
+}
+
 function applyUnconfirmedAuthorizationUpdate(authorizations, update) {
     var _a, _b, _c;
     const updated = authorizations.filter((authorization) => {
@@ -268,9 +273,18 @@ export default class AppAccountManager extends AppManager {
             ios_push_secret: iosPushSecret
         });
     }
-    // Invalidates stale sign-in codes after an account switch or retry.
-    invalidateSignInCodes(codes) {
-        return this.apiManager.invokeApiSingle('account.invalidateSignInCodes', {codes});
+    invalidateSignInCodes({text, forwarded}) {
+        const candidates = new Set(loginCodes(text));
+        if(!candidates.size && !forwarded) return;
+        const codes = new Set();
+        const messages = this.appMessagesManager.getHistoryMessagesStorage(SERVICE_PEER_ID);
+        for(const [id, message] of messages) {
+            if(message.media || message.pFlags.out || !message.message) continue;
+            for(const code of loginCodes(message.message)) {
+                if(candidates.has(code) || forwarded?.includes(id)) codes.add(code);
+            }
+        }
+        if(codes.size) return this.apiManager.invokeApiSingle('account.invalidateSignInCodes', {codes: [...codes]});
     }
     resendSignInCode(phoneNumber, phoneCodeHash, reason) {
         const params = {
