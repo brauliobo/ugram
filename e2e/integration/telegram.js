@@ -75,9 +75,12 @@ async function serveBuiltApp(bundleDir) {
 
 /** `telegram` is the mock server of the test; `boot` opens the real app against it. */
 export const test = base.extend({
-  bundle: [async({}, use) => {
-    const bundleDir = process.env.UGRAM_PLAYWRIGHT_BUNDLE_DIR ||
-      await (await import('./globalSetup.mjs')).ensurePlaywrightBundle();
+  bundleDir: [async({}, use) => {
+    await use(process.env.UGRAM_PLAYWRIGHT_BUNDLE_DIR ||
+      await (await import('./globalSetup.mjs')).ensurePlaywrightBundle());
+  }, {scope: 'worker'}],
+
+  bundle: [async({bundleDir}, use) => {
     const serverMod = await import(pathToFileURL(join(bundleDir, 'node/server.mjs')).href);
     const sessionsMod = await import(pathToFileURL(join(bundleDir, 'node/sessions.mjs')).href);
     const httpApp = await serveBuiltApp(bundleDir);

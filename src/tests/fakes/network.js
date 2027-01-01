@@ -16,10 +16,11 @@ export function blockNetwork(fail, serve) {
     }
   };
   const {fetch} = globalThis;
+  const routed = new Set(globalThis.__playwrightFetchUrls);
   globalThis.fetch = self.fetch = async(input, init) => {
     const base = typeof document !== 'undefined' ? document.baseURI : location.href;
     const url = new URL(input.url ?? input, base);
-    sameOrigin(url) || refuse('fetch', url);
+    sameOrigin(url) || routed.has(url.href) || refuse('fetch', url);
     return serve && url.protocol === 'http:' ? serve(url) : fetch(input, init);
   };
   const {open} = XMLHttpRequest.prototype;
