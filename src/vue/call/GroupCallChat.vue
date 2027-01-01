@@ -27,7 +27,6 @@ const stars = ref();
 const showStars = ref(false);
 const starsAmount = ref('');
 const isEncrypted = computed(() => !!props.instance.e2e);
-const canSend = computed(() => true);
 const canSendStars = computed(() => !isEncrypted.value && !!stars.value);
 
 function t(key, args) {
@@ -148,7 +147,7 @@ function donorEntries() {
 
 async function send() {
   const text = draft.value.trim();
-  if(!text || sending.value || !canSend.value) return;
+  if(!text || sending.value) return;
   sending.value = true;
   error.value = '';
   try {
@@ -221,8 +220,7 @@ onBeforeUnmount(() => {
 section.group-call-chat(aria-label="Group call chat")
   header.group-call-chat__header
     strong {{ t('VoiceChat.Chat.Title') }}
-    span(v-if="isEncrypted && canSend") {{ t('VoiceChat.Chat.Encrypted') }}
-    span(v-else-if="isEncrypted") {{ t('VoiceChat.Chat.EncryptedUnavailable') }}
+    span(v-if="isEncrypted") {{ t('VoiceChat.Chat.Encrypted') }}
     button.group-call-chat__stars-toggle(v-else type="button" :aria-expanded="showStars" @click="showStars = !showStars")
       Icon(name="star")
       span {{ starsTotal() }}
@@ -239,7 +237,7 @@ section.group-call-chat(aria-label="Group call chat")
       v-if="!messages.length"
       kind="empty"
       compact
-      :message="t(!isEncrypted || canSend ? 'VoiceChat.Chat.Empty' : 'VoiceChat.Chat.EncryptedUnavailable')"
+      :message="t('VoiceChat.Chat.Empty')"
     )
     article.group-call-chat__message(v-for="message in messages" :key="message.id")
       .group-call-chat__message-copy
@@ -251,9 +249,9 @@ section.group-call-chat(aria-label="Group call chat")
         Icon(name="delete")
   p.group-call-chat__error(v-if="error" role="alert") {{ error }}
   form.group-call-chat__composer(@submit.prevent="send")
-    input(type="text" v-model="draft" :disabled="sending || !canSend" :placeholder="t('VoiceChat.Chat.Placeholder')" :aria-label="t('VoiceChat.Chat.Placeholder')")
+    input(type="text" v-model="draft" :disabled="sending" :placeholder="t('VoiceChat.Chat.Placeholder')" :aria-label="t('VoiceChat.Chat.Placeholder')")
     input.group-call-chat__stars-input(v-if="canSendStars" type="number" min="0" step="1" inputmode="numeric" v-model="starsAmount" :disabled="sending" :placeholder="t('VoiceChat.Stars.Amount')" :aria-label="t('VoiceChat.Stars.Amount')")
-    button.btn-icon(type="submit" :disabled="sending || !canSend || !draft.trim()" :aria-label="t('VoiceChat.Chat.Send')")
+    button.btn-icon(type="submit" :disabled="sending || !draft.trim()" :aria-label="t('VoiceChat.Chat.Send')")
       Icon(name="send")
 </template>
 
