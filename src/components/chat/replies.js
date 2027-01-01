@@ -1,3 +1,4 @@
+import {isInaccessibleChatError} from '@lib/appImManager/shared';
 import ripple from '@components/ripple';
 import I18n from '@lib/langPack';
 import replaceContent from '@helpers/dom/replaceContent';
@@ -116,7 +117,9 @@ export default class RepliesElement extends HTMLElement {
             }
         }
         if (replies && !this.updated && !backend.model.message.isOutgoing(this.message)) {
-            backend.threads.subscribeReplies(this.message.peerId, this.message.mid);
+            backend.threads.subscribeReplies(this.message.peerId, this.message.mid).catch((error) => {
+                if(!isInaccessibleChatError(error, true)) throw error;
+            });
             backend.messages.updateMessage(this.message.peerId, this.message.mid, 'replies_updated');
             this.updated = true;
         }

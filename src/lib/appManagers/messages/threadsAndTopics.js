@@ -85,13 +85,13 @@ export class MessagesThreadsAndTopicsMixin {
       return false;
   }
 
-  subscribeRepliesThread(peerId, mid) {
+  async subscribeRepliesThread(peerId, mid) {
       const repliesKey = peerId + '_' + mid;
       for(const threadKey in this.threadsToReplies) {
           if(this.threadsToReplies[threadKey] === repliesKey)
               return;
       }
-      this.getDiscussionMessage(peerId, mid);
+      await this.getDiscussionMessage(peerId, mid);
   }
 
   generateThreadServiceStartMessage(message) {
