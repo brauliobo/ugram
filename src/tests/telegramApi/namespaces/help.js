@@ -1,3 +1,15 @@
+function toJsonValue(value) {
+  if(value === null || value === undefined) return {_: 'jsonNull'};
+  if(typeof value === 'boolean') return {_: 'jsonBool', value};
+  if(typeof value === 'number') return {_: 'jsonNumber', value};
+  if(typeof value === 'string') return {_: 'jsonString', value};
+  if(Array.isArray(value)) return {_: 'jsonArray', value: value.map(toJsonValue)};
+  return {
+    _: 'jsonObject',
+    value: Object.entries(value).map(([key, v]) => ({_: 'jsonObjectValue', key, value: toJsonValue(v)}))
+  };
+}
+
 const DC_ID = 2;
 
 export default {
@@ -52,7 +64,7 @@ export default {
     return {_: 'help.promoDataEmpty', expires: world.now + 7200};
   },
 
-  'help.getAppConfig'() {
+  'help.getAppConfig'(params, {world}) {
     const entries = {
       stargifts_pinned_to_top_limit: 6,
       dialog_filters_enabled: true,
@@ -73,14 +85,10 @@ export default {
       channels_limit_default: 500,
       channels_limit_premium: 1000,
       saved_dialogs_pinned_limit_default: 5,
-      saved_dialogs_pinned_limit_premium: 100
+      saved_dialogs_pinned_limit_premium: 100,
+      ...(world.appConfig || {})
     };
-    const value = Object.entries(entries).map(([key, v]) => ({
-      _: 'jsonObjectValue',
-      key,
-      value: typeof v === 'boolean' ? {_: 'jsonBool', value: v} : {_: 'jsonNumber', value: v}
-    }));
-    return {_: 'help.appConfig', hash: 1, config: {_: 'jsonObject', value}};
+    return {_: 'help.appConfig', hash: 1, config: toJsonValue(entries)};
   },
 
   'help.getPremiumPromo'() {
