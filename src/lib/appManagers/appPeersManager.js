@@ -7,8 +7,6 @@
 import isObject from '@helpers/object/isObject';
 import { AppManager } from '@appManagers/manager';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
-import isUser from '@appManagers/utils/peers/isUser';
-import isAnyChat from '@appManagers/utils/peers/isAnyChat';
 import { NULL_PEER_ID } from '@appManagers/constants';
 import getPeerActiveUsernames from '@appManagers/utils/peers/getPeerActiveUsernames';
 import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
@@ -146,13 +144,13 @@ export class AppPeersManager extends AppManager {
         return peerId.isUser() && this.appUsersManager.isContact(peerId.toUserId());
     }
     isUser(peerId) {
-        return isUser(peerId);
+        return peerId.isUser();
     }
     isRegularUser(peerId) {
         return this.isUser(peerId) && this.appUsersManager.isRegularUser(peerId);
     }
     isAnyChat(peerId) {
-        return isAnyChat(peerId);
+        return peerId.isAnyChat();
     }
     getPeerRestrictions(peerId) {
         var _a;

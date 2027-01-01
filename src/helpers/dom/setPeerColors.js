@@ -1,6 +1,6 @@
 import {getHexColorFromTelegramColor, hexToRgb} from '@helpers/color';
 import themeController from '@helpers/themeController';
-import {DEFAULT_DIALOG_COLORS_FG, DialogColorsFg, getPeerColorsByPeer} from '@helpers/peerColorPalette';
+import {DEFAULT_DIALOG_COLORS_FG, DialogColorsFg} from '@helpers/peerColorPalette';
 import backend from '@backend';
 
 function replaceColors(writeIn, peerColorOptions, dark) {
@@ -53,7 +53,7 @@ export function setPeerColors(peerColorOptions, user) {
     }
   });
   // set my peer color
-  const myColors = getPeerColorsByPeer(user);
+  const myColors = backend.model.peer.colors(user);
   const properties = [
     ['--peer-border-background', '--primary-color', myColors.length],
     ['--message-out-peer-border-background', '--message-out-primary-color', myColors.length],
