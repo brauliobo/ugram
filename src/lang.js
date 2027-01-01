@@ -524,7 +524,6 @@ const lang = {
         'other_value': '%d chats selected'
     },
     'SelectAll': 'select all',
-    'SelectAll2': 'Select All',
     'SearchPlaceholder': 'Search...',
     'Deselect': 'Deselect',
     'DeselectAll': 'deselect all',
@@ -3575,7 +3574,6 @@ const lang = {
     'StarGiftUnavailableSubtitle': 'This gift has sold out.',
     'StarGiftUnavailableFirstSale': 'First sale',
     'StarGiftUnavailableLastSale': 'Last sale',
-    'StarGiftHiddenUser': 'Hidden user',
     'StarGiftMessagePlaceholder': 'Enter Message (Optional)',
     'StarGiftHideMyName': 'Hide My Name',
     'StarGiftHideMyNameHint': 'Hide my name and message from visitors to %s’s profile. %s will still see your name and message.',
