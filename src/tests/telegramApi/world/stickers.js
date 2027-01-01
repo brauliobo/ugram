@@ -18,6 +18,7 @@ export class StickerStore {
   savedGifIds = [];
   emojiGroupDefs = [];
   extraCustomEmojis = new Map();
+  diceSets = new Map();
   emojiKeywordMap = new Map();
   nextSetId = 500001;
 
@@ -255,6 +256,43 @@ export class StickerStore {
       this.installedIds.push(id);
     }
     return entry;
+  }
+
+  diceSet(emoticon = '🎲') {
+    if(this.diceSets.has(emoticon)) {
+      return this.diceSets.get(emoticon);
+    }
+    const id = String(this.nextSetId++);
+    const access_hash = String(Number(id) * 6971);
+    const inputSet = {_: 'inputStickerSetDice', emoticon};
+    const media = mediaOf(this.world);
+    const bytes = makeWebp({width: 64, height: 64});
+    const documents = Array.from({length: 7}, () => media.registerDocument({
+      mimeType: 'image/webp',
+      bytes,
+      width: 512,
+      height: 512,
+      thumb: true,
+      stripped: true,
+      attributes: [
+        {_: 'documentAttributeImageSize', w: 512, h: 512},
+        {_: 'documentAttributeFilename', file_name: 'dice.webp'},
+        {_: 'documentAttributeSticker', pFlags: {}, alt: emoticon, stickerset: inputSet}
+      ]
+    }));
+    const set = {
+      _: 'stickerSet',
+      pFlags: {},
+      id,
+      access_hash,
+      title: `Dice ${emoticon}`,
+      short_name: `dice_${id}`,
+      count: documents.length,
+      hash: Number(id)
+    };
+    const result = {set, packs: [], keywords: [], documents};
+    this.diceSets.set(emoticon, result);
+    return result;
   }
 
   getByInput(input) {

@@ -143,6 +143,12 @@ export default {
     return true;
   },
 
+  'account.updateBirthday'({birthday}, {world, me}) {
+    const user = world.users.get(me);
+    if(user) user.birthday = birthday;
+    return true;
+  },
+
   'account.getCollectibleEmojiStatuses'({hash}, {world, me}) {
     const user = world.users.get(me);
     const statuses = (user?.savedGifts || [])

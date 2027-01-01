@@ -1,3 +1,4 @@
+import {peerUser} from './entities.js';
 import {mediaOf} from './media.js';
 
 /** Group and channel state: roles, rights, bans and what each account is shown of them. */
@@ -52,6 +53,15 @@ export const chatPhotoView = (photo) => photo ? {_: 'chatPhoto', pFlags: {}, pho
 export function groupView(world, viewerId, chat, view) {
   group(chat);
   const banned = chat.banned.get(viewerId);
+  if(chat.kind === 'community' && (chat.forbidden || banned?.rights.pFlags.view_messages)) {
+    return {
+      _: 'communityForbidden',
+      pFlags: {},
+      id: chat.id,
+      access_hash: view.access_hash,
+      title: chat.title
+    };
+  }
   if(isChannel(chat) && banned?.rights.pFlags.view_messages) {
     const {broadcast, megagroup} = view.pFlags;
     return {
@@ -731,6 +741,50 @@ export function deactivateCollectibleUsernames(world, chat) {
   const update = {_: 'updateChannel', channel_id: chat.id};
   chat.members.forEach((memberId) => world.publish(memberId, update));
   return true;
+}
+
+export function getUserNoForwards(world, me, otherId) {
+  const map = (world._userNoForwards ??= new Map());
+  return {
+    myEnabled: !!map.get(`${me}:${otherId}`),
+    peerEnabled: !!map.get(`${otherId}:${me}`)
+  };
+}
+
+export function setUserNoForwards(world, me, otherId, enabled) {
+  const map = (world._userNoForwards ??= new Map());
+  if(enabled) {
+    map.set(`${me}:${otherId}`, true);
+  } else {
+    map.delete(`${me}:${otherId}`);
+    map.delete(`${otherId}:${me}`);
+  }
+}
+
+export function toggleUserNoForwards(world, me, otherId, enabled, requestMsgId, error) {
+  const prev = getUserNoForwards(world, me, otherId);
+  const prevValue = prev.myEnabled || prev.peerEnabled;
+  if(!requestMsgId && prev.myEnabled === !!enabled) {
+    throw error('CHAT_NOT_MODIFIED');
+  }
+  const updates = [];
+  const targetPeer = peerUser(otherId);
+  if(requestMsgId) {
+    const reqMsg = world.message(me, targetPeer, requestMsgId);
+    if(reqMsg?.action?._ === 'messageActionNoForwardsRequest') {
+      reqMsg.action = {...reqMsg.action, pFlags: {...reqMsg.action.pFlags, expired: true}};
+      const pts = ++world.account(me).pts;
+      const editUpdate = {_: 'updateEditMessage', message: world.messageView(me, reqMsg), pts, pts_count: 1};
+      world.log(me, editUpdate);
+      updates.push(editUpdate);
+    }
+  }
+  setUserNoForwards(world, me, otherId, enabled);
+  const sent = world.send(me, targetPeer, {
+    action: {_: 'messageActionNoForwardsToggle', prev_value: prevValue, new_value: !!enabled}
+  });
+  updates.push({_: 'updateNewMessage', message: world.messageView(me, sent.message), pts: sent.pts, pts_count: 1});
+  return updates;
 }
 
 export function toggleNoForwards(world, chat, enabled) {

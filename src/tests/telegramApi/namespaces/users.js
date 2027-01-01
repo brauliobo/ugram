@@ -1,5 +1,6 @@
 import {peerKey, peerUser} from '../world/entities';
 import {getPeerSettings, isUserBlocked} from '../world/contacts';
+import {getUserNoForwards} from '../world/groups';
 
 function userOf({world, me, error}, input) {
   return world.peerFromInput(me, input, error).user_id;
@@ -23,7 +24,9 @@ export default {
         pFlags: {
           ...(callable && {phone_calls_available: true, video_calls_available: true}),
           ...(user.callsPrivate && {phone_calls_private: true}),
-          ...(isUserBlocked(world, me, key) && {blocked: true})
+          ...(isUserBlocked(world, me, key) && {blocked: true}),
+          ...(getUserNoForwards(world, me, userId).myEnabled && {noforwards_my_enabled: true}),
+          ...(getUserNoForwards(world, me, userId).peerEnabled && {noforwards_peer_enabled: true})
         },
         id: userId,
         settings: getPeerSettings(world, me, key),

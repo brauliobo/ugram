@@ -68,6 +68,11 @@ export default {
       throw error('STICKERSET_INVALID');
     }
 
+    if(stickerset._ === 'inputStickerSetDice') {
+      const dice = stickersOf(world).diceSet(stickerset.emoticon || '🎲');
+      return {_: 'messages.stickerSet', ...dice};
+    }
+
     const name = stickerset._.slice('inputStickerSet'.length);
     return {
       _: 'messages.stickerSet',

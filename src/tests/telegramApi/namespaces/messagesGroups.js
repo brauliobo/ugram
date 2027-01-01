@@ -18,7 +18,8 @@ import {
   removeChatUser,
   role,
   setChatHistoryTTL,
-  toggleNoForwards
+  toggleNoForwards,
+  toggleUserNoForwards
 } from '../world/groups';
 import {
   addJoinRequest,
@@ -563,8 +564,12 @@ export default {
     return server.updates(me, editChatPhoto(world, chat, me, photo, error));
   },
 
-  'messages.toggleNoForwards'({peer, enabled}, context) {
+  'messages.toggleNoForwards'({peer, enabled, request_msg_id}, context) {
     const {world, me, server, error} = context;
+    const target = world.peerFromInput(me, peer, error);
+    if(target._ === 'peerUser') {
+      return server.updates(me, toggleUserNoForwards(world, me, target.user_id, enabled, request_msg_id, error));
+    }
     const chat = chatOf(context, peer);
     if(!chat || (isChannel(chat) && chat.banned.get(me)?.rights.pFlags.view_messages)) {
       throw error('CHAT_ID_INVALID');

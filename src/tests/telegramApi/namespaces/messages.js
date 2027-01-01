@@ -364,8 +364,26 @@ export default {
   },
 
   'messages.getSponsoredMessages'({peer}, context) {
-    peerOf(context, peer);
+    const target = peerOf(context, peer);
+    const sponsored = target._ === 'peerChannel' && context.world.chats.get(target.channel_id)?.sponsoredMessages;
+    if(sponsored?.length) {
+      return {
+        _: 'messages.sponsoredMessages',
+        pFlags: {},
+        messages: sponsored,
+        chats: [],
+        users: []
+      };
+    }
     return {_: 'messages.sponsoredMessagesEmpty', pFlags: {}};
+  },
+
+  'messages.viewSponsoredMessage'() {
+    return true;
+  },
+
+  'messages.clickSponsoredMessage'() {
+    return true;
   },
 
   'messages.getSavedHistory'() {

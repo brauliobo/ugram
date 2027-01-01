@@ -162,6 +162,7 @@ export class Entities {
       else if(value._ === 'updateUser' || value._ === 'updateUserName') users.add(value.user_id);
       else if(value._ === 'peerChat') chats.add(value.chat_id);
       else if(value._ === 'peerChannel') chats.add(value.channel_id);
+      else if(value._ === 'messageActionChangeCommunity' && value.community_id) chats.add(Number(value.community_id));
       else Object.values(value).forEach(visit);
     };
     values.forEach(visit);
