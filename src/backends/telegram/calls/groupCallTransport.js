@@ -36,9 +36,11 @@ function toDataJson(transport) {
   };
 }
 
-export function createTelegramGroupCallTransport(context) {
+export function createTelegramGroupCallTransport(context, sharedE2e) {
   const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
-  const e2e = createTelegramE2eManager(invoke);
+  const e2e = sharedE2e || createTelegramE2eManager(
+    (manager, method, args = [], callContext = context) => invokeTelegramManager(manager, method, args, callContext)
+  );
 
   async function createGroup({e2e: isE2e = false, peerId, chatId, scheduleDate, title, rtmp = false} = {}) {
     if(isE2e) {
@@ -59,7 +61,7 @@ export function createTelegramGroupCallTransport(context) {
   }
 
   function openFrameCrypto(options) {
-    return e2e.openFrameCrypto(options);
+    return e2e.openFrameCrypto(options, context);
   }
 
   async function joinGroup({

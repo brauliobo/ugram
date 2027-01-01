@@ -31,8 +31,8 @@ function createRtmpJoinDataJson(ssrc) {
   };
 }
 
-export function createTelegramLivestreamTransport(context) {
-  const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
+export function createTelegramLivestreamTransport(defaultContext = {}) {
+  const invoke = (manager, method, args = [], context = defaultContext) => invokeTelegramManager(manager, method, args, context);
   const sessions = new Map();
   let pendingJoins = 0;
   let unsubscribeEvents = null;
@@ -63,7 +63,7 @@ export function createTelegramLivestreamTransport(context) {
     }
   }
 
-  async function joinLivestreamInner({peerId, callId: requestedCallId, rejoin = false}) {
+  async function joinLivestreamInner({peerId, callId: requestedCallId, rejoin = false}, context = defaultContext) {
     if(rejoin) {
       const existing = sessions.get(String(requestedCallId));
       if(!existing || existing.leaving) {
@@ -79,7 +79,7 @@ export function createTelegramLivestreamTransport(context) {
           existing.call.id,
           createRtmpJoinDataJson(nextSsrc),
           {type: 'main'}
-        ]);
+        ], context ?? existing.context);
         existing.ssrc = nextSsrc;
         return {
           callId: existing.call.id,
@@ -95,7 +95,7 @@ export function createTelegramLivestreamTransport(context) {
     }
 
     const chatId = peerId.toChatId();
-    const chat = await invoke('appProfileManager', 'getChatFull', [chatId]);
+    const chat = await invoke('appProfileManager', 'getChatFull', [chatId], context);
     if(telegramModel.peer.fullKind(chat) !== PeerFullKind.CHANNEL) {
       throw new Error('Not a chat');
     }
@@ -103,7 +103,7 @@ export function createTelegramLivestreamTransport(context) {
     if(!callId) {
       throw new Error('No call id');
     }
-    const call = await invoke('appGroupCallsManager', 'getGroupCallFull', [callId]);
+    const call = await invoke('appGroupCallsManager', 'getGroupCallFull', [callId], context);
     if(!telegramModel.call.isGroupCall(call)) {
       throw new Error('Not a group call');
     }
@@ -112,7 +112,7 @@ export function createTelegramLivestreamTransport(context) {
       callId,
       createRtmpJoinDataJson(ssrc),
       {type: 'main'}
-    ]);
+    ], context);
     const updateData = JSON.parse(update.params.data);
     if(updateData.rtmp !== true) {
       throw new Error('Not an rtmp call');
@@ -129,6 +129,7 @@ export function createTelegramLivestreamTransport(context) {
       peerId,
       isAdmin,
       ssrc,
+      context,
       lastKnownTime: '0'
     });
     return {
@@ -140,21 +141,21 @@ export function createTelegramLivestreamTransport(context) {
     };
   }
 
-  async function joinLivestream(options) {
+  async function joinLivestream(options, context = defaultContext) {
     if(options.rejoin) {
-      return joinLivestreamInner(options);
+      return joinLivestreamInner(options, context);
     }
     pendingJoins += 1;
     try {
       ensureSubscribed();
-      return await joinLivestreamInner(options);
+      return await joinLivestreamInner(options, context);
     } finally {
       pendingJoins -= 1;
       releaseSubscriptionsIfIdle();
     }
   }
 
-  async function leaveLivestream({callId, discard = false, streamOnly = false}) {
+  async function leaveLivestream({callId, discard = false, streamOnly = false}, context = defaultContext) {
     const key = String(callId);
     const entry = sessions.get(key);
     if(!streamOnly && entry) {
@@ -169,26 +170,16 @@ export function createTelegramLivestreamTransport(context) {
     }
     sessions.delete(key);
     releaseSubscriptionsIfIdle();
-    await invoke('appGroupCallsManager', 'hangUp', [callId, discard ? true : entry?.ssrc]);
+    await invoke('appGroupCallsManager', 'hangUp', [callId, discard ? true : entry?.ssrc], context ?? entry?.context);
   }
 
-  async function getLivestreamState({callId, checkJoined = false}, triedRejoin = false) {
-    const entry = sessions.get(String(callId));
-    if(!entry || entry.leaving) {
-      return {status: 'dead', channels: []};
-    }
-    const state = await invoke('appGroupCallsManager', 'fetchRtmpState', [entry.inputCall]);
+  async function fetchJoinedStreamState(entry, callContext, triedRejoin = false) {
+    const state = await invoke('appGroupCallsManager', 'fetchRtmpState', [entry.inputCall], callContext);
     const channels = (state.channels || []).map((channel) => ({
       id: channel.channel,
       scale: channel.scale,
       lastTimestampMs: String(channel.last_timestamp_ms)
     }));
-    if(!checkJoined) {
-      return {
-        status: channels.length === 0 ? 'dead' : 'alive',
-        channels
-      };
-    }
     const unified = state.channels.find((it) => it.channel === RTMP_UNIFIED_CHANNEL_ID);
     if(!unified) {
       return {status: 'dead', channels};
@@ -205,13 +196,13 @@ export function createTelegramLivestreamTransport(context) {
           time_ms: time
         },
         state.dcId
-      ]);
+      ], callContext);
       return {status: 'alive', channels};
     } catch(e) {
       if(e?.type === 'GROUPCALL_JOIN_MISSING' && !triedRejoin) {
         try {
-          await joinLivestream({callId, rejoin: true});
-          return await getLivestreamState({callId, checkJoined: true}, true);
+          await joinLivestream({callId: entry.call.id, rejoin: true}, callContext);
+          return await fetchJoinedStreamState(entry, callContext, true);
         } catch(err) {
           log.error('rejoinCall failed during dead-call check', err);
         }
@@ -220,8 +211,29 @@ export function createTelegramLivestreamTransport(context) {
     }
   }
 
-  function getLivestreamCredentials({peerId, revoke = false}) {
-    return invoke('appGroupCallsManager', 'fetchRtmpUrl', [peerId, revoke]);
+  async function getLivestreamState({callId, checkJoined = false}, context = defaultContext) {
+    const entry = sessions.get(String(callId));
+    if(!entry || entry.leaving) {
+      return {status: 'dead', channels: []};
+    }
+    const callContext = context ?? entry.context;
+    if(checkJoined) {
+      return fetchJoinedStreamState(entry, callContext);
+    }
+    const state = await invoke('appGroupCallsManager', 'fetchRtmpState', [entry.inputCall], callContext);
+    const channels = (state.channels || []).map((channel) => ({
+      id: channel.channel,
+      scale: channel.scale,
+      lastTimestampMs: String(channel.last_timestamp_ms)
+    }));
+    return {
+      status: channels.length === 0 ? 'dead' : 'alive',
+      channels
+    };
+  }
+
+  function getLivestreamCredentials({peerId, revoke = false}, context = defaultContext) {
+    return invoke('appGroupCallsManager', 'fetchRtmpUrl', [peerId, revoke], context);
   }
 
   function getLivestreamUrl({callId}) {

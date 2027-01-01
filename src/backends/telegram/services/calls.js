@@ -27,10 +27,10 @@ export const callsBindings = Object.freeze({
   toggleGroupCallStartSubscription: ['appGroupCallsManager', 'toggleGroupCallStartSubscription']
 });
 
-export function createCallsService(context, privateTransport) {
+export function createCallsService(context, privateTransport, e2eManager, livestreamTransport) {
   const service = createManagerService(callsBindings, context);
-  const groupTransport = createTelegramGroupCallTransport(context);
-  const livestreamTransport = createTelegramLivestreamTransport(context);
+  const groupTransport = createTelegramGroupCallTransport(context, e2eManager);
+  const livestream = livestreamTransport || createTelegramLivestreamTransport();
   return Object.assign(service, {
     start: (options) => privateTransport.start(options),
     accept: (options) => privateTransport.accept(options),
@@ -51,10 +51,10 @@ export function createCallsService(context, privateTransport) {
     updateParticipant: (options) => groupTransport.updateParticipant(options),
     leavePresentation: (options) => groupTransport.leavePresentation(options),
     watchGroupLiveness: (options) => groupTransport.watchGroupLiveness(options),
-    joinLivestream: (options) => livestreamTransport.joinLivestream(options),
-    leaveLivestream: (options) => livestreamTransport.leaveLivestream(options),
-    getLivestreamState: (options) => livestreamTransport.getLivestreamState(options),
-    getLivestreamCredentials: (options) => livestreamTransport.getLivestreamCredentials(options),
-    getLivestreamUrl: (options) => livestreamTransport.getLivestreamUrl(options)
+    joinLivestream: (options) => livestream.joinLivestream(options, context),
+    leaveLivestream: (options) => livestream.leaveLivestream(options, context),
+    getLivestreamState: (options) => livestream.getLivestreamState(options, context),
+    getLivestreamCredentials: (options) => livestream.getLivestreamCredentials(options, context),
+    getLivestreamUrl: (options) => livestream.getLivestreamUrl(options)
   });
 }

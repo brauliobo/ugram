@@ -122,13 +122,16 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     }
   });
 
-  async function openFrameCrypto({callId, ref, kind = 'group'}) {
+  async function openFrameCrypto({callId, ref, kind = 'group'}, sessionContext) {
     if(kind !== 'group') {
       return undefined;
     }
     if(ref) {
       validateConferenceCallInput(ref);
     }
+    const callInvoke = (manager, method, args = []) => (
+      sessionContext ? invoke(manager, method, args, sessionContext) : invoke(manager, method, args)
+    );
     const myUserIdNum = Number(requireTelegramRootScope('calls.e2e').myId);
     const selfUserId = BigInt(myUserIdNum);
     const worker = createWorker ? createWorker() : new EncryptWorkerHost();
@@ -233,7 +236,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
       }
       for(const bytes of messages) {
         try {
-          await invoke('appCallsManager', 'sendConferenceCallBroadcast', [input, bytes]);
+          await callInvoke('appCallsManager', 'sendConferenceCallBroadcast', [input, bytes]);
         } catch(err) {
           log.error('flushOutbound: sendConferenceCallBroadcast failed', err);
         }
@@ -246,7 +249,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
       }
       refreshingConferenceParticipants = true;
       try {
-        const fetched = await invoke('appGroupCallsManager', 'refreshConferenceParticipants', [currentCallId]);
+        const fetched = await callInvoke('appGroupCallsManager', 'refreshConferenceParticipants', [currentCallId]);
         if(fetched) {
           lastParticipantsRefreshAt = Date.now();
         }
@@ -262,7 +265,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
         return;
       }
       if(!cachedGroupCall) {
-        const cached = await invoke('appGroupCallsManager', 'getGroupCall', [currentCallId]).catch(() => undefined);
+        const cached = await callInvoke('appGroupCallsManager', 'getGroupCall', [currentCallId]).catch(() => undefined);
         if(cached && cached._ === 'groupCall') {
           cachedGroupCall = cached;
         }
@@ -278,7 +281,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
       lastChainPollAt = Date.now();
       await Promise.all([0, 1].map(async(subChainId) => {
         try {
-          const updates = await invoke('appCallsManager', 'getGroupCallChainBlocks', [
+          const updates = await callInvoke('appCallsManager', 'getGroupCallChainBlocks', [
             input,
             subChainId,
             e2eChainOffsets[subChainId],
@@ -306,10 +309,10 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
 
     async function reloadGroupCall() {
       if(cachedGroupCall && cachedGroupCall._ === 'groupCall') {
-        await invoke('appGroupCallsManager', 'saveGroupCall', [cachedGroupCall])
+        await callInvoke('appGroupCallsManager', 'saveGroupCall', [cachedGroupCall])
           .catch((err) => log.warn('recoverConferenceSync: saveGroupCall', err));
       }
-      const fresh = await invoke('appGroupCallsManager', 'getGroupCallFull', [currentCallId, true])
+      const fresh = await callInvoke('appGroupCallsManager', 'getGroupCallFull', [currentCallId, true])
         .catch((err) => {
           log.warn('recoverConferenceSync: getGroupCallFull failed', err);
           return undefined;
@@ -361,8 +364,8 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     }
 
     async function buildJoinBlock() {
-      const updates = await invoke('appCallsManager', 'getGroupCallChainBlocks', [currentRef, 0, -1, 1]);
-      await invoke('apiUpdatesManager', 'processUpdateMessage', [updates]);
+      const updates = await callInvoke('appCallsManager', 'getGroupCallChainBlocks', [currentRef, 0, -1, 1]);
+      await callInvoke('apiUpdatesManager', 'processUpdateMessage', [updates]);
       const blocks = extractBlocksFromUpdates(updates);
       const lastBlock = blocks.length ? blocks[blocks.length - 1] : undefined;
       if(!seed) {
@@ -470,7 +473,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
     }
 
     if(isDirectGroupCallInput(ref)) {
-      cachedGroupCall = await invoke('appGroupCallsManager', 'getGroupCallFull', [ref.id]).catch(() => undefined);
+      cachedGroupCall = await callInvoke('appGroupCallsManager', 'getGroupCallFull', [ref.id]).catch(() => undefined);
     }
 
     function flushSsrcMap() {
@@ -502,7 +505,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
       }
       const id = nextEncryptedMessageId--;
       encryptedMessageIds.set(key, id);
-      await invoke('appGroupCallsManager', 'saveGroupCallMessage', [
+      await callInvoke('appGroupCallsManager', 'saveGroupCallMessage', [
         {_: 'inputGroupCall', id: currentCallId},
         {
           _: 'groupCallMessage',
@@ -566,7 +569,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
         const randomId = randomLong();
         const payload = serializeGroupCallMessage(randomId, message);
         const encryptedMessage = await worker.encryptGroupCallMessage(payload);
-        const result = await invoke('appGroupCallsManager', 'sendGroupCallEncryptedMessage', [currentCallId, encryptedMessage]);
+        const result = await callInvoke('appGroupCallsManager', 'sendGroupCallEncryptedMessage', [currentCallId, encryptedMessage]);
         const decoded = deserializeGroupCallMessage(payload);
         if(decoded) {
           await saveDecryptedMessage(randomId, decoded.message, {_: 'peerUser', user_id: myUserIdNum});
@@ -584,7 +587,7 @@ export function createTelegramE2eManager(invoke, {createWorker} = {}) {
           if(!decoded) {
             return;
           }
-          const from = await invoke('appPeersManager', 'getOutputPeer', [userId]);
+          const from = await callInvoke('appPeersManager', 'getOutputPeer', [userId]);
           await saveDecryptedMessage(decoded.randomId, decoded.message, from);
         } catch(error) {
           log.warn('decrypt group-call message failed', error);

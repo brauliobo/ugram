@@ -17,7 +17,10 @@ import {createReactionsService, reactionsBindings} from './services/reactions';
 import {createPollsService, pollsBindings} from './services/polls';
 import {createStoriesService, storiesBindings} from './services/stories';
 import {createCallsService, callsBindings} from './services/calls';
+import {createTelegramE2eManager} from './calls/e2eSession';
+import {createTelegramLivestreamTransport} from './calls/livestreamTransport';
 import {createTelegramPrivateCallTransport} from './calls/privateCallTransport';
+import {invokeTelegramManager} from './transport';
 import {createPaymentsService, paymentsBindings} from './services/payments';
 import {createBotsService, botsBindings} from './services/bots';
 import {createBusinessService, businessBindings} from './services/business';
@@ -142,6 +145,10 @@ export {createTelegramAccountRef} from './accountRef';
 export function createTelegramProvider() {
   const authMachines = new Map();
   const privateCalls = createTelegramPrivateCallTransport();
+  const e2eSessions = createTelegramE2eManager(
+    (manager, method, args = [], callContext = {}) => invokeTelegramManager(manager, method, args, callContext)
+  );
+  const livestreamCalls = createTelegramLivestreamTransport();
   return {
     id: 'telegram',
     features: TELEGRAM_FEATURES,
@@ -157,7 +164,7 @@ export function createTelegramProvider() {
         return createAuthService(context, authMachines);
       }
       if(domain === 'calls') {
-        return createCallsService(context, privateCalls);
+        return createCallsService(context, privateCalls, e2eSessions, livestreamCalls);
       }
       const factory = SERVICE_FACTORIES[domain];
       if(!factory) {
