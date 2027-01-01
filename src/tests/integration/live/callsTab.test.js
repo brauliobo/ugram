@@ -24,6 +24,10 @@ test('Alice reads her recent calls and calls Bob back from one of them', async()
   ]);
   expect(all(`${ROW} .calls-row__redial-icon`).map((icon) => icon.classList.contains('tgico-videocamera')))
   .toEqual([false, false, false, true, false]);
+  expect(all(`${ROW} .calls-row__status-icon.tgico-arrow_next`)).toHaveLength(2);
+  expect(all(`${ROW} .calls-row__status-icon.tgico-arrow_prev`)).toHaveLength(3);
+  expect(all(`${ROW} .calls-row__subtitle--missed`)).toHaveLength(2);
+  expect(all(`${ROW} .call-avatar-native[role="img"]`)).toHaveLength(5);
   expect(all(`${ROW} time[datetime]`)).toHaveLength(5);
   expect(texts(`${ROW} time`)).not.toContain('');
   expect(all('[data-testid="calls-load-more"]')).toHaveLength(0);
