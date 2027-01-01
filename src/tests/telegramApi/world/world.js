@@ -178,10 +178,18 @@ export class World extends Entities {
     let sent;
     for(const [userId, boxPeer] of this.recipients(fromId, peer)) {
       const account = this.account(userId);
+      const dialog = this.dialogState(userId, boxPeer);
+      const ttlPeriod = !action && dialog.ttlPeriod ? dialog.ttlPeriod : undefined;
       const replied = reply && account.messages.find((message) => message.uid === reply.uid);
-      const message = {...content, id: account.nextMessageId++, peer: boxPeer, replyTo: replied?.id};
+      const message = {
+        ...content,
+        id: account.nextMessageId++,
+        peer: boxPeer,
+        replyTo: replied?.id,
+        ...(ttlPeriod && {ttlPeriod})
+      };
       account.messages.push(message);
-      this.dialogState(userId, boxPeer).hidden = false;
+      dialog.hidden = false;
       const update = this.log(userId, {_: 'updateNewMessage', message, pts: ++account.pts, pts_count: 1});
       if(userId === fromId) {
         sent = {message, pts: account.pts};
@@ -409,12 +417,13 @@ export class World extends Entities {
       notify_settings: state.notifySettings ?? {_: 'peerNotifySettings', pFlags: {}},
       ...(this.isChannel(peer) && {pts: this.chats.get(peerId(peer)).pts}),
       ...(state.draft && {draft: state.draft}),
-      ...(state.folderId && {folder_id: state.folderId})
+      ...(state.folderId && {folder_id: state.folderId}),
+      ...(state.ttlPeriod !== undefined && {ttl_period: state.ttlPeriod})
     };
   }
 
   messageView(viewerId, message) {
-    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost} = message;
+    const {id, peer, fromId, date, post, action, entities, editDate, groupedId, fwdFrom, replyMarkup, richMessage, savedPeerId, suggestedPost, ttlPeriod} = message;
     const media = pollMediaView(this, viewerId, message);
     const replyTo = replyHeaderView(message);
     const reactions = reactionsView(this, viewerId, message);
@@ -448,6 +457,7 @@ export class World extends Entities {
       ...(groupedId && {grouped_id: groupedId}),
       ...(replyMarkup && {reply_markup: replyMarkup}),
       ...(suggestedPost && {suggested_post: suggestedPost}),
+      ...(ttlPeriod && {ttl_period: ttlPeriod}),
       ...(post && {views: 1, forwards: 0})
     };
   }

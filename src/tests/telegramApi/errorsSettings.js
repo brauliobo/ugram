@@ -67,5 +67,12 @@ export const SETTINGS_ERRORS = {
   },
   'langpack.getLanguage': {
     LANG_CODE_NOT_SUPPORTED: 400
+  },
+  'messages.setDefaultHistoryTTL': {
+    TTL_PERIOD_INVALID: 400
+  },
+  'messages.setHistoryTTL': {
+    TTL_PERIOD_INVALID: 400,
+    CHAT_NOT_MODIFIED: 400
   }
 };

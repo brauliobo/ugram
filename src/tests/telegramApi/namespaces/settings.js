@@ -471,6 +471,40 @@ export default {
     return {_: 'defaultHistoryTTL', period: settingsState(world, me).defaultHistoryTTL};
   },
 
+  'messages.setDefaultHistoryTTL'({period}, {world, me, error}) {
+    if(period < 0) {
+      throw error('TTL_PERIOD_INVALID');
+    }
+    settingsState(world, me).defaultHistoryTTL = period;
+    return true;
+  },
+
+  'messages.setHistoryTTL'({peer, period}, {world, me, error, server}) {
+    if(period < 0) {
+      throw error('TTL_PERIOD_INVALID');
+    }
+    const target = world.peerFromInput(me, peer, error);
+    const current = world.dialogState(me, target).ttlPeriod ?? 0;
+    if(current === period) {
+      throw error('CHAT_NOT_MODIFIED');
+    }
+    for(const [userId, boxPeer] of world.recipients(me, target)) {
+      world.dialogState(userId, boxPeer).ttlPeriod = period;
+    }
+    const {message, pts} = world.send(me, target, {
+      action: {_: 'messageActionSetMessagesTTL', period, pFlags: {}}
+    });
+    const ttlUpdate = {
+      _: 'updatePeerHistoryTTL',
+      pFlags: {},
+      peer: target,
+      ...(period && {ttl_period: period})
+    };
+    const msgUpdate = {_: 'updateNewMessage', message, pts, pts_count: 1};
+    world.publish(me, ttlUpdate);
+    return server.updates(me, [ttlUpdate, msgUpdate]);
+  },
+
   'messages.getStickerSet'(params, context) {
     const result = stickers['messages.getStickerSet'](params, context);
     if(params.stickerset?._ === 'inputStickerSetAnimatedEmoji' && !result.documents.length) {
