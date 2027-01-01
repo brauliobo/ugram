@@ -6,14 +6,25 @@ import {
   canViewParticipants,
   channelParticipant,
   createChannelChat,
+  deactivateCollectibleUsernames,
   editChannelAdmin,
   editChannelBanned,
+  editChatPhoto,
+  editChatTitle,
+  findUsernameOwner,
   group,
   isChannel,
+  isValidUsername,
   listChannelParticipants,
+  reorderCollectibleUsernames,
   setBoostsToUnblock,
+  setChannelUsername,
   toggleAntiSpam,
+  toggleCollectibleUsername,
+  toggleJoinRequest,
   toggleParticipantsHidden,
+  togglePreHistoryHidden,
+  toggleSignatures,
   toggleSlowMode,
   updatePaidMessagesPrice
 } from '../world/groups';
@@ -198,5 +209,134 @@ export default {
       throw error('CHAT_ADMIN_REQUIRED');
     }
     return server.updates(me, updatePaidMessagesPrice(world, chat, send_paid_messages_stars, pFlags?.broadcast_messages_allowed));
+  },
+
+  'channels.editTitle'({channel, title: nextTitle}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const valid = title(context, nextTitle);
+    if(chat.title === valid) {
+      throw error('CHAT_NOT_MODIFIED');
+    }
+    return server.updates(me, editChatTitle(world, chat, me, valid));
+  },
+
+  'channels.editPhoto'({channel, photo}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, editChatPhoto(world, chat, me, photo, error));
+  },
+
+  'channels.checkUsername'({channel, username}, context) {
+    const {world, error} = context;
+    const chat = channel && channel._ !== 'inputChannelEmpty' ? channelOf(context, channel) : undefined;
+    if(!isValidUsername(username)) {
+      throw error('USERNAME_INVALID');
+    }
+    const owner = findUsernameOwner(world, username);
+    if(owner && owner !== chat) {
+      throw error('USERNAME_OCCUPIED');
+    }
+    return true;
+  },
+
+  'channels.updateUsername'({channel, username}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(me !== chat.creatorId) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    if(!username) {
+      return setChannelUsername(world, chat, '');
+    }
+    if(!isValidUsername(username)) {
+      throw error('USERNAME_INVALID');
+    }
+    const owner = findUsernameOwner(world, username);
+    if(owner && owner !== chat) {
+      throw error('USERNAME_OCCUPIED');
+    }
+    if(world.maxPublicChannels !== undefined) {
+      const publicCount = [...world.chats.values()].filter((c) => c.creatorId === me && c.id !== chat.id && c.username).length;
+      if(publicCount >= world.maxPublicChannels) {
+        throw error('CHANNELS_ADMIN_PUBLIC_TOO_MUCH');
+      }
+    }
+    return setChannelUsername(world, chat, username);
+  },
+
+  'channels.toggleUsername'({channel, username, active}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(me !== chat.creatorId) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    if(!toggleCollectibleUsername(world, chat, username, active)) {
+      throw error('USERNAME_NOT_OCCUPIED');
+    }
+    return true;
+  },
+
+  'channels.reorderUsernames'({channel, order}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(me !== chat.creatorId) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return reorderCollectibleUsernames(world, chat, order);
+  },
+
+  'channels.deactivateAllUsernames'({channel}, context) {
+    const {world, me, error} = context;
+    const chat = channelOf(context, channel);
+    if(me !== chat.creatorId) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return deactivateCollectibleUsernames(world, chat);
+  },
+
+  'channels.getAdminedPublicChannels'({pFlags}, context) {
+    const {world, me} = context;
+    const chats = pFlags?.check_limit && world.maxPublicChannels !== undefined ?
+      [...world.chats.values()].filter((c) => c.creatorId === me && c.username).map((c) => world.chatView(me, c.id)) :
+      [...world.chats.values()].filter((c) => adminRights(c, me) && c.username).map((c) => world.chatView(me, c.id));
+    return {_: 'messages.chats', chats};
+  },
+
+  'channels.toggleJoinRequest'({channel, enabled, guard_bot}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const guardBotId = guard_bot && guard_bot._ !== 'inputUserEmpty' ? userIdOf(context, guard_bot) : (guard_bot?._ === 'inputUserEmpty' ? 0 : undefined);
+    return server.updates(me, toggleJoinRequest(world, chat, enabled, guardBotId));
+  },
+
+  'channels.toggleSignatures'({pFlags, channel}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, toggleSignatures(world, chat, pFlags?.signatures_enabled, pFlags?.profiles_enabled));
+  },
+
+  'channels.togglePreHistoryHidden'({channel, enabled}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    if(!!chat.hiddenPrehistory === !!enabled) {
+      throw error('CHAT_NOT_MODIFIED');
+    }
+    return server.updates(me, togglePreHistoryHidden(world, chat, enabled));
   }
 };

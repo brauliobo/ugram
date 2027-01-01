@@ -1,3 +1,5 @@
+import {mediaOf} from './media.js';
+
 /** Group and channel state: roles, rights, bans and what each account is shown of them. */
 
 const FOREVER = 0x7fffffff;
@@ -70,6 +72,7 @@ export function groupView(world, viewerId, chat, view) {
       pFlags: {
         ...view.pFlags,
         ...(chat.migratedTo && {deactivated: true}),
+        ...(chat.noForwards && {noforwards: true}),
         ...(callActive && {call_active: true}),
         ...(callNotEmpty && {call_not_empty: true})
       },
@@ -87,12 +90,29 @@ export function groupView(world, viewerId, chat, view) {
     };
   }
 
+  const usernames = chat.usernames?.length ? chat.usernames.map((entry) => ({
+    _: 'username',
+    pFlags: {
+      ...(entry.editable && {editable: true}),
+      ...(entry.active && {active: true})
+    },
+    username: entry.username
+  })) : undefined;
+  const activePrimary = usernames?.find((entry) => entry.pFlags.active)?.username ?? chat.username;
+
   return {
     ...view,
+    ...(activePrimary !== undefined && {username: activePrimary}),
+    ...(usernames && {usernames}),
     pFlags: {
       ...view.pFlags,
       ...(chat.slowmodeSeconds > 0 && {slowmode_enabled: true}),
       ...(chat.broadcastMessagesAllowed && {broadcast_messages_allowed: true}),
+      ...(chat.noForwards && {noforwards: true}),
+      ...(chat.signatures && {signatures: true}),
+      ...(chat.signatureProfiles && {signature_profiles: true}),
+      ...(chat.joinRequest && {join_request: true}),
+      ...(chat.joinToSend && {join_to_send: true}),
       ...(callActive && {call_active: true}),
       ...(callNotEmpty && {call_not_empty: true})
     },
@@ -162,15 +182,17 @@ export function fullFields(chat, viewerId) {
       ...(viewerId === chat.creatorId && {can_set_username: true, can_delete_channel: true}),
       ...(admin && chat.statsDc && {can_view_stats: true}),
       ...(chat.participantsHidden && {participants_hidden: true}),
+      ...(chat.hiddenPrehistory && {hidden_prehistory: true}),
       ...(chat.antispam && {antispam: true}),
       ...(chat.paidMessageStars > 0 && {paid_messages_available: true})
     },
-    chat_photo: {_: 'photoEmpty', id: 0},
+    chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
     bot_info: [],
     ...common,
     ...(admin && chat.statsDc && {stats_dc: chat.statsDc}),
     participants_count: chat.members.size,
     pts: chat.pts,
+    ...(chat.ttlPeriod !== undefined && {ttl_period: chat.ttlPeriod}),
     ...(chat.migratedFrom && {
       migrated_from_chat_id: chat.migratedFrom.id,
       migrated_from_max_id: chat.migratedFrom.maxId
@@ -580,6 +602,169 @@ export function updatePaidMessagesPrice(world, chat, stars, broadcastAllowed) {
   const update = {_: 'updateChannel', channel_id: chat.id};
   chat.members.forEach((memberId) => world.publish(memberId, update));
   return [update];
+}
+
+export function editChatTitle(world, chat, actorId, nextTitle) {
+  group(chat);
+  chat.title = nextTitle;
+  const update = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
+  if(chat.kind === 'group') {
+    ++chat.version;
+  }
+  const service = announce(world, chat, actorId, {_: 'messageActionChatEditTitle', title: nextTitle});
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update, service];
+}
+
+export function editChatPhoto(world, chat, actorId, inputPhoto, error) {
+  group(chat);
+  let fullPhoto;
+  let action;
+  if(!inputPhoto || inputPhoto._ === 'inputChatPhotoEmpty') {
+    chat.photo = undefined;
+    chat.fullPhoto = undefined;
+    action = {_: 'messageActionChatDeletePhoto'};
+  } else {
+    const file = inputPhoto.file;
+    const bytes = mediaOf(world).assembleUpload(actorId, file, error);
+    fullPhoto = mediaOf(world).registerPhoto({width: 256, height: 256, bytes, thumb: true, stripped: true});
+    chat.photo = {id: fullPhoto.id, dc_id: fullPhoto.dc_id};
+    chat.fullPhoto = fullPhoto;
+    action = {_: 'messageActionChatEditPhoto', photo: fullPhoto};
+  }
+  if(chat.kind === 'group') {
+    ++chat.version;
+  }
+  const update = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
+  const service = announce(world, chat, actorId, action);
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update, service];
+}
+
+export function isValidUsername(username) {
+  return typeof(username) === 'string' && /^[a-zA-Z][a-zA-Z0-9_]{3,30}[a-zA-Z0-9]$/.test(username);
+}
+
+export function findUsernameOwner(world, username) {
+  const target = String(username || '').toLowerCase();
+  if(!target) return undefined;
+  for(const chat of world.chats.values()) {
+    if(chat.username?.toLowerCase() === target) return chat;
+    if(chat.usernames?.some((entry) => entry.username.toLowerCase() === target)) return chat;
+  }
+  return undefined;
+}
+
+export function setChannelUsername(world, chat, username) {
+  group(chat);
+  const next = String(username || '');
+  chat.username = next || undefined;
+  if(chat.usernames) {
+    const idx = chat.usernames.findIndex((entry) => entry.editable);
+    if(next) {
+      if(idx >= 0) chat.usernames[idx] = {username: next, editable: true, active: true};
+      else chat.usernames.unshift({username: next, editable: true, active: true});
+    } else if(idx >= 0) {
+      chat.usernames.splice(idx, 1);
+    }
+  }
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return true;
+}
+
+export function toggleCollectibleUsername(world, chat, username, active) {
+  group(chat);
+  const entry = chat.usernames?.find((item) => item.username === username);
+  if(entry) {
+    entry.active = !!active;
+  }
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return !!entry;
+}
+
+export function reorderCollectibleUsernames(world, chat, order) {
+  group(chat);
+  if(chat.usernames) {
+    const byName = new Map(chat.usernames.map((entry) => [entry.username, entry]));
+    const reordered = [];
+    for(const name of order) {
+      if(byName.has(name)) {
+        reordered.push(byName.get(name));
+        byName.delete(name);
+      }
+    }
+    for(const rest of byName.values()) {
+      reordered.push(rest);
+    }
+    chat.usernames = reordered;
+  }
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return true;
+}
+
+export function deactivateCollectibleUsernames(world, chat) {
+  group(chat);
+  chat.username = undefined;
+  if(chat.usernames) {
+    chat.usernames = chat.usernames.filter((entry) => !entry.editable);
+    chat.usernames.forEach((entry) => {
+      entry.active = false;
+    });
+  }
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return true;
+}
+
+export function toggleNoForwards(world, chat, enabled) {
+  group(chat);
+  chat.noForwards = !!enabled;
+  if(chat.kind === 'group') {
+    ++chat.version;
+  }
+  const update = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function toggleJoinRequest(world, chat, enabled, guardBotId) {
+  group(chat);
+  chat.joinRequest = !!enabled;
+  if(guardBotId !== undefined) {
+    chat.guardBotId = guardBotId || undefined;
+  }
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function toggleSignatures(world, chat, signaturesEnabled, profilesEnabled) {
+  group(chat);
+  chat.signatures = !!signaturesEnabled;
+  chat.signatureProfiles = !!(signaturesEnabled && profilesEnabled);
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function togglePreHistoryHidden(world, chat, enabled) {
+  group(chat);
+  chat.hiddenPrehistory = !!enabled;
+  const update = {_: 'updateChannel', channel_id: chat.id};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update];
+}
+
+export function setChatHistoryTTL(world, chat, period) {
+  group(chat);
+  chat.ttlPeriod = period;
+  const update = isChannel(chat) ? {_: 'updateChannel', channel_id: chat.id} : {_: 'updateChat', chat_id: chat.id};
+  const ttlUpdate = {_: 'updatePeerHistoryTTL', peer: chat.peer, ttl_period: period};
+  chat.members.forEach((memberId) => world.publish(memberId, update));
+  return [update, ttlUpdate];
 }
 
 export function createGroup(world, actorId, title, userIds) {

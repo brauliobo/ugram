@@ -4,6 +4,8 @@ import {
   canInvite,
   createGroup,
   editChatAdmin,
+  editChatPhoto,
+  editChatTitle,
   editDefaultBannedRights,
   editParticipantRank,
   fullFields,
@@ -11,7 +13,9 @@ import {
   isChannel,
   migrateGroup,
   removeChatUser,
-  role
+  role,
+  setChatHistoryTTL,
+  toggleNoForwards
 } from '../world/groups';
 import {exportInvite, inviteView} from '../world/invites';
 
@@ -261,5 +265,73 @@ export default {
       throw error('CHAT_ADMIN_REQUIRED');
     }
     return server.updates(me, migrateGroup(world, chat, me));
+  },
+
+  'messages.editChatTitle'({chat_id, title: nextTitle}, context) {
+    const {world, me, server, error} = context;
+    const chat = basicGroup(context, chat_id);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const valid = title(context, nextTitle);
+    if(chat.title === valid) {
+      throw error('CHAT_NOT_MODIFIED');
+    }
+    return server.updates(me, editChatTitle(world, chat, me, valid));
+  },
+
+  'messages.editChatAbout'({peer, about}, context) {
+    const {me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!chat || (isChannel(chat) && chat.banned.get(me)?.rights.pFlags.view_messages)) {
+      throw error('CHAT_ID_INVALID');
+    }
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    if(about.length > 255) {
+      throw error('CHAT_ABOUT_TOO_LONG');
+    }
+    if((chat.about || '') === about) {
+      throw error('CHAT_NOT_MODIFIED');
+    }
+    chat.about = about;
+    return true;
+  },
+
+  'messages.editChatPhoto'({chat_id, photo}, context) {
+    const {world, me, server, error} = context;
+    const chat = basicGroup(context, chat_id);
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, editChatPhoto(world, chat, me, photo, error));
+  },
+
+  'messages.toggleNoForwards'({peer, enabled}, context) {
+    const {world, me, server, error} = context;
+    const chat = chatOf(context, peer);
+    if(!chat || (isChannel(chat) && chat.banned.get(me)?.rights.pFlags.view_messages)) {
+      throw error('CHAT_ID_INVALID');
+    }
+    if(me !== chat.creatorId && !canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    if(!!chat.noForwards === !!enabled) {
+      throw error('CHAT_NOT_MODIFIED');
+    }
+    return server.updates(me, toggleNoForwards(world, chat, enabled));
+  },
+
+  'messages.setHistoryTTL'({peer, period}, context) {
+    const {world, me, server, error} = context;
+    const chat = chatOf(context, peer);
+    if(!chat || (isChannel(chat) && chat.banned.get(me)?.rights.pFlags.view_messages)) {
+      throw error('CHAT_ID_INVALID');
+    }
+    if(!canAdminister(chat, me, 'change_info')) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    return server.updates(me, setChatHistoryTTL(world, chat, period));
   }
 };
