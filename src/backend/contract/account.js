@@ -54,7 +54,7 @@ export const accountContract = defineDomainContract({
     setContactSignUpNotification: command({feature: 'core'}),
     setPasskeyLoginBaseDcId: command({feature: 'core'}),
     setReactionsNotifySettings: command({feature: 'core'}),
-    signIn: command({feature: 'core'}),
+    signIn: command({feature: 'core', params: ['{sentCode, code}'], returns: 'AuthResult'}),
     signUp: command({feature: 'core'}),
     startExportSession: command({feature: 'core'}),
     updateColor: command({feature: 'core'}),

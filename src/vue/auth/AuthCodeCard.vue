@@ -309,12 +309,7 @@ async function submitCode(code) {
   submitting.value = true;
   const current = sentCode.value;
   try {
-    const toEmail = backend.model.auth.sentCodeDeliveryKind(current.type) === SentCodeDeliveryKind.EMAIL_CODE;
-    const response = await backend.account.signIn({
-      phone_number: current.phone_number,
-      phone_code_hash: current.phone_code_hash,
-      ...(toEmail ? {email_verification: backend.model.input.emailVerificationCode(code)} : {phone_code: code})
-    });
+    const response = await backend.account.signIn({sentCode: current, code});
     if(disposed.value) return;
     const responseKind = backend.model.auth.resultKind(response);
     if(responseKind === AuthResultKind.AUTHORIZED) {

@@ -1,4 +1,5 @@
-import {createManagerService} from '../transport';
+import {emailVerificationCode} from '../model/input/misc';
+import {createManagerService, invokeTelegramManager} from '../transport';
 
 export const accountBindings = Object.freeze({
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth'],
@@ -52,7 +53,6 @@ export const accountBindings = Object.freeze({
   setContactSignUpNotification: ['appNotificationsManager', 'setContactSignUpNotification'],
   setPasskeyLoginBaseDcId: ['appAccountManager', 'setPasskeyLoginBaseDcId'],
   setReactionsNotifySettings: ['appNotificationsManager', 'setReactionsNotifySettings'],
-  signIn: ['appAccountManager', 'signIn'],
   signUp: ['appAccountManager', 'signUp'],
   startExportSession: ['appExportManager', 'initTakeoutSession'],
   updateColor: ['appAccountManager', 'updateColor'],
@@ -61,6 +61,17 @@ export const accountBindings = Object.freeze({
   verifyEmail: ['appAccountManager', 'verifyEmail']
 });
 
+/** A code that went to the login email is proven as an email verification, not as a phone code. */
+function signInParams({type, phone_number, phone_code_hash}, code) {
+  const proof = type._ === 'auth.sentCodeTypeEmailCode' ? {email_verification: emailVerificationCode(code)} : {phone_code: code};
+  return {phone_number, phone_code_hash, ...proof};
+}
+
 export function createAccountService(context) {
-  return createManagerService(accountBindings, context);
+  return {
+    ...createManagerService(accountBindings, context),
+    signIn({sentCode, code}) {
+      return invokeTelegramManager('appAccountManager', 'signIn', [signInParams(sentCode, code)], context);
+    }
+  };
 }
