@@ -306,7 +306,8 @@ export default {
       pts: sent.pts,
       pts_count: 1,
       date: message.date,
-      ...(message.entities && {entities: message.entities})
+      ...(message.entities && {entities: message.entities}),
+      ...(message.ttl_period && {ttl_period: message.ttl_period})
     };
   },
 
