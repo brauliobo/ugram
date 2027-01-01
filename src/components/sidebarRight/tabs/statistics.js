@@ -1,3 +1,5 @@
+import {mountVueRegion, VueRegionMode} from '@/vue';
+import StoryResults from '@components/stories/StoryResults.vue';
 import {SliderSuperTabEventable} from '@components/sliderTab';
 import I18n, {i18n, join} from '@lib/langPack';
 import formatNumber from '@helpers/number/formatNumber';
@@ -633,6 +635,26 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             intersectionObserver.observe(graphSection.container);
           }
         }
+      }
+
+      if(storyId) {
+        const forwards = createSection(i18n('Story.PublicForwards').textContent);
+        const host = document.createElement('div');
+        forwards.body.append(host);
+        const list = mountVueRegion({
+          component: StoryResults,
+          target: host,
+          mode: VueRegionMode.PURE_VAPOR,
+          props: {
+            load: offset => backend.statistics.getStoryForwards({peerId, storyId, offset}),
+            open({peerId, story, messageId}) {
+              if(story) return createStoriesViewerWithPeer({peerId, id: story.id, singleStory: true});
+              return appImManager.setInnerPeer({peerId, lastMsgId: messageId});
+            }
+          }
+        });
+        this._cleanupCallbacks.push(() => list.unmount());
+        nextContent.append(forwards.container);
       }
 
       const recentPostsSection = this.renderRecentPostsSection({

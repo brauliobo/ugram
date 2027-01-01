@@ -1,9 +1,13 @@
 <script setup>
-import {onBeforeUnmount} from 'vue';
+import {onBeforeUnmount, ref} from 'vue';
+import Select from '@/vue/common/inputs/Select.vue';
+import {STORY_PRIVACY_OPTIONS} from '@components/stories/storyPrivacy';
 import RtmpData from './RtmpData.vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
 
 const props = defineProps({
+  story: Boolean,
+  personal: Boolean,
   url: {type: String, required: true},
   streamKey: {type: String, required: true},
   loading: {type: Boolean, default: false},
@@ -19,6 +23,9 @@ function t(key) {
   return i18n.t(key);
 }
 
+const privacy = ref(props.personal ? 'contacts' : 'everyone');
+const audiences = STORY_PRIVACY_OPTIONS.filter(item => item.value !== 'nobody')
+.map(({value, label}) => ({value, label: t(label)}));
 onBeforeUnmount(() => lifecycle.dispose());
 </script>
 
@@ -33,10 +40,14 @@ onBeforeUnmount(() => lifecycle.dispose());
     :on-revoke="onRevoke"
   )
   .rtmp-popup-text(v-if="!active") {{ t('Rtmp.StreamPopup.Hint') }}
+  Select(
+    v-if="props.story && props.personal" :model-value="privacy" :options="audiences"
+    :aria-label="t('Story.Privacy')" :disabled="loading" @update:model-value="privacy = $event"
+  )
   button.rtmp-popup-button(
     type="button"
     :class="{'rtmp-popup-button_danger': active}"
     :disabled="loading"
-    @click="onAction()"
+    @click="onAction(privacy)"
   ) {{ active ? t('Rtmp.StreamPopup.EndLiveStream') : t('Rtmp.StreamPopup.StartStreaming') }}
 </template>

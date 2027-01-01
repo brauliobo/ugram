@@ -1,6 +1,7 @@
 import {createStoryMediaController} from '@components/stories/storyMediaController';
 import {getPeerDisplayName} from '@helpers/peerDisplayName';
-import backend from '@backend';
+import {toastNew} from '@components/toast';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {MediaKind} from '@backend/model';
 
 function getCaption(story, editedOverrides) {
@@ -68,7 +69,36 @@ export function createStoryViewerController(options) {
   let reactionsStoryId;
   let reactionsLoaded = false;
 
+  const {peerId} = options;
+  const offStory = backend.events.on(BACKEND_EVENTS.STORY_UPDATE, event => {
+    if(event.peerId !== peerId) return;
+    const at = stories.findIndex(item => item.id === event.story.id);
+    if(at === -1) return;
+    stories[at] = event.story;
+    if(at === index) emit();
+  });
+
+  async function recordView(story, generation) {
+    try {
+      if(backend.model.story.isOut(story)) {
+        const [count] = await backend.stories.getViewCounts(peerId, [story.id]);
+        if(generation === mediaGeneration) {
+          viewersCount = count;
+          emit();
+        }
+      } else {
+        await Promise.all([
+          backend.stories.readStories(peerId, story.id),
+          backend.model.peer.isChannel(backend.peers.peek(peerId)) && backend.stories.incrementStoryViews(peerId, [story.id])
+        ]);
+      }
+    } catch {
+      toastNew({langPackKey: 'Error.AnError'});
+    }
+  }
+
   const getSnapshot = () => ({
+    peerId,
     index,
     total: stories.length,
     story: stories[index],
@@ -266,6 +296,15 @@ export function createStoryViewerController(options) {
         isVideo = backend.model.media.kind(story.media) === MediaKind.DOCUMENT;
         emit();
       }
+      if(backend.model.story.liveStream(story)) {
+        if(!backend.supports('calls.livestream')) throw new Error('Live stories unavailable');
+        const {default: appImManager} = await import('@lib/appImManager');
+        if(disposed || generation !== mediaGeneration) return;
+        options.onClose();
+        await appImManager.joinLiveStream(peerId, story);
+        if(!backend.model.story.isOut(story)) await recordView(story, generation);
+        return;
+      }
       nextController = createStoryMediaController({
         peerId: options.peerId,
         storyItem: story,
@@ -286,9 +325,7 @@ export function createStoryViewerController(options) {
       isVideo = Boolean(mediaController.isVideo || backend.model.media.kind(story.media) === MediaKind.DOCUMENT);
       mediaHost.replaceChildren(mediaController.container);
       previousController?.dispose();
-      if(options.peerId && storyId && !backend.model.story.isOut(story)) {
-        void backend.stories.readStories(options.peerId, storyId);
-      }
+      void recordView(story, generation);
     }
     catch(nextError) {
       nextController?.dispose();
@@ -414,6 +451,7 @@ export function createStoryViewerController(options) {
       if(disposed)
         return;
       disposed = true;
+      offStory();
       disposeMedia();
       listeners.clear();
       mediaHost = undefined;

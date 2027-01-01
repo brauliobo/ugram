@@ -602,10 +602,10 @@ export const FEATURE_MODEL = {
     media: {false: ['isViaMention']},
     story: {
       false: [
-        'isItem', 'isDeleted', 'isSkipped', 'isPinned', 'isNoForwards', 'isOut', 'isPublic', 'isCloseFriends',
+        'hasReaction', 'isItem', 'isDeleted', 'isSkipped', 'isPinned', 'isNoForwards', 'isOut', 'isPublic', 'isCloseFriends',
         'isContacts', 'isSelectedContacts', 'isEdited', 'hasMore', 'hasRights'
       ],
-      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId', 'linkTarget'],
+      undefined: ['kind', 'liveStream', 'place', 'stealthMode', 'albumId', 'maxReadId', 'linkTarget'],
       build: ['linkParams'],
       lockedStory: ['canModify']
     }

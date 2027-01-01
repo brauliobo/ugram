@@ -100,12 +100,11 @@ export class AppMediaViewerRtmp extends AppMediaViewerBase {
     }
     async openMedia(params) {
             var _a;
-            const chatId = params.peerId.toChatId();
             if (!rtmpCallsController.currentCall || rtmpCallsController.currentCall.peerId !== params.peerId) {
                 if (rtmpCallsController.currentCall) {
                     await rtmpCallsController.leaveCall();
                 }
-                await rtmpCallsController.joinCall(chatId);
+                await rtmpCallsController.joinCall(params.peerId);
             }
             AppMediaViewerRtmp.activeInstance = this;
             this.peerId = params.peerId;

@@ -30,6 +30,7 @@ export default async function showStoriesStealthModePopup(props = {}) {
       isPremium: !!isPremium(),
       pastPeriod: limits.storiesStealthPastPeriod,
       futurePeriod: limits.storiesStealthFuturePeriod,
+      activeUntilDate: stealth?.activeUntil || 0,
       cooldownUntilDate: stealth?.cooldownUntil || 0,
       onUnlock: () => {
         PopupPremium.show({feature: 'stories'});

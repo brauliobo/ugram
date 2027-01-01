@@ -1,6 +1,8 @@
 <script setup>
-import {BackendErrorKind} from '@backend/model';
+import {BackendErrorKind, StoryRight} from '@backend/model';
 import {nextTick, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+import confirmationPopup, {isConfirmationCanceled} from '@components/confirmationPopup';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
@@ -71,6 +73,18 @@ function selectAll() {
   controller.selectAll();
 }
 
+function canGoLive() {
+  const peerId = props.adapter.peerId;
+  return !snapshot.value.isArchive && backend.supports('calls.livestream') &&
+    backend.model.story.hasRights(backend.peers.peek(peerId), undefined, StoryRight.SEND, backend.session.peekMyId());
+}
+
+async function goLive() {
+  closeMenu();
+  const {showRtmpStartStreamPopup} = await import('@components/rtmp/adminPopup');
+  showRtmpStartStreamPopup({peerId: props.adapter.peerId, story: true});
+}
+
 async function createStory() {
   closeMenu();
   if(authoring.value || !props.navigation.openStoryAuthoring)
@@ -96,9 +110,54 @@ function activateStory(story, event) {
     controller.openStory(story.id, event.currentTarget);
 }
 
-async function openAlbum(album, event) {
+const editingAlbum = ref();
+const albumTitle = ref('');
+const savingAlbum = ref(false);
+
+function editAlbum(album) {
+  closeMenu();
+  editingAlbum.value = {id: backend.model.story.albumId(album)};
+  albumTitle.value = album?.title || '';
+}
+
+async function changeAlbum(action) {
+  savingAlbum.value = true;
   try {
-    await controller.openAlbum(backend.model.story.albumId(album), event.currentTarget);
+    await action();
+    editingAlbum.value = undefined;
+  } catch(error) {
+    if(!isConfirmationCanceled(error)) toastNew({langPackKey: 'Error.AnError'});
+  } finally {
+    savingAlbum.value = false;
+  }
+}
+
+function saveAlbum() {
+  const title = albumTitle.value.trim();
+  const albumId = editingAlbum.value.id;
+  if(title) void changeAlbum(() => controller.saveAlbum({albumId, title}));
+}
+
+function deleteAlbum() {
+  const id = editingAlbum.value.id;
+  void changeAlbum(async() => {
+    await confirmationPopup({
+      titleLangKey: 'Stories.Albums.Delete',
+      descriptionLangKey: 'Stories.Albums.DeleteConfirm',
+      button: {langKey: 'Delete', isDanger: true}
+    });
+    await controller.deleteAlbum(id);
+  });
+}
+
+async function openAlbum(album, event) {
+  if(snapshot.value.selecting) {
+    const albumId = backend.model.story.albumId(album);
+    return changeAlbum(() => controller.saveAlbum({albumId}));
+  }
+  try {
+    const opened = await controller.openAlbum(backend.model.story.albumId(album), event.currentTarget);
+    if(!opened) toastNew({langPackKey: 'Stories.Albums.EmptySubtitle'});
   }
   catch(_) {
     toastNew({langPackKey: 'Error.AnError'});
@@ -176,7 +235,6 @@ async function pinSelected() {
 }
 
 async function confirmDelete(count) {
-  const {default: confirmationPopup} = await import('@components/confirmationPopup');
   try {
     await confirmationPopup({
       titleLangKey: count === 1 ? 'DeleteStoryTitle' : 'DeleteStoriesTitle',
@@ -256,6 +314,8 @@ Teleport(:to="tab.header")
     )
     .btn-menu.bottom-left.active(v-if="menuOpen" role="menu" data-testid="my-stories-menu-options")
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-create" :disabled="authoring" @click="createStory") {{ t(authoring ? 'Loading' : 'Story') }}
+      button.btn-menu-item(v-if="canGoLive()" type="button" role="menuitem" data-testid="story-go-live" @click="goLive") {{ t('Story.GoLive') }}
+      button.btn-menu-item(v-if="snapshot.canManageAlbums" type="button" role="menuitem" data-testid="album-create" @click="editAlbum()") {{ t('Stories.Albums.CreateAlbum') }}
       button.btn-menu-item(v-if="!snapshot.isArchive" type="button" role="menuitem" data-testid="my-stories-open-archive" @click="openArchive") {{ t('MyStories.ShowArchive') }}
       button.btn-menu-item(type="button" role="menuitem" data-testid="my-stories-select" @click="selectAll") {{ t('Message.Context.Select') }}
   .my-stories-selection(v-else role="toolbar" :aria-label="t('StoriesCount', [snapshot.selectedCount])")
@@ -306,26 +366,45 @@ div.my-stories-tab(
   :aria-busy="snapshot.status === 'loading' || snapshot.loadingMore"
 )
   .stories-archive-caption(v-if="snapshot.archiveCaption" data-testid="my-stories-caption") {{ t(snapshot.archiveCaption) }}
-  .my-stories-albums(v-if="!snapshot.isArchive && snapshot.albums.length" role="list" :aria-busy="snapshot.albumsLoading || snapshot.albumsReordering")
-    button.my-stories-album(
-      v-for="(album, index) in snapshot.albums"
-      :key="backend.model.story.albumId(album)"
-      type="button"
-      role="listitem"
-      draggable="true"
-      :data-testid="'my-stories-album-' + backend.model.story.albumId(album)"
-      :aria-label="album.title || t('StoryAlbumAll')"
-      :aria-disabled="snapshot.albumsLoading || snapshot.albumsReordering"
-      :disabled="snapshot.albumsLoading || snapshot.albumsReordering"
-      @click="openAlbum(album, $event)"
-      @dragstart="dragAlbum(album)"
-      @dragover.prevent
-      @drop.prevent="dropAlbum(album)"
-      @dragend="draggedAlbumId = undefined"
-      @keydown="moveAlbumWithKeyboard(album, index, $event)"
+  form.album-edit(v-if="editingAlbum" @submit.prevent="saveAlbum" @keydown.esc="editingAlbum = undefined")
+    TextField(
+      :model-value="albumTitle" :label="t('Stories.Albums.CreatePlaceholder')" autofocus
+      input-test-id="album-title" :disabled="savingAlbum" @update:model-value="albumTitle = $event"
     )
-      span.my-stories-album-title {{ album.title || t('StoryAlbumAll') }}
-      span.my-stories-album-hint(aria-hidden="true") ↔
+    .album-actions
+      Button(v-if="editingAlbum.id !== undefined" variant="danger" :disabled="savingAlbum" @click="deleteAlbum") {{ t('Delete') }}
+      Button(variant="subtle" :disabled="savingAlbum" @click="editingAlbum = undefined") {{ t('Cancel') }}
+      Button(type="submit" :disabled="!albumTitle.trim() || savingAlbum" :loading="savingAlbum" test-id="album-save") {{ t('Save') }}
+  .album-actions(v-else-if="snapshot.selecting && snapshot.canManageAlbums")
+    span(v-if="snapshot.albums.length") {{ t('Stories.Albums.AddToAlbum') }}
+    Button(variant="subtle" @click="editAlbum()") {{ t('Stories.Albums.CreateAlbum') }}
+  .my-stories-state(v-if="snapshot.albumsError" role="alert") {{ t('Error.AnError') }}
+  .my-stories-albums(v-if="!snapshot.isArchive && snapshot.albums.length" role="list" :aria-busy="snapshot.albumsLoading || snapshot.albumsReordering")
+    .album-entry(v-for="(album, index) in snapshot.albums" :key="backend.model.story.albumId(album)")
+      button.my-stories-album(
+        type="button"
+        role="listitem"
+        draggable="true"
+        :data-testid="'my-stories-album-' + backend.model.story.albumId(album)"
+        :aria-label="album.title || t('StoryAlbumAll')"
+        :aria-disabled="snapshot.albumsLoading || snapshot.albumsReordering"
+        :disabled="savingAlbum || snapshot.albumsLoading || snapshot.albumsReordering"
+        @click="openAlbum(album, $event)"
+        @contextmenu.prevent="snapshot.canManageAlbums && editAlbum(album)"
+        @keydown.f2.prevent="snapshot.canManageAlbums && editAlbum(album)"
+        @dragstart="dragAlbum(album)"
+        @dragover.prevent
+        @drop.prevent="dropAlbum(album)"
+        @dragend="draggedAlbumId = undefined"
+        @keydown="moveAlbumWithKeyboard(album, index, $event)"
+      )
+        span.my-stories-album-title {{ album.title || t('StoryAlbumAll') }}
+        span.my-stories-album-hint(aria-hidden="true") ↔
+      Button(
+        v-if="snapshot.canManageAlbums && !snapshot.selecting"
+        variant="subtle" icon="edit" icon-only :aria-label="t('Stories.Albums.Rename')"
+        test-id="album-manage" @click="editAlbum(album)"
+      )
     span.my-stories-albums-status(v-if="snapshot.albumsReordering" role="status") {{ t('Loading') }}
   .my-stories-state(v-if="snapshot.status === 'loading'" role="status" data-testid="my-stories-loading") {{ t('Loading') }}
   .my-stories-state(v-else-if="snapshot.status === 'error'" role="alert" data-testid="my-stories-error")
@@ -396,6 +475,16 @@ div.my-stories-tab(
   min-width: var(--ds-size-80);
   text-align: center;
   font-weight: var(--ds-weight-medium);
+}
+
+.album-edit { padding: var(--ds-space-3); }
+.album-entry,
+.album-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+  padding-inline: var(--ds-space-3);
 }
 
 .my-stories-albums {

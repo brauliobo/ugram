@@ -148,7 +148,10 @@ export class StoriesPublishingMixin {
         this.appPeersManager.saveApiPeers(result);
         return {
           count: result.count,
-          stories: result.stories,
+          entries: result.stories.map(({peer, story}) => {
+            const peerId = this.appPeersManager.getPeerId(peer);
+            return {peerId, story: this.saveStoryItem(story, this.getPeerStoriesCache(peerId))};
+          }),
           nextOffset: result.next_offset
         };
       }
@@ -324,8 +327,9 @@ export class StoriesPublishingMixin {
     });
   }
 
-  startLive(options = {}) {
-    const peerId = options.peerId || this.appPeersManager.peerId;
+  async startLive(options) {
+    const {peerId} = options;
+    if(!await this.canSendStory(peerId)) throw makeError('STORY_SEND_AS_FORBIDDEN');
     return this.apiManager.invokeApiSingleProcess({
       method: 'stories.startLive',
       params: {

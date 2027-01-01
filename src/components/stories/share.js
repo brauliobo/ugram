@@ -1,30 +1,22 @@
-
-import PaidMessagesInterceptor, { PAYMENT_REJECTED } from '../chat/paidMessagesInterceptor';
-import { showSharingPickerPopup } from '../popups/pickUser';
+import PaidMessagesInterceptor, {PAYMENT_REJECTED} from '@components/chat/paidMessagesInterceptor';
+import {showSharingPickerPopup} from '@components/popups/pickUser';
+import {toastNew} from '@components/toast';
 import backend from '@backend';
 import {ChatRight, InputMediaKind} from '@backend/model';
-export function handleShareStory(options) {
-    showSharingPickerPopup({
-        onSelect: async (chosen) => {
-            var _a;
-            const { peerId, monoforumThreadId } = chosen[0];
-            const storyPeerId = options.peerId;
-            const preparedPaymentResult = await PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
-            if (preparedPaymentResult === PAYMENT_REJECTED)
-                throw new Error();
-            backend.messages.sendStory({
-                peerId,
-                inputMedia: backend.model.input.media({
-                  kind: InputMediaKind.STORY,
-                  id: options.story.id,
-                  peerId: storyPeerId
-                }),
-                confirmedPaymentResult: preparedPaymentResult,
-                replyToMonoforumPeerId: monoforumThreadId
-            });
-            (_a = options.onSend) === null || _a === void 0 ? void 0 : _a.call(options, peerId);
-        },
-        chatRightsActions: [ChatRight.SEND_MEDIA],
-        onCloseAfterTimeout: options.onClose
-    });
+
+export function handleShareStory({peerId: author, story}) {
+  showSharingPickerPopup({
+    onSelect: async([{peerId, monoforumThreadId}]) => {
+      const payment = await PaidMessagesInterceptor.prepareStarsForPayment({messageCount: 1, peerId});
+      if(payment === PAYMENT_REJECTED) return;
+      await backend.messages.sendStory({
+        peerId,
+        inputMedia: backend.model.input.media({kind: InputMediaKind.STORY, id: story.id, peerId: author}),
+        confirmedPaymentResult: payment,
+        replyToMonoforumPeerId: monoforumThreadId
+      });
+      toastNew({langPackKey: 'Story.Shared'});
+    },
+    chatRightsActions: [ChatRight.SEND_MEDIA]
+  });
 }

@@ -27,6 +27,26 @@ function reactionPage({reactions, count, nextOffset}) {
 }
 
 export const storiesBindings = Object.freeze({
+  startLive: ['appStoriesManager', 'startLive', ({peerId, privacyRules}) => [{
+    peerId, privacyRules, rtmpStream: true, messagesEnabled: false
+  }], updates => updates.updates.find(update => update._ === 'updateStory' &&
+    update.story.media?._ === 'messageMediaVideoStream').story],
+  searchPublic: ['appStoriesManager', 'searchPosts', ({hashtag, place, offset}) => [{
+    hashtag, area: place, offset
+  }]],
+  deleteAlbum: ['appStoriesManager', 'deleteAlbum'],
+  updateAlbum: ['appStoriesManager', 'updateAlbum', ({peerId, albumId, ...changes}) => [peerId, albumId, changes]],
+  createAlbum: ['appStoriesManager', 'createAlbum', ({peerId, title, storyIds}) => [peerId, title, storyIds]],
+  getLatest: ['appStoriesManager', 'getPeerMaxStoryIds'],
+  refreshReadStories: ['appStoriesManager', 'refreshReadStories'],
+  setAllArchived: ['appStoriesManager', 'toggleAllStoriesHidden'],
+  setArchived: ['appStoriesManager', 'toggleStoriesHidden'],
+  setLiked: ['appStoriesManager', 'sendReaction', ({peerId, storyId, liked}) => [
+    peerId, storyId, liked ? {_: 'reactionEmoji', emoticon: '❤'} : undefined
+  ]],
+  getViewCounts: ['appStoriesManager', 'getStoriesViews', undefined, views => views.map(view => view.views_count)],
+  incrementStoryViews: ['appStoriesManager', 'incrementStoryViews'],
+  exportStoryLink: ['appStoriesManager', 'exportStoryLink'],
   activateStealthMode: ['appStoriesManager', 'activateStealthMode'],
   deleteStories: ['appStoriesManager', 'deleteStories'],
   editStory: ['appStoriesManager', 'editStory'],

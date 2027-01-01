@@ -149,44 +149,29 @@ export class StoriesViewsAndInteractionsMixin {
     });
   }
 
-  sendReaction(peerId, id, reaction) {
-    var _a, _b, _c;
-    reaction !== null && reaction !== void 0 ? reaction : (reaction = {_: 'reactionEmpty'});
+  onUpdateSentStoryReaction({peer, story_id: id, reaction}) {
+    const peerId = this.appPeersManager.getPeerId(peer);
     const story = this.getStoryByIdCached(peerId, id);
+    if(story?._ !== 'storyItem') return;
+    const sent = reaction._ === 'reactionEmpty' ? undefined : reaction;
+    if(story.sent_reaction === sent || reactionsEqual(story.sent_reaction, sent)) return;
     const views = story.views;
-    const newSentReaction = reaction._ === 'reactionEmpty' ? undefined : reaction;
     if(views) {
-      const unsetPreviousReaction = () => {
-        var _a;
-        const reactionCount = (_a = views.reactions) === null || _a === void 0 ? void 0 : _a.find((reactionCount) => reactionsEqual(reactionCount.reaction, story.sent_reaction));
-        if(reactionCount) {
-          --reactionCount.count;
-          if(!reactionCount.count) {
-            indexOfAndSplice(views.reactions, reactionCount);
-          }
-        }
-      };
-      (_a = views.reactions_count) !== null && _a !== void 0 ? _a : (views.reactions_count = 0);
-      if(!story.sent_reaction && newSentReaction) {
-        ++views.reactions_count;
-      } else if(story.sent_reaction && !newSentReaction) {
-        --views.reactions_count;
-      }
-      unsetPreviousReaction();
-      if(newSentReaction) {
-        let reactionCount = (_b = views.reactions) === null || _b === void 0 ? void 0 : _b.find((reactionCount) => reactionsEqual(reactionCount.reaction, newSentReaction));
-        if(!reactionCount) {
-          (_c = views.reactions) !== null && _c !== void 0 ? _c : (views.reactions = []);
-          views.reactions.push(reactionCount = {
-            _: 'reactionCount',
-            reaction: newSentReaction,
-            count: 0
-          });
-        }
-        ++reactionCount.count;
+      const previous = views.reactions?.find(item => reactionsEqual(item.reaction, story.sent_reaction));
+      if(previous && !--previous.count) indexOfAndSplice(views.reactions, previous);
+      views.reactions_count = (views.reactions_count ?? 0) + Number(!!sent) - Number(!!story.sent_reaction);
+      if(sent) {
+        views.reactions ??= [];
+        const current = views.reactions.find(item => reactionsEqual(item.reaction, sent));
+        if(current) ++current.count;
+        else views.reactions.push({_: 'reactionCount', reaction: sent, count: 1});
       }
     }
-    this.saveStoryItems([Object.assign(Object.assign({}, story), {sent_reaction: newSentReaction})], this.getPeerStoriesCache(peerId));
+    this.saveStoryItems([{...story, sent_reaction: sent}], this.getPeerStoriesCache(peerId));
+  }
+
+  sendReaction(peerId, id, reaction) {
+    reaction ??= {_: 'reactionEmpty'};
     return this.apiManager.invokeApiSingleProcess({
       method: 'stories.sendReaction',
       params: {
@@ -196,43 +181,36 @@ export class StoriesViewsAndInteractionsMixin {
       },
       processResult: (updates) => {
         this.apiUpdatesManager.processUpdateMessage(updates);
+        this.onUpdateSentStoryReaction({peer: this.appPeersManager.getOutputPeer(peerId), story_id: id, reaction});
       }
     });
   }
 
-  toggleStoriesHidden(peerId, hidden) {
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.togglePeerStoriesHidden',
-      params: {
-        peer: this.appPeersManager.getInputPeerById(peerId),
-        hidden
-      },
-      processResult: () => {
-        const peer = this.getPeer(peerId);
-        const pFlags = Object.assign({}, peer.pFlags);
-        if(hidden)
-          pFlags.stories_hidden = true;
-        else
-          delete pFlags.stories_hidden;
-        const newPeer = Object.assign(Object.assign({}, peer), {pFlags});
-        if(peerId.isUser())
-          this.appUsersManager.saveApiUsers([newPeer]);
-        else
-          this.appChatsManager.saveApiChats([newPeer]);
-        this.appNotificationsManager.toggleStoriesMute(peerId, hidden, true);
-      }
-    });
+  applyArchive(peerId, hidden) {
+    const peer = this.getPeer(peerId);
+    const pFlags = {...peer.pFlags};
+    if(hidden) pFlags.stories_hidden = true;
+    else delete pFlags.stories_hidden;
+    const updated = {...peer, pFlags};
+    if(peerId.isUser()) this.appUsersManager.saveApiUsers([updated]);
+    else this.appChatsManager.saveApiChats([updated]);
+    this.appNotificationsManager.toggleStoriesMute(peerId, hidden, true);
   }
 
-  toggleAllStoriesHidden(hidden) {
-    return this.apiManager.invokeApiSingleProcess({
-      method: 'stories.toggleAllStoriesHidden',
-      params: {hidden},
-      processResult: (result) => {
-        this.rootScope.dispatchEvent('stories_all_hidden', {hidden});
-        return result;
-      }
+  async toggleStoriesHidden(peerId, hidden) {
+    await this.apiManager.invokeApi('stories.togglePeerStoriesHidden', {
+      peer: this.appPeersManager.getInputPeerById(peerId),
+      hidden
     });
+    this.applyArchive(peerId, hidden);
+  }
+
+  async toggleAllStoriesHidden(hidden) {
+    await this.apiManager.invokeApi('stories.toggleAllStoriesHidden', {hidden});
+    const list = hidden ? this.lists.stories : this.lists.archive;
+    for(const peerId of list.slice()) {
+      if(peerId !== this.rootScope.myId) this.applyArchive(peerId, hidden);
+    }
   }
 
   async notifyAboutStory(peerId, story, maxReadId) {

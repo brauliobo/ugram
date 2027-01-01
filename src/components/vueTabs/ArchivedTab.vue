@@ -1,4 +1,8 @@
 <script setup>import {onBeforeUnmount, onMounted, ref} from 'vue';
+import backend from '@backend';
+import StoriesRail from '@components/stories/StoriesRail.vue';
+import {createStoriesStore} from '@components/stories/store';
+import {createStoriesViewer} from '@components/stories/viewer';
 import {i18n} from '@lib/langPack';
 import {getIconContent} from '@components/icon';
 import {createArchivedController} from '@components/vueTabs/archivedModel';
@@ -16,6 +20,7 @@ const snapshot = ref({
     itemCount: 0,
     isEmpty: false
 });
+const stories = backend.supports('stories') ? createStoriesStore(true) : undefined;
 const root = ref();
 const menuOpen = ref(false);
 let controller;
@@ -65,6 +70,7 @@ onMounted(async() => {
 onBeforeUnmount(async() => {
     if(root.value && rootParent && root.value.parentNode !== rootParent)
         rootParent.append(root.value);
+    stories?.dispose();
     unsubscribe === null || unsubscribe === void 0 ? void 0 : unsubscribe();
     await (controller === null || controller === void 0 ? void 0 : controller.dispose());
     props.tab.container.classList.remove('archived-tab', 'scrolled-start');
@@ -80,6 +86,7 @@ Teleport(:to="tab.header")
       button.btn-menu-item(type="button" role="menuitem" data-testid="archived-mark-read" @click="markAllAsRead") {{ t('MarkAllAsRead') }}
       button.btn-menu-item(type="button" role="menuitem" data-testid="archived-open-settings" @click="openSettings") {{ t('ArchiveSettings') }}
 div.archived-tab-content(ref="root" data-testid="archived-tab" :data-ready="snapshot.isReady" :aria-busy="!snapshot.isReady")
+  StoriesRail(v-if="stories" :store="stories" :on-select="createStoriesViewer")
   .archived-tab-state(v-if="!snapshot.isReady" role="status") {{ t('Loading') }}
   .archived-tab-state(v-else-if="snapshot.isEmpty" role="status")
     strong {{ t('FilterNoChatsToDisplay') }}

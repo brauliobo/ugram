@@ -188,6 +188,19 @@ export default class AppChatSearchTab extends SliderSuperTab {
       this.typeBar.append(btn);
     }
 
+    if(backend.supports('stories')) {
+      const stories = document.createElement('button');
+      stories.type = 'button';
+      stories.className = 'ds-pill ds-pill--subtle ds-pill--sm';
+      stories.append(i18n('Stories'));
+      stories.onclick = async() => {
+        const {searchStories} = await import('@components/stories/search');
+        searchStories({hashtag: this.controller.state.query.trim().slice(1)});
+      };
+      this.typeBar.append(stories);
+      this.storySearch = stories;
+    }
+
     // Offline indicator
     this.offlineBadge = document.createElement('div');
     this.offlineBadge.className = 'ugram-offline-search-badge';
@@ -402,6 +415,7 @@ export default class AppChatSearchTab extends SliderSuperTab {
     const st = this.controller.state;
     const query = st.query.trim();
     this.typeBar.hidden = !st.query.startsWith('#');
+    if(this.storySearch) this.storySearch.disabled = query.length < 2;
     this.updateTypeButtons();
     this.offlineBadge.hidden = !(isAppOffline() && Boolean(query));
 

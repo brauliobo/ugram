@@ -288,6 +288,7 @@ function createMyStoriesAdapter(tab, payload) {
     peerId,
     events: backend.events,
     resolvePreview: (story) => {
+      if(backend.model.story.liveStream(story)) return;
       const media = story.media.document || story.media.photo;
       const thumb = backend.model.media.choosePhotoSize(media, 200, 267);
       return appDownloadManager.downloadMediaURL({media, thumb});

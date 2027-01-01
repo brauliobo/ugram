@@ -94,7 +94,7 @@ export class StoriesWorld {
 
   isHidden(viewerId, peer) {
     const state = this.viewerState(viewerId);
-    return state.hiddenStoryPeers.has(peerKey(peer)) || this.world.dialogState(viewerId, peer).folderId === 1;
+    return state.hiddenStoryPeers.has(peerKey(peer));
   }
 
   setHidden(viewerId, peer, hidden) {
@@ -102,7 +102,6 @@ export class StoriesWorld {
     const key = peerKey(peer);
     if(hidden) state.hiddenStoryPeers.add(key);
     else state.hiddenStoryPeers.delete(key);
-    this.world.dialogState(viewerId, peer).folderId = hidden ? 1 : 0;
   }
 
   storyView(viewerId, ownerPeer, story, {allowSkipped = false} = {}) {
@@ -157,7 +156,11 @@ export class StoriesWorld {
       expire_date: story.expire_date,
       ...(story.caption !== undefined && {caption: story.caption}),
       ...(story.entities?.length && {entities: story.entities}),
-      media: story.media,
+      media: story.media._ === 'messageMediaVideoStream' ? {
+        ...story.media,
+        call: {...story.media.call, access_hash: this.world.accessHash(viewerId, story.media.call.id)}
+      } : story.media,
+      media_areas: story.areas,
       ...(story.privacy?.length && {privacy: story.privacy}),
       ...(views && {views}),
       ...(myReaction && {sent_reaction: myReaction}),
@@ -168,6 +171,7 @@ export class StoriesWorld {
   addStory(owner, {
     id,
     media,
+    areas,
     video = false,
     caption,
     entities,
@@ -205,6 +209,7 @@ export class StoriesWorld {
       expire_date: expireDate ?? (createdAt + period),
       ...(caption !== undefined && {caption}),
       ...(entities?.length && {entities}),
+      areas,
       media: resolvedMedia,
       privacy: outputPrivacy,
       _skippedFor: new Set(skippedFor)

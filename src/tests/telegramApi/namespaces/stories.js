@@ -1,4 +1,5 @@
-import {peerUser} from '../world/entities';
+import {peerUser, peerChannel} from '../world/entities';
+import {groupCallsOf} from '../world/groupCalls';
 import {mediaOf} from '../world/media';
 import {privacyFlagsFromRules, toOutputPrivacyRules} from '../world/stories';
 
@@ -23,17 +24,85 @@ function pinnedTopOrder(record, stories) {
   });
 }
 
+function storyPeers(world) {
+  return [
+    ...Array.from(world.accounts.keys(), peerUser),
+    ...Array.from(world.chats.values()).filter(chat => chat.kind !== 'group').map(chat => peerChannel(chat.id))
+  ];
+}
+
 export default {
+  'stories.startLive'({peer, privacy_rules, pFlags, random_id, messages_enabled}, {world, me, server, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const call = groupCallsOf(server).newCall(me, {rtmpStream: pFlags.rtmp_stream});
+    call.messagesEnabled = messages_enabled;
+    const story = world.stories.addStory(target, {
+      pinned: !!pFlags.pinned, privacyRules: privacy_rules, notify: false,
+      media: {_: 'messageMediaVideoStream', pFlags: {rtmp_stream: pFlags.rtmp_stream}, call: call.inputFor(me)}
+    });
+    call.story = {peer: target, id: story.id};
+    world.stories.publishStoryUpdate(target, story, me);
+    return server.updates(me, [
+      {_: 'updateStoryID', id: story.id, random_id},
+      {_: 'updateStory', peer: target, story: world.stories.storyView(me, target, story)}
+    ]);
+  },
+
+  'stories.searchPosts'({hashtag, area, offset, limit}, {world, me}) {
+    const results = [];
+    for(const peer of storyPeers(world)) {
+      const {record} = world.stories.store(peer);
+      for(const story of record.stories) {
+        if(!story.pFlags.public || (!story.pFlags.pinned && story.expire_date <= world.now)) continue;
+        if(hashtag && !story.caption?.toLowerCase().split(/\s+/).includes('#' + hashtag.toLowerCase())) continue;
+        if(area && !story.areas?.some(item => item.geo.lat === area.geo.lat && item.geo.long === area.geo.long)) continue;
+        results.push({_: 'foundStory', peer, story: world.stories.storyView(me, peer, story)});
+      }
+    }
+    const start = Number(offset);
+    const stories = results.slice(start, start + limit);
+    return {
+      _: 'stories.foundStories', pFlags: {}, stories, count: results.length,
+      next_offset: start + limit < results.length ? String(start + limit) : undefined,
+      ...world.peersIn(me, stories)
+    };
+  },
+
+  'stories.getAllReadPeerStories'(_, {world, me, server}) {
+    const updates = storyPeers(world).map(peer => ({
+      _: 'updateReadStories', peer, max_id: world.stories.maxReadId(me, peer)
+    })).filter(update => update.max_id);
+    return server.updates(me, updates);
+  },
+
+  'stories.getPeerMaxIDs'({id}, {world, me, error}) {
+    return id.map(input => {
+      const peer = world.peerFromInput(me, input, error);
+      const last = peerStoriesFor(world, me, peer).stories.at(-1);
+      return {_: 'recentStory', pFlags: {live: last?.media?._ === 'messageMediaVideoStream'}, max_id: last?.id};
+    });
+  },
+
+  'stories.toggleAllStoriesHidden'({hidden}, {world, me}) {
+    for(const peer of storyPeers(world)) {
+      if(peer.user_id !== me) world.stories.setHidden(me, peer, hidden);
+    }
+    return true;
+  },
+
   'stories.getAllStories'({pFlags}, {world, me}) {
     const sw = world.stories;
     const wantHidden = !!pFlags?.hidden;
     const peerStories = [];
-    for(const [userId, account] of world.accounts) {
-      if(!account.stories?.length) continue;
-      const peer = peerUser(userId);
+    for(const peer of storyPeers(world)) {
+      if(peer.channel_id && !world.chats.get(peer.channel_id).members.has(me)) continue;
       if(sw.isHidden(me, peer) !== wantHidden) continue;
       const entry = peerStoriesFor(world, me, peer);
       if(entry.stories.length) peerStories.push(entry);
+    }
+    const owners = world.peersIn(me, peerStories);
+    for(const owner of [...owners.users, ...owners.chats]) {
+      if(wantHidden) owner.pFlags.stories_hidden = true;
     }
     return {
       _: 'stories.allStories',
@@ -41,7 +110,7 @@ export default {
       count: peerStories.length,
       state: String(world.now),
       peer_stories: peerStories,
-      ...world.peersIn(me, peerStories),
+      ...owners,
       stealth_mode: sw.viewerState(me).stealthMode
     };
   },
@@ -221,6 +290,15 @@ export default {
     };
   },
 
+  'stories.exportStoryLink'({peer, id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const {record} = world.stories.store(target);
+    const story = record.stories.find(item => item.id === id);
+    if(!story?.pFlags.public) throw error('STORY_ID_INVALID');
+    const owner = world.isChannel(target) ? world.chatView(me, target.channel_id) : world.userView(me, target.user_id);
+    return {_: 'exportedStoryLink', link: 'https://example.com/' + owner.username + '/s/' + id};
+  },
+
   'stories.sendReaction'({peer, story_id, reaction}, {server, world, me, error}) {
     const sw = world.stories;
     const target = world.peerFromInput(me, peer, error);
@@ -258,8 +336,8 @@ export default {
     const stealth = {
       _: 'storiesStealthMode',
       pFlags: {},
-      ...(pFlags?.past && {active_until_date: world.now + 300}),
-      ...(pFlags?.future && {cooldown_until_date: world.now + 1500})
+      ...(pFlags.future && {active_until_date: Math.floor(Date.now() / 1000) + 1500}),
+      cooldown_until_date: Math.floor(Date.now() / 1000) + 10800
     };
     sw.viewerState(me).stealthMode = stealth;
     return server.updates(me, [{_: 'updateStoriesStealthMode', stealth_mode: stealth}]);

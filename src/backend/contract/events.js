@@ -186,6 +186,7 @@ export const BACKEND_EVENTS = Object.freeze({
   AVATAR_UPDATE: 'peers:avatar_update',
   BOT_RECOMMENDATIONS_UPDATE: 'bots:recommendations_update',
   STICKER_SET_UPDATED: 'stickers:set_updated',
+  STORY_ALBUMS_CHANGED: 'stories:albums_changed',
   STORY_ALBUMS_REORDERED: 'stories:albums_reordered',
   WEB_VIEW_RESULT_SENT: 'bots:web_view_result_sent'
 });
@@ -321,6 +322,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.AVATAR_UPDATE]: '{peerId: PeerId, threadId?: number}',
   [BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE]: '{botId: BotId}',
   [BACKEND_EVENTS.STICKER_SET_UPDATED]: 'stickerSet entity',
+  [BACKEND_EVENTS.STORY_ALBUMS_CHANGED]: '{peerId: PeerId, albums: StoryAlbum[]}',
   [BACKEND_EVENTS.STORY_ALBUMS_REORDERED]: '{peerId: PeerId, order: number[]}',
   [BACKEND_EVENTS.REPLIES_SHORT_UPDATE]: '{peerId: PeerId, mid: number, replies: MessageReplies}',
   [BACKEND_EVENTS.REPLIES_UPDATED]: '{peerId: PeerId, mid: number}',
@@ -346,7 +348,7 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.STICKERS_UPDATED]: '{type: string, stickers: Document[]}',
   [BACKEND_EVENTS.PEER_STORIES]: '{peerId: PeerId, available: boolean}',
   [BACKEND_EVENTS.STORIES_DOWNLOADED]: '{peerId: PeerId, ids: number[]}',
-  [BACKEND_EVENTS.STORIES_POSITION]: '{peerId: PeerId, position: number}',
+  [BACKEND_EVENTS.STORIES_POSITION]: '{peerId: PeerId, position?: {type: string, index: number}}',
   [BACKEND_EVENTS.STORIES_READ]: '{peerId: PeerId, maxReadId: number}',
   [BACKEND_EVENTS.STORY_DELETED]: '{peerId: PeerId, id: number}',
   [BACKEND_EVENTS.STORY_NEW]: '{peerId: PeerId, story: StoryItem, cacheType: string, maxReadId: number}',

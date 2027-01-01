@@ -71,6 +71,9 @@ export function createMyStoriesController(options) {
     canPin,
     canDelete,
     albums,
+    canManageAlbums: !isArchive && backend.model.story.hasRights(
+      backend.peers.peek(peerId), undefined, StoryRight.PIN, backend.session.peekMyId()
+    ),
     albumsLoading,
     albumsError,
     albumsReordering,
@@ -335,6 +338,11 @@ export function createMyStoriesController(options) {
       addEvent(BACKEND_EVENTS.STORY_UPDATE, reconcileStory);
       addEvent(BACKEND_EVENTS.STORY_NEW, event => reconcileStory(event, true));
       addEvent(BACKEND_EVENTS.STORY_DELETED, deleteStory);
+      addEvent(BACKEND_EVENTS.STORY_ALBUMS_CHANGED, event => {
+        if(event.peerId !== peerId) return;
+        albums = event.albums;
+        emit();
+      });
       addEvent(BACKEND_EVENTS.STORY_ALBUMS_REORDERED, ({peerId: eventPeerId, order}) => {
         if(eventPeerId !== peerId || !Array.isArray(order))
           return;
@@ -411,6 +419,18 @@ export function createMyStoriesController(options) {
         return false;
       options.openStory({peerId, stories: result.stories, index: 0, count: result.count, target});
       return true;
+    },
+    async saveAlbum({albumId, title}) {
+      const storyIds = [...selected];
+      if(albumId === undefined) await backend.stories.createAlbum({peerId, title, storyIds});
+      else if(title) await backend.stories.updateAlbum({peerId, albumId, title});
+      else {
+        await backend.stories.updateAlbum({peerId, albumId, addStories: storyIds});
+      }
+      this.clearSelection();
+    },
+    deleteAlbum(albumId) {
+      return backend.stories.deleteAlbum(peerId, albumId);
     },
     moveAlbumBefore,
     dispose() {

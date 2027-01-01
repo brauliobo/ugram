@@ -269,3 +269,38 @@ test('T02b: paginates My Stories and Archive, checks pin limits with STORIES_TOO
   await expect(page.locator('#column-left .my-stories-container [data-testid="my-stories-selected-count"]')).toContainText('32');
   await page.locator('#column-left .my-stories-container [data-testid="my-stories-clear-selection"]').click();
 });
+
+test('organizes profile stories into an album, renames it and deletes just the album', async({page, telegram, boot}) => {
+  const {world} = telegram;
+  const alice = world.addUser({firstName: 'Alice'});
+  const first = world.stories.addStory(peerUser(alice.id), {caption: 'Spring', notify: false});
+  await boot([alice]);
+  await openMyStories(page);
+  const tab = page.getByTestId('my-stories-tab');
+  await page.getByTestId('my-stories-menu').click();
+  await page.getByTestId('album-create').click();
+  await tab.getByTestId('album-title').fill('Garden');
+  await tab.getByTestId('album-save').click();
+  const album = tab.locator('.my-stories-album');
+  await expect(album).toContainText('Garden');
+  expect(telegram.requestsOf('stories.createAlbum')[0].params.title).toBe('Garden');
+  const item = tab.getByTestId(`my-story-${first.id}`);
+  await item.click({button: 'right'});
+  await album.click();
+  await expect(tab.getByTestId('album-manage')).toBeVisible();
+  expect(telegram.requestsOf('stories.updateAlbum')[0].params.add_stories).toEqual([first.id]);
+  await album.click();
+  await expect(page.getByTestId('story-viewer-caption')).toHaveText('Spring');
+  await page.keyboard.press('Escape');
+  await tab.getByTestId('album-manage').click();
+  await tab.getByTestId('album-title').fill('Summer');
+  await tab.getByTestId('album-save').click();
+  await expect(album).toContainText('Summer');
+  expect(telegram.requestsOf('stories.updateAlbum')[1].params.title).toBe('Summer');
+  await tab.getByTestId('album-manage').click();
+  await tab.getByRole('button', {name: 'Delete', exact: true}).click();
+  await page.locator('.popup-confirmation').getByText('Delete', {exact: true}).click();
+  await expect(album).toHaveCount(0);
+  await expect(item).toBeVisible();
+  expect(telegram.requestsOf('stories.deleteAlbum')).toHaveLength(1);
+});

@@ -18,7 +18,6 @@ export default class FeaturesCarousel {
         };
         this.middleware = options.middleware;
         this.header = options.header;
-        this.premiumPromo = options.premiumPromo;
         this.features = options.features;
         this.container = document.createElement('div');
         this.container.classList.add('carousel-container');
@@ -112,8 +111,7 @@ export default class FeaturesCarousel {
                         if (!hasStories) {
                             const stories = new UpgradedStoriesFeature({
                                 middleware: this.middleware,
-                                features: feature.content,
-                                premiumPromo: this.premiumPromo
+                                features: feature.content
                             });
                             const aboveTopSection = document.createElement('div');
                             aboveTopSection.classList.add('above-top-section');

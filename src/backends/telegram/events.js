@@ -124,6 +124,7 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.AVATAR_UPDATE]: 'avatar_update',
   [BACKEND_EVENTS.BOT_RECOMMENDATIONS_UPDATE]: 'bot_recommendations_update',
   [BACKEND_EVENTS.STICKER_SET_UPDATED]: 'sticker_set_updated',
+  [BACKEND_EVENTS.STORY_ALBUMS_CHANGED]: 'story_albums_changed',
   [BACKEND_EVENTS.STORY_ALBUMS_REORDERED]: 'story_albums_reordered',
   [BACKEND_EVENTS.REPLIES_SHORT_UPDATE]: 'replies_short_update',
   [BACKEND_EVENTS.REPLIES_UPDATED]: 'replies_updated',
