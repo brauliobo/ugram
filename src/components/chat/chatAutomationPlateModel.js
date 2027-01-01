@@ -1,4 +1,5 @@
 import isSameUserId from '@helpers/isSameUserId';
+import {getCachedPeerSettings} from '@stores/chatQueries';
 import backend from '@backend';
 
 export function createChatAutomationPlateController(options) {
@@ -98,13 +99,14 @@ export function createChatAutomationPlateController(options) {
     handleConnectedBotUpdate(botId, openPeerId) {
       if(!state.botId) {
         if(!state.busy && botId && openPeerId?.isUser())
-          backend.profile.refreshPeerSettings(openPeerId).catch(() => {});
+          backend.profile.getPeerSettings({peerId: openPeerId, fresh: true}).catch(() => {});
         return;
       }
       const peerId = state.peerId;
       if(!botId || !isSameUserId(state.botId, botId))
         unset();
-      backend.profile.refreshPeerSettingsIfNeeded(peerId).catch(() => {});
+      if(getCachedPeerSettings(peerId))
+        backend.profile.getPeerSettings({peerId, fresh: true}).catch(() => {});
     },
     dispose() {
       disposed = true;

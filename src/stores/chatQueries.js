@@ -24,7 +24,7 @@ export const scheduledMessagesStore = defineSwrQuery({
 });
 
 export const peerSettingsStore = defineSwrQuery({
-  get: (peerId) => backend.profile.getPeerSettings(peerId),
+  get: (peerId) => backend.profile.getPeerSettings({peerId}),
   key: (peerId) => peerId,
   name: 'peerSettings',
   subscribe: (invalidate) => backend.events.on(BACKEND_EVENTS.PEER_SETTINGS, ({peerId}) => invalidate(peerId))

@@ -188,14 +188,7 @@ export class ProfileActionsAndSettingsMixin {
   }
 
   refreshPeerSettings(peerId) {
-    delete this.peerSettings[peerId];
-    return callbackify(this.getPeerSettings(peerId, true), (peerSettings) => {
-      this.apiUpdatesManager.processLocalUpdate({
-        _: 'updatePeerSettings',
-        peer: this.appPeersManager.getOutputPeer(peerId),
-        settings: peerSettings
-      });
-    });
+    return callbackify(this.getPeerSettings(peerId, true), () => undefined);
   }
 
   refreshPeerSettingsIfNeeded(peerId) {
@@ -225,8 +218,11 @@ export class ProfileActionsAndSettingsMixin {
         _: 'peerSettings',
         pFlags: {}
       });
-    if(this.peerSettings[peerId])
+    if(this.peerSettings[peerId] && !overwrite)
       return this.peerSettings[peerId];
+    if(overwrite) {
+      delete this.peerSettings[peerId];
+    }
     return this.apiManager.invokeApiSingleProcess({
       method: 'messages.getPeerSettings',
       params: {
@@ -236,7 +232,15 @@ export class ProfileActionsAndSettingsMixin {
       processResult: (messagesPeerSettings) => {
         this.appChatsManager.saveApiChats(messagesPeerSettings.chats, true);
         this.appUsersManager.saveApiUsers(messagesPeerSettings.users);
-        return this.peerSettings[peerId] = messagesPeerSettings.settings;
+        const settings = this.peerSettings[peerId] = messagesPeerSettings.settings;
+        if(overwrite) {
+          this.apiUpdatesManager.processLocalUpdate({
+            _: 'updatePeerSettings',
+            peer: this.appPeersManager.getOutputPeer(peerId),
+            settings
+          });
+        }
+        return settings;
       }
     });
   }

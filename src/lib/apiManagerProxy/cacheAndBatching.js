@@ -498,7 +498,8 @@ export const cacheAndBatchingMethods = {
       }
       if(method === 'getPeerSettings') {
         const peerId = args?.[0];
-        if(peerId !== undefined && peerId !== null) {
+        const fresh = !!args?.[1];
+        if(peerId !== undefined && peerId !== null && !fresh) {
           return this.dedupeInFlightRpc(`peerSettings:${accountKey}:${peerId}`, payload);
         }
         return undefined;

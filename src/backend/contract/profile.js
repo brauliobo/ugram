@@ -24,8 +24,6 @@ export const profileContract = defineDomainContract({
     peekAvatarURL: peek({feature: 'core'}),
     peekFull: peek({feature: 'core'}),
     peekIsAvatarCached: peek({feature: 'core'}),
-    refreshPeerSettings: command({feature: 'profile.edit'}),
-    refreshPeerSettingsIfNeeded: command({feature: 'profile.edit'}),
     setMainTab: command({feature: 'profile.edit'}),
     setBirthday: command({feature: 'profile.edit'}),
     suggestBirthday: command({feature: 'profile.edit'}),
