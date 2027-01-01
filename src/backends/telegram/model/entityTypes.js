@@ -107,6 +107,7 @@ const ENTITY_TYPES = {
   paymentResult: ['payments.PaymentResult'],
   invoice: ['Invoice'],
   starsSubscription: ['StarsSubscription'],
+  starsRevenueStatus: ['StarsRevenueStatus'],
   starsTransaction: ['StarsTransaction'],
   transactionPeer: ['StarsTransactionPeer'],
   phoneCall: ['PhoneCall'],

@@ -701,7 +701,7 @@ export const MODEL_SIGNATURES = {
     isSubscriptionCanceled: ['starsSubscription?'],
     isTransactionGift: ['starsTransaction?'],
     isTransactionReaction: ['starsTransaction?'],
-    isWithdrawalEnabled: ['any?'],
+    isWithdrawalEnabled: ['starsRevenueStatus?'],
     isDataJson: ['any?'],
     transactionPeerKind: ['transactionPeer?'],
     formatStarsAmount: [],

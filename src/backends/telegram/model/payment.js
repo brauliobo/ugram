@@ -54,7 +54,7 @@ export default Object.freeze({
   isSubscriptionCanceled: (sub) => !!sub?.pFlags?.canceled,
   isTransactionGift: (tx) => !!tx?.pFlags?.gift,
   isTransactionReaction: (tx) => !!tx?.pFlags?.reaction,
-  isWithdrawalEnabled: (status) => !!(status?.pFlags?.withdrawal_enabled ?? status?.withdrawal_enabled),
+  isWithdrawalEnabled: (status) => !!status?.pFlags?.withdrawal_enabled,
   isDataJson: (entity) => entity?._ === 'dataJSON',
   transactionPeerKind: (peer) => (peer && TRANSACTION_PEER_KIND_MAP[peer._]) || TransactionPeerKind.UNKNOWN,
   formatStarsAmount,
