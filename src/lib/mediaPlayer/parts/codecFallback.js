@@ -1,16 +1,16 @@
 import safePlay from '@helpers/dom/safePlay';
 import {getPlatformMediaTranscode} from '@/ugram/platform';
 
-export function isAudioOnlyVideoDecode(video) {
+function isAudioOnlyVideoDecode(video) {
   return Boolean(video && video.readyState >= 1 && video.videoWidth === 0 && video.videoHeight === 0);
 }
 
-export function isUnsupportedVideoError(video) {
+function isUnsupportedVideoError(video) {
   const code = video?.error?.code;
   return code === 3 || code === 4;
 }
 
-export function buildTranscodeUrl(streamUrl, startSeconds = 0) {
+function buildTranscodeUrl(streamUrl, startSeconds = 0) {
   const url = new URL(streamUrl);
   const safeStart = Number.isFinite(startSeconds) && startSeconds > 0
     ? Math.floor(startSeconds * 100) / 100
