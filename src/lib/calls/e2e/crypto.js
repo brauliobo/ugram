@@ -109,19 +109,6 @@ export function ed25519SkToCurve25519(secretKey) {
 export function x25519Ecdh(curve25519Sk, curve25519Pk) {
     return sodium.crypto_scalarmult(curve25519Sk, curve25519Pk);
 }
-// Generate a fresh X25519 (curve25519) keypair. Used by the SENDER of a
-// SharedKey change to mint the ephemeral keypair whose public half lives in
-// `ek` and whose private half is discarded after deriving the per-recipient
-// shared secrets.
-export function x25519GenerateKeyPair() {
-    // crypto_box_keypair returns X25519 keys (libsodium calls them "boxKeys").
-    const kp = sodium.crypto_box_keypair();
-    return { publicKey: kp.publicKey, secretKey: kp.privateKey };
-}
-// Compute the X25519 public key from a 32-byte X25519 secret key.
-export function x25519DerivePublic(curve25519Sk) {
-    return sodium.crypto_scalarmult_base(curve25519Sk);
-}
 // Convenience: ECDH between this peer's Ed25519 secret key and the other
 // peer's Ed25519 public key — handles both conversions. RAW output, no
 // domain-separation HMAC. Use `computeSharedSecret` for the TdE2E-compliant
@@ -171,15 +158,6 @@ export function concatBytes(...parts) {
     for (const p of parts) {
         out.set(p, offset);
         offset += p.length;
-    }
-    return out;
-}
-export function hexToBytes(hex) {
-    if (hex.length % 2 !== 0)
-        throw new Error('odd-length hex string');
-    const out = new Uint8Array(hex.length / 2);
-    for (let i = 0; i < out.length; i++) {
-        out[i] = parseInt(hex.substr(i * 2, 2), 16);
     }
     return out;
 }

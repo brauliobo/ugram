@@ -15,7 +15,7 @@
  * Sorting is by RAW BYTES (lexicographic), NOT by user_id — easy to get
  * wrong (notes/call.md gotcha #5).
  */
-import { bytesToHex, constantTimeEqual, hmacSha512, randomBytes, sha256 } from './crypto';
+import { constantTimeEqual, hmacSha512, randomBytes, sha256 } from './crypto';
 import { encodeGroupBroadcastNonceCommit, encodeGroupBroadcastNonceReveal } from './tlTypes';
 import { TLWriter } from './tl';
 export class VerificationChain {
@@ -194,8 +194,4 @@ function compareBytes(a, b) {
             return a[i] - b[i];
     }
     return a.length - b.length;
-}
-// Convenience: format an emoji_hash into a stable hex string for UI / logs.
-export function emojiHashToHex(hash) {
-    return bytesToHex(hash);
 }

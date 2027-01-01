@@ -200,7 +200,7 @@ When debugging a new bug:
    - Stale snapshot overwrite (preserve local vs server based on cursor).
 4. **Verify synthetically** that the fix passes the test.
 5. **Verify server-side** with `serverVerify.test.ts`-style e2e if the fix touches code that affects what server sees.
-6. **Run full suite** (`pnpm test`) to check for regressions; existing crypto/srp/etc. tests must stay green (note: `srp.test.ts` is intentionally early-returning and skipped).
+6. **Run full suite** (`pnpm test`) to check for regressions; the scenarios in `src/tests/integration/crypto` must stay green.
 
 ## Files of reference
 
@@ -220,5 +220,5 @@ When debugging a new bug:
 ## What this skill does NOT cover
 
 - UI/Solid.js rendering bugs (Solid signals, store reactivity).
-- Crypto correctness (handled by existing `crypto_methods.test.ts`; SRP fixtures are stale and intentionally skipped).
+- Crypto correctness (covered by `src/tests/integration/crypto`).
 - Anything beyond MTProto API + dialog state.

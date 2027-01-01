@@ -152,7 +152,3 @@ export function get(node, key) {
     const next = branch === 0 ? d.left : d.right;
     return get(next, key.substr(prefixLen + 1));
 }
-// Convenience wrapper for byte-array keys (treated as 256-bit big-endian).
-export function getByKeyBytes(node, key) {
-    return get(node, BitString.fromBytes(key));
-}

@@ -9,7 +9,7 @@
  *
  * Reference: tdlib/tde2e/td/e2e/Keys.cpp + e2e_api.h key_* functions.
  */
-import { computeSharedSecret, computeSharedSecretWithCurve25519, ed25519GenerateKeyPair, ed25519KeyPairFromSeed, ed25519Sign, ed25519Verify, randomBytes } from './crypto';
+import { computeSharedSecret, computeSharedSecretWithCurve25519, ed25519GenerateKeyPair, ed25519KeyPairFromSeed, ed25519Sign, ed25519Verify } from './crypto';
 // Ed25519 secret-key wrapper. Holds both the 32-byte seed (== public key
 // pre-image) and the full 64-byte libsodium secret (seed||public). Sign and
 // derive ECDH from this object.
@@ -100,9 +100,4 @@ export class PublicKey {
         }
         return true;
     }
-}
-// Convenience for tests / call setup: generate 32 random bytes for a one-time
-// secret or nonce.
-export function generateNonce(size = 32) {
-    return randomBytes(size);
 }

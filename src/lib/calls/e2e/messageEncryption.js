@@ -5,9 +5,6 @@
  * Four public ops (all symmetric, same KDF):
  *   encryptData / decryptData   — message payload, with random padding + AES-CBC.
  *   encryptHeader / decryptHeader — fixed 32-byte header, keyed off msg_id from a payload.
- *
- * Test vectors at e2e/tests/vectors.ts test the deterministic-padding variant
- * (we don't have known-good random outputs, by definition).
  */
 import { aesCbcDecrypt, aesCbcEncrypt, concatBytes, constantTimeEqual, hmacSha256, hmacSha512, int32LeToBytes, randomBytes } from './crypto';
 const MIN_PADDING = 16;
@@ -33,13 +30,6 @@ function genRandomPrefix(dataSize, minPadding = MIN_PADDING) {
     prefix[0] = paddedSize;
     return prefix;
 }
-// Zero-filled prefix; first byte = length. Used by tests to match C++ vectors.
-function genDeterministicPrefix(dataSize, minPadding = MIN_PADDING) {
-    const paddedSize = ((minPadding + 15 + dataSize) & ~15) - dataSize;
-    const prefix = new Uint8Array(paddedSize);
-    prefix[0] = paddedSize;
-    return prefix;
-}
 // Shared core: takes the already-generated prefix.
 async function encryptDataCore(prefix, data, secret, extraData) {
     const padded = concatBytes(prefix, data); // 16-aligned
@@ -58,11 +48,6 @@ async function encryptDataCore(prefix, data, secret, extraData) {
 // Production encryption: random padding.
 export function encryptData(data, secret, extraData = new Uint8Array(0)) {
     return encryptDataCore(genRandomPrefix(data.length), data, secret, extraData);
-}
-// Deterministic variant — matches C++ encrypt_data_with_deterministic_padding,
-// used by test vectors. Do NOT use in production.
-export function encryptDataDeterministic(data, secret, extraData = new Uint8Array(0)) {
-    return encryptDataCore(genDeterministicPrefix(data.length), data, secret, extraData);
 }
 export async function decryptData(encryptedData, secret, extraData = new Uint8Array(0)) {
     if (encryptedData.length < 16 || encryptedData.length % 16 !== 0) {

@@ -9,7 +9,6 @@ import bytesToHex from '@helpers/bytes/bytesToHex';
 import { randomBytes } from '@helpers/random';
 import { verifyDhPrimeAndGenerator } from '@lib/crypto/dhValidation';
 export async function makePasswordHash(password, client_salt, server_salt) {
-    // ! look into crypto_methods.test.ts
     let buffer = await cryptoWorker.invokeCrypto('sha256', bufferConcats(client_salt, new TextEncoder().encode(password), client_salt));
     buffer = bufferConcats(server_salt, buffer, server_salt);
     buffer = await cryptoWorker.invokeCrypto('sha256', buffer);

@@ -168,12 +168,3 @@ export function emojiFingerprint(emojiHash) {
     }
     return out;
 }
-// Convenience: 4 emojis joined by a separator (default: zero-width-joiner
-// alternative; here just a space so they render as separate glyphs).
-export function emojiFingerprintString(emojiHash, separator = ' ') {
-    return emojiFingerprint(emojiHash).join(separator);
-}
-// Exposed for tests + UI components that want the raw emoji list.
-export function getFingerprintEmojiCount() {
-    return EMOJI_COUNT;
-}
