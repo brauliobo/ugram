@@ -203,5 +203,13 @@ export default Object.freeze({
   createTableRow: (cells) => ({_: 'pageTableRow', cells}),
   createTableCell,
   createPage,
-  createAudioMessage
+  createAudioMessage,
+  mediaIds: (block) => block && {
+    photoId: block.photo_id,
+    videoId: block.video_id,
+    audioId: block.audio_id,
+    posterPhotoId: block.poster_photo_id,
+    webPageId: block.webpage_id
+  },
+  publishedAt: (block) => block?.published_date
 });

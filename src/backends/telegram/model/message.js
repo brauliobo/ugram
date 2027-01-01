@@ -34,6 +34,7 @@ import isMessageRestricted, {isMessageSensitive} from '@appManagers/utils/messag
 import isOwnMessage from '@appManagers/utils/messages/isOwnMessage';
 import createHistoryStorage from '@appManagers/utils/messages/createHistoryStorage';
 import getPeerId from '@appManagers/utils/peers/getPeerId';
+import {amount, chatPeerId, EMPTY_LIST, refPeerId, userPeerId} from './values';
 
 const REVERSE_FILTER_MAP = Object.freeze(
   Object.fromEntries(Object.entries(FILTER_MAP).map(([kind, tl]) => [tl, kind]))
@@ -190,6 +191,84 @@ function replyHeaderKind(replyTo) {
 function typingActionKind(action) {
   if(!action) return TypingActionKind.UNKNOWN;
   return TYPING_ACTION_KIND_MAP[action._] || TypingActionKind.UNKNOWN;
+}
+
+const REPLY_HEADERS = new Set([
+  'messageReplyHeader', 'messageReplyStoryHeader', 'inputReplyToMessage', 'inputReplyToStory', 'inputReplyToMonoForum'
+]);
+
+function forwardInfo(source) {
+  const header = source?._ === 'messageFwdHeader' ? source : source?.fwd_from;
+  return header && {
+    fromPeerId: refPeerId(header.from_id),
+    fromName: header.from_name,
+    date: header.date,
+    channelPostId: header.channel_post,
+    postAuthor: header.post_author,
+    savedPeerId: refPeerId(header.saved_from_peer),
+    savedMessageId: header.saved_from_msg_id,
+    savedSenderPeerId: refPeerId(header.saved_from_id),
+    savedSenderName: header.saved_from_name,
+    savedDate: header.saved_date
+  };
+}
+
+function replyInfo(source) {
+  const header = REPLY_HEADERS.has(source?._) ? source : source?.reply_to;
+  return header && {
+    messageId: header.reply_to_msg_id,
+    peerId: refPeerId(header.reply_to_peer_id),
+    topId: header.reply_to_top_id ?? header.top_msg_id,
+    monoforumPeerId: refPeerId(header.monoforum_peer_id),
+    storyPeerId: refPeerId(header.peer),
+    storyId: header.story_id,
+    quoteText: header.quote_text,
+    quoteEntities: header.quote_entities,
+    quoteOffset: header.quote_offset,
+    pollOption: header.poll_option,
+    forwardInfo: forwardInfo(header.reply_from),
+    media: header.reply_media
+  };
+}
+
+function actionDetails(source) {
+  const action = source?.action || source;
+  return action && {
+    title: action.title,
+    userPeerId: userPeerId(action.user_id),
+    userPeerIds: action.users?.map(userPeerId),
+    chatPeerId: chatPeerId(action.chat_id ?? action.channel_id),
+    communityPeerId: chatPeerId(action.community_id),
+    botPeerId: userPeerId(action.bot_id),
+    boostPeerId: refPeerId(action.boost_peer),
+    senderPeerId: refPeerId(action.from_id),
+    recipientPeerId: refPeerId(action.to_id),
+    newCreatorPeerId: userPeerId(action.new_creator_id),
+    topicIconColor: action.icon_color,
+    topicIconEmojiId: action.icon_emoji_id,
+    buttonId: action.button_id,
+    scheduleDate: action.schedule_date,
+    expiresAt: action.expires_at,
+    subscriptionUntil: action.subscription_until_date,
+    totalAmount: amount(action.total_amount),
+    cryptoAmount: amount(action.crypto_amount),
+    cryptoCurrency: action.crypto_currency,
+    transactionId: action.transaction_id,
+    winnersCount: action.winners_count,
+    unclaimedCount: action.unclaimed_count,
+    giveawayMessageId: action.giveaway_msg_id,
+    upgradeMessageId: action.upgrade_msg_id,
+    upgradeStars: amount(action.upgrade_stars),
+    convertStars: amount(action.convert_stars),
+    transferStars: amount(action.transfer_stars),
+    resaleAmount: action.resale_amount,
+    canExportAt: action.can_export_at,
+    canTransferAt: action.can_transfer_at,
+    prepaidUpgradeHash: action.prepaid_upgrade_hash,
+    rejectComment: action.reject_comment,
+    previousValue: action.prev_value,
+    newValue: action.new_value
+  };
 }
 
 export default Object.freeze({
@@ -420,5 +499,49 @@ export default Object.freeze({
   clearId: (messageId, toServer) => clearMessageId(messageId, toServer),
   isTempId: (id) => !!isTempMessageId(id),
   historyStorageKey: (options) => getHistoryStorageKey(options),
-  historyStorageType: (options) => getHistoryStorageType(options)
+  historyStorageType: (options) => getHistoryStorageType(options),
+  actionDetails,
+  forwardInfo,
+  replyInfo,
+  groupedId: (msg) => msg?.grouped_id,
+  editDate: (msg) => msg?.edit_date,
+  postAuthor: (msg) => msg?.post_author,
+  savedPeerId: (msg) => refPeerId(msg?.saved_peer_id),
+  replyMarkup: (msg) => msg?.reply_markup,
+  suggestedPost: (msg) => msg?.suggested_post && {
+    price: msg.suggested_post.price,
+    scheduleDate: msg.suggested_post.schedule_date,
+    accepted: !!msg.suggested_post.pFlags?.accepted,
+    rejected: !!msg.suggested_post.pFlags?.rejected
+  },
+  scheduleRepeatPeriod: (msg) => msg?.schedule_repeat_period,
+  richDocument: (msg) => msg?.rich_message,
+  restrictionReasons: (msg) => msg?.restriction_reason || EMPTY_LIST,
+  autoDeletePeriod: (msg) => msg?.ttl_period,
+  paidStars: (msg) => amount(msg?.paid_message_stars),
+  summaryLanguage: (msg) => msg?.summary_from_language,
+  viaBusinessBotPeerId: (msg) => userPeerId(msg?.via_business_bot_id),
+  isViaGuestChat: (msg) => !!msg?.guestchat_via_from,
+  senderBoosts: (msg) => msg?.from_boosts_applied,
+  repliesInfo: (source) => {
+    const replies = source?._ === 'messageReplies' ? source : source?.replies;
+    return replies && {
+      recentPeerIds: (replies.recent_repliers || EMPTY_LIST).map(refPeerId),
+      readMaxId: replies.read_max_id,
+      maxId: replies.max_id,
+      discussionPeerId: chatPeerId(replies.channel_id)
+    };
+  },
+  sponsoredDetails: (sponsored) => sponsored && {
+    id: sponsored.random_id,
+    sponsorInfo: sponsored.sponsor_info,
+    additionalInfo: sponsored.additional_info,
+    buttonText: sponsored.button_text
+  },
+  sponsoredInterval: (sponsoredMessages) => sponsoredMessages?.posts_between,
+  effectDetails: (effect) => effect && {
+    stickerDocId: effect.effect_sticker_id,
+    animationDocId: effect.effect_animation_id,
+    staticIconDocId: effect.static_icon_id
+  }
 });

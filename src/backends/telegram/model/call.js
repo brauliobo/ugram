@@ -52,5 +52,9 @@ export default Object.freeze({
   isJoinMuted: (call) => !!call?.pFlags?.join_muted,
   isParticipantLeft: (participant) => !!participant?.pFlags?.left,
   isCallActive: (call) => !!call?.pFlags?.call_active,
-  cloneGroupCall: (call) => call ? {...call, pFlags: {...call.pFlags}} : call
+  cloneGroupCall: (call) => call ? {...call, pFlags: {...call.pFlags}} : call,
+  participantsCount: (call) => call?.participants_count,
+  isHandRaised: (participant) => participant?.raise_hand_rating !== undefined,
+  recordingStartedAt: (call) => call?.record_start_date,
+  scheduledAt: (call) => call?.schedule_date
 });

@@ -20,6 +20,7 @@ import generatePhotoForExtendedMediaPreview from '@appManagers/utils/photos/gene
 import getStickerEffectThumb from '@appManagers/utils/stickers/getStickerEffectThumb';
 import isWebDocument from '@appManagers/utils/webDocs/isWebDocument';
 import isWebFileLocation from '@appManagers/utils/webFiles/isWebFileLocation';
+import {amount, chatPeerId, EMPTY_LIST, userPeerId} from './values';
 
 const MEDIA_KIND_MAP = Object.freeze({
   messageMediaPhoto: MediaKind.PHOTO,
@@ -389,5 +390,58 @@ export default Object.freeze({
   photoDownloadOptions: (photo, size, queueId, onlyCache) => getPhotoDownloadOptions(photo, size, queueId, onlyCache),
   documentDownloadOptions: (doc, thumb, queueId, onlyCache) => getDocumentDownloadOptions(doc, thumb, queueId, onlyCache),
   hasFileReference: (loc) => !!loc?.file_reference,
-  isAllStickersResult: (result) => result?._ === 'messages.allStickers'
+  isAllStickersResult: (result) => result?._ === 'messages.allStickers',
+  mimeType: (asset) => asset?.mime_type,
+  customEmojiId: (source) => source?.document_id,
+  contact: (media) => (media?.phone_number === undefined ? undefined : {
+    phoneNumber: media.phone_number,
+    firstName: media.first_name,
+    lastName: media.last_name,
+    vcard: media.vcard,
+    userPeerId: userPeerId(media.user_id)
+  }),
+  selfDestructSeconds: (media) => media?.ttl_seconds,
+  extendedMedia: (media) => media?.extended_media,
+  extendedDuration: (extendedMedia) => extendedMedia?.video_duration,
+  receiptMessageId: (media) => media?.receipt_msg_id,
+  paidStars: (media) => amount(media?.stars_amount),
+  gameOutcome: (media) => media?.game_outcome && {
+    tonAmount: +media.game_outcome.ton_amount,
+    stakeTonAmount: +media.game_outcome.stake_ton_amount
+  },
+  invoiceAmount: (media) => (media?.total_amount === undefined ? undefined : {
+    amount: +media.total_amount,
+    currency: media.currency
+  }),
+  videoCover: (media) => media?.video_cover,
+  alternativeDocuments: (media) => media?.alt_documents || EMPTY_LIST,
+  videoThumbs: (doc) => doc?.video_thumbs || EMPTY_LIST,
+  videoSizes: (photo) => photo?.video_sizes || EMPTY_LIST,
+  videoStartSeconds: (videoSize) => videoSize?.video_start_ts,
+  strippedThumb: (photo) => photo?.stripped_thumb,
+  locationAccuracy: (geo) => geo?.accuracy_radius,
+  webPageDetails: (webPage) => webPage && {
+    siteName: webPage.site_name,
+    displayUrl: webPage.display_url,
+    instantView: webPage.cached_page,
+    embed: webPage.embed_url ? {url: webPage.embed_url, width: webPage.embed_width, height: webPage.embed_height} : undefined
+  },
+  giveawayDetails: (giveaway) => giveaway && {
+    quantity: giveaway.quantity,
+    winnersCount: giveaway.winners_count,
+    unclaimedCount: giveaway.unclaimed_count,
+    additionalPeersCount: giveaway.additional_peers_count,
+    untilDate: giveaway.until_date,
+    prizeDescription: giveaway.prize_description,
+    countries: giveaway.countries_iso2 || EMPTY_LIST,
+    channelPeerId: chatPeerId(giveaway.channel_id),
+    launchMessageId: giveaway.launch_msg_id
+  },
+  stickerSetDetails: (set) => set && {
+    shortName: set.short_name,
+    installedDate: set.installed_date,
+    thumbDocumentId: set.thumb_document_id,
+    thumbVersion: set.thumb_version
+  },
+  withStickerSetInstalled: (set, installedDate) => ({...set, installed_date: installedDate})
 });

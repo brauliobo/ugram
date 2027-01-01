@@ -130,7 +130,9 @@ export const memoryPeerModel = Object.freeze({
   avatarColor: (peer) => peer && AVATAR_COLOR_NAMES[Math.abs(peer.colorIndex) % AVATAR_COLOR_NAMES.length],
   colorIndex: (peer) => (peer ? peer.colorIndex : -1),
   defaultColorIndex: (peer) => Math.abs(peer.id) % AVATAR_COLOR_NAMES.length,
-  participantsCount: (full) => full?.memberCount
+  participantsCount: (full) => full?.memberCount,
+  reportedParticipantsCount: (full) => full?.memberCount,
+  notifySettings: () => undefined
 });
 
 const isService = (msg) => msg?.entityType === MEMORY_ENTITY_TYPES.SERVICE_MESSAGE;
@@ -174,6 +176,14 @@ export const memoryMessageModel = Object.freeze({
   historyStorageKey: getHistoryStorageKey,
   historyStorageType: getHistoryStorageType,
   replyHeaderKind: (header) => header?.headerKind || ReplyHeaderKind.NONE,
+  replyInfo: () => undefined,
+  editDate: (msg) => msg?.editedAt ?? undefined,
+  actionDetails: (source) => {
+    const action = source?.serviceAction || source;
+    if(!action) return;
+    const {actionType, ...details} = action;
+    return details;
+  },
   serviceActionLabel: (msg) => msg?.serviceAction?.actionType || 'Service message',
   canSaveMedia: (msg, noForwards) => Boolean(msg?.attachment) && !noForwards && !msg.flags.noForwards,
   canSeeMedia: (msg) => Boolean(msg?.attachment) && !msg.attachment.ttlSeconds,
@@ -214,6 +224,7 @@ export const memoryMediaModel = Object.freeze({
   isPhoto: (asset) => asset?.entityType === MEMORY_ENTITY_TYPES.PHOTO,
   isDocument: (asset) => asset?.entityType === MEMORY_ENTITY_TYPES.DOCUMENT,
   documentKind,
+  mimeType: (doc) => doc?.mimeType,
   isVideo,
   isAudio: (doc) => [DocumentKind.AUDIO, DocumentKind.VOICE].includes(documentKind(doc)),
   isVoice: (media) => documentKind(media?.asset) === DocumentKind.VOICE,
@@ -262,7 +273,13 @@ export const memoryDialogModel = Object.freeze({
   getIndex: (dialog) => dialog && memoryDialogIndex(dialog),
   getIndexKey: getDialogIndexKey,
   key: (dialog) => dialog?.peerId,
-  draftsAreEqual: (draft1, draft2) => deepEqual(draft1, draft2, ['date'])
+  draftsAreEqual: (draft1, draft2) => deepEqual(draft1, draft2, ['date']),
+  topMessageId: (dialog) => dialog?.topMessageId,
+  unreadCount: (dialog) => dialog?.unreadCount,
+  readInboxMaxId: (dialog) => dialog?.readInboxMaxId,
+  readOutboxMaxId: (dialog) => dialog?.readOutboxMaxId,
+  folderId: (dialog) => dialog?.folderId,
+  notifySettings: (dialog) => dialog
 });
 
 const createTextWithEntities = (text = '', entities = []) => deepFreeze({
@@ -297,6 +314,7 @@ export const memoryNotificationModel = Object.freeze({
   isMuted: (settingsOrDialog) => Boolean(settingsOrDialog?.notifyMuted),
   isNotifyPeer: (target) => target?.scope === 'peer',
   notifyPeerInputKey: (target) => target?.scope || '',
+  mutedUntil: () => undefined,
   toPeerNotifySettings: (settings) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, settings),
   toInputNotifySettings: (settings, patch) => entity(MEMORY_ENTITY_TYPES.NOTIFY_SETTINGS, {...settings, ...patch})
 });

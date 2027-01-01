@@ -35,6 +35,7 @@ export const MEMORY_ENTITY_TYPE_CHECKS = Object.freeze({
   messageMedia: makeEntityCheck([MEMORY_ENTITY_TYPES.MEDIA_ENVELOPE]),
   extendedMedia: isNever,
   document,
+  inputMedia: makeEntityCheck([MEMORY_ENTITY_TYPES.INPUT_MEDIA]),
   mediaAsset: (value) => photo(value) || document(value),
   dialog,
   messageEntity,

@@ -169,8 +169,9 @@ export function makeMemoryPhoto({id, width = 640, height = 480, url = 'data:imag
   });
 }
 
-export function makeMemoryDocument({id, fileName, documentKind = DocumentKind.FILE, width, height, duration, url}) {
-  return deepFreeze({entityType: MEMORY_ENTITY_TYPES.DOCUMENT, id, fileName, documentKind, width, height, duration, url});
+export function makeMemoryDocument({id, fileName, mimeType, documentKind = DocumentKind.FILE, width, height, duration, url}) {
+  const entityType = MEMORY_ENTITY_TYPES.DOCUMENT;
+  return deepFreeze({entityType, id, fileName, mimeType, documentKind, width, height, duration, url});
 }
 
 export function makeMemoryMediaEnvelope({

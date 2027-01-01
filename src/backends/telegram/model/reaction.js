@@ -4,6 +4,7 @@ import {
   ReactionKind
 } from '@backend/model/kinds.js';
 import reactionsEqual from '@appManagers/utils/reactions/reactionsEqual';
+import {EMPTY_LIST, refPeerId} from './values';
 
 const REACTION_KIND_MAP = Object.freeze({
   reactionEmoji: ReactionKind.EMOJI,
@@ -58,5 +59,16 @@ export default Object.freeze({
       default:
         return {_: 'chatReactionsNone'};
     }
+  },
+  peerId: (reactor) => refPeerId(reactor?.peer_id),
+  recentReactions: (reactions) => reactions?.recent_reactions || EMPTY_LIST,
+  topReactors: (reactions) => reactions?.top_reactors || EMPTY_LIST,
+  isChosen: (reactionCount) => reactionCount?.chosen_order !== undefined,
+  assets: (availableReaction) => availableReaction && {
+    centerIcon: availableReaction.center_icon,
+    staticIcon: availableReaction.static_icon,
+    selectAnimation: availableReaction.select_animation,
+    aroundAnimation: availableReaction.around_animation,
+    appearAnimation: availableReaction.appear_animation
   }
 });

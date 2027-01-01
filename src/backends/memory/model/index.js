@@ -25,7 +25,8 @@ const memoryModel = Object.freeze({
   peer: Object.freeze({
     ...memoryPeerModel,
     statusKind: (peerOrStatus) =>
-      STATUS_KINDS[typeof peerOrStatus === 'string' ? peerOrStatus : peerOrStatus?.status] || PeerStatusKind.EMPTY
+      STATUS_KINDS[typeof peerOrStatus === 'string' ? peerOrStatus : peerOrStatus?.status] || PeerStatusKind.EMPTY,
+    lastSeenAt: () => undefined
   }),
   message: memoryMessageModel,
   media: memoryMediaModel,

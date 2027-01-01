@@ -140,7 +140,18 @@ const ENTITY_TYPES = {
   chatlistUpdates: ['chatlists.ChatlistUpdates'],
   wallPaper: ['WallPaper', 'WallPaperSettings'],
   chatTheme: ['Theme', 'ChatTheme'],
-  baseTheme: ['BaseTheme']
+  baseTheme: ['BaseTheme'],
+  reactionsNotifySettings: ['ReactionsNotifySettings'],
+  passkey: ['Passkey'],
+  botInfo: ['BotInfo'],
+  relatedArticle: ['PageRelatedArticle'],
+  giftCollection: ['StarGiftCollection'],
+  giftAttribute: ['StarGiftAttribute'],
+  stealthMode: ['StoriesStealthMode'],
+  storyAlbum: ['StoryAlbum'],
+  peerStories: ['PeerStories'],
+  themeSettings: ['ThemeSettings'],
+  peerColorOption: ['help.PeerColorOption']
 };
 
 const LIST_TYPES = {messageList: 'message', messageEntityList: 'messageEntity', privacyRuleList: 'privacyRule'};

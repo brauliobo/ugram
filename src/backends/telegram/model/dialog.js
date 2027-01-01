@@ -10,6 +10,7 @@ import getDialogIndex from '@appManagers/utils/dialogs/getDialogIndex';
 import getDialogIndexKey from '@appManagers/utils/dialogs/getDialogIndexKey';
 import getDialogKey from '@appManagers/utils/dialogs/getDialogKey';
 import draftsAreEqual from '@appManagers/utils/drafts/draftsAreEqual';
+import {EMPTY_LIST} from './values';
 
 const DIALOG_KIND_MAP = Object.freeze({
   dialog: DialogKind.DIALOG,
@@ -102,5 +103,27 @@ export default Object.freeze({
     _: 'dialogFilterChatlist',
     pFlags: filter?._ === 'dialogFilter' ? {has_my_invites: true} : filter?.pFlags
   }),
-  key: (dialog) => (dialog ? getDialogKey(dialog) : undefined)
+  key: (dialog) => (dialog ? getDialogKey(dialog) : undefined),
+  topMessageId: (dialog) => dialog?.top_message,
+  unreadCount: (dialog) => dialog?.unread_count,
+  unreadMentionsCount: (dialog) => dialog?.unread_mentions_count,
+  unreadReactionsCount: (dialog) => dialog?.unread_reactions_count,
+  unreadPollVotesCount: (dialog) => dialog?.unread_poll_votes_count,
+  readInboxMaxId: (dialog) => dialog?.read_inbox_max_id,
+  readOutboxMaxId: (dialog) => dialog?.read_outbox_max_id,
+  folderId: (dialog) => dialog?.folder_id,
+  notifySettings: (dialog) => dialog?.notify_settings,
+  autoDeletePeriod: (dialog) => dialog?.ttl_period,
+  topicIcon: (topic) => topic && {color: topic.icon_color, emojiId: topic.icon_emoji_id},
+  folderPeers: (filter) => filter && {
+    pinned: filter.pinned_peers || EMPTY_LIST,
+    included: filter.include_peers || EMPTY_LIST,
+    excluded: filter.exclude_peers || EMPTY_LIST
+  },
+  withFolderPeers: (filter, {pinned, included, excluded}) => ({
+    ...filter,
+    pinned_peers: pinned,
+    include_peers: included,
+    ...(filter._ === 'dialogFilterChatlist' ? {} : {exclude_peers: excluded})
+  })
 });

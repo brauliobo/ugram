@@ -159,7 +159,59 @@ export const MODEL_SIGNATURES = {
     title: ['peer?'],
     firstName: ['peer?'],
     lastName: ['peer?'],
-    isUnavailable: ['peer?']
+    isUnavailable: ['peer?'],
+    reportedParticipantsCount: ['peer|fullPeer?'],
+    notifySettings: ['fullPeer?'],
+    guardBotPeerId: ['fullPeer?'],
+    botActiveUsers: ['peer?'],
+    inlinePlaceholder: ['peer?'],
+    botProfile: ['botInfo?'],
+    botAppColors: ['botInfo?'],
+    attachMenuBot: ['attachMenuBot?'],
+    botInfos: ['fullPeer?'],
+    businessProfile: ['fullPeer?'],
+    connectedBot: ['peerSettings?'],
+    adminsCount: ['fullPeer?'],
+    removedCount: ['fullPeer?'],
+    slowModeSeconds: ['fullPeer?'],
+    defaultBannedRights: ['peer?'],
+    appliedBoosts: ['fullPeer?'],
+    boostsToUnrestrict: ['fullPeer?'],
+    linkedDiscussionPeerId: ['fullPeer?'],
+    migratedToPeerId: ['peer?'],
+    defaultSendAsPeerId: ['fullPeer?'],
+    onlineCount: ['fullPeer?'],
+    joinRequests: ['fullPeer?'],
+    primaryInviteLink: ['fullPeer?'],
+    communityLinkedPeers: ['fullPeer?'],
+    pendingLinkRequestsCount: ['fullPeer?'],
+    requestedByPeerId: ['communityRequest?'],
+    commonChatsCount: ['fullPeer?'],
+    unknownSenderInfo: ['peerSettings?'],
+    autoDeletePeriod: ['fullPeer?'],
+    privateForwardName: ['fullPeer?'],
+    pinnedMessageId: ['fullPeer?'],
+    linkedMonoforumPeerId: ['peer?'],
+    subscriptionUntil: ['peer?'],
+    chargedMessageStars: ['peerSettings?'],
+    giftsCount: ['fullPeer?'],
+    disallowedGifts: ['fullPeer?'],
+    starsRating: ['fullPeer?'],
+    verificationIconId: ['peer?'],
+    verificationDescription: ['fullPeer?'],
+    restrictionReasons: ['peer?'],
+    personalChannel: ['fullPeer?'],
+    mainProfileTab: ['fullPeer?'],
+    profilePhotos: ['fullPeer?'],
+    savedMusic: ['fullPeer?'],
+    chatReactions: ['fullPeer?'],
+    reactionsLimit: ['fullPeer?'],
+    dataCenterId: ['peerPhoto?'],
+    profileColor: ['peer?'],
+    colorDetails: ['peerColor|peerColorOption?'],
+    chatThemeEmoji: ['fullPeer?'],
+    emojiStatus: ['peer?'],
+    lastSeenAt: ['peer?']
   },
 
   message: {
@@ -265,7 +317,29 @@ export const MODEL_SIGNATURES = {
     clearId: [],
     isTempId: [],
     historyStorageKey: [],
-    historyStorageType: []
+    historyStorageType: [],
+    actionDetails: ['message|messageAction?'],
+    editDate: ['message?'],
+    replyInfo: ['message|draft|replyHeader?'],
+    sponsoredDetails: ['sponsoredMessage?'],
+    sponsoredInterval: ['sponsoredMessages?'],
+    summaryLanguage: ['message?'],
+    isViaGuestChat: ['message?'],
+    replyMarkup: ['message?'],
+    viaBusinessBotPeerId: ['message?'],
+    senderBoosts: ['message?'],
+    postAuthor: ['message?'],
+    savedPeerId: ['message?'],
+    groupedId: ['message?'],
+    autoDeletePeriod: ['message?'],
+    forwardInfo: ['message|forwardInfo?'],
+    richDocument: ['message?'],
+    scheduleRepeatPeriod: ['message?'],
+    repliesInfo: ['message|messageReplies?'],
+    suggestedPost: ['message?'],
+    paidStars: ['message?'],
+    restrictionReasons: ['message?'],
+    effectDetails: ['availableEffect?']
   },
 
   media: {
@@ -338,7 +412,28 @@ export const MODEL_SIGNATURES = {
     photoDownloadOptions: ['mediaAsset'],
     documentDownloadOptions: ['document'],
     hasFileReference: ['fileLocation|mediaAsset?'],
-    isAllStickersResult: ['stickersResult?']
+    isAllStickersResult: ['stickersResult?'],
+    mimeType: ['document|inputMedia?'],
+    contact: ['messageMedia|inputMedia?'],
+    alternativeDocuments: ['messageMedia?'],
+    videoThumbs: ['document?'],
+    strippedThumb: ['peerPhoto?'],
+    selfDestructSeconds: ['messageMedia|inputMedia?'],
+    webPageDetails: ['webPage?'],
+    locationAccuracy: ['geoPoint?'],
+    videoCover: ['messageMedia|inputMedia?'],
+    extendedMedia: ['messageMedia|inputMedia?'],
+    extendedDuration: ['extendedMedia?'],
+    paidStars: ['messageMedia|inputMedia?'],
+    receiptMessageId: ['messageMedia?'],
+    gameOutcome: ['messageMedia?'],
+    invoiceAmount: ['messageMedia?'],
+    giveawayDetails: ['messageMedia?'],
+    videoSizes: ['photo?'],
+    videoStartSeconds: ['photoSize?'],
+    customEmojiId: ['messageEntity|reaction|emojiStatus|richText?'],
+    stickerSetDetails: ['stickerSet|stickerSetRef?'],
+    withStickerSetInstalled: ['stickerSet']
   },
 
   dialog: {
@@ -371,7 +466,20 @@ export const MODEL_SIGNATURES = {
     toggleFolderFlag: ['dialogFilter'],
     applyFolderCategoryFlags: ['dialogFilter'],
     toChatlistFilter: ['dialogFilter?'],
-    key: ['dialog?']
+    key: ['dialog?'],
+    topMessageId: ['dialog?'],
+    unreadCount: ['dialog?'],
+    readInboxMaxId: ['dialog?'],
+    readOutboxMaxId: ['dialog?'],
+    folderId: ['dialog?'],
+    notifySettings: ['dialog?'],
+    folderPeers: ['dialogFilter?'],
+    withFolderPeers: ['dialogFilter'],
+    topicIcon: ['dialog?'],
+    autoDeletePeriod: ['dialog?'],
+    unreadMentionsCount: ['dialog?'],
+    unreadPollVotesCount: ['dialog?'],
+    unreadReactionsCount: ['dialog?']
   },
 
   entity: {
@@ -389,7 +497,8 @@ export const MODEL_SIGNATURES = {
     isInPassMap: [null, 'messageEntity?'],
     create: [],
     createTextWithEntities: [],
-    expandBlockquotes: ['messageEntityList?']
+    expandBlockquotes: ['messageEntityList?'],
+    replacedText: ['messageEntity|richText?']
   },
 
   richDocument: {
@@ -419,7 +528,9 @@ export const MODEL_SIGNATURES = {
     createTableRow: [],
     createTableCell: [],
     createPage: [],
-    createAudioMessage: []
+    createAudioMessage: [],
+    mediaIds: ['richBlock|richText?'],
+    publishedAt: ['richBlock|relatedArticle?']
   },
 
   reaction: {
@@ -440,7 +551,12 @@ export const MODEL_SIGNATURES = {
     isAnonymous: ['messagePeerReaction?'],
     equals: ['reaction?', 'reaction?'],
     isEffectPremiumRequired: ['availableEffect?'],
-    createChatReactions: []
+    createChatReactions: [],
+    isChosen: ['messagePeerReaction?'],
+    peerId: ['messagePeerReaction?'],
+    assets: ['reaction?'],
+    recentReactions: ['messageReactions?'],
+    topReactors: ['messageReactions?']
   },
 
   participant: {
@@ -471,7 +587,12 @@ export const MODEL_SIGNATURES = {
     rightsFlags: ['chatRights?'],
     combineBannedRights: ['peer', 'chatRights?'],
     hasRightFlag: ['chatRights?'],
-    createBanned: []
+    createBanned: [],
+    adminRights: ['participant|peer?'],
+    bannedRights: ['participant|peer?'],
+    removedByPeerId: ['participant?'],
+    adminLogChange: ['adminLogAction|adminLogEvent?'],
+    subscriptionUntil: ['participant?']
   },
 
   privacy: {
@@ -493,7 +614,9 @@ export const MODEL_SIGNATURES = {
     rulesDetails: ['privacyRuleList'],
     applyGlobalSettings: ['globalPrivacy'],
     setAutoDownloadDisabled: ['autoDownloadSettings'],
-    privacyKeyInputName: ['privacyKey?']
+    privacyKeyInputName: ['privacyKey?'],
+    autoDownloadLimits: ['autoDownloadSettings?'],
+    nonContactPaidStars: ['globalPrivacy?']
   },
 
   story: {
@@ -509,7 +632,10 @@ export const MODEL_SIGNATURES = {
     isContacts: ['story?'],
     isSelectedContacts: ['story?'],
     isEdited: ['story?'],
-    hasMore: ['storiesResult?']
+    hasMore: ['storiesResult?'],
+    stealthMode: ['stealthMode?'],
+    albumId: ['storyAlbum?'],
+    maxReadId: ['peerStories?']
   },
 
   gift: {
@@ -538,7 +664,12 @@ export const MODEL_SIGNATURES = {
     messageTextDetails: ['message', 'messageAction'],
     equalsInput: ['myStarGift'],
     applyUpdate: ['myStarGift'],
-    withSavedPinned: ['myStarGift']
+    withSavedPinned: ['myStarGift'],
+    details: ['gift?'],
+    savedDetails: ['savedGift?'],
+    collectionId: ['giftCollection?'],
+    backdropColors: ['giftAttribute?'],
+    giveawayStatus: ['giveawayInfo?']
   },
 
   payment: {
@@ -593,7 +724,11 @@ export const MODEL_SIGNATURES = {
     isJoinMuted: ['groupCall?'],
     isParticipantLeft: ['groupCallParticipant?'],
     isCallActive: ['groupCall?'],
-    cloneGroupCall: ['groupCall?']
+    cloneGroupCall: ['groupCall?'],
+    isHandRaised: ['groupCallParticipant?'],
+    participantsCount: ['groupCall?'],
+    recordingStartedAt: ['groupCall?'],
+    scheduledAt: ['groupCall?']
   },
 
   keyboard: {
@@ -619,7 +754,9 @@ export const MODEL_SIGNATURES = {
     isWebViewSameOrigin: ['webViewResult?'],
     inlineQueryId: [],
     matchesInlinePeerTypes: ['peer?'],
-    resolveEphemeralCommand: []
+    resolveEphemeralCommand: [],
+    buttonDetails: ['keyboardButton?'],
+    requestPeerRules: ['requestPeerType?']
   },
 
   auth: {
@@ -645,7 +782,12 @@ export const MODEL_SIGNATURES = {
     attachAuthCodePhone: [],
     mapAuthCodeError: [],
     createPasskeyCredential: [],
-    withAuthorizationCallRequestsDisabled: ['authorization']
+    withAuthorizationCallRequestsDisabled: ['authorization'],
+    passkeyDetails: ['passkey?'],
+    sessionDetails: ['authorization?'],
+    sentCodeDetails: ['sentCode?'],
+    passwordDetails: ['passwordState?'],
+    withPendingPasswordReset: ['passwordState']
   },
 
   poll: {
@@ -668,7 +810,13 @@ export const MODEL_SIGNATURES = {
     isExpiringVoteRestriction: [],
     isVoteRestrictionActive: [],
     parseVoteRestrictionError: [],
-    voteRestrictionExpiryMs: []
+    voteRestrictionExpiryMs: [],
+    closesAt: ['poll?'],
+    totalVoters: ['pollResults?'],
+    solution: ['pollResults?'],
+    attachedMedia: ['messageMedia?'],
+    allowedCountries: ['poll?'],
+    recentVoterPeerIds: ['pollResults?']
   },
 
   notification: {
@@ -682,7 +830,10 @@ export const MODEL_SIGNATURES = {
     createReactionsNotifySettings: [],
     toPeerNotifySettings: ['notifySettings?'],
     toInputNotifySettings: ['notifySettings?'],
-    notifyPeerInputKey: ['notifyPeer?']
+    notifyPeerInputKey: ['notifyPeer?'],
+    mutedUntil: ['notifySettings?'],
+    details: ['notifySettings?'],
+    reactionDetails: ['reactionsNotifySettings?']
   },
 
   chatInvite: {
@@ -699,7 +850,10 @@ export const MODEL_SIGNATURES = {
     isRevoked: ['chatInvite?'],
     canRefulfillSubscription: ['chatInvite?'],
     isExported: ['chatInvite?'],
-    toTitlePeer: ['chatInvite?']
+    toTitlePeer: ['chatInvite?'],
+    participantsCount: ['chatInvite?'],
+    linkDetails: ['chatInvite?'],
+    subscriptionFormId: ['chatInvite?']
   },
 
   wallpaper: {
@@ -712,6 +866,8 @@ export const MODEL_SIGNATURES = {
     isDefaultTheme: ['chatTheme?'],
     createSyntheticTheme: [],
     createColorWallPaper: [],
-    withBlur: ['wallPaper']
+    withBlur: ['wallPaper'],
+    themeSettings: ['themeSettings?'],
+    backgroundColors: ['wallPaper?']
   }
 };

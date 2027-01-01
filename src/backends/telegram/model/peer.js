@@ -53,6 +53,7 @@ import getPeerPhoto from '@appManagers/utils/peers/getPeerPhoto';
 import isCollectibleUsername from '@appManagers/utils/peers/isCollectibleUsername';
 import isPeerRestricted from '@appManagers/utils/peers/isPeerRestricted';
 import canSendToUser from '@appManagers/utils/users/canSendToUser';
+import peerDetails from './peerDetails';
 
 const ATTACH_MENU_PEER_KIND_MAP = Object.freeze({
   attachMenuPeerTypeSameBotPM: AttachMenuPeerKind.SAME_BOT_PM,
@@ -842,5 +843,6 @@ export default Object.freeze({
   },
   firstName: (peer) => peer?.first_name || '',
   lastName: (peer) => peer?.last_name || '',
-  isUnavailable: (peer) => !!peer && (isEmpty(peer) || peer._ === 'chatForbidden' || peer._ === 'channelForbidden' || isDeleted(peer))
+  isUnavailable: (peer) => !!peer && (isEmpty(peer) || peer._ === 'chatForbidden' || peer._ === 'channelForbidden' || isDeleted(peer)),
+  ...peerDetails
 });

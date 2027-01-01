@@ -19,5 +19,8 @@ export default Object.freeze({
   isContacts: (story) => !!story?.pFlags?.contacts,
   isSelectedContacts: (story) => !!story?.pFlags?.selected_contacts,
   isEdited: (story) => !!story?.pFlags?.edited,
-  hasMore: (result) => !!result?.pFlags?.has_more
+  hasMore: (result) => !!result?.pFlags?.has_more,
+  stealthMode: (mode) => mode && {activeUntil: mode.active_until_date, cooldownUntil: mode.cooldown_until_date},
+  albumId: (album) => album?.album_id,
+  maxReadId: (peerStories) => peerStories?.max_read_id
 });

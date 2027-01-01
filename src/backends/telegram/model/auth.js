@@ -116,5 +116,27 @@ export default Object.freeze({
       ...authorization.pFlags,
       call_requests_disabled: disabled ? true : undefined
     }
-  })
+  }),
+  sessionDetails: (authorization) => authorization && {
+    createdAt: authorization.date_created,
+    activeAt: authorization.date_active,
+    deviceModel: authorization.device_model,
+    systemVersion: authorization.system_version,
+    appName: authorization.app_name,
+    appVersion: authorization.app_version,
+    callRequestsDisabled: !!authorization.pFlags?.call_requests_disabled
+  },
+  passkeyDetails: (passkey) => passkey && {emojiId: passkey.software_emoji_id, lastUsedAt: passkey.last_usage_date},
+  passwordDetails: (state) => state && {
+    pendingResetAt: state.pending_reset_date,
+    unconfirmedEmailPattern: state.email_unconfirmed_pattern,
+    loginEmailPattern: state.login_email_pattern
+  },
+  withPendingPasswordReset: (state, pendingResetAt) => ({...state, pending_reset_date: pendingResetAt}),
+  sentCodeDetails: (sentCode) => sentCode && {
+    nextType: sentCode.next_type,
+    emailPattern: sentCode.type?.email_pattern,
+    resetAvailablePeriod: sentCode.type?.reset_available_period,
+    resetPendingDate: sentCode.type?.reset_pending_date
+  }
 });

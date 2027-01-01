@@ -7,6 +7,7 @@ import {
   parsePollVoteRestrictionError,
   POLL_VOTE_RESTRICTION_EXPIRY
 } from '@appManagers/utils/polls/pollVoteRestriction';
+import {EMPTY_LIST, refPeerId} from './values';
 
 export default Object.freeze({
   isClosed: (poll) => !!poll?.pFlags?.closed,
@@ -33,5 +34,15 @@ export default Object.freeze({
   isExpiringVoteRestriction: (restriction) => !!isExpiringPollVoteRestriction(restriction),
   isVoteRestrictionActive: (state, now) => !!isPollVoteRestrictionActive(state, now),
   parseVoteRestrictionError: (errorType) => parsePollVoteRestrictionError(errorType),
-  voteRestrictionExpiryMs: () => POLL_VOTE_RESTRICTION_EXPIRY
+  voteRestrictionExpiryMs: () => POLL_VOTE_RESTRICTION_EXPIRY,
+  closesAt: (poll) => poll?.close_date,
+  allowedCountries: (poll) => poll?.countries_iso2 || EMPTY_LIST,
+  totalVoters: (results) => results?.total_voters,
+  recentVoterPeerIds: (results) => (results?.recent_voters || EMPTY_LIST).map(refPeerId),
+  solution: (results) => (results?.solution || results?.solution_media ? {
+    text: results.solution,
+    entities: results.solution_entities,
+    media: results.solution_media
+  } : undefined),
+  attachedMedia: (media) => media?.attached_media
 });

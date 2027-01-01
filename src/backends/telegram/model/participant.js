@@ -6,6 +6,7 @@ import getParticipantRank from '@appManagers/utils/chats/getParticipantRank';
 import {isBannedParticipant} from '@appManagers/utils/chats/isBannedParticipant';
 import {isParticipantAdmin, isParticipantCreator} from '@appManagers/utils/chats/isParticipantAdmin';
 import removeChatBannedRightsFromParticipant from '@appManagers/utils/chats/removeChatBannedRightsFromParticipant';
+import {userPeerId} from './values';
 
 const ADMIN_LOG_ACTION_MAP = Object.freeze({
   channelAdminLogEventActionChangeAbout: AdminLogActionKind.CHANGE_ABOUT,
@@ -156,5 +157,21 @@ export default Object.freeze({
   adminLogActionType: (actionOrEvent) => {
     const action = actionOrEvent?.action || actionOrEvent;
     return action?._;
+  },
+  adminRights: (participant) => participant?.admin_rights,
+  bannedRights: (participant) => participant?.banned_rights,
+  removedByPeerId: (participant) => userPeerId(participant?.kicked_by),
+  subscriptionUntil: (participant) => participant?.subscription_until_date,
+  adminLogChange: (actionOrEvent) => {
+    const action = actionOrEvent?.action || actionOrEvent;
+    return action && {
+      previous: action.prev_value ?? action.prev_participant ?? action.prev_message ?? action.prev_topic ??
+        action.prev_rank ?? action.prev_banned_rights ?? action.prev_photo ?? action.prev_invite,
+      next: action.new_value ?? action.new_participant ?? action.new_message ?? action.new_topic ??
+        action.new_rank ?? action.new_banned_rights ?? action.new_photo ?? action.new_invite,
+      userPeerId: userPeerId(action.user_id),
+      approvedByPeerId: userPeerId(action.approved_by),
+      joinMuted: action.join_muted
+    };
   }
 });

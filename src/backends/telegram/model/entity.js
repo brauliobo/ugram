@@ -116,5 +116,6 @@ export default Object.freeze({
   expandBlockquotes: (entities = []) => entities.map((entity) => entity?._ === 'messageEntityBlockquote' ? {
     ...entity,
     pFlags: {...entity.pFlags, collapsed: undefined}
-  } : entity)
+  } : entity),
+  replacedText: (entity) => entity?.old_text
 });

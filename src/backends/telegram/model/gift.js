@@ -5,6 +5,7 @@ import getStarGiftSendPolicy from '@appManagers/utils/gifts/getStarGiftSendPolic
 import {inputStarGiftEquals} from '@appManagers/utils/gifts/inputStarGiftEquals';
 import {updateStarGift} from '@appManagers/utils/gifts/updateStarGift';
 import setBooleanFlag from '@helpers/object/setBooleanFlag';
+import {amount, refPeerId} from './values';
 
 const GIFT_KIND_MAP = Object.freeze({
   starGift: GiftKind.REGULAR,
@@ -41,5 +42,47 @@ export default Object.freeze({
     const next = {...item, saved: {...item.saved, pFlags: {...item.saved?.pFlags}}};
     setBooleanFlag(next.saved.pFlags, 'pinned_to_top', pinned);
     return next;
+  },
+  details: (gift) => gift && {
+    giftId: gift.gift_id,
+    ownerPeerId: refPeerId(gift.owner_id),
+    availability: gift.availability_total === undefined ? undefined : {
+      remains: gift.availability_remains,
+      total: gift.availability_total
+    },
+    upgradeStars: amount(gift.upgrade_stars),
+    convertStars: amount(gift.convert_stars),
+    value: gift.value_amount === undefined ? undefined : {amount: +gift.value_amount, currency: gift.value_currency},
+    offerMinStars: gift.offer_min_stars,
+    resellMinStars: amount(gift.resell_min_stars),
+    lockedUntil: gift.locked_until_date,
+    lastSaleDate: gift.last_sale_date,
+    auctionSlug: gift.auction_slug,
+    craftChancePermille: gift.craft_chance_permille
+  },
+  savedDetails: (saved) => saved && {
+    messageId: saved.msg_id,
+    collectionIds: saved.collection_id,
+    upgradeStars: amount(saved.upgrade_stars),
+    convertStars: amount(saved.convert_stars),
+    transferStars: amount(saved.transfer_stars),
+    canExportAt: saved.can_export_at,
+    canTransferAt: saved.can_transfer_at,
+    prepaidUpgradeHash: saved.prepaid_upgrade_hash
+  },
+  collectionId: (collection) => collection?.collection_id,
+  backdropColors: (attribute) => attribute && {
+    center: attribute.center_color,
+    edge: attribute.edge_color,
+    pattern: attribute.pattern_color
+  },
+  giveawayStatus: (info) => info && {
+    startDate: info.start_date,
+    finishDate: info.finish_date,
+    joinedTooEarlyDate: info.joined_too_early_date,
+    disallowedChatId: info.admin_disallowed_chat_id,
+    disallowedCountry: info.disallowed_country,
+    giftCodeSlug: info.gift_code_slug,
+    activatedCount: info.activated_count
   }
 });

@@ -10,31 +10,44 @@ export const FEATURE_MODEL = {
   'account.notificationsExtra': {
     notification: {
       false: ['isSavedRingtones', 'isReactionNotificationsFromAll'],
-      undefined: ['soundKind'],
+      undefined: ['soundKind', 'details', 'reactionDetails'],
       build: ['createSound', 'createReactionNotifyFrom', 'createReactionsNotifySettings']
     },
     input: {build: ['notifyScope', 'notifySettings']}
   },
   'account.passkeys': {
-    auth: {build: ['createPasskeyCredential']},
+    auth: {
+      build: ['createPasskeyCredential'],
+      undefined: ['passkeyDetails']
+    },
     input: {build: ['passkeyCredential']}
   },
   'account.sessions': {
-    auth: {false: ['isCurrentAuthorization'], build: ['withAuthorizationCallRequestsDisabled']}
+    auth: {
+      false: ['isCurrentAuthorization'], build: ['withAuthorizationCallRequestsDisabled'],
+      undefined: ['sessionDetails']
+    }
   },
   ads: {
     peer: {false: ['isSponsoredPeer']},
-    message: {false: ['isSponsored', 'isSponsoredRecommended', 'showSponsoredPeerPhoto', 'hasSponsoredMessages']}
+    message: {
+      false: ['isSponsored', 'isSponsoredRecommended', 'showSponsoredPeerPhoto', 'hasSponsoredMessages'],
+      undefined: ['sponsoredDetails', 'sponsoredInterval']
+    }
   },
   ai: {
-    message: {false: ['isComposeTone', 'isComposeToneCreator']}
+    message: {
+      false: ['isComposeTone', 'isComposeToneCreator'],
+      undefined: ['summaryLanguage']
+    },
+    entity: {undefined: ['replacedText']}
   },
   'auth.phone': {
     auth: {
       false: ['isCountryHidden'],
       undefined: [
-        'resultKind', 'loginTokenKind', 'sentCodeKind', 'sentCodeDeliveryKind', 'sentCodeTypeName',
-        'resultTypeName'
+        'resultKind', 'loginTokenKind', 'sentCodeKind', 'sentCodeDeliveryKind', 'sentCodeTypeName', 'resultTypeName',
+        'sentCodeDetails'
       ],
       build: ['createSentCode', 'attachAuthCodePhone', 'mapAuthCodeError']
     }
@@ -47,12 +60,19 @@ export const FEATURE_MODEL = {
         'isAttachMenuBotInactive', 'showInAttachMenu', 'showInSideMenu', 'hasAttachMenuSettings',
         'needsSideMenuDisclaimer', 'supportsAttachMenuPeerType'
       ],
-      undefined: ['addBotToChatAction', 'botAdminRightsForChat', 'attachMenuPeerKind'],
-      build: ['mergeBotAdminRights']
+      undefined: [
+        'addBotToChatAction', 'botAdminRightsForChat', 'attachMenuPeerKind', 'guardBotPeerId', 'botActiveUsers',
+        'inlinePlaceholder', 'botProfile', 'botAppColors', 'attachMenuBot'
+      ],
+      build: ['mergeBotAdminRights'],
+      emptyList: ['botInfos']
     },
     message: {
-      false: ['isCurrentlyTyping', 'isUrlAuthRequestWriteAccess', 'isActionAttachMenu', 'isActionFromRequest'],
-      undefined: ['urlAuthResultKind']
+      false: [
+        'isCurrentlyTyping', 'isUrlAuthRequestWriteAccess', 'isActionAttachMenu', 'isActionFromRequest',
+        'isViaGuestChat'
+      ],
+      undefined: ['urlAuthResultKind', 'replyMarkup']
     },
     media: {false: ['isGame'], undefined: ['attachMenuBotIcon']},
     keyboard: {
@@ -64,7 +84,7 @@ export const FEATURE_MODEL = {
       ],
       undefined: [
         'markupKind', 'buttonKind', 'requestPeerKind', 'inlineQueryPeerKind', 'inlineResultKind',
-        'resolveEphemeralCommand'
+        'resolveEphemeralCommand', 'buttonDetails', 'requestPeerRules'
       ],
       build: ['inlineQueryId']
     }
@@ -76,10 +96,11 @@ export const FEATURE_MODEL = {
         'isBusinessRecipientsNonContacts', 'isBusinessRecipientsExistingChats', 'isBusinessRecipientsNewChats',
         'isBusinessRecipientsExcludeSelected', 'isBoolFalse'
       ],
-      undefined: ['businessScheduleKind'],
+      undefined: ['businessScheduleKind', 'businessProfile', 'connectedBot'],
       build: ['createBusinessBotRights']
     },
-    input: {build: ['businessBotRecipients']}
+    input: {build: ['businessBotRecipients']},
+    message: {undefined: ['viaBusinessBotPeerId']}
   },
   calls: {
     peer: {
@@ -100,10 +121,12 @@ export const FEATURE_MODEL = {
       false: [
         'isGroupCall', 'isGroupCallDiscarded', 'isGroupCallMessage', 'isRtmpStream', 'isRecordVideoActive',
         'areMessagesEnabled', 'canChangeMessagesEnabled', 'isScheduleStartSubscribed', 'isParticipantMuted',
-        'isParticipantMutedByYou', 'canParticipantSelfUnmute', 'isParticipantSelf', 'isInputGroupCall',
-        'isJoinMuted', 'isParticipantLeft', 'isCallActive'
+        'isParticipantMutedByYou', 'canParticipantSelfUnmute', 'isParticipantSelf', 'isInputGroupCall', 'isJoinMuted',
+        'isParticipantLeft', 'isCallActive', 'isHandRaised'
       ],
-      undefined: ['groupCallKind', 'inputGroupCallAccessHash'],
+      undefined: [
+        'groupCallKind', 'inputGroupCallAccessHash', 'participantsCount', 'recordingStartedAt', 'scheduledAt'
+      ],
       build: ['cloneGroupCall']
     },
     input: {build: ['groupCallRef']}
@@ -118,7 +141,7 @@ export const FEATURE_MODEL = {
         'canSetStickers', 'hasHiddenPrehistory', 'hasSignatures', 'hasSignatureProfiles', 'isSlowmodeEnabled',
         'areParticipantsHidden', 'canDeleteChannel', 'isAntispam', 'isChannelLocation'
       ],
-      undefined: ['botExistingAdminRights'],
+      undefined: ['botExistingAdminRights', 'adminsCount', 'removedCount', 'slowModeSeconds', 'defaultBannedRights'],
       emptyList: ['adminRightsKeys'],
       build: ['combineBannedRights', 'limitBotAdminRights', 'buildAdminRights', 'createChannelLocation']
     },
@@ -127,7 +150,10 @@ export const FEATURE_MODEL = {
         'isCreator', 'isAdmin', 'isBanned', 'isLeft', 'canEdit', 'isParticipantsForbidden', 'isViewMessagesBanned',
         'isAdminLogEvent', 'canEditAdmin', 'isChannelParticipant', 'isBannedRecord', 'hasRightFlag'
       ],
-      undefined: ['rank', 'adminLogActionKind', 'promotedByUserId', 'rightsFlags', 'adminLogActionType'],
+      undefined: [
+        'rank', 'adminLogActionKind', 'promotedByUserId', 'rightsFlags', 'adminLogActionType', 'adminRights',
+        'bannedRights', 'removedByPeerId', 'adminLogChange'
+      ],
       build: [
         'createMissing', 'createAdmin', 'createMember', 'removeChatBannedRights', 'combineBannedRights',
         'createBanned'
@@ -136,20 +162,33 @@ export const FEATURE_MODEL = {
     input: {build: ['chatBannedRights', 'chatAdminRights']}
   },
   'chats.boosts': {
-    peer: {false: ['isBoostMine', 'isBoostUnclaimed']}
+    peer: {
+      false: ['isBoostMine', 'isBoostUnclaimed'],
+      undefined: ['appliedBoosts', 'boostsToUnrestrict']
+    },
+    message: {undefined: ['senderBoosts']}
   },
   'chats.channels': {
-    peer: {false: ['isMegagroup', 'isBroadcastChannel', 'isBroadcastGroup', 'isDeactivated']},
-    message: {false: ['isPost']}
+    peer: {
+      false: ['isMegagroup', 'isBroadcastChannel', 'isBroadcastGroup', 'isDeactivated'],
+      undefined: ['linkedDiscussionPeerId', 'migratedToPeerId', 'defaultSendAsPeerId', 'onlineCount']
+    },
+    message: {
+      false: ['isPost'],
+      undefined: ['postAuthor']
+    }
   },
   'chats.invites': {
-    peer: {false: ['isJoinToSend', 'isJoinRequest']},
+    peer: {
+      false: ['isJoinToSend', 'isJoinRequest'],
+      undefined: ['joinRequests', 'primaryInviteLink']
+    },
     chatInvite: {
       false: [
         'isChannel', 'isBroadcast', 'isPublic', 'isMegagroup', 'isRequestNeeded', 'isVerified', 'isScam', 'isFake',
         'isRevoked', 'canRefulfillSubscription', 'isExported'
       ],
-      undefined: ['kind', 'joinBotResultKind'],
+      undefined: ['kind', 'joinBotResultKind', 'participantsCount', 'linkDetails', 'subscriptionFormId'],
       build: ['toTitlePeer']
     }
   },
@@ -158,11 +197,19 @@ export const FEATURE_MODEL = {
       false: [
         'isCommunity', 'isHidden', 'isCommunityRequestVisible', 'isCommunityAdminCandidate', 'isCollapsedInDialogs'
       ],
-      undefined: ['linkedCommunityId', 'communityLinkedPeerKind', 'communityAddMode']
+      undefined: [
+        'linkedCommunityId', 'communityLinkedPeerKind', 'communityAddMode', 'pendingLinkRequestsCount',
+        'requestedByPeerId'
+      ],
+      emptyList: ['communityLinkedPeers']
     }
   },
   contacts: {
-    peer: {false: ['isContact']}
+    peer: {
+      false: ['isContact'],
+      undefined: ['commonChatsCount', 'unknownSenderInfo']
+    },
+    media: {undefined: ['contact']}
   },
   'dialogs.folders': {
     dialog: {
@@ -170,10 +217,10 @@ export const FEATURE_MODEL = {
         'isFolderTitleNoAnimate', 'hasFolderMyInvites', 'isChatlistUpdates', 'isChatlistInviteAlready',
         'hasFolderFlag'
       ],
-      undefined: ['folderKind', 'folderFlags'],
+      undefined: ['folderKind', 'folderFlags', 'folderPeers'],
       build: [
         'createChatlistInviteAlready', 'createEmptyFolder', 'toggleFolderFlag', 'applyFolderCategoryFlags',
-        'toChatlistFilter'
+        'toChatlistFilter', 'withFolderPeers'
       ]
     },
     input: {build: ['dialogFilter']}
@@ -182,27 +229,40 @@ export const FEATURE_MODEL = {
     dialog: {false: ['isPinned']}
   },
   'dialogs.saved': {
-    dialog: {false: ['isSavedDialog']}
+    dialog: {false: ['isSavedDialog']},
+    message: {undefined: ['savedPeerId']}
   },
   'dialogs.unreadMark': {
     dialog: {false: ['isUnreadMark']}
   },
   'files.altMedia': {
-    media: {build: ['createPlaceholderPhoto']}
+    media: {
+      build: ['createPlaceholderPhoto'],
+      emptyList: ['alternativeDocuments']
+    }
   },
   'files.audioMetadata': {
     media: {undefined: ['musicAttribute', 'audioAttribute']}
   },
   'files.autoDownload': {
-
+    privacy: {undefined: ['autoDownloadLimits']}
   },
   'files.lookup': {
     media: {false: ['hasFileReference', 'isWebDocument', 'isWebFileLocation']}
   },
+  'files.thumbnails': {
+    media: {
+      emptyList: ['videoThumbs'],
+      undefined: ['strippedThumb']
+    }
+  },
   forums: {
     peer: {false: ['isForum', 'isForumTabs', 'isBotForumView']},
     message: {false: ['isForumTopicReply']},
-    dialog: {false: ['isForumTopic', 'isForumTopicDeleted', 'isHidden', 'isClosed', 'isViewForumAsMessages']}
+    dialog: {
+      false: ['isForumTopic', 'isForumTopicDeleted', 'isHidden', 'isClosed', 'isViewForumAsMessages'],
+      undefined: ['topicIcon']
+    }
   },
   gifs: {
 
@@ -211,7 +271,13 @@ export const FEATURE_MODEL = {
     auth: {false: ['isLanguageBeta', 'isLanguageOfficial', 'isLanguageRtl']}
   },
   'messages.albums': {
-    message: {false: ['isSingle'], undefined: ['mainGrouped', 'groupedText']}
+    message: {false: ['isSingle'], undefined: ['mainGrouped', 'groupedText', 'groupedId']}
+  },
+  'messages.autoDelete': {
+    peer: {undefined: ['autoDeletePeriod']},
+    message: {undefined: ['autoDeletePeriod']},
+    dialog: {undefined: ['autoDeletePeriod']},
+    media: {undefined: ['selfDestructSeconds']}
   },
   'messages.checklist': {
     media: {false: ['isTodoOthersCanAppend', 'isTodoOthersCanComplete']},
@@ -233,30 +299,44 @@ export const FEATURE_MODEL = {
     message: {false: ['isEphemeral', 'isEphemeralId', 'isEphemeralReplyTarget']}
   },
   'messages.forward': {
-    peer: {false: ['hasNoForwards', 'isNoForwardsPeerEnabled']},
-    message: {false: ['isNoForwards', 'isSavedOutForward', 'isForwardOfForward'], undefined: ['fwdFromName']}
+    peer: {
+      false: ['hasNoForwards', 'isNoForwardsPeerEnabled'],
+      undefined: ['privateForwardName']
+    },
+    message: {
+      false: ['isNoForwards', 'isSavedOutForward', 'isForwardOfForward'], undefined: ['fwdFromName', 'forwardInfo']
+    }
   },
   'messages.links': {
     message: {false: ['isInvertMedia'], build: ['buildWebPagePreview']},
     media: {
       false: ['isWebPage', 'hasLargeMedia', 'isForceLargeMedia', 'isForceSmallMedia', 'isInputWebPage', 'isSafe'],
-      undefined: ['webPageKind', 'webPageAttributeKind']
+      undefined: ['webPageKind', 'webPageAttributeKind', 'webPageDetails']
     },
     input: {build: ['webPagePreview']}
   },
   'messages.location': {
-    media: {false: ['hasGeoPoint']},
+    media: {
+      false: ['hasGeoPoint'],
+      undefined: ['locationAccuracy']
+    },
     input: {build: ['geoPoint', 'webFileLocation']}
   },
   'messages.mediaInput': {
-
+    media: {undefined: ['videoCover']}
+  },
+  'messages.mentions': {
+    dialog: {undefined: ['unreadMentionsCount']}
   },
   'messages.paidMedia': {
     peer: {false: ['isPaidMediaAllowed']},
-    media: {undefined: ['extendedMediaKind'], build: ['extendedPreviewPhoto']}
+    media: {undefined: ['extendedMediaKind', 'extendedMedia', 'extendedDuration', 'paidStars'], build: ['extendedPreviewPhoto']}
   },
   'messages.pin': {
-    peer: {false: ['canPinMessage']},
+    peer: {
+      false: ['canPinMessage'],
+      undefined: ['pinnedMessageId']
+    },
     message: {false: ['isPinned']}
   },
   'messages.quotes': {
@@ -277,44 +357,64 @@ export const FEATURE_MODEL = {
         'isCellHeader', 'isCellAlignCenter', 'isCellAlignRight', 'isCellValignMiddle', 'isCellValignBottom',
         'isListItemCheckbox', 'isListItemChecked'
       ],
-      undefined: ['blockKind', 'blockTypeName', 'textKind', 'listItemKind', 'dateFormatFlags'],
+      undefined: [
+        'blockKind', 'blockTypeName', 'textKind', 'listItemKind', 'dateFormatFlags', 'mediaIds', 'publishedAt'
+      ],
       build: [
         'createText', 'createBlock', 'createListItem', 'createTableRow', 'createTableCell', 'createPage',
         'createAudioMessage'
       ]
-    }
+    },
+    message: {undefined: ['richDocument']}
   },
   'messages.schedule': {
-    message: {false: ['isScheduled']}
+    message: {
+      false: ['isScheduled'],
+      undefined: ['scheduleRepeatPeriod']
+    }
   },
   'messages.search': {
     input: {build: ['searchCounter', 'searchFilterFromName']}
   },
   'messages.threads': {
-    message: {false: ['hasComments'], undefined: ['threadId'], build: ['createReplyMediaStub']}
+    message: {false: ['hasComments'], undefined: ['threadId', 'repliesInfo'], build: ['createReplyMediaStub']}
   },
   monoforums: {
-    peer: {false: ['isMonoforum', 'isMonoforumDisabled', 'canManageDirectMessages']},
+    peer: {
+      false: ['isMonoforum', 'isMonoforumDisabled', 'canManageDirectMessages'],
+      undefined: ['linkedMonoforumPeerId']
+    },
     message: {
-      false: ['isSuggestedPostAccepted', 'isSuggestedPostRejected', 'isActionRejected', 'isActionBalanceTooLow']
+      false: ['isSuggestedPostAccepted', 'isSuggestedPostRejected', 'isActionRejected', 'isActionBalanceTooLow'],
+      undefined: ['suggestedPost']
     },
     media: {build: ['makeMessageMediaInputForSuggestedPost']},
     dialog: {false: ['isMonoforumDialog']}
   },
   payments: {
-    peer: {false: ['displayGiftsButton', 'areAllGiftsDisallowed'], undefined: ['paidMessagesStars']},
+    peer: {
+      false: ['displayGiftsButton', 'areAllGiftsDisallowed'], undefined: [
+        'paidMessagesStars', 'subscriptionUntil', 'chargedMessageStars', 'giftsCount', 'disallowedGifts',
+        'starsRating'
+      ]
+    },
     message: {
       false: [
         'isSearchQueryPaid', 'isActionAccepted', 'isActionDeclined', 'isActionExpired', 'isActionFromOffer',
         'isActionStars', 'isActionUpgrade', 'isActionUpgraded', 'isActionUpgradeSeparate', 'isActionPrepaidUpgrade',
         'isActionViaGiveaway', 'isActionUnclaimed', 'isActionRecurringInit', 'isActionRecurringUsed'
-      ]
+      ],
+      undefined: ['paidStars']
     },
     media: {
-      false: ['isGiveawayOnlyNewSubscribers', 'isGiveawayParticipating', 'isGiveawayRefunded', 'isGiveawayWinner']
+      false: ['isGiveawayOnlyNewSubscribers', 'isGiveawayParticipating', 'isGiveawayRefunded', 'isGiveawayWinner'],
+      undefined: ['receiptMessageId', 'gameOutcome', 'invoiceAmount', 'giveawayDetails']
     },
     dialog: {false: ['hasNoPaidMessagesException']},
-    privacy: {false: ['isDisplayGiftsButton', 'isGiftDisallowed']},
+    privacy: {
+      false: ['isDisplayGiftsButton', 'isGiftDisallowed'],
+      undefined: ['nonContactPaidStars']
+    },
     gift: {
       false: [
         'isUnique', 'isRegular', 'isAuction', 'isBirthday', 'isCrafted', 'isRequirePremium', 'isResaleTonOnly',
@@ -322,7 +422,10 @@ export const FEATURE_MODEL = {
         'isPrepaidGiveaway', 'isPrepaidStarsGiveaway', 'isCheckedGiftCode', 'isGiveawayInfoResults',
         'isPremiumGiftCodeOption', 'isOptionExtended', 'isSaved', 'equalsInput'
       ],
-      undefined: ['kind', 'collectibleName', 'sendPolicy', 'messageTextDetails'],
+      undefined: [
+        'kind', 'collectibleName', 'sendPolicy', 'messageTextDetails', 'details', 'savedDetails', 'collectionId',
+        'backdropColors', 'giveawayStatus'
+      ],
       build: ['applyUpdate', 'withSavedPinned']
     },
     payment: {
@@ -338,10 +441,14 @@ export const FEATURE_MODEL = {
       build: [
         'invoice', 'storePayment', 'paymentCredentials', 'paymentRequestedInfo', 'currencyAmount', 'collectible'
       ]
-    }
+    },
+    participant: {undefined: ['subscriptionUntil']}
   },
   'peers.badges': {
-    peer: {false: ['isVerified', 'isScam', 'isFake', 'isSupport']}
+    peer: {
+      false: ['isVerified', 'isScam', 'isFake', 'isSupport'],
+      undefined: ['verificationIconId', 'verificationDescription']
+    }
   },
   polls: {
     message: {build: ['cloneWithClosedPoll']},
@@ -352,14 +459,23 @@ export const FEATURE_MODEL = {
         'canViewResultsStats', 'isRegularPollMessage', 'isExpiringVoteRestriction', 'isVoteRestrictionActive'
       ],
       undefined: [
-        'voteRestrictionPeerId', 'activeVoteRestriction', 'parseVoteRestrictionError', 'voteRestrictionExpiryMs'
+        'voteRestrictionPeerId', 'activeVoteRestriction', 'parseVoteRestrictionError', 'voteRestrictionExpiryMs',
+        'closesAt', 'totalVoters', 'solution', 'attachedMedia'
       ],
-      build: ['buildPollMedia']
-    }
+      build: ['buildPollMedia'],
+      emptyList: ['allowedCountries', 'recentVoterPeerIds']
+    },
+    dialog: {undefined: ['unreadPollVotesCount']}
   },
   'privacy.contentFilter': {
-    peer: {false: ['isRestricted']},
-    message: {false: ['isRestricted', 'isSensitive']},
+    peer: {
+      false: ['isRestricted'],
+      emptyList: ['restrictionReasons']
+    },
+    message: {
+      false: ['isRestricted', 'isSensitive'],
+      emptyList: ['restrictionReasons']
+    },
     privacy: {false: ['isSensitiveEnabled', 'canChangeSensitive']}
   },
   'privacy.rules': {
@@ -377,35 +493,48 @@ export const FEATURE_MODEL = {
   'privacy.twoFactor': {
     auth: {
       false: ['hasPassword', 'hasRecovery', 'samePasswordAlgo'],
-      undefined: ['resetPasswordResultKind'],
-      build: ['createSentEmailCode']
+      undefined: ['resetPasswordResultKind', 'passwordDetails'],
+      build: ['createSentEmailCode', 'withPendingPasswordReset']
     },
     input: {build: ['emailVerificationCode', 'emailVerifyPurpose']}
   },
   'profile.edit': {
-    peer: {undefined: ['profileTabKind']},
+    peer: {undefined: ['profileTabKind', 'personalChannel', 'mainProfileTab']},
     input: {build: ['birthday', 'profileTab']}
   },
   'profile.photos': {
-    peer: {false: ['isPhotoSet', 'isPhotoPersonal', 'hasPhotoVideo']},
-    media: {undefined: ['chooseProfileVideoSize']}
+    peer: {
+      false: ['isPhotoSet', 'isPhotoPersonal', 'hasPhotoVideo'],
+      undefined: ['profilePhotos']
+    },
+    media: {
+      undefined: ['chooseProfileVideoSize', 'videoStartSeconds'],
+      emptyList: ['videoSizes']
+    }
   },
   'profile.savedMusic': {
     message: {false: ['isFakeForSavedMusic']},
-    input: {build: ['document']}
+    input: {build: ['document']},
+    peer: {undefined: ['savedMusic']}
   },
   reactions: {
-    peer: {false: ['isPaidReactionsAvailable']},
+    peer: {
+      false: ['isPaidReactionsAvailable'],
+      undefined: ['chatReactions', 'reactionsLimit']
+    },
     message: {false: ['isEditHide', 'areReactionsPossible'], undefined: ['unreadReactions']},
     reaction: {
       false: [
         'isSet', 'isEmoji', 'isCustomEmoji', 'isPaid', 'isAvailableReaction', 'isInactive', 'isAllowCustom',
-        'canSeeList', 'areReactionsAsTags', 'isMy', 'isUnread', 'isAnonymous', 'equals', 'isEffectPremiumRequired'
+        'canSeeList', 'areReactionsAsTags', 'isMy', 'isUnread', 'isAnonymous', 'equals', 'isEffectPremiumRequired',
+        'isChosen'
       ],
-      undefined: ['kind', 'chatReactionsKind', 'paidPrivacyKind'],
-      build: ['createChatReactions']
+      undefined: ['kind', 'chatReactionsKind', 'paidPrivacyKind', 'peerId', 'assets'],
+      build: ['createChatReactions'],
+      emptyList: ['recentReactions', 'topReactors']
     },
-    input: {build: ['reaction', 'reactionCount']}
+    input: {build: ['reaction', 'reactionCount']},
+    dialog: {undefined: ['unreadReactionsCount']}
   },
   'session.config': {
     peer: {undefined: ['appConfigLimit']}
@@ -420,14 +549,19 @@ export const FEATURE_MODEL = {
   },
   stickers: {
     peer: {undefined: ['emojiGroupKind', 'groupStickerSet']},
-    message: {emptyList: ['uniqueCustomEmojis'], build: ['buildDocumentMedia']},
+    message: {
+      emptyList: ['uniqueCustomEmojis'], build: ['buildDocumentMedia'],
+      undefined: ['effectDetails']
+    },
     media: {
       false: [
         'isStickerSetEmojis', 'isStickerTextColor', 'isStickerThumbConverted', 'isStickerSetIdRef',
         'isAllStickersResult', 'isCustomEmojiTextColor'
       ],
-      undefined: ['stickerEffectThumb', 'stickerSetRefKey', 'customEmojiStickerSet'],
-      build: ['createPlaceholderDocument']
+      undefined: [
+        'stickerEffectThumb', 'stickerSetRefKey', 'customEmojiStickerSet', 'customEmojiId', 'stickerSetDetails'
+      ],
+      build: ['createPlaceholderDocument', 'withStickerSetInstalled']
     },
     input: {build: ['stickerSetRef', 'stickerSetBySet']}
   },
@@ -439,8 +573,11 @@ export const FEATURE_MODEL = {
         'isItem', 'isDeleted', 'isSkipped', 'isPinned', 'isNoForwards', 'isOut', 'isPublic', 'isCloseFriends',
         'isContacts', 'isSelectedContacts', 'isEdited', 'hasMore'
       ],
-      undefined: ['kind']
+      undefined: ['kind', 'stealthMode', 'albumId', 'maxReadId']
     }
+  },
+  'telegram.dataCenters': {
+    peer: {undefined: ['dataCenterId']}
   },
   'telegram.partialPeers': {
     peer: {false: ['isMin']},
@@ -450,9 +587,12 @@ export const FEATURE_MODEL = {
     peer: {false: ['isReservedLinkName'], undefined: ['specialKind']}
   },
   themes: {
-    peer: {false: ['isColorCollectible'], undefined: ['colors']},
+    peer: {false: ['isColorCollectible'], undefined: ['colors', 'profileColor', 'colorDetails', 'chatThemeEmoji']},
     message: {false: ['isActionForBoth', 'isActionSame']},
-    wallpaper: {false: ['isDark', 'isDefaultTheme'], undefined: ['chatThemeKind']}
+    wallpaper: {
+      false: ['isDark', 'isDefaultTheme'], undefined: ['chatThemeKind', 'themeSettings'],
+      emptyList: ['backgroundColors']
+    }
   },
   translations: {
     peer: {false: ['isTranslationsDisabled', 'hasAutotranslation']}
@@ -461,11 +601,11 @@ export const FEATURE_MODEL = {
     peer: {false: ['isBlocked']}
   },
   'users.emojiStatus': {
-    peer: {undefined: ['emojiStatusKind']},
+    peer: {undefined: ['emojiStatusKind', 'emojiStatus']},
     input: {build: ['emojiStatus', 'emojiStatusCollectible']}
   },
   'users.presence': {
-    peer: {undefined: ['statusKind']}
+    peer: {undefined: ['statusKind', 'lastSeenAt']}
   },
   'users.usernames': {
     peer: {

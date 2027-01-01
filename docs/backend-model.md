@@ -24,6 +24,169 @@ A question whose true answer would be something else (an allowed permission, a s
 - Profile and reactions: `bioLength`, `favoriteStickers`, `savedGifs`, `reactionsPerMessage`.
 - Suggested posts: `suggestedPostRewardHours`, `suggestedPostStarsCommission` (a fraction).
 
+## Entity fields
+
+What the interface reads from an entity by meaning. A value is undefined and a list empty when the entity has none.
+
+| Model function | Replaces | Answers |
+| --- | --- | --- |
+| `backend.model.peer.reportedParticipantsCount` | participants_count | the member count the server sent, or undefined |
+| `backend.model.peer.onlineCount` | online_count | number |
+| `backend.model.peer.adminsCount` | admins_count | number |
+| `backend.model.peer.removedCount` | kicked_count | number |
+| `backend.model.peer.joinRequests` | requests_pending, recent_requesters | {count, recentPeerIds} |
+| `backend.model.peer.linkedMonoforumPeerId` | linked_monoforum_id | peer id |
+| `backend.model.peer.linkedDiscussionPeerId` | linked_chat_id | peer id |
+| `backend.model.peer.communityLinkedPeers` | linked_peers | list |
+| `backend.model.peer.pendingLinkRequestsCount` | peer_link_requests_pending | number |
+| `backend.model.peer.requestedByPeerId` | requested_by | peer id |
+| `backend.model.peer.migratedToPeerId` | migrated_to | peer id |
+| `backend.model.peer.defaultSendAsPeerId` | default_send_as | peer id |
+| `backend.model.peer.pinnedMessageId` | pinned_msg_id | message id |
+| `backend.model.peer.autoDeletePeriod` | ttl_period | seconds |
+| `backend.model.peer.notifySettings` | notify_settings | settings for the notification functions |
+| `backend.model.peer.restrictionReasons` | restriction_reason | list |
+| `backend.model.peer.subscriptionUntil` | subscription_until_date | timestamp |
+| `backend.model.peer.chargedMessageStars` | charge_paid_message_stars | number |
+| `backend.model.peer.dataCenterId` | dc_id | number |
+| `backend.model.peer.profilePhotos` | profile_photo, chat_photo, fallback_photo, personal_photo | {main, fallback, personal} |
+| `backend.model.peer.commonChatsCount` | common_chats_count | number |
+| `backend.model.peer.giftsCount` | stargifts_count | number |
+| `backend.model.peer.disallowedGifts` | disallowed_gifts | settings |
+| `backend.model.peer.starsRating` | stars_rating, stars_my_pending_rating | {level, stars, currentLevelStars, nextLevelStars, pending} |
+| `backend.model.peer.personalChannel` | personal_channel_id | {peerId, messageId} |
+| `backend.model.peer.mainProfileTab` | main_tab | tab for peer.profileTabKind |
+| `backend.model.peer.savedMusic` | saved_music | document |
+| `backend.model.peer.businessProfile` | business_\* | {workHours, location, intro, greetingMessage, awayMessage} |
+| `backend.model.peer.connectedBot` | business_bot_id, business_bot_manage_url | {peerId, manageUrl} |
+| `backend.model.peer.unknownSenderInfo` | phone_country, registration_month, name_change_date, photo_change_date | {phoneCountry, registrationMonth, nameChangedAt, photoChangedAt} |
+| `backend.model.peer.privateForwardName` | private_forward_name | string |
+| `backend.model.peer.chatReactions` | available_reactions | reactions for reaction.chatReactionsKind |
+| `backend.model.peer.reactionsLimit` | reactions_limit | number |
+| `backend.model.peer.slowModeSeconds` | slowmode_seconds | seconds |
+| `backend.model.peer.appliedBoosts` | boosts_applied | number |
+| `backend.model.peer.boostsToUnrestrict` | boosts_unrestrict | number |
+| `backend.model.peer.guardBotPeerId` | guard_bot_id | peer id |
+| `backend.model.peer.botActiveUsers` | bot_active_users | number |
+| `backend.model.peer.inlinePlaceholder` | bot_inline_placeholder | string |
+| `backend.model.peer.botInfos` | bot_info | list |
+| `backend.model.peer.botProfile` | botInfo fields | {peerId, menuButton, privacyPolicyUrl, descriptionPhoto, descriptionDocument} |
+| `backend.model.peer.botAppColors` | app_settings | {background, header} |
+| `backend.model.peer.attachMenuBot` | bot_id, short_name, peer_types | {peerId, shortName, peerTypes} |
+| `backend.model.peer.defaultBannedRights` | default_banned_rights | rights |
+| `backend.model.peer.emojiStatus` | emoji_status | status for peer.emojiStatusKind |
+| `backend.model.peer.verificationIconId` | bot_verification_icon | document id |
+| `backend.model.peer.verificationDescription` | bot_verification | string |
+| `backend.model.peer.profileColor` | profile_color | color for peer.colorDetails |
+| `backend.model.peer.colorDetails` | color_id, accent_color, background_emoji_id, gift_emoji_id | {colorId, patternEmojiId, giftEmojiId, accentColor, darkAccentColor, colors, darkColors} |
+| `backend.model.peer.chatThemeEmoji` | theme_emoticon | string |
+| `backend.model.peer.primaryInviteLink` | exported_invite | link |
+| `backend.model.peer.lastSeenAt` | status.was_online | timestamp |
+| `backend.model.message.actionDetails` | fields of messageAction\* | the action's facts by meaning, peers as peer ids |
+| `backend.model.message.replyInfo` | reply_to\*, quote_\*, poll_option | {messageId, peerId, topId, monoforumPeerId, storyPeerId, storyId, quoteText, quoteEntities, quoteOffset, pollOption, forwardInfo, media} |
+| `backend.model.message.forwardInfo` | fwd_from, saved_from_\*, channel_post | {fromPeerId, fromName, date, channelPostId, postAuthor, savedPeerId, savedMessageId, savedSenderPeerId, savedSenderName, savedDate} |
+| `backend.model.message.editDate` | edit_date | timestamp |
+| `backend.model.message.groupedId` | grouped_id | album id |
+| `backend.model.message.postAuthor` | post_author | string |
+| `backend.model.message.savedPeerId` | saved_peer_id | peer id |
+| `backend.model.message.replyMarkup` | reply_markup | markup for the keyboard functions |
+| `backend.model.message.suggestedPost` | suggested_post | {price, scheduleDate, accepted, rejected} |
+| `backend.model.message.scheduleRepeatPeriod` | schedule_repeat_period | seconds |
+| `backend.model.message.richDocument` | rich_message | rich document |
+| `backend.model.message.restrictionReasons` | restriction_reason | list |
+| `backend.model.message.autoDeletePeriod` | ttl_period | seconds |
+| `backend.model.message.paidStars` | paid_message_stars | number |
+| `backend.model.message.summaryLanguage` | summary_from_language | language code |
+| `backend.model.message.viaBusinessBotPeerId` | via_business_bot_id | peer id |
+| `backend.model.message.isViaGuestChat` | guestchat_via_from | boolean |
+| `backend.model.message.senderBoosts` | from_boosts_applied | number |
+| `backend.model.message.repliesInfo` | replies | {recentPeerIds, readMaxId, maxId, discussionPeerId} |
+| `backend.model.message.sponsoredDetails` | random_id, sponsor_info, additional_info, button_text | {id, sponsorInfo, additionalInfo, buttonText} |
+| `backend.model.message.sponsoredInterval` | posts_between | number |
+| `backend.model.message.effectDetails` | effect_sticker_id, effect_animation_id, static_icon_id | {stickerDocId, animationDocId, staticIconDocId} |
+| `backend.model.media.mimeType` | mime_type | string |
+| `backend.model.media.customEmojiId` | document_id | document id |
+| `backend.model.media.contact` | phone_number, first_name, last_name, vcard, user_id | {phoneNumber, firstName, lastName, vcard, userPeerId} |
+| `backend.model.media.selfDestructSeconds` | ttl_seconds | seconds |
+| `backend.model.media.extendedMedia` | extended_media | paid media |
+| `backend.model.media.extendedDuration` | video_duration | seconds |
+| `backend.model.media.receiptMessageId` | receipt_msg_id | message id |
+| `backend.model.media.paidStars` | stars_amount | number |
+| `backend.model.media.gameOutcome` | game_outcome | {tonAmount, stakeTonAmount} |
+| `backend.model.media.invoiceAmount` | total_amount, currency | {amount, currency} |
+| `backend.model.media.videoCover` | video_cover | photo |
+| `backend.model.media.alternativeDocuments` | alt_documents | list |
+| `backend.model.media.videoThumbs` | video_thumbs | list |
+| `backend.model.media.videoSizes` | video_sizes | list |
+| `backend.model.media.videoStartSeconds` | video_start_ts | seconds |
+| `backend.model.media.strippedThumb` | stripped_thumb | bytes |
+| `backend.model.media.locationAccuracy` | accuracy_radius | meters |
+| `backend.model.media.webPageDetails` | site_name, display_url, cached_page, embed_\* | {siteName, displayUrl, instantView, embed} |
+| `backend.model.media.giveawayDetails` | giveaway fields | {quantity, winnersCount, unclaimedCount, additionalPeersCount, untilDate, prizeDescription, countries, channelPeerId, launchMessageId} |
+| `backend.model.media.stickerSetDetails` | short_name, installed_date, thumb_document_id, thumb_version | {shortName, installedDate, thumbDocumentId, thumbVersion} |
+| `backend.model.media.withStickerSetInstalled` | installed_date | a copy of the set |
+| `backend.model.richDocument.mediaIds` | photo_id, video_id, audio_id, poster_photo_id, webpage_id | {photoId, videoId, audioId, posterPhotoId, webPageId} |
+| `backend.model.richDocument.publishedAt` | published_date | timestamp |
+| `backend.model.entity.replacedText` | old_text | string |
+| `backend.model.dialog.topMessageId` | top_message | message id |
+| `backend.model.dialog.unreadCount` | unread_count | number |
+| `backend.model.dialog.unreadMentionsCount` | unread_mentions_count | number |
+| `backend.model.dialog.unreadReactionsCount` | unread_reactions_count | number |
+| `backend.model.dialog.unreadPollVotesCount` | unread_poll_votes_count | number |
+| `backend.model.dialog.readInboxMaxId` | read_inbox_max_id | message id |
+| `backend.model.dialog.readOutboxMaxId` | read_outbox_max_id | message id |
+| `backend.model.dialog.folderId` | folder_id | number |
+| `backend.model.dialog.notifySettings` | notify_settings | settings for the notification functions |
+| `backend.model.dialog.autoDeletePeriod` | ttl_period | seconds |
+| `backend.model.dialog.topicIcon` | icon_color, icon_emoji_id | {color, emojiId} |
+| `backend.model.dialog.folderPeers` | pinned_peers, include_peers, exclude_peers | {pinned, included, excluded} |
+| `backend.model.dialog.withFolderPeers` | pinned_peers, include_peers, exclude_peers | a copy of the folder |
+| `backend.model.reaction.peerId` | peer_id | peer id |
+| `backend.model.reaction.recentReactions` | recent_reactions | list |
+| `backend.model.reaction.topReactors` | top_reactors | list |
+| `backend.model.reaction.isChosen` | chosen_order | boolean |
+| `backend.model.reaction.assets` | center_icon, static_icon, \*_animation | {centerIcon, staticIcon, selectAnimation, aroundAnimation, appearAnimation} |
+| `backend.model.participant.adminRights` | admin_rights | rights |
+| `backend.model.participant.bannedRights` | banned_rights | rights |
+| `backend.model.participant.removedByPeerId` | kicked_by | peer id |
+| `backend.model.participant.subscriptionUntil` | subscription_until_date | timestamp |
+| `backend.model.participant.adminLogChange` | prev_\*, new_\*, approved_by, join_muted | {previous, next, userPeerId, approvedByPeerId, joinMuted} |
+| `backend.model.chatInvite.participantsCount` | participants_count | number |
+| `backend.model.chatInvite.linkDetails` | admin_id, usage_limit, expire_date, subscription_pricing | {adminPeerId, usage, usageLimit, expiresAt, subscription} |
+| `backend.model.chatInvite.subscriptionFormId` | subscription_form_id | id |
+| `backend.model.call.participantsCount` | participants_count | number |
+| `backend.model.call.isHandRaised` | raise_hand_rating | boolean |
+| `backend.model.call.recordingStartedAt` | record_start_date | timestamp |
+| `backend.model.call.scheduledAt` | schedule_date | timestamp |
+| `backend.model.poll.closesAt` | close_date | timestamp |
+| `backend.model.poll.allowedCountries` | countries_iso2 | list |
+| `backend.model.poll.totalVoters` | total_voters | number |
+| `backend.model.poll.recentVoterPeerIds` | recent_voters | list |
+| `backend.model.poll.solution` | solution, solution_entities, solution_media | {text, entities, media} |
+| `backend.model.poll.attachedMedia` | attached_media | media |
+| `backend.model.gift.details` | fields of a star gift | {giftId, ownerPeerId, availability, upgradeStars, convertStars, value, offerMinStars, resellMinStars, lockedUntil, lastSaleDate, auctionSlug, craftChancePermille} |
+| `backend.model.gift.savedDetails` | fields of a saved gift | {messageId, collectionIds, upgradeStars, convertStars, transferStars, canExportAt, canTransferAt, prepaidUpgradeHash} |
+| `backend.model.gift.collectionId` | collection_id | id |
+| `backend.model.gift.backdropColors` | center_color, edge_color, pattern_color | {center, edge, pattern} |
+| `backend.model.gift.giveawayStatus` | fields of giveaway info | {startDate, finishDate, joinedTooEarlyDate, disallowedChatId, disallowedCountry, giftCodeSlug, activatedCount} |
+| `backend.model.story.stealthMode` | active_until_date, cooldown_until_date | {activeUntil, cooldownUntil} |
+| `backend.model.story.albumId` | album_id | id |
+| `backend.model.story.maxReadId` | max_read_id | story id |
+| `backend.model.wallpaper.themeSettings` | base_theme, accent_color, outbox_accent_color, message_colors | {baseTheme, accentColor, outboxAccentColor, messageColors} |
+| `backend.model.wallpaper.backgroundColors` | background_color, second_, third_, fourth_ | list of four |
+| `backend.model.keyboard.buttonDetails` | button_id, copy_text, max_quantity, peer_type | {buttonId, copyText, maxQuantity, peerType} |
+| `backend.model.keyboard.requestPeerRules` | has_username, user_admin_rights, suggested_\* | {hasUsername, userAdminRights, suggestedName, suggestedUsername} |
+| `backend.model.auth.sessionDetails` | date_\*, device_model, system_version, app_\* | {createdAt, activeAt, deviceModel, systemVersion, appName, appVersion, callRequestsDisabled} |
+| `backend.model.auth.passkeyDetails` | software_emoji_id, last_usage_date | {emojiId, lastUsedAt} |
+| `backend.model.auth.passwordDetails` | pending_reset_date, \*_email_pattern | {pendingResetAt, unconfirmedEmailPattern, loginEmailPattern} |
+| `backend.model.auth.withPendingPasswordReset` | pending_reset_date | a copy of the password state |
+| `backend.model.auth.sentCodeDetails` | next_type, email_pattern, reset_\* | {nextType, emailPattern, resetAvailablePeriod, resetPendingDate} |
+| `backend.model.notification.mutedUntil` | mute_until | timestamp |
+| `backend.model.notification.details` | show_previews, stories_muted, stories_hide_sender, other_sound | {showPreviews, storiesMuted, storiesHideSender, otherSound} |
+| `backend.model.notification.reactionDetails` | \*_notify_from, show_previews | {messagesFrom, storiesFrom, pollVotesFrom, showPreviews} |
+| `backend.model.privacy.nonContactPaidStars` | noncontact_peers_paid_stars | number |
+| `backend.model.privacy.autoDownloadLimits` | photo_size_max, video_size_max, file_size_max | {photoSize, videoSize, fileSize} |
+
 ## Semantics & `undefined` vs `false` notes
 
 - Every predicate (`is*`, `has*`, `can*`, `are*`, `show*`, `display*`, `needs*`, `equals`) returns a strict `boolean` (`true` or `false`), even when the underlying Telegram `pFlags.<flag>` is `undefined` or the entity is `null`/`undefined`.

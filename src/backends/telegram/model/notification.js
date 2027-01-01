@@ -1,6 +1,7 @@
 import {NotificationSoundKind} from '@backend/model/kinds.js';
 import convertKeyToInputKey from '@helpers/string/convertKeyToInputKey';
 import isMutedUtil from '@appManagers/utils/notify/isMuted';
+import {toggled} from './values';
 
 const SOUND_KIND_MAP = Object.freeze({
   notificationSoundDefault: NotificationSoundKind.DEFAULT,
@@ -51,5 +52,18 @@ export default Object.freeze({
     }
     return next;
   },
-  notifyPeerInputKey: (peer) => (peer?._ ? convertKeyToInputKey(peer._) : '')
+  notifyPeerInputKey: (peer) => (peer?._ ? convertKeyToInputKey(peer._) : ''),
+  mutedUntil: (settings) => settings?.mute_until,
+  details: (settings) => settings && {
+    showPreviews: toggled(settings.show_previews),
+    storiesMuted: toggled(settings.stories_muted),
+    storiesHideSender: toggled(settings.stories_hide_sender),
+    otherSound: settings.other_sound
+  },
+  reactionDetails: (settings) => settings && {
+    messagesFrom: settings.messages_notify_from,
+    storiesFrom: settings.stories_notify_from,
+    pollVotesFrom: settings.poll_votes_notify_from,
+    showPreviews: toggled(settings.show_previews)
+  }
 });
