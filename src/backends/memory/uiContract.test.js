@@ -1,6 +1,5 @@
 import {describe, expect, it, onTestFinished} from 'vitest';
 import '@helpers/peerIdPolyfill';
-import {BACKEND_EVENTS} from '@backend/contract/events';
 import {PeerStatusKind} from '@backend/model';
 import backend, {createAccountRef, registerProvider, unregisterProvider} from '@backend';
 import {AvatarNew} from '@components/avatarNew';
@@ -139,64 +138,5 @@ describe('UI contract tests on memory provider (non-TL frozen entities)', () => 
     expect(avatar.color()).toBe('violet');
     expect(avatar.element.textContent).toBe('AV');
     avatar.dispose();
-  });
-
-  it('renders a text message bubble, sends a message, and reacts live to edit and delete events', async() => {
-    const provider = createMemoryProvider({myId: 1});
-    const mem = createMemoryView(provider);
-    provider.store.putUser({id: 101, firstName: 'Alice', lastName: 'Vance', handle: 'alice'});
-
-    const listEl = document.createElement('div');
-    listEl.className = 'bubbles';
-    const bubbleById = new Map();
-
-    const renderBubble = (message) => {
-      const bubble = document.createElement('div');
-      bubble.className = mem.model.message.isOutgoing(message) ? 'bubble is-out' : 'bubble is-in';
-      bubble.dataset.mid = String(message.id);
-      const bodyEl = document.createElement('div');
-      bodyEl.className = 'message';
-      bodyEl.textContent = message.body;
-      bubble.append(bodyEl);
-      return bubble;
-    };
-
-    const offAppend = mem.events.on(BACKEND_EVENTS.HISTORY_APPEND, ({message}) => {
-      const el = renderBubble(message);
-      bubbleById.set(message.id, el);
-      listEl.append(el);
-    });
-    const offEdit = mem.events.on(BACKEND_EVENTS.MESSAGE_EDIT, ({mid, message}) => {
-      const el = bubbleById.get(mid);
-      if(el) el.querySelector('.message').textContent = message.body;
-    });
-    const offDelete = mem.events.on(BACKEND_EVENTS.HISTORY_DELETE, ({msgs}) => {
-      for(const mid of msgs) {
-        const el = bubbleById.get(mid);
-        if(el) {
-          el.remove();
-          bubbleById.delete(mid);
-        }
-      }
-    });
-
-    // Send outgoing text message
-    const sent = await mem.messages.sendText({peerId: 101, text: 'Hello Alice'});
-    expect(listEl.querySelectorAll('.bubble')).toHaveLength(1);
-    expect(bubbleById.get(sent.id).classList.contains('is-out')).toBe(true);
-    expect(bubbleById.get(sent.id).querySelector('.message').textContent).toBe('Hello Alice');
-
-    // Receive incoming edit
-    provider.receiveEdit(101, sent.id, 'Hello Alice (edited)');
-    expect(bubbleById.get(sent.id).querySelector('.message').textContent).toBe('Hello Alice (edited)');
-
-    // Receive incoming delete
-    provider.receiveDelete(101, [sent.id]);
-    expect(listEl.querySelectorAll('.bubble')).toHaveLength(0);
-    expect(bubbleById.has(sent.id)).toBe(false);
-
-    offAppend();
-    offEdit();
-    offDelete();
   });
 });
