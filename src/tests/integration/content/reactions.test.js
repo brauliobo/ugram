@@ -173,6 +173,7 @@ it('M18: reacts, removes reactions, inspects reactor tabs, checks picker order a
   await openChat(user, 'Bob');
   await user.contextMenu('.bubble .translatable-message', 'Private note');
   await user.see('#bubble-contextmenu.active .btn-menu-reactions-container.is-visible');
+  await user.see(`#bubble-contextmenu.active [data-doc-id="${customDoc.id}"]`);
   const pmOrder = all('#bubble-contextmenu.active .btn-menu-reactions-reaction').map((el) => Number(el.querySelector('[data-doc-id]')?.dataset.docId));
   expect(pmOrder).toEqual([docIdOf('🔥'), Number(customDoc.id), docIdOf('🤯'), docIdOf('❤️'), docIdOf('🎉'), docIdOf('👍'), docIdOf('👏')]);
   document.body.dispatchEvent(new KeyboardEvent('keydown', {bubbles: true, cancelable: true, key: 'Escape', code: 'Escape'}));
