@@ -246,7 +246,7 @@ export const MODEL_SIGNATURES = {
     isPending: ['message?'],
     isEphemeral: ['message?'],
     isOwn: ['message?'],
-    isRestricted: ['message'],
+    isRestricted: ['message|draft?'],
     isSingle: ['message?'],
     isCurrentlyTyping: ['message?'],
     isFakeForSavedMusic: ['message?'],
