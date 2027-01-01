@@ -60,7 +60,6 @@ import {mountColdStartVaporUpdater} from '@/ugram/coldStartVaporHost';
 import { initUgramDevChannel } from '@/ugram/devChannel';
 import { requestPersistentStorage } from '@/ugram/platform/persistStorage';
 import { toastNew } from '@components/toast';
-import { mountVueCoexistenceSmoke } from '@/vue/devSmoke';
 import {installIdleSuspension} from '@helpers/idleSuspension';
 import installElectronWindowShell from '@helpers/electronWindowShell';
 import {applyPopoutLayoutClass, getPopoutParams} from '@lib/popoutBridge';
@@ -373,7 +372,6 @@ export async function startApplication(page) {
             mountColdStartVaporUpdater({accountNumber: getCurrentAccount()});
         } catch(_err) {}
     }
-    void mountVueCoexistenceSmoke();
     setSidebarLeftWidth();
     toggleAttributePolyfill();
     replaceChildrenPolyfill();

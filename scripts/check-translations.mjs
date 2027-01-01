@@ -36,7 +36,7 @@ function walkSourceFiles(dir, out = []) {
     if(entry.isDirectory()) {
       if(SKIP_DIRS.has(entry.name)) continue;
       walkSourceFiles(path.join(dir, entry.name), out);
-    } else if(/\.(?:js|mjs|ts|vue)$/.test(entry.name) && !/\.test\./.test(entry.name) && !/E2eHarness\.js$/.test(entry.name) && !/ContractHarness\.vue$/.test(entry.name)) {
+    } else if(/\.(?:js|mjs|ts|vue)$/.test(entry.name) && !/\.test\./.test(entry.name)) {
       out.push(path.join(dir, entry.name));
     }
   }
