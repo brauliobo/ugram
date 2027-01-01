@@ -88,7 +88,7 @@ export function invoice(spec) {
     case InvoiceKind.PREMIUM_GIFT_CODE:
       return {
         _: 'inputInvoicePremiumGiftCode',
-        purpose: spec.purpose?._ ? spec.purpose : storePayment(spec.purpose),
+        purpose: spec.purpose,
         option: spec.option
       };
     case InvoiceKind.PREMIUM_GIFT_STARS:
@@ -156,7 +156,7 @@ export function invoice(spec) {
     case InvoiceKind.STARS:
       return {
         _: 'inputInvoiceStars',
-        purpose: spec.purpose?._ ? spec.purpose : storePayment(spec.purpose)
+        purpose: spec.purpose
       };
     default:
       throw new Error(`Unknown invoice kind: ${spec.kind}`);
