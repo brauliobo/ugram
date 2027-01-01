@@ -336,7 +336,6 @@ html.is-ugram-ux-swift {
     padding: var(--ugram-shell-outer-inset);
     background-color: var(--ugram-shell-window-background);
     isolation: isolate;
-    z-index: 0;
   }
 
   :is(.ugram-shell-pane, #column-left, #column-center, #column-right, #folders-sidebar) {
