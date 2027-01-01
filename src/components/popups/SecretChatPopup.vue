@@ -1,0 +1,180 @@
+<script setup>
+import {onBeforeUnmount, onMounted, ref, nextTick} from 'vue';
+import backend, {BACKEND_EVENTS} from '@backend';
+import {createI18nAdapter} from '@/vue/adapters';
+import Button from '@/vue/common/buttons/Button.vue';
+import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
+import Stack from '@/vue/common/layout/Stack.vue';
+import TextField from '@/vue/common/inputs/TextField.vue';
+
+const props = defineProps({controller: Object, popupProps: Object});
+const {userId, name} = props.popupProps;
+const i18n = createI18nAdapter();
+const t = (key) => i18n.t(key);
+const busy = ref(false);
+const loaded = ref(false);
+const error = ref(false);
+const chat = ref();
+const draft = ref('');
+const screen = ref('chat');
+const history = ref();
+const typing = ref(false);
+const colors = ['#fff', '#d5e6f3', '#2d5775', '#2f99c9'];
+
+function picture(value) {
+  return value.match(/../g).flatMap((byte) => [0, 2, 4, 6].map((bit) => colors[(parseInt(byte, 16) >> bit) & 3]));
+}
+
+async function run(task) {
+  busy.value = true;
+  error.value = false;
+  try {
+    await task();
+  } catch{
+    error.value = true;
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function refresh() {
+  chat.value = await backend.secretChats.getChat(userId);
+  loaded.value = true;
+  const current = chat.value;
+  if(!current) return;
+  await nextTick();
+  if(history.value) history.value.scrollTop = history.value.scrollHeight;
+  if(current?.status === 'active' && screen.value === 'chat' && !document.hidden &&
+    current.messages.some((item) => !item.out && !item.read)) {
+    await backend.secretChats.markRead(current.id);
+  }
+}
+
+const unsubscribe = backend.events.on(BACKEND_EVENTS.SECRET_CHAT_UPDATE, (event) => {
+  if(event.error) error.value = true;
+  if(event.userId !== userId) return;
+  typing.value = event.typing;
+  if(!event.typing) void refresh().catch(() => error.value = true);
+});
+
+function send() {
+  if(!draft.value.trim() || busy.value) return;
+  return run(async() => {
+    await backend.secretChats.send(chat.value.id, draft.value);
+    draft.value = '';
+  });
+}
+
+function setTyping(value) {
+  void backend.secretChats.setTyping(chat.value.id, value).catch(() => error.value = true);
+}
+
+function remove() {
+  return run(async() => {
+    await backend.secretChats.remove(chat.value.id, screen.value === 'report');
+    props.controller.hide();
+  });
+}
+
+function resume() {
+  if(!document.hidden) void run(refresh);
+}
+
+onMounted(() => {
+  document.addEventListener('visibilitychange', resume);
+  void run(refresh);
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', resume);
+  unsubscribe();
+});
+</script>
+
+<template lang="pug">
+PopupLayout.secret-chat(gap="md")
+  template(#header="")
+    Stack(direction="row" align="center")
+      Button(variant="subtle" icon="close" icon-only :aria-label="t('Close')" @click="props.controller.requestClose()")
+      strong {{ t('SecretChat') }} · {{ name }}
+  Stack(gap="md")
+    p(v-if="error" role="alert") {{ t('Error.AnError') }}
+    p(v-if="busy" role="status") {{ t('Loading') }}
+    template(v-if="loaded && !chat")
+      p {{ t('EncryptedDescription1') }}
+      Button(:disabled="busy" @click="run(() => backend.secretChats.start(userId))") {{ t('StartEncryptedChat') }}
+    template(v-else-if="chat")
+      template(v-if="screen === 'key'")
+        .secret-picture
+          span(v-for="(color, i) in picture(chat.picture)" :key="i" :style="{backgroundColor: color}")
+        code(dir="ltr") {{ chat.picture.match(/.{4}/g).join(' ') }}
+        p {{ t('EncryptionKeyDescription') }}
+        Button(@click="screen = 'chat'; resume()") {{ t('Back') }}
+      template(v-else-if="screen !== 'chat'")
+        p {{ t('SecretChatDelete') }}
+        Button(:disabled="busy" @click="remove") {{ t(screen === 'report' ? 'DeleteReportSpam' : 'Delete') }}
+        Button(variant="ghost" @click="screen = 'chat'; resume()") {{ t('Cancel') }}
+      template(v-else="")
+        p(v-if="chat.status === 'waiting'") {{ t('EncryptedChatWaiting') }}
+        p(v-if="chat.status === 'cancelled'") {{ t('EncryptedChatCancelled') }}
+        template(v-if="chat.status === 'requested'")
+          p {{ t('EncryptedChatRequested') }}
+          Button(:disabled="busy" @click="run(() => backend.secretChats.accept(chat.id))") {{ t('Call.Accept') }}
+        template(v-if="chat.status === 'active'")
+          Button(variant="subtle" icon="lock" @click="screen = 'key'") {{ t('EncryptionKey') }}
+          p(v-if="!chat.messages.length") {{ t('EncryptedDescription1') }}
+        .secret-history(ref="history" role="log")
+          .secret-message(v-for="item in chat.messages" :key="item.id" :class="{out: item.out}")
+            span(dir="auto") {{ item.text }}
+            small(v-if="item.out" :aria-label="item.read ? t('PmRead') : undefined") {{ item.read ? '✓✓' : '✓' }}
+        template(v-if="chat.status === 'active'")
+          small(v-if="typing") {{ t('SecretChatTyping') }}
+          form.secret-compose(@submit.prevent="send")
+            TextField(v-model="draft" :placeholder="t('Message')" :maxlength="4096" :disabled="busy" :spellcheck="false" @input="setTyping(true)" @blur="setTyping(false)")
+            Button(type="submit" icon="send" icon-only :aria-label="t('Send')" :disabled="busy || !draft.trim()")
+        Stack(direction="row" justify="center")
+          Button(variant="ghost" @click="screen = 'delete'") {{ t('Delete') }}
+          Button(v-if="chat.status === 'requested' || chat.status === 'active'" variant="ghost" @click="screen = 'report'") {{ t('DeleteReportSpam') }}
+</template>
+
+<style scoped>
+.secret-chat {
+  padding: var(--ds-space-4);
+}
+.secret-picture {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  width: 11rem;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.secret-history {
+  display: flex;
+  flex-direction: column;
+  max-height: 42dvh;
+  overflow-y: auto;
+  gap: var(--ds-space-2);
+}
+.secret-message {
+  align-self: flex-start;
+  padding: .5rem .75rem;
+  max-width: 85%;
+  border-radius: 1rem;
+  background: var(--surface-color);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.out {
+  align-self: flex-end;
+  background: var(--message-out-background-color);
+}
+small {
+  margin-inline-start: .5rem;
+  color: var(--primary-color);
+}
+.secret-compose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+</style>
