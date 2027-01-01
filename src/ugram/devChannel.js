@@ -160,8 +160,8 @@ async function listDialogsImpl(limit = 20) {
         return dialogs.slice(0, max).map((dialog) => ({
           peerId: dialog.peerId,
           title: dialog.title || '',
-          unreadCount: dialog.unread_count || 0,
-          topMessage: dialog.top_message || null
+          unreadCount: backend.model.dialog.unreadCount(dialog) || 0,
+          topMessage: backend.model.dialog.topMessageId(dialog) || null
         }));
       }
     }

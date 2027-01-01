@@ -22,7 +22,7 @@ export function parseFloodWaitMs(error) {
   if(!error) {
     return 0;
   }
-  const typeStr = String(error.type || error.error_message || error.message || '');
+  const typeStr = String(error.type || error.message || '');
   const match = typeStr.match(/FLOOD_(?:PREMIUM_)?WAIT_(\d+)/i);
   if(match) {
     const seconds = Number(match[1]);

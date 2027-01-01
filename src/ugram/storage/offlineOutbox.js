@@ -87,7 +87,7 @@ export function isTransientNetworkError(error) {
   if(error.code === 0 || error.code === 408 || error.code === 429 || error.code === 502 || error.code === 503 || error.code === 504) {
     return true;
   }
-  const msg = typeof error === 'string' ? error : (error.message || error.error_message || type);
+  const msg = typeof error === 'string' ? error : (error.message || type);
   return typeof msg === 'string' && TRANSIENT_ERROR_REGEX.test(msg);
 }
 
@@ -100,7 +100,7 @@ export function serializeOutboxError(error) {
   }
   return {
     type: error.type || error.name || 'UNKNOWN_ERROR',
-    message: error.message || error.error_message || error.type || 'Unknown error',
+    message: error.message || error.type || 'Unknown error',
     code: error.code
   };
 }
