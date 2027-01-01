@@ -1,3 +1,4 @@
+import {passportCrypto} from '@lib/crypto/passport';
 import bytesModPow from '@helpers/bytes/bytesModPow';
 import gzipUncompress from '@helpers/gzipUncompress';
 import getEmojisFingerprint from '@lib/calls/helpers/getEmojisFingerprint';
@@ -13,6 +14,7 @@ import sha256 from '@lib/crypto/utils/sha256';
 import { aesCtrDestroy, aesCtrPrepare, aesCtrProcess } from '@lib/crypto/aesCtrUtils';
 import { decryptLocalData, encryptLocalData } from '@lib/crypto/utils/aesLocal';
 export const cryptoMethodsRegistry = {
+    ...passportCrypto,
     'sha1': sha1,
     'sha256': sha256,
     'pbkdf2': pbkdf2,

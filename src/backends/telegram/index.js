@@ -30,6 +30,7 @@ import {createAccountService, accountBindings} from './services/account';
 import {createSessionService, sessionBindings} from './services/session';
 import {createStatisticsService, statisticsBindings} from './services/statistics';
 import {createTranslationsService, translationsBindings} from './services/translations';
+import {createPassportService, passportBindings} from './services/passport';
 import {createAiService, aiBindings} from './services/ai';
 import {createHistoryService, historyBindings} from './services/history';
 import {createInvitesService, invitesBindings} from './services/invites';
@@ -67,6 +68,7 @@ const SERVICE_FACTORIES = Object.freeze({
   session: createSessionService,
   statistics: createStatisticsService,
   translations: createTranslationsService,
+  passport: createPassportService,
   ai: createAiService,
   history: createHistoryService,
   invites: createInvitesService,
@@ -108,6 +110,7 @@ export const TELEGRAM_SERVICE_BINDINGS = Object.freeze({
   session: sessionBindings,
   statistics: statisticsBindings,
   translations: translationsBindings,
+  passport: passportBindings,
   ai: aiBindings,
   history: historyBindings,
   invites: invitesBindings,

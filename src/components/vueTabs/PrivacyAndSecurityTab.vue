@@ -176,6 +176,10 @@ function autoDeleteText() {
         return t('Off');
     return findExistingOrCreateCustomOption(period).label().textContent || t('Loading');
 }
+async function openPassport() {
+    const {showPassport} = await import('@components/popups/passport');
+    showPassport(undefined, controller.refreshPassword);
+}
 function openTwoFactor() {
     const passwordState = snapshot.value.passwordState;
     if(passwordState)
@@ -414,6 +418,16 @@ div.privacy-and-security-settings(data-testid="privacy-and-security-settings" :a
             .row-title-row.row-row
               .row-title {{ t('TwoStepVerification') }}
               .row-title.row-title-right.row-title-right-secondary {{ t(backend.model.auth.hasPassword(snapshot.passwordState) ? 'PrivacyAndSecurity.Item.On' : 'PrivacyAndSecurity.Item.Off') }}
+
+          button.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
+            v-if="backend.supports('passport') && backend.model.auth.passwordDetails(snapshot.passwordState)?.hasPassport"
+            type="button"
+            data-testid="privacy-row-passport"
+            @click="openPassport"
+          )
+            Icon.row-icon.tgico-document(name="document")
+            .row-title-row.row-row
+              .row-title {{ t('TelegramPassport') }}
 
           label.row.row-with-padding.row-with-icon.no-subtitle.row-clickable.hover-effect(
             v-if="loginEmailPattern"

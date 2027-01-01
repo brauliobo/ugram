@@ -134,6 +134,9 @@ export function createPrivacyAndSecurityController(options) {
     const refreshWebAuthorizations = () => loadSection('account.webAuth', async() => ({
         webAuthorizations: await backend.account.getWebSessions()
     }));
+    const refreshPassword = () => loadSection('privacy.twoFactor', async() => ({
+        passwordState: await backend.privacy.getTwoFactorState()
+    }));
     const load = () => {
         if(loadPromise) return loadPromise;
         update({loading: true});
@@ -152,7 +155,7 @@ export function createPrivacyAndSecurityController(options) {
                     needAgeVerification: !!availability.ageVerification
                 };
             }),
-            loadSection('privacy.twoFactor', async() => ({passwordState: await backend.privacy.getTwoFactorState()})),
+            refreshPassword(),
             loadSection('privacy.autoDelete', async() => ({autoDeletePeriod: await backend.privacy.getDefaultAutoDeletePeriod()})),
             loadSection('privacy.contentFilter', async() => {
                 const settings = await backend.privacy.getContentSettings();
@@ -206,6 +209,7 @@ export function createPrivacyAndSecurityController(options) {
             return () => listeners.delete(listener);
         },
         load,
+        refreshPassword,
         refreshBlocked,
         refreshWebAuthorizations,
         refreshPrivacyRow,

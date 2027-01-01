@@ -125,6 +125,7 @@ export default Object.freeze({
   },
   passkeyDetails: (passkey) => passkey && {emojiId: passkey.software_emoji_id, lastUsedAt: passkey.last_usage_date},
   passwordDetails: (state) => state && {
+    hasPassport: !!state.pFlags?.has_secure_values,
     pendingResetAt: state.pending_reset_date,
     unconfirmedEmailPattern: state.email_unconfirmed_pattern,
     loginEmailPattern: state.login_email_pattern

@@ -13,50 +13,28 @@ export class PasswordManager extends AppManager {
     getPasswordSettings(password) {
         return this.apiManager.invokeApi('account.getPasswordSettings', {password});
     }
-    updateSettings(settings = {}) {
-        // state = Object.assign({}, state);
-        // state.new_algo = Object.assign({}, state.new_algo);
-        return this.getState().then((state) => {
-            let currentHashPromise;
-            let newHashPromise;
-            const params = {
-                password: null,
-                new_settings: {
-                    _: 'account.passwordInputSettings',
-                    hint: settings.hint,
-                    email: settings.email
-                }
-            };
-            if (settings.currentPassword) {
-                currentHashPromise = this.cryptoWorker.invokeCrypto('computeSRP', settings.currentPassword, state, false);
-            }
-            else {
-                currentHashPromise = Promise.resolve({
-                    _: 'inputCheckPasswordEmpty'
-                });
-            }
-            // * https://core.telegram.org/api/srp#setting-a-new-2fa-password, but still there is a mistake, TDesktop passes 'new_algo' everytime
-            const newAlgo = state.new_algo;
-            const salt1 = new Uint8Array(newAlgo.salt1.length + 32);
-            randomize(salt1);
-            salt1.set(newAlgo.salt1, 0);
-            newAlgo.salt1 = salt1;
-            if (settings.newPassword) {
-                newHashPromise = this.cryptoWorker.invokeCrypto('computeSRP', settings.newPassword, state, true);
-            }
-            else {
-                newHashPromise = Promise.resolve(new Uint8Array());
-            }
-            return Promise.all([currentHashPromise, newHashPromise]).then((hashes) => {
-                var _a;
-                var _b;
-                params.password = hashes[0];
-                params.new_settings.new_algo = newAlgo;
-                params.new_settings.new_password_hash = hashes[1];
-                (_a = (_b = params.new_settings).hint) !== null && _a !== void 0 ? _a : (_b.hint = '');
-                return this.apiManager.invokeApi('account.updatePasswordSettings', params);
-            });
-        });
+    async updateSettings({currentPassword, newPassword, hint = '', email} = {}) {
+        let state = await this.getState();
+        const settings = {_: 'account.passwordInputSettings', hint, email};
+        if(currentPassword && newPassword && state.pFlags.has_secure_values) {
+            const proof = await this.getInputCheckPassword({password: currentPassword, state});
+            const {secure_settings} = await this.getPasswordSettings(proof);
+            if(!secure_settings) throw new Error('PASSPORT_SECRET_INVALID');
+            state = await this.getState();
+            settings.new_secure_settings = await this.cryptoWorker.invokeCrypto(
+                'passport-rewrap', currentPassword, secure_settings, newPassword, state.new_secure_algo
+            );
+        }
+        const salt = state.new_algo.salt1;
+        const salt1 = randomize(new Uint8Array(salt.length + 32));
+        salt1.set(salt);
+        settings.new_algo = state.new_algo = {...state.new_algo, salt1};
+        const [password, hash] = await Promise.all([
+            currentPassword ? this.getInputCheckPassword({password: currentPassword, state}) : {_: 'inputCheckPasswordEmpty'},
+            newPassword ? this.cryptoWorker.invokeCrypto('computeSRP', newPassword, state, true) : new Uint8Array()
+        ]);
+        settings.new_password_hash = hash;
+        return this.apiManager.invokeApi('account.updatePasswordSettings', {password, new_settings: settings});
     }
     getInputCheckPassword({password, state}) {
         return this.cryptoWorker.invokeCrypto('computeSRP', password, state, false);

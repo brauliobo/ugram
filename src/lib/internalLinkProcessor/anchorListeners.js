@@ -21,7 +21,16 @@ import searchByTag from '@lib/richTextProcessor/searchByTag';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 
+async function openPassport(params) {
+  if(!backend.supports('passport')) return;
+  const {showPassport} = await import('@components/popups/passport');
+  return showPassport(params);
+}
+
 export function registerAnchorListeners(processor) {
+  for(const name of ['passport', 'secureid']) {
+    addAnchorListener({name, protocol: 'tg', callback: ({uriParams}) => openPassport(uriParams)});
+  }
   addAnchorListener({
     name: 'showMaskedAlert',
     callback: ({element}) => {
@@ -207,6 +216,9 @@ export function registerAnchorListeners(processor) {
   addAnchorListener({
     name: 'im',
     callback: async({pathnameParams, uriParams, element, masked}) => {
+      if(pathnameParams[0] === 'telegrampassport' || (pathnameParams[0] === 'passport' && uriParams.scope)) {
+        return openPassport(uriParams);
+      }
       let link;
       if('voicechat' in uriParams || 'videochat' in uriParams || 'livestream' in uriParams) {
         assumeType(uriParams);
@@ -304,6 +316,7 @@ export function registerAnchorListeners(processor) {
       } else if(uriParams.phone) {
         link = processor.makeLink(INTERNAL_LINK_TYPE.USER_PHONE_NUMBER, uriParams);
       } else if(uriParams.domain === 'telegrampassport') {
+        return openPassport(uriParams);
       } else if((uriParams.appname || uriParams.startapp) !== undefined) {
         link = processor.makeLink(INTERNAL_LINK_TYPE.WEB_APP, Object.assign({masked}, uriParams));
       } else {
