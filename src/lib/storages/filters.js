@@ -360,12 +360,26 @@ export default class FiltersStorage extends AppManager {
                 return this.apiManager.invokeApi('messages.updateDialogFiltersOrder', {order: serverOrder});
         }).then(() => undefined);
     }
-    getOutputDialogFilter(filter) {
-        const c = copy(filter);
+    normalizeDialogFilter(filter) {
+        if (REAL_FOLDERS.has(filter.id)) {
+            return filter;
+        }
         convertment.forEach(([from, to]) => {
-            if (Array.isArray(c[to])) {
-                c[from] = c[to].map((peerId) => this.appPeersManager.getInputPeerById(peerId));
+            if (!Array.isArray(filter[to])) {
+                filter[to] = Array.isArray(filter[from]) ?
+                    filter[from].map((peer) => this.appPeersManager.getPeerId(peer)) :
+                    [];
             }
+            if (!Array.isArray(filter[from])) {
+                filter[from] = filter[to].map((peerId) => this.appPeersManager.getInputPeerById(peerId));
+            }
+        });
+        return filter;
+    }
+    getOutputDialogFilter(filter) {
+        const c = this.normalizeDialogFilter(copy(filter));
+        convertment.forEach(([from, to]) => {
+            c[from] = c[to].map((peerId) => this.appPeersManager.getInputPeerById(peerId));
         });
         this.filterIncludedPinnedPeers(c);
         return c;
@@ -373,7 +387,7 @@ export default class FiltersStorage extends AppManager {
     filterIncludedPinnedPeers(filter) {
         forEachReverse(filter.includePeerIds, (peerId, idx) => {
             if (filter.pinnedPeerIds.includes(peerId)) {
-                filter.include_peers?.splice(idx, 1);
+                filter.include_peers.splice(idx, 1);
                 filter.includePeerIds.splice(idx, 1);
             }
         });
@@ -460,11 +474,11 @@ export default class FiltersStorage extends AppManager {
         assumeType(filter);
         if (!REAL_FOLDERS.has(filter.id)) {
             convertment.forEach(([from, to]) => {
-                const arrayFrom = filter[from];
-                if (!arrayFrom)
-                    return;
-                filter[to] = arrayFrom.map((peer) => this.appPeersManager.getPeerId(peer));
+                if (Array.isArray(filter[from])) {
+                    filter[to] = filter[from].map((peer) => this.appPeersManager.getPeerId(peer));
+                }
             });
+            this.normalizeDialogFilter(filter);
             this.filterIncludedPinnedPeers(filter);
             filter.include_peers = filter.pinned_peers.concat(filter.include_peers);
             filter.includePeerIds = filter.pinnedPeerIds.concat(filter.includePeerIds);
@@ -531,14 +545,13 @@ export default class FiltersStorage extends AppManager {
      * @param filter should be client-generated
      */
     exportChatlistInvite(filter) {
+        this.normalizeDialogFilter(filter);
         return this.apiManager.invokeApiSingleProcess({
             method: 'chatlists.exportChatlistInvite',
             params: {
                 chatlist: this.getChatlistInput(filter.id),
                 title: filter.title.text,
-                peers: Array.isArray(filter.includePeerIds) ?
-                    filter.includePeerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId)) :
-                    filter.include_peers
+                peers: filter.includePeerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId))
             },
             processResult: (exportedChatlistInvite) => {
                 this.saveDialogFilter(exportedChatlistInvite.filter);
