@@ -59,6 +59,18 @@ for(const name of ['SVGImageElement', 'SVGForeignObjectElement', 'SVGUseElement'
   }
 }
 
+// Inline `onclick="..."` handlers run inside jsdom's window realm, while `addAnchorListener` writes to `globalThis`.
+const eventTargetProto = globalThis.jsdom.window.EventTarget.prototype;
+const fromGlobal = (prop) => {
+  if(typeof prop !== 'string') return;
+  const desc = Object.getOwnPropertyDescriptor(globalThis, prop);
+  return desc && !desc.get ? desc.value : undefined;
+};
+Object.setPrototypeOf(eventTargetProto, new Proxy(Object.getPrototypeOf(eventTargetProto), {
+  has: (target, prop) => prop in target || fromGlobal(prop) !== undefined,
+  get: (target, prop, receiver) => prop in target ? Reflect.get(target, prop, receiver) : fromGlobal(prop)
+}));
+
 // Browsers number their timers; Node returns objects, which cannot cross the manager ports.
 // Closing a test page must also stop every pending timer, interval, animation frame, and
 // observer so app background work never outlives jsdom teardown.
