@@ -89,7 +89,7 @@ export class TelegramServer {
     let call;
     try {
       call = decodeMessage(body);
-      while(call.params.query) {
+      while(call.params?.query?.method) {
         if(call.method === 'invokeWithLayer' && call.params.layer !== LAYER) {
           throw new Error(`The app invoked layer ${call.params.layer}, the schema is layer ${LAYER}`);
         }

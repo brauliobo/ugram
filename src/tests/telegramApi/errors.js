@@ -229,6 +229,16 @@ const METHOD_ERRORS = {
     TIME_INVALID: 400,
     GROUPCALL_INVALID: 400,
     GROUPCALL_JOIN_MISSING: 400
+  },
+  'contacts.resolveUsername': {
+    USERNAME_INVALID: 400,
+    USERNAME_NOT_OCCUPIED: 400
+  },
+  'messages.getInlineBotResults': {
+    BOT_INLINE_DISABLED: 400,
+    BOT_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    USER_ID_INVALID: 400
   }
 };
 

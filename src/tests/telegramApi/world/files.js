@@ -48,6 +48,17 @@ export class Files {
     });
   }
 
+  gif({w = 320, h = 240} = {}) {
+    return this.document({
+      mimeType: 'video/mp4',
+      bytes: fromBase64(ONE_PIXEL_WEBP),
+      attributes: [
+        {_: 'documentAttributeVideo', pFlags: {nosound: true}, duration: 1, w, h},
+        {_: 'documentAttributeAnimated'}
+      ]
+    });
+  }
+
   expire(target) {
     const id = target?.media?.document?.id ?? target?.media?.photo?.id ?? target?.id ?? target;
     const file = this.files.get(Number(id));

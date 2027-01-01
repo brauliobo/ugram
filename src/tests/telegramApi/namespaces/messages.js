@@ -227,5 +227,27 @@ export default {
   'messages.getSponsoredMessages'({peer}, context) {
     peerOf(context, peer);
     return {_: 'messages.sponsoredMessagesEmpty'};
+  },
+
+  'messages.getInlineBotResults'({bot, peer, query, offset}, {world, me, error}) {
+    const botPeer = world.peerFromInput(me, bot, error);
+    if(peer && peer._ !== 'inputPeerEmpty') {
+      world.peerFromInput(me, peer, error);
+    }
+    const page = world.inlineBotResults?.({
+      botId: botPeer.user_id,
+      query: query || '',
+      offset: offset || '',
+      me
+    }) || {};
+    return {
+      _: 'messages.botResults',
+      pFlags: {gallery: true},
+      query_id: 1,
+      ...(page.nextOffset ? {next_offset: page.nextOffset} : {}),
+      results: page.results || [],
+      cache_time: 60,
+      users: []
+    };
   }
 };

@@ -54,5 +54,28 @@ export default {
       saved_count: contacts.length,
       users: contacts.map((id) => world.userView(me, id))
     };
+  },
+
+  'contacts.resolveUsername'({username}, {world, me, error}) {
+    const clean = (username || '').replace(/^@/, '').toLowerCase();
+    const user = [...world.users.values()].find((candidate) => candidate.username?.toLowerCase() === clean);
+    if(user) {
+      return {
+        _: 'contacts.resolvedPeer',
+        peer: {_: 'peerUser', user_id: user.id},
+        chats: [],
+        users: [world.userView(me, user.id)]
+      };
+    }
+    const chat = [...world.chats.values()].find((candidate) => candidate.username?.toLowerCase() === clean);
+    if(chat) {
+      return {
+        _: 'contacts.resolvedPeer',
+        peer: chat.peer,
+        chats: [world.chatView(me, chat.id)],
+        users: []
+      };
+    }
+    throw error('USERNAME_NOT_OCCUPIED');
   }
 };

@@ -30,7 +30,7 @@ export default {
   },
 
   'messages.getCustomEmojiDocuments'({document_id}, {world}) {
-    return document_id.map((id) => world.files.files.get(Number(id))?.document).filter(Boolean);
+    return document_id.map((id) => world.files.files.get(Number(id))?.document ?? {_: 'documentEmpty', id});
   },
 
   'messages.getEmojiStickers'() {
@@ -55,5 +55,25 @@ export default {
 
   'messages.getAttachMenuBots'() {
     return {_: 'attachMenuBots', hash: 0, bots: [], users: []};
+  },
+
+  'messages.getEmojiGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  },
+
+  'messages.getEmojiStickerGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
+  },
+
+  'messages.getRecentStickers'() {
+    return {_: 'messages.recentStickers', hash: 0, packs: [], stickers: [], dates: []};
+  },
+
+  'messages.getFeaturedStickers'() {
+    return {_: 'messages.featuredStickers', pFlags: {}, hash: 0, count: 0, sets: [], unread: []};
+  },
+
+  'messages.getAllStickers'() {
+    return {_: 'messages.allStickers', hash: 0, sets: []};
   }
 };
