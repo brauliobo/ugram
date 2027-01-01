@@ -489,6 +489,10 @@ export default {
         description: inv.description,
         invoice: inv.invoice,
         provider_id: inv.providerId,
+        ...(inv.nativeProvider && {
+          native_provider: inv.nativeProvider,
+          native_params: {_: 'dataJSON', data: '{}'}
+        }),
         url: inv.url,
         ...(ledger.savedInfo && {saved_info: ledger.savedInfo}),
         ...(ledger.savedCredentials.length && {saved_credentials: ledger.savedCredentials}),
@@ -914,6 +918,10 @@ export default {
     return receipt;
   },
 
+  'payments.getBankCardData'({number}, {world, me}) {
+    return paymentsWorld(world).ledger(me).issuers.get(number.slice(0, 6));
+  },
+
   'payments.getSavedInfo'(params, {world, me}) {
     const ledger = paymentsWorld(world).ledger(me);
     return {
@@ -928,11 +936,5 @@ export default {
     if(pFlags?.info) ledger.savedInfo = undefined;
     if(pFlags?.credentials) ledger.savedCredentials = [];
     return true;
-  },
-
-  'payments.getBankCardData'({number}) {
-    const clean = number.replace(/\s+/g, '');
-    const title = clean.startsWith('4') ? 'Visa' : clean.startsWith('5') ? 'Mastercard' : 'Bank Card';
-    return {_: 'payments.bankCardData', title, open_urls: []};
   }
 };
