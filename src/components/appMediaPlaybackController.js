@@ -702,7 +702,11 @@ export class AppMediaPlaybackController extends EventListenerBase {
     if(getAppWindow().document.pictureInPictureElement || !playingMedia) {
       return;
     }
-    await onMediaLoad(playingMedia, undefined, false);
+    try {
+      await onMediaLoad(playingMedia, undefined, false);
+    } catch {
+      return;
+    }
     const fields = await resolveMediaMetadataFields(this, message, playingMedia);
     if(!fields) {
       return;

@@ -555,7 +555,7 @@ export async function openMediaBase(viewer, {
                 return;
               }
               createPlayer();
-            });
+            }, noop);
           }
         });
         return promise;

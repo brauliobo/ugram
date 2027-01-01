@@ -48,7 +48,7 @@ export default async function handleVideoLeak(video, loadPromise) {
     }
     catch (err) {
         onTimeUpdate();
-        return;
+        return deferred;
     }
     if (video.getVideoPlaybackQuality().totalVideoFrames ||
         video.readyState > video.HAVE_METADATA // * video can lose metadata on timeupdate if has no next chunk

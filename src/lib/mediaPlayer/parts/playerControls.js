@@ -339,7 +339,7 @@ export function stylePlayerControls(player, initDuration) {
         if(loadedDuration) {
           timeDuration.textContent = toHHMMSS(Math.round(loadedDuration));
         }
-      });
+      }, () => {});
     }
   }
 }
