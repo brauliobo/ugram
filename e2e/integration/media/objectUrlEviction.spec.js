@@ -33,7 +33,7 @@ test('V05: scroll through hundreds of media chats triggering cache eviction; ima
   media.sendAudio(bob, alice, {
     title: 'Session Track',
     performer: 'Cache Band',
-    duration: 90,
+    duration: 300,
     fileName: 'session.mp3',
     thumb: true
   });
