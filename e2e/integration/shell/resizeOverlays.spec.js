@@ -1,4 +1,5 @@
 import {expect, test} from '../telegram';
+import {setDialogFilter} from '../../../src/tests/telegramApi/world/chatlist';
 
 async function box(locator) {
   const b = await locator.boundingBox();
@@ -23,11 +24,13 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
   const bob = world.addUser({firstName: 'Bob', username: 'boblayout', phone: '15550100002'});
   world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Desktop message stays mounted'});
   world.send(alice.id, {_: 'peerUser', user_id: bob.id}, {text: 'Reply from Alice'});
+  setDialogFilter(world, alice.id, 2, {title: 'Work', include_peers: [{_: 'peerUser', user_id: bob.id}]}, {notify: false});
 
   await page.setViewportSize({width: 1280, height: 800});
   await boot([alice]);
 
   await expect(page.locator('#column-left')).toBeVisible();
+  await expect(page.locator('#folders-sidebar .folders-sidebar__menu-button.is-first')).toHaveCount(0);
   await expect(page.locator('.ugram-sidebar-bottom-bar')).toBeVisible();
 
   await page.locator('.chatlist-chat', {hasText: 'Bob'}).click();
@@ -47,6 +50,16 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
   await page.keyboard.press('Escape');
   await expect(page.locator('.btn-menu.active')).toHaveCount(0);
 
+  // Bottom navigation bar opens Contacts, then returns to Chats
+  const bottomBar = page.locator('.ugram-sidebar-bottom-bar');
+  await expect(bottomBar.getByRole('button', {name: 'Chats'})).toHaveAttribute('aria-current', 'page');
+  await bottomBar.getByRole('button', {name: 'Contacts'}).click();
+  await expect(page.getByTestId('contacts-tab')).toBeVisible();
+  await expect(bottomBar.getByRole('button', {name: 'Contacts'})).toHaveAttribute('aria-current', 'page');
+  await bottomBar.getByRole('button', {name: 'Chats'}).click();
+  await expect(page.getByTestId('contacts-tab')).toHaveCount(0);
+  await expect(bottomBar.getByRole('button', {name: 'Chats'})).toHaveAttribute('aria-current', 'page');
+
   // Opening right info sidebar docks cleanly alongside the chat and closes with Escape
   await page.getByRole('button', {name: 'Toggle info sidebar'}).click();
   await expect(page.locator('body')).toHaveClass(/is-right-column-shown/);
@@ -58,14 +71,21 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
   await expect(page.locator('body')).not.toHaveClass(/is-right-column-shown/);
   await expect(page.locator('#column-right')).toHaveAttribute('inert', '');
 
-  // Mark the mounted bubble DOM node, visit Settings -> General Settings, then return without re-rendering chat
+  // Mark the mounted bubble DOM node, open Settings from the tools menu -> Keyboard Shortcuts, then return without re-rendering chat
   const bobHistoryCount = telegram.requestsOf('messages.getHistory').length;
   await page.evaluate(() => {
     window.__s02BubbleNode = document.querySelector('.chat.active .bubble[data-mid]');
   });
-  await page.locator('.ugram-sidebar-bottom-bar').getByRole('button', {name: 'Settings'}).click();
+  await page.locator('#column-left .sidebar-tools-button').first().click();
+  const menu = page.locator('.btn-menu.active');
+  await expect(menu).toBeVisible();
+  for(const label of ['Saved Messages', 'My Stories', 'Contacts', 'Settings', 'More']) {
+    await expect(menu.locator('.btn-menu-item', {hasText: label}).first()).toBeVisible();
+  }
+  await menu.locator('.btn-menu-item', {hasText: 'Settings'}).click();
+  await expect(page.locator('.btn-menu.active')).toHaveCount(0);
   await expect(page.getByTestId('settings-overview')).toBeVisible();
-  await expect(page.locator('.ugram-sidebar-bottom-bar').getByRole('button', {name: 'Settings'})).toHaveAttribute('aria-current', 'page');
+  await expect(bottomBar.getByRole('button', {name: 'Settings'})).toHaveAttribute('aria-current', 'page');
 
   await page.getByRole('button', {name: /Keyboard Shortcuts/}).click();
   await expect(page.getByTestId('keyboard-shortcuts')).toBeVisible();
@@ -73,7 +93,7 @@ test('resizes desktop to tablet to phone, unwinds nested overlays newest first, 
   await expect(page.getByTestId('keyboard-shortcuts')).toHaveCount(0);
   await expect(page.getByTestId('settings-overview')).toBeVisible();
 
-  await page.locator('.ugram-sidebar-bottom-bar').getByRole('button', {name: 'Chats'}).click();
+  await bottomBar.getByRole('button', {name: 'Chats'}).click();
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Desktop message stays mounted'})).toBeVisible();
   const preserved = await page.evaluate(() => {
     const current = document.querySelector('.chat.active .bubble[data-mid]');

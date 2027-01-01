@@ -1,4 +1,5 @@
 import {expect, test} from '../telegram';
+import {setDialogFilter} from '../../../src/tests/telegramApi/world/chatlist';
 
 test('drives the app by keyboard: quick switcher ranking, search, next chat, send and editable-field guards', async({page, telegram, boot}) => {
   const {world} = telegram;
@@ -10,6 +11,7 @@ test('drives the app by keyboard: quick switcher ranking, search, next chat, sen
   world.send(network.id, {_: 'peerUser', user_id: alice.id}, {text: 'Network ping'});
   world.send(workChat.id, {_: 'peerUser', user_id: alice.id}, {text: 'Work Chat hello'});
   world.send(work.id, {_: 'peerUser', user_id: alice.id}, {text: 'Work exact'});
+  setDialogFilter(world, alice.id, 2, {title: 'Engineering', include_peers: [{_: 'peerUser', user_id: work.id}]}, {notify: false});
 
   await boot([alice]);
   await expect(page.locator('.chatlist-chat', {hasText: 'Work'}).first()).toBeVisible();
@@ -22,13 +24,23 @@ test('drives the app by keyboard: quick switcher ranking, search, next chat, sen
   await page.keyboard.press('Escape');
   await expect(page.locator('.item-main.is-search-active')).toHaveCount(0);
 
-  // Ctrl+K opens Quick Switcher and ranks exact > prefix > substring matches
+  // Ctrl+K opens Quick Switcher and ranks exact > prefix > substring, subsequence, folder, action & saved matches
   await page.mouse.move(0, 0);
   await page.keyboard.press('Control+k');
   const switcherInput = page.getByTestId('quick-switcher-input');
   await expect(switcherInput).toBeFocused();
-  await switcherInput.fill('work');
 
+  await switcherInput.fill('wrk');
+  await expect(page.getByTestId('quick-switcher-item-0')).toContainText('Work');
+
+  await switcherInput.fill('xyz');
+  await expect(page.getByTestId('quick-switcher-item-0')).toHaveCount(0);
+
+  await switcherInput.fill('eng');
+  await expect(page.getByTestId('quick-switcher-item-0')).toContainText('Engineering');
+  await expect(page.getByTestId('quick-switcher-item-0')).toContainText('Alt+2');
+
+  await switcherInput.fill('work');
   await expect(page.getByTestId('quick-switcher-item-0')).toContainText('Work');
   await expect(page.getByTestId('quick-switcher-item-1')).toContainText('Work Chat');
   await expect(page.getByTestId('quick-switcher-item-2')).toContainText('Network');
@@ -41,6 +53,31 @@ test('drives the app by keyboard: quick switcher ranking, search, next chat, sen
   await expect(page.getByTestId('quick-switcher-item-1')).toHaveClass(/is-selected/);
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('quick-switcher-popup')).toHaveCount(0);
+  await expect(page.locator('.chat.active .chat-info .peer-title')).toContainText('Work Chat');
+
+  // Quick Switcher also launches quick actions (Downloads) and closes on Escape
+  await page.keyboard.press('Control+k');
+  await expect(switcherInput).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('quick-switcher-popup')).toHaveCount(0);
+
+  await page.keyboard.press('Control+k');
+  await expect(switcherInput).toBeFocused();
+  await switcherInput.fill('down');
+  await expect(page.getByTestId('quick-switcher-item-0')).toContainText('Downloads');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('quick-switcher-popup')).toHaveCount(0);
+  await expect(page.locator('.sidebar-left')).toContainText('Downloads');
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Control+k');
+  await expect(switcherInput).toBeFocused();
+  await switcherInput.fill('saved');
+  await expect(page.getByTestId('quick-switcher-item-0')).toContainText('Saved Messages');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.chat.active .chat-info .peer-title')).toContainText('Saved Messages');
+
+  await page.locator('.chatlist-chat').filter({has: page.locator('.dialog-title .peer-title', {hasText: 'Work Chat'})}).click();
   await expect(page.locator('.chat.active .chat-info .peer-title')).toContainText('Work Chat');
 
   // Inside an editable composer, Space and '?' type text instead of triggering shortcuts,
