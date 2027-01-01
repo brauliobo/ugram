@@ -23,7 +23,6 @@ function createMemoryView(provider) {
     dialogs: provider.createService('dialogs', ctx),
     messages: provider.createService('messages', ctx),
     profile: provider.createService('profile', ctx),
-    settings: provider.createService('settings', ctx),
     files: provider.createService('files', ctx)
   };
 }

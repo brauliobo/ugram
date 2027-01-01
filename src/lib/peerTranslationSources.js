@@ -3,6 +3,7 @@ import I18n from '@lib/langPack';
 import rootScope from '@lib/rootScope';
 import {getCachedFullPeer, getFullPeerAccessor} from '@stores/fullPeers';
 import backend from '@backend';
+import host from '@/host';
 
 function subscribeRootScope(name, listener) {
   rootScope.addEventListener(name, listener);
@@ -12,7 +13,7 @@ function subscribeRootScope(name, listener) {
 export function createPeerTranslationSources() {
   const appSettings = createAppSettingsContract();
   return {
-    getAppConfig: () => backend.settings.peekState()?.appConfig,
+    getAppConfig: () => host.state.peek()?.appConfig,
     getFullPeer: getCachedFullPeer,
     getLanguageSnapshot: I18n.getSnapshot,
     getPeer: (peerId) => backend.peers.peekPeer(peerId),

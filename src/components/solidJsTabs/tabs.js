@@ -14,6 +14,7 @@ import appDownloadManager from '@lib/appDownloadManager';
 import {openStoriesViewer} from '@components/stories/storyViewerMount';
 import {getAppSidebarLeft} from '@components/sidebarLeft/getAppSidebarLeft';
 import {createTabBridge} from '@components/solidJsTabs/tabs/tabBridge';
+import host from '@/host';
 
 import {
   AppActiveSessionsTab,
@@ -211,7 +212,7 @@ function createChatFoldersNavigation(tab) {
 }
 
 async function createChatFoldersSettings(tab) {
-  const state = await backend.settings.getState();
+  const state = await host.state.get();
   return {
     tabsInSidebar: !!state.settings.tabsInSidebar,
     setTabsInSidebar: async(value) => {

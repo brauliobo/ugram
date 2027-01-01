@@ -1,5 +1,6 @@
 import {PrivacyType} from '@components/privacySectionModel';
 import backend from '@backend';
+import host from '@/host';
 export const PRIVACY_AND_SECURITY_ROWS = [
     { key: 'inputPrivacyKeyPhoneNumber', title: 'PrivacyPhoneTitle', icon: 'phone' },
     { key: 'inputPrivacyKeyStatusTimestamp', title: 'LastSeenTitle', icon: 'clock' },
@@ -75,7 +76,7 @@ export async function loadPrivacyAndSecurityData(payload) {
             Promise.resolve(payload.webAuthorizations),
             backend.users.getBlocked(),
             backend.privacy.getTwoFactorState(),
-            backend.settings.getState(),
+            host.state.get(),
             backend.privacy.getDefaultAutoDeletePeriod(),
             backend.privacy.getContentSettings()
         ]);

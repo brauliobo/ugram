@@ -1,5 +1,5 @@
 import {createAdapterLifecycle} from '@/vue/adapters/lifecycle';
-import backend from '@backend';
+import host from '@/host';
 
 export const shortcutKeys = ['Ctrl', 'Alt', 'Shift', 'Meta'];
 
@@ -63,7 +63,7 @@ export function createPasscodeLockController(options) {
       notify();
     }
     try {
-      const loaded = await backend.settings.getState();
+      const loaded = await host.state.get();
       if(disposed) return;
       applySettings(loaded?.settings);
     } catch{

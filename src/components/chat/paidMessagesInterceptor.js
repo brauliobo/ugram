@@ -12,6 +12,7 @@ import createPendingUndoableMessage from '@components/chat/pendingUndoableMessag
 import { useAppState } from '@stores/appState';
 import backend from '@backend';
 import {SEND_PAID_WITH_STARS_DELAY} from '@backend/constants';
+import host from '@/host';
 var UserConfirmationResult;
 (function (UserConfirmationResult) {
     /**
@@ -94,7 +95,7 @@ class PaidMessagesInterceptor {
         const totalStarsAmount = starsAmount * messageCount;
         let onNotShowAgain = noop;
         if (withDontShowAgain) {
-            const { dontShowPaidMessageWarningFor = [] } = await backend.settings.getState();
+            const { dontShowPaidMessageWarningFor = [] } = await host.state.get();
             const shouldShowWarning = !dontShowPaidMessageWarningFor.includes(peerId);
             if (!shouldShowWarning)
                 return UserConfirmationResult.Skipped;

@@ -107,7 +107,7 @@ export function mountMyQrCodeE2E() {
           }
         }),
         loadQrConstructor: async() => {
-          Object.assign(backend.settings, {getThemes: async() => [theme]});
+          Object.assign(backend.themes, {getThemes: async() => [theme]});
           return function QRFixture() {};
         },
         myId: 42,

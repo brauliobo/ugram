@@ -373,7 +373,7 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     expect(() => validateProvider(provider)).toThrow(/failed contract validation/);
   });
 
-  it('supports core slice (session, users, peers, chats, dialogs, messages, profile, settings, files) and events', async() => {
+  it('supports core slice (session, users, peers, chats, dialogs, messages, profile, files) and events', async() => {
     const provider = createMemoryProvider({myId: 1});
     const ctx = Object.freeze({accountNumber: 1, all: false, ack: false});
     const session = provider.createService('session', ctx);
@@ -381,7 +381,6 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     const dialogs = provider.createService('dialogs', ctx);
     const messages = provider.createService('messages', ctx);
     const messagesAck = provider.createService('messages', {accountNumber: 1, all: false, ack: true});
-    const settings = provider.createService('settings', ctx);
     const profile = provider.createService('profile', ctx);
     const files = provider.createService('files', ctx);
 
@@ -425,9 +424,6 @@ describe('memory provider vertical slice & non-TL invariants', () => {
     await messages.setTyping({peerId: 101});
     await messages.delete({peerId: 101, messageIds: [sent.id]});
     expect(messages.peek(101, sent.id)).toBeUndefined();
-
-    await settings.setByKey('accent', 'blue');
-    expect(settings.peekState().accent).toBe('blue');
 
     const ack = messagesAck.getHistory({peerId: 101});
     expect(ack.cached).toBe(false);

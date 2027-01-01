@@ -5,6 +5,7 @@ import {registerAppSettingsSource} from '@lib/appSettingsContract';
 import userPreferences, {arePreferenceValuesEqual} from '@lib/userPreferences';
 import {MOUNT_CLASS_TO} from '@config/debug';
 import backend, {BACKEND_EVENTS} from '@backend';
+import host from '@/host';
 
 function isPlainObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -56,7 +57,7 @@ function hasObjectPatchChanges(target, patch) {
 }
 
 export function createAppSettingsSource(
-  persist = (key, value) => backend.settings.setByKey(key, value),
+  persist = (key, value) => host.state.setByKey(key, value),
   options = {}
 ) {
   const prefs = options.userPreferences ?? userPreferences;
@@ -212,7 +213,7 @@ export function persistStateByKey(stateKey, value) {
   if(parts[0] === 'settings' && parts.length > 1) {
     return setAppSettings(...parts.slice(1), value);
   }
-  return backend.settings.setByKey(stateKey, value);
+  return host.state.setByKey(stateKey, value);
 }
 
 let appSettingsBackendUnsubscribes = null;
@@ -221,12 +222,12 @@ export function initAppSettingsBackendSync() {
   if(appSettingsBackendUnsubscribes) {
     return () => disposeAppSettingsBackendSync();
   }
-  const initialCommonSettings = backend.settings.peekCommonSettings();
+  const initialCommonSettings = host.state.peekCommonSettings();
   if(initialCommonSettings) {
     hydrateAppSettingsExternal(initialCommonSettings);
   }
   appSettingsBackendUnsubscribes = [
-    backend.settings.subscribeCommonSettings(({value}) => {
+    host.state.subscribeCommonSettings(({value}) => {
       hydrateAppSettingsExternal(value);
     }),
     backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, ({key, settings}) => {

@@ -61,7 +61,7 @@ export default function useLockScreenShortcut() {
   };
 
   listenerSetter.own(backend.events.on(BACKEND_EVENTS.SETTINGS_UPDATED, applySettingsUpdate));
-  void backend.settings.getState().then((state) => {
+  void host.state.get().then((state) => {
     if(disposed) {
       return;
     }

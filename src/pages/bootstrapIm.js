@@ -9,10 +9,11 @@ import appDialogsManager from '@lib/appDialogsManager';
 import backend from '@backend';
 import {AuthStateKind} from '@backend/model';
 import {registerImListeners} from '@/ui/registerImListeners';
+import host from '@/host';
 
 const defaultServices = Object.freeze({
   async persistSignedInState() {
-    await backend.settings.pushToState('authState', backend.model.auth.createState(AuthStateKind.SIGNED_IN));
+    await host.state.push('authState', backend.model.auth.createState(AuthStateKind.SIGNED_IN));
   },
   registerListeners: registerImListeners,
   loadDialogsManager: () => Promise.resolve(appDialogsManager),

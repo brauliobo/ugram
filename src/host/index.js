@@ -5,6 +5,7 @@ import {events} from '@/host/events';
 import objectUrls from '@/host/objectUrls';
 import push from '@/host/push';
 import security from '@/host/security';
+import state from '@/host/state';
 import tabs from '@/host/tabs';
 import workers from '@/host/workers';
 
@@ -18,6 +19,7 @@ export const host = Object.freeze({
   objectUrls,
   push,
   security,
+  state,
   tabs,
   workers
 });

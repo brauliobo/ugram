@@ -1,7 +1,7 @@
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import deepEqual from '@helpers/object/deepEqual';
 import getDeepProperty from '@helpers/object/getDeepProperty';
-import backend from '@backend';
+import host from '@/host';
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -31,7 +31,7 @@ function reconcileValue(current, next) {
 export function createAppStateSource(options = {}) {
   const state = options.state || {};
   const observable = createObservableSnapshot(state, {equals: () => false});
-  const persist = options.persist || ((key, value) => backend.settings.setByKey(key, value));
+  const persist = options.persist || ((key, value) => host.state.setByKey(key, value));
   let latestChange;
 
   const notify = (paths) => {
@@ -117,12 +117,12 @@ export function initAppStateBackendSync() {
   if(appStateBackendUnsubscribe) {
     return () => disposeAppStateBackendSync();
   }
-  const initialState = backend.settings.peekState();
+  const initialState = host.state.peek();
   if(initialState && Object.keys(initialState).length) {
     appStateSource.notifyExternal(Object.keys(initialState).map((key) => [key]), initialState);
   }
-  appStateBackendUnsubscribe = backend.settings.subscribeState(({paths}) => {
-    appStateSource.notifyExternal(paths, backend.settings.peekState());
+  appStateBackendUnsubscribe = host.state.subscribe(({paths}) => {
+    appStateSource.notifyExternal(paths, host.state.peek());
   });
   return () => disposeAppStateBackendSync();
 }

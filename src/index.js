@@ -507,7 +507,7 @@ window['showIconLibrary'] = async () => {
     // * (2) check app version & apply cached langPack in parallel
     // * (3) dispatch active account state to worker without blocking cached UI boot
     // * (4) exit if deactivated by version
-    const {accountNumber: currentAccountNumber, stateResult} = await backend.session.loadCurrentAccountState();
+    const {accountNumber: currentAccountNumber, stateResult} = await host.state.loadCurrentAccount();
     // Ensure IM bundle pre-import is kicked off as soon as signed-in state is confirmed.
     if(!bootstrapImImportPromise && backend.model.auth.stateKind(stateResult?.state?.authState) === AuthStateKind.SIGNED_IN) {
         bootstrapImImportPromise = import('./pages/bootstrapIm');
@@ -528,9 +528,9 @@ window['showIconLibrary'] = async () => {
     }
     // Fire active account state immediately to the worker and let accounts 2..4
     // follow in the background — do not block first paint on worker ACK.
-    void backend.session.sendAccountState(currentAccountNumber, stateResult);
-    void backend.session.loadAllStates().then((allStates) => {
-        void backend.session.sendAllStates(allStates, currentAccountNumber);
+    void host.state.sendAccount(currentAccountNumber, stateResult);
+    void host.state.loadAll().then((allStates) => {
+        void host.state.sendAll(allStates, currentAccountNumber);
     }).catch(() => {});
     const setUnreadMessagesText = () => {
         const text = I18n.format('UnreadMessages', true);
@@ -544,7 +544,7 @@ window['showIconLibrary'] = async () => {
     I18n.setTimeFormat(appSettings.timeFormat);
     onLanguageApply();
     host.events.on(HOST_EVENTS.LANGUAGE_APPLY, onLanguageApply);
-    backend.settings.notifyLanguageChange(I18n.getLastRequestedLangCode());
+    host.state.notifyLanguageChange(I18n.getLastRequestedLangCode());
     const [, setHasFoldersSidebar] = useHasFoldersSidebar();
     setHasFoldersSidebar(!!appSettings.tabsInSidebar);
     themeController.setThemeListener();
@@ -591,7 +591,7 @@ window['showIconLibrary'] = async () => {
             appNavigationController.navigateToUrl(url.toString());
             return;
         }
-        backend.settings.pushToState('authState', authState = backend.model.auth.createState(AuthStateKind.SIGN_IMPORT, { data }));
+        host.state.push('authState', authState = backend.model.auth.createState(AuthStateKind.SIGN_IMPORT, { data }));
     }
     if (params.tgWebAuthToken) {
         appNavigationController.overrideHash(params.tgaddr ? '#?tgaddr=' + encodeURIComponent(params.tgaddr) : '');

@@ -11,7 +11,6 @@ import {createMemoryChatsService} from './services/chats';
 import {createMemoryDialogsService} from './services/dialogs';
 import {createMemoryMessagesService} from './services/messages';
 import {createMemoryProfileService} from './services/profile';
-import {createMemorySettingsService} from './services/settings';
 import {createMemoryFilesService} from './services/files';
 import {
   MEMORY_ENTITY_TYPES,
@@ -42,7 +41,6 @@ const CORE_SERVICE_FACTORIES = Object.freeze({
   dialogs: createMemoryDialogsService,
   messages: createMemoryMessagesService,
   profile: createMemoryProfileService,
-  settings: createMemorySettingsService,
   files: createMemoryFilesService
 });
 

@@ -411,6 +411,9 @@ describe('backend contract & Telegram provider', () => {
       expect(() => host.caches.loadAvatar(1, {}, 'photo_small')).toThrow(/is not registered/i);
       expect(() => host.push.isRegistered()).toThrow(/is not registered/i);
       expect(() => host.security.isLocked()).toThrow(/is not registered/i);
+      expect(() => host.state.peek()).toThrow(/is not registered/i);
+      expect(() => host.state.peekCommonSettings()).toThrow(/is not registered/i);
+      expect(() => host.state.loadCurrentAccount()).toThrow(/is not registered/i);
     } finally {
       setHostProxy(apiManagerProxy);
     }

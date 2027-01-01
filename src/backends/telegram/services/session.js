@@ -31,10 +31,6 @@ export function createSessionService(context) {
   return Object.assign(service, {
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
-    loadAllStates: () =>
-      requireTelegramProxy('session.loadAllStates').loadAllStates(),
-    loadCurrentAccountState: () =>
-      requireTelegramProxy('session.loadCurrentAccountState').loadCurrentAccountState(),
     peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
     peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
@@ -43,10 +39,6 @@ export function createSessionService(context) {
     peekPremiumPurchaseBlocked: () =>
       requireTelegramProxy('session.peekPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
     peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
-    peekPremium: () => requireTelegramRootScope('session.peekPremium').premium,
-    sendAccountState: (accountNumber, state) =>
-      requireTelegramProxy('session.sendAccountState').sendAccountState(accountNumber, state),
-    sendAllStates: (loadedStates, skipAccountNumber) =>
-      requireTelegramProxy('session.sendAllStates').sendAllStates(loadedStates, skipAccountNumber)
+    peekPremium: () => requireTelegramRootScope('session.peekPremium').premium
   });
 }

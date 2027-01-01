@@ -691,7 +691,7 @@ export class UiNotificationsManager {
         this.start();
         this.log('start');
         this.updateLocalSettings();
-        backend.settings.getState().then(() => {
+        host.state.get().then(() => {
             if (this.stopped) {
                 return;
             }
