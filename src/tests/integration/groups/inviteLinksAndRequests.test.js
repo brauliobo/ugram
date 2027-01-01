@@ -81,7 +81,7 @@ it('creates, edits, filters, inspects, revokes and deletes invite links and mana
   await user.see(`[data-testid="chat-invite-link-row-${vipLink}"]`, '2/5');
 
   // Edit VIP: initial limit reflects remaining uses (5 - 2 = 3), rename to VIP Extended
-  await user.click(`[data-testid="chat-invite-link-row-${vipLink}"] [data-testid="chat-invite-link-edit"]`);
+  await user.click(`[data-testid="chat-invite-link-row-${vipLink}"] + .ds-row__actions [data-testid="chat-invite-link-edit"]`);
   await user.see('[data-testid="edit-chat-invite-link-tab"][data-ready="true"]');
   const limitInput = await user.see('[data-testid="edit-chat-invite-link-limit"]');
   expect(limitInput.value).toBe('3');
