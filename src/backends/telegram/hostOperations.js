@@ -1,5 +1,3 @@
-import {subscribeTargetEvent} from '@/host/runtime';
-
 export default function createHostOperations(scope) {
   return {
     botStorage: Object.freeze({
@@ -28,7 +26,6 @@ export default function createHostOperations(scope) {
       setByKey: (key, value) => scope.managers.appStateManager.setByKey(key, value)
     },
     events: {
-      on: (name, listener) => subscribeTargetEvent(scope, name, listener),
       emit: (name, ...args) => scope.dispatchEvent(name, ...args),
       emitLocal: (name, ...args) => scope.dispatchEventSingle(name, ...args)
     }

@@ -1,11 +1,19 @@
-import {hostOperations} from '@/host/runtime';
+import EventListenerBase from '@helpers/eventListenerBase';
+import {hostOperations, subscribeTargetEvent} from '@/host/runtime';
 import {HOST_EVENT_NAMES} from '@/host/eventNames';
 
+const localEvents = new EventListenerBase();
 const HOST_EVENT_SET = new Set(HOST_EVENT_NAMES);
 
 function assertHostEvent(name) {
   if(!HOST_EVENT_SET.has(name)) {
     throw new Error(`Unknown host event "${name}"`);
+  }
+}
+
+export function connectHostEvents(source) {
+  for(const name of HOST_EVENT_NAMES) {
+    source.addEventListener(name, (...args) => localEvents.dispatchEvent(name, ...args));
   }
 }
 
@@ -16,7 +24,7 @@ function assertHostEvent(name) {
 export const events = Object.freeze({
   on(name, listener) {
     assertHostEvent(name);
-    return hostOperations.events.on(name, listener);
+    return subscribeTargetEvent(localEvents, name, listener);
   },
   emit(name, ...args) {
     assertHostEvent(name);
