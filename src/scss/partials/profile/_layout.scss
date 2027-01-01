@@ -33,7 +33,7 @@
       margin-bottom: var(--section-padding-bottom);
     }
 
-    &.search-empty {
+    &:has(> .search-super.hide) {
       .gradient-delimiter {
         display: none;
       }

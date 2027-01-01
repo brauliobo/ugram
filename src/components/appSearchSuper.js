@@ -762,7 +762,6 @@ export default class AppSearchSuper {
 
   toggleContainerHidden(hidden) {
     this.container.classList.toggle('hide', hidden);
-    this.container.parentElement?.classList.toggle('search-empty', hidden);
   }
 
   updateContainerHidden(changeActive = false) {
@@ -923,7 +922,6 @@ export default class AppSearchSuper {
       }
       if(this.hideEmptyTabs) {
         this.container.classList.add('hide');
-        this.container.parentElement?.classList.add('search-empty');
       }
       if(tab.type === 'chats') {
         return;
