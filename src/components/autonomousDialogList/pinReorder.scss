@@ -1,0 +1,13 @@
+.chatlist .pin-handle {
+  touch-action: none;
+  pointer-events: auto;
+  cursor: grab;
+  z-index: 1;
+}
+
+.chatlist .moving-pin {
+  z-index: 2;
+  background: var(--surface-color);
+  cursor: grabbing;
+  box-shadow: 0 2px 8px var(--border-color);
+}

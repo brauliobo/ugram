@@ -437,6 +437,18 @@ export default {
     return {_: 'messages.affectedHistory', pts, pts_count: ptsCount, offset: ids.length - page.length};
   },
 
+  'channels.reportAntiSpamFalsePositive'({channel, msg_id}, context) {
+    const chat = channelOf(context, channel);
+    if(!adminRights(chat, context.me)) return false;
+    const removal = chat.adminLogs.find(({action, user_id}) =>
+      action._ === 'channelAdminLogEventActionDeleteMessage' && action.message.id === msg_id &&
+      user_id === context.world.appConfig.telegram_antispam_user_id);
+    if(!removal) return false;
+    chat.reportedRemovals ??= new Set();
+    chat.reportedRemovals.add(msg_id);
+    return true;
+  },
+
   'channels.getAdminLog'({channel, q, events_filter, admins, max_id, min_id, limit}, context) {
     const {world, me, error} = context;
     const chat = channelOf(context, channel);

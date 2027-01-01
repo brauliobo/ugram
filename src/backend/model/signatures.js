@@ -23,6 +23,7 @@ export const MODEL_SIGNATURES = {
     isLikeGroup: ['peer?'],
     isSelf: ['peer?'],
     isRegularUser: ['peer?'],
+    isMutualContact: ['peer?'],
     isContact: ['peer?'],
     isDeleted: ['peer?'],
     isDeactivated: ['peer?'],

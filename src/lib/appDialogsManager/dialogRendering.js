@@ -415,6 +415,9 @@ export const dialogRenderingMethods = {
       const activeFilterId = dialogElement.filterId !== undefined ?
         dialogElement.filterId :
         (dialogElement.isMainList ? FOLDER_ID_ALL : this.filterId);
+      if(this.folderTags && dialogElement.filterId !== undefined) {
+        this.folderTags.render(dom, dialog, activeFilterId);
+      }
       const renderedPinnedPeerIds = this.filtersRendered?.[activeFilterId]?.filter?.pinnedPeerIds;
       const listPinnedPeerIds = this.xds?.[activeFilterId]?.filterPinnedPeerIds;
       const localPinned = isTopic || isSaved || activeFilterId === undefined || REAL_FOLDERS.has(activeFilterId) ?

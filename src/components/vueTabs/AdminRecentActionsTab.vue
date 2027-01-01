@@ -13,6 +13,7 @@ import AdminRecentActionsPeer from '@components/vueTabs/AdminRecentActionsPeer.v
 import {createAdminRecentActionsController} from '@components/vueTabs/adminRecentActionsModel';
 import {createAdminRecentActionsNavigation, createAdminRecentActionsPresentation} from '@components/vueTabs/adminRecentActionsPresentation';
 import backend from '@backend';
+import {toastNew} from '@components/toast';
 
 const props = defineProps({
   tab: {type: Object, required: true},
@@ -43,6 +44,22 @@ const snapshot = ref({
   expandedLogIds: []
 });
 const expandedFilterGroups = reactive({});
+const reports = reactive(new Set());
+
+async function reportRemoval(log) {
+  reports.add(log.id);
+  try {
+    const sent = await backend.chats.reportIncorrectRemoval(props.payload.channelId.toPeerId(true), log.filteredMessageId);
+    if(sent) {
+      toastNew({langPackKey: 'ChannelAntiSpamFalsePositiveReported'});
+      return;
+    }
+  } catch(error) {
+    console.error(error);
+  }
+  reports.delete(log.id);
+  toastNew({langPackKey: 'Error.AnError'});
+}
 
 const controller = createAdminRecentActionsController({
   payload: props.payload
@@ -208,6 +225,14 @@ Teleport(:to="props.tab.header")
         :presentation="presentation"
         @toggle="onToggleLog(item.log)"
       )
+
+      Button(
+        v-if="item.log.filteredMessageId && backend.supports('chats.admin')"
+        variant="ghost"
+        :disabled="reports.has(item.log.id)"
+        test-id="report-removal"
+        @click="reportRemoval(item.log)"
+      ) {{ t('ChannelAntiSpamReportFalsePositive') }}
 
   .admin-filter-overlay(v-if="snapshot.filtersOpen" data-testid="admin-recent-actions-filter-overlay" @click.self="controller.closeFilters()")
     .admin-filter-container

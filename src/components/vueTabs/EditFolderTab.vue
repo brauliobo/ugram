@@ -6,6 +6,7 @@ import Icon from '@/vue/common/display/Icon.vue';
 import {toastNew} from '@components/toast';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
+import {DEFAULT_DIALOG_COLORS_FG} from '@helpers/peerColorPalette';
 import FolderIconPicker from '@components/vueTabs/FolderIconPicker.vue';
 import {createEditFolderController} from '@components/vueTabs/editFolderModel';
 import {mountLegacyAnimation} from '@components/vueTabs/legacyAnimation';
@@ -259,6 +260,27 @@ div.edit-folder-tab(data-testid="edit-folder-tab" :data-ready="snapshot.isReady"
                 @update:model-value="setEmoticon"
               )
               .folder-name-host(ref="nameInputHost")
+            template(v-if="backend.supports('dialogs.folderTags') && backend.session.peekPremium()")
+              .sidebar-left-h2.sidebar-left-section-name {{ t('FilterTagColor') }}
+              .folder-tag-colors
+                button.folder-tag-color(
+                  v-for="(_, index) in DEFAULT_DIALOG_COLORS_FG"
+                  :key="index"
+                  type="button"
+                  :aria-label="t('FilterTagColor') + ' ' + (index + 1)"
+                  :aria-pressed="snapshot.filter.color === index"
+                  :style="{backgroundColor: 'rgb(var(--peer-' + index + '-color-rgb))'}"
+                  @click="controller.setColor(index)"
+                )
+                  Icon(v-if="snapshot.filter.color === index" name="check")
+                button.folder-tag-color(
+                  type="button"
+                  :aria-label="t('FilterTagNoColor')"
+                  :aria-pressed="snapshot.filter.color === undefined"
+                  @click="controller.setColor(undefined)"
+                )
+                  Icon(name="close")
+
 
     section.sidebar-left-section-container.folder-list.folder-list-included(data-testid="edit-folder-included")
       .sidebar-left

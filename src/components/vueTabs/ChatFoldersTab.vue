@@ -1,4 +1,6 @@
 <script setup>import {nextTick, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
+import Switch from '@/vue/common/inputs/Switch.vue';
+import {toastNew} from '@components/toast';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import {getIconForFilter} from '@components/sidebarLeft/foldersSidebarContent/utils';
@@ -21,6 +23,18 @@ const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const languageVersion = ref(0);
 const isPremium = ref(backend.session.peekPremium());
+const tagsEnabled = ref(false);
+const changingTags = ref(false);
+async function toggleTags(enabled) {
+    changingTags.value = true;
+    try {
+        await backend.folders.setTagsEnabled(enabled);
+    } catch{
+        toastNew({langPackKey: 'Error.AnError'});
+    } finally {
+        changingTags.value = false;
+    }
+}
 const visibleFolders = shallowRef([]);
 const snapshot = shallowRef({
     folders: [],
@@ -142,6 +156,10 @@ async function loadAnimation() {
     }
 }
 onMounted(() => {
+    if(backend.supports('dialogs.folderTags')) {
+        subscribeToRootScopeEvent(BACKEND_EVENTS.FOLDER_TAGS, (value) => { tagsEnabled.value = value; }, lifecycle);
+        void backend.folders.getTagsEnabled().then((value) => { tagsEnabled.value = value; });
+    }
     props.tab.container.classList.add('chat-folders-container');
     props.tab.scrollable.container.classList.add('chat-folders');
     controller = createChatFoldersController({
@@ -278,6 +296,15 @@ div.chat-folders-tab(data-testid="chat-folders-tab" :data-ready="snapshot.isRead
       .sidebar-left-section
         .sidebar-left-section-content
           .sidebar-left-h2.sidebar-left-section-name {{ t('FiltersView') }}
+          Switch.folder-tag-toggle(
+            v-if="isPremium && backend.supports('dialogs.folderTags')"
+            :checked="tagsEnabled"
+            :aria-label="t('FilterShowTags')"
+            :disabled="changingTags"
+            test-id="folder-tags"
+            @change="toggleTags"
+          )
+            span {{ t('FilterShowTags') }}
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
               .row-title

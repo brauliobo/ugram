@@ -1,6 +1,8 @@
 import {createManagerService} from '../transport';
 
 export const foldersBindings = Object.freeze({
+  getTagsEnabled: ['filtersStorage', 'getTagsEnabled'],
+  setTagsEnabled: ['appMessagesManager', 'toggleDialogFilterTags'],
   checkInvite: ['filtersStorage', 'checkChatlistInvite'],
   create: ['filtersStorage', 'createDialogFilter', ({folder, prepend}) => [folder, prepend]],
   deleteInvite: ['filtersStorage', 'deleteExportedInvite'],

@@ -298,6 +298,7 @@ function errorMessage(error) {
 async function resolveAccountPeerTargets({personalChats, groups, channels}) {
   if(!personalChats && !groups && !channels) return [];
   const targets = new Map();
+  const groupIds = [];
   for(const folderId of [FOLDER_ID_ALL, FOLDER_ID_ARCHIVE]) {
     const indexKey = backend.model.dialog.getIndexKey(folderId);
     let cursor;
@@ -308,10 +309,29 @@ async function resolveAccountPeerTargets({personalChats, groups, channels}) {
         const selected = backend.model.peer.isUser(peer) ? personalChats :
           backend.model.peer.isBroadcastChannel(peer) ? channels :
           (backend.model.peer.isChat(peer) || backend.model.peer.isMegagroup(peer)) && groups;
+        if(groups && backend.model.peer.isChat(peer)) groupIds.push(peerId);
         if(selected) targets.set(peerId, {peerId, title: backend.model.peer.title(peer)});
       }
       if(isEnd || !dialogs.length) break;
       cursor = backend.model.dialog.getIndex(dialogs.at(-1), indexKey);
+    }
+  }
+  if(groupIds.length) {
+    for(const group of await backend.account.getExportGroups(groupIds)) {
+      targets.get(group.id.toPeerId(true)).title = backend.model.peer.title(group);
+    }
+  }
+  if(groups || channels) {
+    let offset = 0;
+    while(true) {
+      const {items, done} = await backend.account.getFormerChats(offset);
+      for(const peer of items) {
+        if(backend.model.peer.isMegagroup(peer) ? !groups : !channels) continue;
+        const peerId = peer.id.toPeerId(true);
+        targets.set(peerId, {peerId, title: backend.model.peer.title(peer), ownOnly: true});
+      }
+      if(done) break;
+      offset += items.length;
     }
   }
   return [...targets.values()];
@@ -382,7 +402,7 @@ export function createExportDataController({state}) {
     state.accountSections[key] = Boolean(enabled);
   }
 
-  async function fetchPeerMessages(peerId, fromUnix, toUnix, onPageFetched) {
+  async function fetchPeerMessages({peerId, ownOnly}, fromUnix, toUnix, onPageFetched) {
     const collected = [];
     const seen = new Set();
     let offsetId = 0;
@@ -391,6 +411,7 @@ export function createExportDataController({state}) {
       if(cancelled || disposed) break;
       const result = await backend.account.getExportHistory({
         peerId,
+        ownOnly,
         limit: pageLimit,
         offsetId,
         offsetDate: page === 0 && toUnix ? toUnix : 0
@@ -509,7 +530,7 @@ export function createExportDataController({state}) {
         if(target.peerId === undefined || target.peerId === null) continue;
 
         setProgress(Math.round((index / totalTargets) * fetchMaxPercent), 100, 'fetching');
-        const rawMessages = await fetchPeerMessages(target.peerId, fromUnix, toUnix, (count) => {
+        const rawMessages = await fetchPeerMessages(target, fromUnix, toUnix, (count) => {
           state.exportedMessagesCount = totalMessages + count;
           const fractional = Math.min(0.9, count / Math.max(count + pageLimit, 1));
           setProgress(Math.round(((index + fractional) / totalTargets) * fetchMaxPercent), 100, 'fetching');

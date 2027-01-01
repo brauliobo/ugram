@@ -1,4 +1,5 @@
 <script setup>
+import ReviewAllRequests from '@components/vueTabs/ReviewAllRequests.vue';
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {formatDate} from '@helpers/date';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
@@ -26,6 +27,7 @@ const snapshot = ref({
   query: ''
 });
 const search = ref('');
+const failed = ref(false);
 const isBroadcast = ref(false);
 const languageVersion = ref(0);
 let unsubscribe;
@@ -62,13 +64,14 @@ function onSearchInput(value) {
 
 const controller = createChatRequestsController({
   chatId: props.chatId,
-  onError: (error) => console.error('chat requests error', error)
+  onError: () => { failed.value = true; }
 });
 
 onMounted(() => {
   props.tab.container.classList.add('edit-peer-container', 'chat-members-container', 'chat-requests-container');
   props.tab.title.replaceChildren(document.createTextNode(t('MemberRequests')));
   unsubscribe = controller.subscribe((nextSnapshot) => {
+    if(nextSnapshot.isLoading || nextSnapshot.actionPeerId !== undefined) failed.value = false;
     snapshot.value = nextSnapshot;
   });
   const onClose = () => {
@@ -104,6 +107,8 @@ Stack.chat-requests-tab(gap="sm" data-testid="chat-requests-tab")
       :aria-label="t('SearchPlaceholder')"
       @update:model-value="onSearchInput"
     )
+  StateBlock(v-if="failed" kind="error" :message="t('Error.AnError')" test-id="review-error")
+  ReviewAllRequests(:snapshot="snapshot" @review="controller.reviewAll")
   Stack.chat-requests-list(gap="xs" data-testid="chat-requests-list-container")
     Row(
       v-for="row in snapshot.rows"

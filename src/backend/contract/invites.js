@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const invitesContract = defineDomainContract({
   domain: 'invites',
   methods: {
+    reviewAll: command({feature: 'chats.invites', params: ['{peerId, approved, link?}']}),
+    getLink: query({feature: 'chats.invites', params: ['peerId', 'link'], returns: 'Invite'}),
     check: query({feature: 'chats.invites'}),
     delete: command({feature: 'chats.invites'}),
     deleteAllRevoked: command({feature: 'chats.invites'}),

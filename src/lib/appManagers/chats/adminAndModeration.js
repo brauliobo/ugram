@@ -360,7 +360,8 @@ export class ChatsAdminAndModerationMixin {
       .then(this.onChatUpdated.bind(this, id));
   }
 
-  fetchAdminLogs({channelId, offsetId, search, flags, admins, limit}) {
+  async fetchAdminLogs({channelId, offsetId, search, flags, admins, limit}) {
+    const {telegram_antispam_user_id: filterId} = await this.apiManager.getAppConfig();
     return this.apiManager.invokeApiSingleProcess({
       method: 'channels.getAdminLog',
       params: {
@@ -379,7 +380,11 @@ export class ChatsAdminAndModerationMixin {
         this.appUsersManager.saveApiUsers(result.users);
         this.appChatsManager.saveApiChats(result.chats);
         const storage = this.appMessagesManager.getLogsMessagesStorage(channelId.toPeerId(true));
-        for(const {action} of result.events) {
+        for(const event of result.events) {
+          const {action} = event;
+          if(action._ === 'channelAdminLogEventActionDeleteMessage' && event.user_id === Number(filterId)) {
+            event.filteredMessageId = action.message.id;
+          }
           const messages = [action.message, action.prev_message, action.new_message].filter(Boolean);
           if(messages.length) this.appMessagesManager.saveMessages(messages, {storage});
         }

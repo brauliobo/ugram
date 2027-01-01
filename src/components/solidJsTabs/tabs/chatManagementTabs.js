@@ -308,7 +308,8 @@ function openChatInviteEditor(slider, chatId, invite, onFinish) {
   return editor.open({chatId, invite});
 }
 
-function openChatInviteDetail(slider, chatId, chatInvite, onChanged) {
+async function openChatInviteDetail(slider, chatId, {link}, onChanged) {
+  const chatInvite = await backend.invites.getLink(chatId.toPeerId(true), link);
   const detail = slider.createTab(AppChatInviteLinkTab);
   const actions = {
     editLink: () => {
@@ -335,6 +336,7 @@ function openChatInviteDetail(slider, chatId, chatInvite, onChanged) {
   return detail.open({
     chatId,
     chatInvite,
+    onUpdate: onChanged,
     menuButtons: [],
     actions
   });

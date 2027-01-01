@@ -166,6 +166,7 @@ it('creates, edits, filters, inspects, revokes and deletes invite links and mana
     (params) => params.peer.channel_id === hall.id && params.user_id.user_id === dave.id
   );
   expect(failedApprove.error?.type).toBe('USER_ALREADY_PARTICIPANT');
+  await user.see('[data-testid="review-error"]', 'An error occurred');
   await user.see(`[data-testid="chat-request-row-${dave.id}"]`);
   await user.see(`[data-testid="chat-request-add-${dave.id}"]:not([disabled])`);
 

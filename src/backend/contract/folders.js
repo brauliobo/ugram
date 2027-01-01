@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const foldersContract = defineDomainContract({
   domain: 'folders',
   methods: {
+    getTagsEnabled: query({feature: 'dialogs.folderTags', returns: 'boolean'}),
+    setTagsEnabled: command({feature: 'dialogs.folderTags', params: ['enabled']}),
     checkInvite: query({feature: 'dialogs.folders'}),
     create: command({feature: 'dialogs.folders', params: ['{folder, prepend?}'], returns: 'Folder'}),
     deleteInvite: command({feature: 'dialogs.folders'}),

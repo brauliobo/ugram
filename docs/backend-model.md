@@ -278,6 +278,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `user.pFlags.self` | `backend.model.peer.isSelf` | `boolean` |
 | `user` and not `bot`, `deleted`, or `support` | `backend.model.peer.isRegularUser` | `boolean` |
 | `user.pFlags.contact` | `backend.model.peer.isContact` | `boolean` |
+| `user.pFlags.mutual_contact` | `backend.model.peer.isMutualContact` | `boolean` |
 | `user.pFlags.deleted` | `backend.model.peer.isDeleted` | `boolean` |
 | `chat.pFlags.deactivated` | `backend.model.peer.isDeactivated` | `boolean` |
 | `peer.pFlags.creator` | `backend.model.peer.isCreator` | `boolean` |

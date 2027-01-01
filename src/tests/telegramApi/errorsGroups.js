@@ -1,5 +1,10 @@
 /** Documented errors of the group and channel methods (core.telegram.org/method/<name>). */
 export const GROUP_ERRORS = {
+  'messages.checkHistoryImport': {IMPORT_FORMAT_UNRECOGNIZED: 400},
+  'messages.checkHistoryImportPeer': {CHAT_ADMIN_REQUIRED: 400, USER_NOT_MUTUAL_CONTACT: 400},
+  'messages.initHistoryImport': {CHAT_ADMIN_REQUIRED: 400, USER_NOT_MUTUAL_CONTACT: 400, IMPORT_FILE_INVALID: 400},
+  'messages.uploadImportedMedia': {IMPORT_ID_INVALID: 400, MEDIA_INVALID: 400},
+  'messages.startHistoryImport': {IMPORT_ID_INVALID: 400},
   'messages.createChat': {
     CHAT_ID_GENERATE_FAILED: 500,
     CHAT_INVALID: 400,

@@ -1,6 +1,7 @@
 import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} from '../transport';
 
 export const dialogsBindings = Object.freeze({
+  movePin: ['appMessagesManager', 'movePinnedDialog'],
   get: ['dialogsStorage', 'getAnyDialog', ({peerId, threadId} = {}) => [peerId, threadId]],
   list: ['dialogsStorage', 'list'],
   setMute: ['appMessagesManager', 'setMute'],

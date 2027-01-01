@@ -145,6 +145,11 @@ export function createEditFolderController(options) {
             validationError = undefined;
             emit();
         },
+        setColor(color) {
+            if(color === undefined) delete filter.color;
+            else filter.color = color;
+            emit();
+        },
         setEmoticon(emoticon) {
             const normalized = normalizeFolderEmoticon(emoticon);
             if(normalized) {

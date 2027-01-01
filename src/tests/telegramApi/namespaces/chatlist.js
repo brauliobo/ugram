@@ -121,6 +121,11 @@ export default {
     return true;
   },
 
+  'messages.getDialogUnreadMarks'(_, {world, me}) {
+    return [...world.account(me).dialogs.values()].filter((state) => state.unreadMark)
+    .map(({peer}) => ({_: 'dialogPeer', peer}));
+  },
+
   'messages.markDialogUnread'({pFlags, peer}, context) {
     const target = dialogPeer(context, peer);
     setUnreadMark(context.world, context.me, target, !!pFlags?.unread);

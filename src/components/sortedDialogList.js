@@ -5,6 +5,8 @@ import {createDeferredSortedVirtualList} from '@components/deferredSortedVirtual
 import {attachCommunityChildBadge} from '@components/communities/communityDialog';
 import {getDialog} from '@stores/dialogs';
 import backend from '@backend';
+import {REAL_FOLDERS} from '@backend/constants';
+import {bindPinReorder} from '@components/autonomousDialogList/pinReorder';
 export default class SortedDialogList {
     constructor(options) {
         this.totalCount = 0;
@@ -89,6 +91,10 @@ export default class SortedDialogList {
         });
         this.list = this.virtualList.list;
         this.list.classList.add('chatlist', 'virtual-chatlist');
+        const saved = this.virtualFilterId === backend.session.peekMyId();
+        if(backend.supports('dialogs.reorder') && (saved || REAL_FOLDERS.has(this.filterId))) {
+            bindPinReorder(this.list, saved ? this.virtualFilterId : this.filterId, saved);
+        }
     }
     async getIndexForKey(key, dialog) {
             var _a;

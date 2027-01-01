@@ -3,6 +3,8 @@ import {defineDomainContract, command, query} from './declare';
 export const chatsContract = defineDomainContract({
   domain: 'chats',
   methods: {
+    reportIncorrectRemoval: command({feature: 'chats.admin', params: ['peerId', 'messageId'], returns: 'boolean'}),
+    getOnlineCount: query({feature: 'chats.groups', params: ['peerId'], returns: 'number'}),
     addMembers: command({feature: 'chats.groups', params: ['{peerId, memberIds, historyLimit?}'], returns: 'MissingInvitee[]'}),
     canTransferOwnership: query({feature: 'chats.admin'}),
     clearMemberRestrictions: command({feature: 'chats.admin', params: ['peerId', 'member'], returns: 'void'}),

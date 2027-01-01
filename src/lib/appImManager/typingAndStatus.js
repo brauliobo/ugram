@@ -226,13 +226,22 @@ export const typingAndStatusMethods = {
       };
     }
     const subtitle = getChatMembersString(chatId, peer, !chatFull, chatFull);
-    const onlines = backend.model.peer.onlineCount(chatFull);
-    const withOnlines = onlines > 1 ? (() => {
+    const largeGroup = backend.supports('chats.groups') && backend.model.peer.isMegagroup(peer) &&
+      (chatFull ? backend.model.peer.participantsCount(chatFull) : backend.model.peer.reportedParticipantsCount(peer)) > 100;
+    if(largeGroup) {
+      const result = backend.chats.getOnlineCount(peerId).then((count) => this.withOnlineCount(subtitle, count));
+      return {cached: false, result};
+    }
+    return {cached: true, result: Promise.resolve(this.withOnlineCount(subtitle, backend.model.peer.onlineCount(chatFull)))};
+  },
+
+  withOnlineCount(subtitle, onlines) {
+    if(onlines > 1) {
       const span = document.createElement('span');
       span.append(...join([subtitle, i18n('OnlineCount', [numberThousandSplitter(onlines)])], false));
       return span;
-    })() : subtitle;
-    return {cached: true, result: Promise.resolve(withOnlines)};
+    }
+    return subtitle;
   },
 
   async getUserStatus(userId, ignoreSelf) {

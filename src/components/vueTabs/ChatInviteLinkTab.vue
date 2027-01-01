@@ -1,4 +1,6 @@
 <script setup>
+import ReviewAllRequests from '@components/vueTabs/ReviewAllRequests.vue';
+import {toastNew} from '@components/toast';
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef} from 'vue';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {formatFullSentTime} from '@helpers/date';
@@ -9,7 +11,7 @@ import Row from '@/vue/common/layout/Row.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
-import {createChatInviteLinkController} from '@components/vueTabs/inviteLinksModel';
+import {createChatRequestsController} from '@components/vueTabs/chatRequestsModel';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 const props = defineProps({
@@ -29,10 +31,11 @@ function t(key, args) {
     languageVersion.value;
     return i18nAdapter.t(key, args);
 }
-const controller = createChatInviteLinkController({
-    payload: props.payload,
-    navigation: props.navigation,
-    onError: (error) => console.error('chat invite link error', error)
+const controller = createChatRequestsController({
+    chatId: props.payload.chatId,
+    invite: props.payload.chatInvite,
+    onUpdate: props.payload.onUpdate,
+    onError: () => toastNew({langPackKey: 'Error.AnError'})
 });
 const isRequested = computed(() => !!props.payload.chatInvite.requested);
 const adminPeerId = computed(() => backend.model.chatInvite.linkDetails(props.payload.chatInvite)?.adminPeerId);
@@ -52,7 +55,7 @@ function openPeer(peerId) {
 }
 function copyLink() {
     copyTextToClipboard(props.payload.chatInvite.link);
-    void import('@components/toast').then(({toastNew}) => toastNew({langPackKey: 'LinkCopied'}));
+    toastNew({langPackKey: 'LinkCopied'});
 }
 function shareLink() {
     var _a;
@@ -152,8 +155,9 @@ div.chat-invite-link-tab(data-testid="chat-invite-link-tab")
       :aria-label="t('SearchPlaceholder')"
       @update:model-value="search"
     )
+  ReviewAllRequests(v-if="isRequested" :snapshot="snapshot" @review="controller.reviewAll")
   .sidebar-left-section-container(v-if="snapshot.rows.length || snapshot.isLoading || isRequested")
-    SectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [payload.chatInvite.requested || payload.chatInvite.usage || 0])")
+    SectionHeader(:title="t(isRequested ? 'JoinRequests' : 'PeopleJoined', [snapshot.total])")
     .sidebar-left-section-content
       Row.chat-invite-importer-row(
         v-for="row in snapshot.rows"
