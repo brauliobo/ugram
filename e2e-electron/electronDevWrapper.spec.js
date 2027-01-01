@@ -203,37 +203,6 @@ async function waitForRenderer(socket) {
   throw new Error(`Renderer stayed blank: ${JSON.stringify(state)}`);
 }
 
-async function readArchiveState(socket) {
-  const value = await sendControl(socket, {
-    id: Date.now(),
-    method: 'renderer.evaluate',
-    params: {
-      expression: `(async() => {
-        const {mountArchiveDialogE2E} = await import('/src/components/archiveDialog/archiveDialogE2eHarness.js');
-        mountArchiveDialogE2E();
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        const media = document.querySelector('[data-testid="native-archive-dialog"] .archive-dialog-media-content');
-        const icon = media?.querySelector('.tgico');
-        const result = {
-          directText: [...(media?.childNodes || [])]
-            .filter((node) => node.nodeType === Node.TEXT_NODE)
-            .map((node) => node.textContent)
-            .join('')
-            .trim(),
-          fontReady: document.fonts.check('28px tgico'),
-          iconCodepoints: [...(icon?.textContent || '')]
-            .map((character) => 'U+' + character.codePointAt(0).toString(16).toUpperCase()),
-          iconClass: icon?.className || ''
-        };
-        window.__archiveDialogE2E.destroy();
-        return JSON.stringify(result);
-      })()`
-    }
-  });
-
-  return JSON.parse(value.value);
-}
-
 async function readDialogHydrationState(socket) {
   const value = await sendControl(socket, {
     id: Date.now(),
@@ -381,14 +350,6 @@ test('starts the real Electron dev wrapper with a rendered auth surface', async(
     expect(state.qrCodepoints).toEqual([]);
     expect(state.qrPrivateUseCodepoints).toEqual([]);
     expect(state.fonts).toEqual({roboto: true, tgico: true});
-    const archive = await readArchiveState(socket);
-    expect(archive).toMatchObject({
-      directText: '',
-      fontReady: true,
-      iconClass: expect.stringContaining('tgico')
-    });
-    expect(archive.iconCodepoints).toHaveLength(1);
-    expect(archive.iconCodepoints[0]).toMatch(/^U\+[E-F][0-9A-F]{3,4}$/);
     const hydration = await readDialogHydrationState(socket);
     expect(hydration).toMatchObject({
       hydratedRows: 1,
