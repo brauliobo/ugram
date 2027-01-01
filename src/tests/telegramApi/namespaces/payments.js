@@ -72,7 +72,6 @@ export default {
     };
   },
 
-<<<<<<< HEAD
   'payments.getPremiumGiftCodeOptions'() {
     return [
       {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 3, currency: 'USD', amount: 1199},
@@ -722,16 +721,5 @@ export default {
     const clean = number.replace(/\s+/g, '');
     const title = clean.startsWith('4') ? 'Visa' : clean.startsWith('5') ? 'Mastercard' : 'Bank Card';
     return {_: 'payments.bankCardData', title, open_urls: []};
-=======
-  'payments.getStarsStatus'(params) {
-    const isTon = !!params?.pFlags?.ton;
-    return {
-      _: 'payments.starsStatus',
-      pFlags: {},
-      balance: isTon ? {_: 'starsTonAmount', amount: '0'} : {_: 'starsAmount', amount: '0', nanos: 0},
-      chats: [],
-      users: []
-    };
->>>>>>> 7bea01efb (tests: media: add Settings RPC handlers and failNext predicate)
   }
 };
