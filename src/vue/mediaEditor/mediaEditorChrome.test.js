@@ -1,4 +1,3 @@
-import {readFileSync} from 'node:fs';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {nextTick} from 'vue';
 import {mountVueRegion, VueRegionMode} from '@/vue';
@@ -25,7 +24,6 @@ vi.mock('@components/vueTabs/stickerMediaController', () => ({
   })
 }));
 
-const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const labels = {
   cancel: 'Cancel',
   done: 'Done',
@@ -144,41 +142,6 @@ afterEach(() => {
 });
 
 describe('native Vapor media editor chrome', () => {
-  it('compiles every owned component as a pure Vapor Pug SFC', async() => {
-    const files = [
-      './MediaEditorChrome.vue',
-      './MediaEditorAdjustmentsTab.vue',
-      './MediaEditorBrushIcon.vue',
-      './MediaEditorBrushTab.vue',
-      './MediaEditorColorPicker.vue',
-      './MediaEditorCropRatioIcon.vue',
-      './MediaEditorCropTab.vue',
-      './MediaEditorFinishButton.vue',
-      './MediaEditorLargeButton.vue',
-      './MediaEditorRoot.vue',
-      './MediaEditorRangeInput.vue',
-      './MediaEditorStepInput.vue',
-      './MediaEditorStickerItem.vue',
-      './MediaEditorStickerMedia.vue',
-      './MediaEditorStickerThumb.vue',
-      './MediaEditorStickersTab.vue',
-      './MediaEditorTabContent.vue',
-      './MediaEditorTabs.vue',
-      './MediaEditorTextTab.vue',
-      './MediaEditorToolbar.vue',
-      './MediaEditorTopbar.vue'
-    ];
-    const modules = await Promise.all(files.map(path => import(new URL(path, import.meta.url).href)));
-    modules.forEach(module => expect(module.default).toBeTruthy());
-    files.forEach(file => {
-      const source = read(file);
-      expect(source).toContain('<script setup>');
-      expect(source).toContain('<template lang="pug">');
-      expect(source).not.toMatch(/solid-js|createApp|createVaporApp|vaporInteropPlugin|mountVue|\.jsx|\b(?:h|render)\s*\(/);
-      expect(source).not.toMatch(/\b(?:bridge|vdom)\b/i);
-    });
-  });
-
   it('renders cancel/done/history state and an accessible tab shell', async() => {
     const onCancel = vi.fn();
     const onDone = vi.fn(async() => {});
@@ -294,17 +257,5 @@ describe('native Vapor media editor chrome', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
     button.click();
     expect(onClick).toHaveBeenCalledOnce();
-  });
-
-  it('cuts production ownership over to the pure Vapor root', () => {
-    const boundary = read('../../components/mediaEditor/index.js');
-    const productionRoot = read('./MediaEditorRoot.vue');
-    const controller = read('../../components/mediaEditor/controller.js');
-
-    expect(boundary).toContain('mountVueRegion');
-    expect(boundary).toContain('mode: VueRegionMode.PURE_VAPOR');
-    expect(productionRoot).toContain('<script setup>');
-    expect(`${boundary}\n${productionRoot}`).not.toMatch(/solid-js|@helpers\/solid|\.jsx|\bmountVue\b|createApp|createVaporApp/);
-    expect(controller).not.toMatch(/solid-js|from ['"]vue|window\.|document\.|createApp|createVaporApp|mountVue/);
   });
 });

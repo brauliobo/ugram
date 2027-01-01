@@ -52,6 +52,7 @@ test('V04: download files, retry failed download, jump to chat, set auto-downloa
   await retryBtn.click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe('release_bundle.zip');
+  await download.path();
   await downloadsTab.getByTestId('downloads-filter-completed').click();
   await expect(item).toContainText('Completed');
 
@@ -60,6 +61,7 @@ test('V04: download files, retry failed download, jump to chat, set auto-downloa
   await expect(item).toBeVisible();
   await item.getByTestId('downloads-show-in-chat-btn').click();
   await expect(page.locator('.chat.active .bubble', {hasText: 'release_bundle.zip'})).toBeVisible();
+  await expect(page.locator('#column-left .settings-container')).toHaveCount(0);
 
   // Clear completed download item after verifying jump-to-chat, then inspect Data & Storage.
   settingsTab = await openSettings(page);
@@ -105,6 +107,16 @@ test('V04: download files, retry failed download, jump to chat, set auto-downloa
   await fileSizeInput.fill('0.75');
   await expect(fileTab.getByTestId('auto-download-file-size-value')).toContainText('MB');
   await page.locator('#column-left .sidebar-slider-item:has([data-testid="auto-download-file-settings"]) .sidebar-close-button').click();
+
+  // Disable automatic media download master toggle, verify peer rows disable, then re-enable.
+  const autoDownloadToggle = dataRoot.getByTestId('data-storage-auto-download-toggle');
+  const autoDownloadRow = dataRoot.getByTestId('data-storage-auto-download').locator('.row-clickable').first();
+  await expect(autoDownloadToggle).toBeChecked();
+  await autoDownloadRow.click();
+  await expect(autoDownloadToggle).not.toBeChecked();
+  await expect(dataRoot.getByTestId('data-storage-photos')).toHaveAttribute('aria-disabled', 'true');
+  await autoDownloadRow.click();
+  await expect(autoDownloadToggle).toBeChecked();
 
   // Clear cached files via confirmation popup and verify quota drops to 0 B.
   await quota.getByTestId('storage-quota-clear-files').click();
