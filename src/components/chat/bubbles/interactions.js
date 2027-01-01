@@ -41,7 +41,7 @@ import {i18n} from '@lib/langPack';
 import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import {EMPTY_FULL_MID, getBubbleFullMid, splitFullMid} from '@components/chat/bubbles/shared';
 import backend from '@backend';
-import {MediaKind, MessageActionKind, ReactionKind, ReplyHeaderKind} from '@backend/model';
+import {InvoiceKind, MediaKind, MessageActionKind, ReactionKind, ReplyHeaderKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const BubblesInteractionsMixin = {
@@ -344,13 +344,16 @@ export const BubblesInteractionsMixin = {
             const buyButton = findUpClassName(target, 'is-buy');
             if(buyButton) {
                 cancelEvent(e);
+                if(!backend.supports('payments.checkout')) {
+                    return;
+                }
                 const message = this.chat.getMessage(bubbleFullMid);
                 if(!message) {
                     return;
                 }
                 const media = message.media;
                 const paidMedia = backend.model.media.kind(media) === MediaKind.PAID_MEDIA ? media : undefined;
-                const inputInvoice = await backend.payments.resolveInvoiceByPeer(message.peerId, message.mid);
+                const inputInvoice = {kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid};
                 const popup = await PopupPayment.create({
                     message: message,
                     inputInvoice,
@@ -472,9 +475,12 @@ export const BubblesInteractionsMixin = {
                     if(savedFrom) {
                         const {peerId, mid} = splitFullMid(savedFrom);
                         if(target.classList.contains('is-receipt-link')) {
+                            if(!backend.supports('payments.checkout')) {
+                                return;
+                            }
                             const message = await backend.messages.getMessageByPeer(peerId.toPeerId(), +mid);
                             if(message) {
-                                const inputInvoice = await backend.payments.resolveInvoiceByPeer(message.peerId, message.mid);
+                                const inputInvoice = {kind: InvoiceKind.MESSAGE, peerId: message.peerId, messageId: message.mid};
                                 PopupPayment.create({
                                     message: message,
                                     inputInvoice,

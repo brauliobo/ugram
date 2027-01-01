@@ -188,15 +188,17 @@ export function createLinkHandlers(processor) {
     },
 
     processInvoiceLink: (link) => {
-      return backend.payments.resolveInvoiceBySlug(link.slug).then((inputInvoice) => {
-        return backend.payments.getPaymentForm(inputInvoice).then((paymentForm) => {
-          return PopupPayment.create({inputInvoice, paymentForm});
-        }, (err) => {
-          if(err.type === 'SLUG_INVALID') {
-            toastNew({langPackKey: 'PaymentInvoiceLinkInvalid'});
-          }
-          throw err;
-        });
+      if(!backend.supports('payments.checkout')) {
+        return;
+      }
+      const inputInvoice = {kind: InvoiceKind.SLUG, slug: link.slug};
+      return backend.payments.getPaymentForm(inputInvoice).then((paymentForm) => {
+        return PopupPayment.create({inputInvoice, paymentForm});
+      }, (err) => {
+        if(err.type === 'SLUG_INVALID') {
+          toastNew({langPackKey: 'PaymentInvoiceLinkInvalid'});
+        }
+        throw err;
       });
     },
 

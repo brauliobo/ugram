@@ -1,0 +1,48 @@
+import {boot} from '../app';
+import {peerUser} from '../chat';
+import {TelegramServer} from '../../telegramApi/server';
+import {paymentsWorld} from '../../telegramApi/world/payments';
+import {submitLocalCardFrame} from './setup';
+
+it('opens a slug invoice link directly through payments.getPaymentForm and completes checkout', async() => {
+  const server = new TelegramServer();
+  const {world} = server;
+  const pw = paymentsWorld(world);
+  const alice = world.addUser({firstName: 'Alice', phone: '15550100001'});
+  const shopBot = world.addUser({firstName: 'ShopBot', username: 'shop_bot', bot: true});
+
+  pw.addInvoiceSlug('espresso', shopBot.id, {
+    title: 'Espresso Pack',
+    description: 'Single roast 500g',
+    currency: 'USD',
+    prices: [{label: 'Espresso', amount: 1500}],
+    test: true
+  });
+
+  world.send(shopBot.id, peerUser(alice), {
+    text: 'Order here: https://t.me/$espresso',
+    entities: [{_: 'messageEntityUrl', offset: 12, length: 22}]
+  });
+
+  const {user} = await boot({server, accounts: [alice]});
+
+  await user.click('.chatlist-chat', 'ShopBot');
+  await user.see('.bubble .translatable-message', 'https://t.me/$espresso');
+  await user.click('.bubble .translatable-message a.anchor-url');
+
+  const formReq = await server.request('payments.getPaymentForm', (p) => p.invoice?._ === 'inputInvoiceSlug');
+  expect(formReq.params.invoice).toEqual({_: 'inputInvoiceSlug', slug: 'espresso'});
+
+  await user.see('[data-testid="payment-checkout-popup-content"]', 'Espresso Pack');
+  await user.see('[data-testid="payment-checkout-popup-content"] .payment-item-prices-price.is-total', '$15.00');
+
+  await user.click('[data-testid="payment-checkout-popup-content"] .payment-item-row', 'Payment method');
+  await submitLocalCardFrame(user, {title: 'Visa *4242', token: 'tok_espresso'});
+  await user.see('[data-testid="payment-checkout-popup-content"] .payment-item-row', 'Visa *4242');
+  await user.click('[data-testid="payment-checkout-submit"]');
+  await user.gone('[data-testid="payment-checkout-popup-content"]');
+
+  const payReq = await server.request('payments.sendPaymentForm', (p) => p.invoice?._ === 'inputInvoiceSlug');
+  expect(payReq.params.invoice).toEqual({_: 'inputInvoiceSlug', slug: 'espresso'});
+  await user.see('.bubble.service', '$15.00');
+});

@@ -17,8 +17,10 @@ export const SearchFilterKind = Object.freeze({
 
 export const InvoiceKind = Object.freeze({
   CHAT_INVITE_SUBSCRIPTION: 'chat_invite_subscription',
+  MESSAGE: 'message',
   PREMIUM_GIFT_CODE: 'premium_gift_code',
   PREMIUM_GIFT_STARS: 'premium_gift_stars',
+  SLUG: 'slug',
   STAR_GIFT: 'star_gift',
   STAR_GIFT_AUCTION_BID: 'star_gift_auction_bid',
   STAR_GIFT_PREPAID_UPGRADE: 'star_gift_prepaid_upgrade',

@@ -686,7 +686,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `paymentRequestedInfo` fields | `backend.model.payment.requestedInfoDetails` | `{name, email, phone, shippingAddress} \| undefined` |
 | `payments.validatedRequestedInfo` fields | `backend.model.payment.validatedInfoDetails` | `{id, shippingOptions} \| undefined` |
 | `account.tmpPassword` | `backend.model.payment.temporaryPasswordDetails` | `{tmpPassword, validUntil} \| undefined` |
-| `inputInvoiceMessage.msg_id` | `backend.model.payment.invoiceMessageId` | `number \| undefined` |
 | `payments.starsRevenueStatus` fields | `backend.model.payment.revenueStatusDetails` | `{currentBalance, availableBalance, overallRevenue, nextWithdrawalAt} \| undefined` |
 | `payments.connectedStarRefBots` / `payments.suggestedStarRefBots` items | `backend.model.payment.starRefBots` | `Array<{url, botPeerId, revenue}>` |
 | `payments.starsTransactions` history page | `backend.model.payment.starsTransactionsPage` | `{items, nextOffset}` |

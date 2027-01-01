@@ -48,8 +48,6 @@ export const paymentsContract = defineDomainContract({
     getUpgradePreview: query({feature: 'payments.gifts'}),
     launchPrepaidGiveaway: command({feature: 'payments.premium'}),
     resolveGiftOffer: query({feature: 'payments.gifts'}),
-    resolveInvoiceByPeer: query({feature: 'payments.checkout'}),
-    resolveInvoiceBySlug: query({feature: 'payments.checkout'}),
     sendPaymentForm: command({feature: 'payments.checkout'}),
     sendStarsForm: command({feature: 'payments.stars'}),
     toggleGiftHidden: command({feature: 'payments.gifts'}),

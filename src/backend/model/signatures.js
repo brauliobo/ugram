@@ -750,7 +750,6 @@ export const MODEL_SIGNATURES = {
     requestedInfoDetails: ['any?'],
     validatedInfoDetails: ['any?'],
     temporaryPasswordDetails: ['any?'],
-    invoiceMessageId: ['any?'],
     revenueStatusDetails: ['starsRevenueStatus?'],
     starRefBots: ['any?'],
     starsTransactionsPage: ['any?'],

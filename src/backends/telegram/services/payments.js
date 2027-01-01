@@ -46,8 +46,6 @@ export const paymentsBindings = Object.freeze({
   getUpgradePreview: ['appGiftsManager', 'getUpgradePreview'],
   launchPrepaidGiveaway: ['appPaymentsManager', 'launchPrepaidGiveaway', ({peerId, id, purpose}) => [peerId, id, purpose]],
   resolveGiftOffer: ['appGiftsManager', 'resolveGiftOffer'],
-  resolveInvoiceByPeer: ['appPaymentsManager', 'getInputInvoiceByPeerId'],
-  resolveInvoiceBySlug: ['appPaymentsManager', 'getInputInvoiceBySlug'],
   sendPaymentForm: ['appPaymentsManager', 'sendPaymentForm', ({invoice, formId, requestedInfoId, shippingOptionId, credentials, tipAmount}) => [invoice, formId, requestedInfoId, shippingOptionId, credentials, tipAmount]],
   sendStarsForm: ['appPaymentsManager', 'sendStarsForm'],
   toggleGiftHidden: ['appGiftsManager', 'toggleGiftHidden'],

@@ -40,6 +40,7 @@ export class PaymentsWorld {
   ledgers = new Map();
   revenues = new Map();
   invoices = new Map();
+  slugs = new Map();
   forms = new Map();
   receipts = new Map();
   paidMedia = new Map();
@@ -275,7 +276,7 @@ export class PaymentsWorld {
     if(savedInfo) state.savedInfo = savedInfo;
   }
 
-  addInvoiceMessage(botId, peer, {
+  createInvoiceEntry(botId, {
     title,
     description,
     currency = 'USD',
@@ -291,34 +292,11 @@ export class PaymentsWorld {
     suggestedTipAmounts,
     termsUrl,
     providerId,
-    url = 'about:blank',
-    buttonText = 'Pay'
+    url = 'about:blank'
   }) {
-    const totalAmount = prices.reduce((sum, item) => sum + Number(item.amount), 0);
-    const media = {
-      _: 'messageMediaInvoice',
-      pFlags: {
-        ...(shippingAddressRequested && {shipping_address_requested: true}),
-        ...(test && {test: true})
-      },
-      title,
-      description,
-      currency,
-      total_amount: totalAmount,
-      start_param: `inv_${this.nextId++}`
-    };
-    const replyMarkup = {
-      _: 'replyInlineMarkup',
-      rows: [{
-        _: 'keyboardButtonRow',
-        buttons: [{_: 'keyboardButtonBuy', text: buttonText}]
-      }]
-    };
-    const sent = this.world.send(botId, peer, {media, replyMarkup});
-    this.invoices.set(sent.message.uid, {
+    return {
       botId,
       providerId: providerId ?? botId,
-      peer: peer._ === 'peerUser' ? peerUser(botId) : peer,
       title,
       description,
       url,
@@ -343,6 +321,49 @@ export class PaymentsWorld {
         {_: 'shippingOption', id: 'standard', title: 'Standard Shipping', prices: [{_: 'labeledPrice', label: 'Standard', amount: 200}]},
         {_: 'shippingOption', id: 'express', title: 'Express Shipping', prices: [{_: 'labeledPrice', label: 'Express', amount: 500}]}
       ] : []
+    };
+  }
+
+  addInvoiceSlug(slug, botId, options) {
+    const entry = this.createInvoiceEntry(botId, options);
+    this.slugs.set(slug, entry);
+    return entry;
+  }
+
+  addInvoiceMessage(botId, peer, options) {
+    const {
+      title,
+      description,
+      currency = 'USD',
+      prices,
+      test = true,
+      shippingAddressRequested = false,
+      buttonText = 'Pay'
+    } = options;
+    const totalAmount = prices.reduce((sum, item) => sum + Number(item.amount), 0);
+    const media = {
+      _: 'messageMediaInvoice',
+      pFlags: {
+        ...(shippingAddressRequested && {shipping_address_requested: true}),
+        ...(test && {test: true})
+      },
+      title,
+      description,
+      currency,
+      total_amount: totalAmount,
+      start_param: `inv_${this.nextId++}`
+    };
+    const replyMarkup = {
+      _: 'replyInlineMarkup',
+      rows: [{
+        _: 'keyboardButtonRow',
+        buttons: [{_: 'keyboardButtonBuy', text: buttonText}]
+      }]
+    };
+    const sent = this.world.send(botId, peer, {media, replyMarkup});
+    this.invoices.set(sent.message.uid, {
+      ...this.createInvoiceEntry(botId, options),
+      peer: peer._ === 'peerUser' ? peerUser(botId) : peer
     });
     return sent.message;
   }

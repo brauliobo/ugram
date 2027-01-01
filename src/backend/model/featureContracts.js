@@ -454,7 +454,7 @@ export const FEATURE_MODEL = {
       undefined: [
         'amountKind', 'formKind', 'receiptKind', 'resultKind', 'transactionPeerKind', 'subscriptionUntil',
         'transactionSubscriptionPeriod', 'formDetails', 'invoiceDetails', 'requestedInfoDetails',
-        'validatedInfoDetails', 'temporaryPasswordDetails', 'invoiceMessageId', 'revenueStatusDetails', 'starRefBots',
+        'validatedInfoDetails', 'temporaryPasswordDetails', 'revenueStatusDetails', 'starRefBots',
         'starsTransactionsPage', 'boostsStatusDetails', 'myBoostsList', 'starsGiveawayOptionDetails',
         'premiumPromoDetails'
       ],

@@ -105,7 +105,6 @@ export default Object.freeze({
     tmpPassword: tmp.tmp_password,
     validUntil: tmp.valid_until
   },
-  invoiceMessageId: (inputInvoice) => inputInvoice?.msg_id,
   revenueStatusDetails: (status) => status && {
     currentBalance: status.current_balance,
     availableBalance: status.available_balance,
