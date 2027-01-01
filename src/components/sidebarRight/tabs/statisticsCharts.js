@@ -193,12 +193,9 @@ export function applyChartCssVars(wrapper, colors, fontFamily = FontFamily) {
   }
 }
 
-export function isEmptyGraphError(error) {
-  if(!error) return true;
-  const graphError = typeof error === 'object' && error._ && backend.model.peer.statsKind(error) === StatsKind.GRAPH_ERROR ?
-    backend.model.peer.statsGraphDetails(error).error :
-    undefined;
-  const text = typeof error === 'string' ? error : graphError ?? error.error ?? error.type ?? error.message ?? '';
+export function isEmptyGraphError(graph) {
+  if(!graph) return true;
+  const text = backend.model.peer.statsGraphDetails(graph).error || '';
   if(!text) return true;
   return EMPTY_GRAPH_ERROR_RE.test(text);
 }
@@ -277,31 +274,17 @@ function cloneRawGraphObject(raw) {
 }
 
 export function parseGraphData(statsGraph, {title, percentage = false, formatters, xOnZoom} = {}) {
-  if(!statsGraph) return null;
+  if(!statsGraph || typeof statsGraph !== 'object') return null;
   let parsed = null;
-  if(typeof statsGraph === 'string') {
+  if(Array.isArray(statsGraph.columns)) {
+    parsed = cloneRawGraphObject(statsGraph);
+  } else {
+    const {data} = backend.model.peer.statsGraphDetails(statsGraph);
+    if(typeof data !== 'string') return null;
     try {
-      parsed = JSON.parse(statsGraph);
+      parsed = JSON.parse(data);
     } catch{
       return null;
-    }
-  } else if(typeof statsGraph === 'object') {
-    if(statsGraph._ && backend.model.peer.statsKind(statsGraph) === StatsKind.GRAPH) {
-      const {data} = backend.model.peer.statsGraphDetails(statsGraph);
-      if(typeof data !== 'string') return null;
-      try {
-        parsed = JSON.parse(data);
-      } catch{
-        return null;
-      }
-    } else if(statsGraph.json && typeof statsGraph.json.data === 'string') {
-      try {
-        parsed = JSON.parse(statsGraph.json.data);
-      } catch{
-        return null;
-      }
-    } else {
-      parsed = cloneRawGraphObject(statsGraph);
     }
   }
 
@@ -374,8 +357,8 @@ export function formatPercentMetric(value) {
   };
 }
 
-export function formatPeriod(statsOrPeriod) {
-  const details = backend.model.peer.statsPeriod(statsOrPeriod);
+export function formatPeriod(period) {
+  const details = backend.model.peer.statsPeriod(period);
   if(!details || !details.minDate || !details.maxDate) return '';
   const options = {day: 'numeric', month: 'short', year: 'numeric'};
   return `${formatSystemDateTimestamp(details.minDate, options)} – ${formatSystemDateTimestamp(details.maxDate, options)}`;
@@ -575,9 +558,7 @@ export async function mountStatisticsChart({
   colors
 }) {
   const TChart = await ensureTChart();
-  const zoomToken = statsGraph && typeof statsGraph === 'object' && statsGraph._ && backend.model.peer.statsKind(statsGraph) === StatsKind.GRAPH ?
-    backend.model.peer.statsGraphDetails(statsGraph).zoomToken :
-    undefined;
+  const zoomToken = backend.model.peer.statsGraphDetails(statsGraph).zoomToken;
   const xOnZoom = zoomToken && typeof loadAsyncGraph === 'function' ? async(x) => {
     const zoomedGraph = await loadAsyncGraph(zoomToken, x, dcId);
     if(!zoomedGraph || backend.model.peer.statsKind(zoomedGraph) !== StatsKind.GRAPH) {

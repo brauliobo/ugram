@@ -78,13 +78,13 @@ function createSection(titleText, rightText) {
   return {container, body};
 }
 
-function errorText(error) {
-  const graphError = error && typeof error === 'object' && error._ && backend.model.peer.statsKind(error) === StatsKind.GRAPH_ERROR ?
-    backend.model.peer.statsGraphDetails(error).error :
-    undefined;
-  const raw = typeof error === 'string' ? error : graphError ?? error?.error ?? error?.type ?? error?.message ?? '';
-  if(!raw) return i18n('Error.AnError').textContent;
-  return raw;
+function graphErrorText(graph) {
+  return backend.model.peer.statsGraphDetails(graph).error || i18n('Error.AnError').textContent;
+}
+
+function requestErrorText(error) {
+  const raw = typeof error === 'string' ? error : error?.type || error?.message || '';
+  return raw || i18n('Error.AnError').textContent;
 }
 
 function appendOverviewMetric(parent, metric) {
@@ -445,7 +445,8 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       }
       const nextContent = document.createDocumentFragment();
 
-      const periodText = formatPeriod(stats);
+      const overview = backend.model.peer.statsOverviewDetails(stats);
+      const periodText = formatPeriod(overview.period);
       const overviewMetrics = buildOverviewMetrics(stats, {isPoll});
       if(overviewMetrics.length) {
         const overviewSection = createSection(i18n('StatisticOverview').textContent, periodText);
@@ -553,7 +554,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
             detail.dataset.graph = key;
             detail.textContent = isEmptyGraphError(graph) ?
               i18n('PollStats.NoVotes').textContent :
-              errorText(graph);
+              graphErrorText(graph);
             graphSection.body.append(detail);
             nextContent.append(graphSection.container);
           }
@@ -599,7 +600,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
                   msg.className = 'sidebar-left-section-caption';
                   msg.textContent = isEmptyGraphError(resolved) ?
                     i18n('PollStats.NoVotes').textContent :
-                    errorText(resolved);
+                    graphErrorText(resolved);
                   chartHost.append(msg);
                 } else if(isEmptyGraphError(resolved) || isResolvedError) {
                   graphSection.container.remove();
@@ -620,7 +621,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
               errBox.className = 'statistics-chart-error';
               const msg = document.createElement('div');
               msg.className = 'sidebar-left-section-caption';
-              msg.textContent = errorText(err);
+              msg.textContent = requestErrorText(err);
               const retryBtn = document.createElement('button');
               retryBtn.type = 'button';
               retryBtn.className = 'btn-primary btn-transparent primary statistics-chart-retry';
@@ -644,7 +645,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
 
       const recentPostsSection = this.renderRecentPostsSection({
         peerId,
-        items: backend.model.peer.statsOverviewDetails(stats).recentPostsInteractions,
+        items: overview.recentPostsInteractions,
         middleware
       });
       if(recentPostsSection) {
@@ -676,7 +677,7 @@ export default class AppStatisticsTab extends SliderSuperTabEventable {
       const errorSection = createSection(i18n('StatisticOverview').textContent);
       const errStatus = document.createElement('div');
       errStatus.className = 'sidebar-left-section-caption';
-      errStatus.textContent = errorText(error);
+      errStatus.textContent = requestErrorText(error);
       const retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'btn-primary btn-transparent primary';

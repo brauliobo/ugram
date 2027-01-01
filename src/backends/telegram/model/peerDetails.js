@@ -181,12 +181,9 @@ export default {
     nextLevelBoosts: status.next_level_boosts,
     boostUrl: status.boost_url
   },
-  statsPeriod: (statsOrPeriod) => {
-    const range = statsOrPeriod?._ === 'statsDateRangeDays' ? statsOrPeriod : statsOrPeriod?.period;
-    return range && {
-      minDate: range.min_date,
-      maxDate: range.max_date
-    };
+  statsPeriod: (period) => period && {
+    minDate: period.min_date,
+    maxDate: period.max_date
   },
   statsGraphDetails: (graph) => graph && {
     data: graph.json?.data,
@@ -211,6 +208,7 @@ export default {
     invitations: item.invitations
   },
   statsOverviewDetails: (stats) => stats && {
+    period: stats.period,
     followers: stats.followers,
     enabledNotifications: stats.enabled_notifications,
     viewsPerPost: stats.views_per_post,
