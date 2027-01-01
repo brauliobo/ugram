@@ -155,6 +155,8 @@ function loadDomainContracts(root, parser) {
                 }
               }
             }
+          } else if(k === 'optionalFeatures') {
+            for(const feature of extractStringArray(dProp.value)) capabilities.add(feature);
           } else if(k === 'peeks') {
             for(const p of extractStringArray(dProp.value)) peeks.add(p);
           } else if(k === 'capability') {

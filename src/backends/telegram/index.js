@@ -137,7 +137,6 @@ export const TELEGRAM_FEATURES = Object.freeze([...new Set([
   'calls.group.title',
   'calls.e2e',
   'calls.livestream',
-  'messages.editMedia',
   'localHistory'
 ])]);
 

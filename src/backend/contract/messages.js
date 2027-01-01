@@ -2,6 +2,7 @@ import {defineDomainContract, command, peek, query, subscribe} from './declare';
 
 export const messagesContract = defineDomainContract({
   domain: 'messages',
+  optionalFeatures: ['messages.editMedia'],
   methods: {
     appendChecklist: command({feature: 'messages.checklist'}),
     cancelPending: query({feature: 'polls'}),

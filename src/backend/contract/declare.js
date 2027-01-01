@@ -27,10 +27,10 @@ export function subscribe(spec = {}) {
   return declareMethod('subscribe', spec);
 }
 
-export function defineDomainContract({domain, methods}) {
+export function defineDomainContract({domain, methods, optionalFeatures = []}) {
   const frozenMethods = Object.freeze({...methods});
   const methodNames = Object.freeze(Object.keys(frozenMethods));
-  const features = Object.freeze([...new Set(methodNames.map((name) => frozenMethods[name].feature))]);
+  const features = Object.freeze([...new Set([...methodNames.map((name) => frozenMethods[name].feature), ...optionalFeatures])]);
   return Object.freeze({
     domain,
     methods: frozenMethods,
