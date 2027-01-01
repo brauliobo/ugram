@@ -2,8 +2,8 @@ import userPreferences from '@lib/userPreferences';
 
 const PREFS_NAMESPACE = 'recentForwardLists';
 const TARGETS_PREFS_NAMESPACE = 'recentForwardTargets';
-export const MAX_RECENT_FORWARD_LISTS = 8;
-export const MAX_RECENT_FORWARD_TARGETS = 24;
+const MAX_RECENT_FORWARD_LISTS = 8;
+const MAX_RECENT_FORWARD_TARGETS = 24;
 
 function readStoredLists(storage) {
   const raw = userPreferences.getNamespace(PREFS_NAMESPACE, {
@@ -68,7 +68,7 @@ function normalizeRecipientItems(items) {
   return normalized;
 }
 
-export function canonicalizeRecentForwardListId(items) {
+function canonicalizeRecentForwardListId(items) {
   const normalized = normalizeRecipientItems(items);
   return normalized.map((item) => item.key).sort().join(',');
 }
