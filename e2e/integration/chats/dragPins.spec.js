@@ -30,14 +30,14 @@ test('drags a pinned chat with a mouse and moves it back by touch', async({page,
   await page.mouse.down();
   await page.mouse.move(x, y + distance, {steps: 5});
   await page.mouse.up();
-  const position = () => row(bob.id).evaluate((el) => parseFloat(el.style.top));
-  await expect.poll(position).toBeGreaterThan(0);
+  const position = async() => (await handle.boundingBox()).y;
+  await expect.poll(position).toBe(box.y + distance);
   const client = await page.context().newCDPSession(page);
   const touch = (type, touchPoints) => client.send('Input.dispatchTouchEvent', {type, touchPoints});
   await touch('touchStart', [{x, y: y + distance}]);
   await touch('touchMove', [{x, y}]);
   await touch('touchEnd', []);
-  await expect.poll(position).toBe(0);
+  await expect.poll(position).toBe(box.y);
   const orders = telegram.requestsOf('messages.reorderPinnedDialogs');
   expect(orders.map(({params}) => params.order[0].peer.user_id)).toEqual([carol.id, bob.id]);
 });
