@@ -5,9 +5,7 @@ import {getPeerSettings} from '../world/contacts';
 import {chargeStars} from '../world/reactions';
 import {applyTodoMediaEdit} from '../world/polls';
 import {paymentsWorld} from '../world/payments';
-import {connectedBotPeerSettings} from '../world/settings';
-
-const SHORTCUT_RE = /^[a-zA-Z0-9_]{1,32}$/;
+import {adminRights, canAdminister, memberMay} from '../world/groups';
 
 const MAX_LENGTH = 4096;
 
@@ -355,6 +353,63 @@ export default {
 
   'messages.deleteMessages'({id, pFlags}, {world, me}) {
     return affected(world.delete(me, id, !!pFlags?.revoke));
+  },
+
+  'messages.forwardMessages'(params, context) {
+    const {world, me, server, error} = context;
+    const {from_peer, to_peer, id, random_id = [], top_msg_id, reply_to, pFlags} = params;
+    const fromPeer = peerOf(context, from_peer);
+    const toPeer = peerOf(context, to_peer);
+
+    const fromChat = fromPeer._ !== 'peerUser' ? world.chats.get(fromPeer.channel_id ?? fromPeer.chat_id) : undefined;
+    if(fromChat?.noforwards) {
+      throw error('CHAT_FORWARDS_RESTRICTED');
+    }
+
+    const toChat = toPeer._ !== 'peerUser' ? world.chats.get(toPeer.channel_id ?? toPeer.chat_id) : undefined;
+    if(toChat) {
+      const canWrite = toChat.kind === 'channel' ?
+        canAdminister(toChat, me, 'post_messages') :
+        (toChat.creatorId === me || !!adminRights(toChat, me) || memberMay(toChat, me, 'send_messages'));
+      if(!canWrite) {
+        throw error('CHAT_WRITE_FORBIDDEN');
+      }
+    }
+
+    const dest = top_msg_id ? {topicId: top_msg_id} : destination(world, me, toPeer, reply_to);
+    const dropAuthor = !!pFlags?.drop_author;
+    const dropCaptions = !!pFlags?.drop_media_captions;
+    const updates = [];
+    id.forEach((msgId, idx) => {
+      const source = world.message(me, fromPeer, msgId);
+      if(!source) {
+        throw error('MESSAGE_ID_INVALID');
+      }
+      if(source.noforwards) {
+        throw error('CHAT_FORWARDS_RESTRICTED');
+      }
+      let fwdFrom;
+      if(!dropAuthor) {
+        fwdFrom = source.post ?
+          {_: 'messageFwdHeader', pFlags: {}, from_id: fromPeer, channel_post: source.id, date: source.date} :
+          {_: 'messageFwdHeader', pFlags: {}, from_id: {_: 'peerUser', user_id: source.fromId}, date: source.date};
+      }
+      const text = dropCaptions && source.media ? '' : source.message;
+      const entities = dropCaptions && source.media ? undefined : source.entities;
+      const sent = world.send(me, toPeer, {
+        text,
+        entities,
+        media: source.media,
+        fwdFrom,
+        ...dest
+      });
+      const updateType = world.isChannel(toPeer) ? 'updateNewChannelMessage' : 'updateNewMessage';
+      updates.push(
+        {_: 'updateMessageID', id: sent.message.id, random_id: random_id[idx]},
+        {_: updateType, message: sent.message, pts: sent.pts, pts_count: 1}
+      );
+    });
+    return server.updates(me, updates);
   },
 
   'messages.deleteHistory'({peer, pFlags}, context) {

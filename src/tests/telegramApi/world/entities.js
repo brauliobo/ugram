@@ -69,7 +69,7 @@ export class Entities {
 
   addChat(kind, {
     title, creator, members = [], forum, username, usernames, about, mainTab, recommendations, savedGifts,
-    stargiftsAvailable, linkedPeers, peerLinkRequests, peerLinkRequestPageSize
+    stargiftsAvailable, noforwards, linkedPeers, peerLinkRequests, peerLinkRequestPageSize
   }) {
     const id = kind === 'group' ? this.nextChatId++ : this.nextChannelId++;
     const chat = {
@@ -84,6 +84,7 @@ export class Entities {
       savedGifts,
       stargiftsAvailable,
       forum,
+      noforwards: !!noforwards,
       creatorId: creator.id,
       members: new Set([creator, ...members].map((user) => user.id)),
       date: this.now,
@@ -171,7 +172,7 @@ export class Entities {
     if(chat.kind === 'group') {
       return {
         _: 'chat',
-        pFlags: {...(creator && {creator: true}), ...(left && {left: true})},
+        pFlags: {...(creator && {creator: true}), ...(left && {left: true}), ...(chat.noforwards && {noforwards: true})},
         id,
         title: chat.title,
         photo,
@@ -202,7 +203,8 @@ export class Entities {
         ...(!isMonoforum && (chat.kind === 'channel' ? {broadcast: true} : {megagroup: true})),
         ...(isMonoforum && {monoforum: true}),
         ...(chat.broadcastMessagesAllowed && {broadcast_messages_allowed: true}),
-        ...(chat.forum && {forum: true})
+        ...(chat.forum && {forum: true}),
+        ...(chat.noforwards && {noforwards: true})
       },
       id,
       access_hash: this.accessHash(viewerId, id),
