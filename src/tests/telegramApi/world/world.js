@@ -17,6 +17,7 @@ export class World extends Entities {
   now = Math.floor(Date.now() / 1000) - 3600;
   effects = {_: 'messages.availableEffects', hash: 1, effects: [], documents: []};
   accounts = new Map();
+  asyncGraphs = new Map();
   nextUid = 1;
   publish = () => {};
   files = new Files(this);

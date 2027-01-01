@@ -6,8 +6,7 @@ export function pollsOf(world) {
     state = {
       nextPollId: 900001,
       polls: new Map(),
-      byMessage: new Map(),
-      asyncGraphs: new Map()
+      byMessage: new Map()
     };
     world._contentPolls = state;
   }

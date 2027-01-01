@@ -97,7 +97,7 @@ export default {
   'stats.getPollStats'({peer, msg_id}, context) {
     pollRecordOf(context, peer, msg_id);
     const token = `poll-votes-${msg_id}`;
-    pollsOf(context.world).asyncGraphs.set(token, {
+    context.world.asyncGraphs.set(token, {
       columns: [
         ['x', 1700000000000, 1700086400000],
         ['y0', 1, 2]
@@ -112,16 +112,6 @@ export default {
         _: 'statsGraphAsync',
         token
       }
-    };
-  },
-
-  'stats.loadAsyncGraph'({token}, {world, error}) {
-    const data = pollsOf(world).asyncGraphs.get(token);
-    if(!data) throw error('GRAPH_INVALID_RELOAD');
-    return {
-      _: 'statsGraph',
-      pFlags: {},
-      json: {_: 'dataJSON', data: JSON.stringify(data)}
     };
   },
 

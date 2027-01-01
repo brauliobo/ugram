@@ -4,11 +4,61 @@ function abs(current = 0, previous = 0) {
   return {_: 'statsAbsValueAndPrev', current, previous};
 }
 
-function graph() {
-  return {_: 'statsGraph', pFlags: {}, json: {_: 'dataJSON', data: '{}'}};
+function emptyGraph() {
+  return {_: 'statsGraphError', error: 'NOT_ENOUGH_DATA'};
+}
+
+function messageGraph(world, chat) {
+  const token = `group-messages-${chat.id}`;
+  const dates = Array.from({length: 7}, (_, i) => world.now - (6 - i) * 86400);
+  const counts = dates.map((end) => chat.messages.filter((m) => !m.action && m.date > end - 86400 && m.date <= end).length);
+  world.asyncGraphs.set(token, {
+    columns: [['x', ...dates.map((date) => date * 1000)], ['y0', ...counts]],
+    types: {x: 'x', y0: 'line'},
+    names: {y0: 'Messages'},
+    colors: {y0: '#3390ec'}
+  });
+  return {_: 'statsGraphAsync', token};
 }
 
 export default {
+  'stats.loadAsyncGraph'({token}, {world, error}) {
+    const data = world.asyncGraphs.get(token);
+    if(!data) throw error('GRAPH_INVALID_RELOAD');
+    return {
+      _: 'statsGraph',
+      pFlags: {},
+      json: {_: 'dataJSON', data: JSON.stringify(data)}
+    };
+  },
+
+  'stats.getMegagroupStats'({channel}, context) {
+    const {world} = context;
+    const chat = channelOf(context, channel);
+    const messages = chat.messages.filter((message) => !message.action);
+    const posters = new Set(messages.map((message) => message.fromId));
+    return {
+      _: 'stats.megagroupStats',
+      period: {_: 'statsDateRangeDays', min_date: world.now - 7 * 86400, max_date: world.now},
+      members: abs(chat.members.size),
+      messages: abs(messages.length),
+      viewers: abs(posters.size),
+      posters: abs(posters.size),
+      growth_graph: emptyGraph(),
+      members_graph: emptyGraph(),
+      new_members_by_source_graph: emptyGraph(),
+      languages_graph: emptyGraph(),
+      messages_graph: messageGraph(world, chat),
+      actions_graph: emptyGraph(),
+      top_hours_graph: emptyGraph(),
+      weekdays_graph: emptyGraph(),
+      top_posters: [],
+      top_admins: [],
+      top_inviters: [],
+      users: []
+    };
+  },
+
   'stats.getBroadcastStats'({channel}, context) {
     const {world} = context;
     channelOf(context, channel);
@@ -23,18 +73,18 @@ export default {
       shares_per_story: abs(5, 4),
       reactions_per_story: abs(15, 10),
       enabled_notifications: {_: 'statsPercentValue', part: 75, total: 100},
-      growth_graph: graph(),
-      followers_graph: graph(),
-      mute_graph: graph(),
-      top_hours_graph: graph(),
-      interactions_graph: graph(),
-      iv_interactions_graph: graph(),
-      views_by_source_graph: graph(),
-      new_followers_by_source_graph: graph(),
-      languages_graph: graph(),
-      reactions_by_emotion_graph: graph(),
-      story_interactions_graph: graph(),
-      story_reactions_by_emotion_graph: graph(),
+      growth_graph: emptyGraph(),
+      followers_graph: emptyGraph(),
+      mute_graph: emptyGraph(),
+      top_hours_graph: emptyGraph(),
+      interactions_graph: emptyGraph(),
+      iv_interactions_graph: emptyGraph(),
+      views_by_source_graph: emptyGraph(),
+      new_followers_by_source_graph: emptyGraph(),
+      languages_graph: emptyGraph(),
+      reactions_by_emotion_graph: emptyGraph(),
+      story_interactions_graph: emptyGraph(),
+      story_reactions_by_emotion_graph: emptyGraph(),
       recent_posts_interactions: []
     };
   }
