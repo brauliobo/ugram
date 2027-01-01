@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import {BackendErrorKind} from '@backend/model';
 import backend from '@backend';
 export async function loadEditProfileData(payload) {
@@ -23,7 +24,6 @@ export function createEditProfileUsernameController(options) {
     let disposed = false;
     let timer;
     let requestVersion = 0;
-    const listeners = new Set();
     const getSnapshot = () => ({
         value,
         status,
@@ -31,10 +31,7 @@ export function createEditProfileUsernameController(options) {
         changed: value !== options.original && (value === '' || status === 'available'),
         purchaseUsername: errorKind === BackendErrorKind.HANDLE_FOR_SALE ? value : undefined
     });
-    const emit = () => {
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const clearPending = () => {
         clearTimeout(timer);
         timer = undefined;
@@ -59,11 +56,7 @@ export function createEditProfileUsernameController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         setValue(nextValue) {
             if(disposed)
                 return;
@@ -95,7 +88,7 @@ export function createEditProfileUsernameController(options) {
         dispose() {
             disposed = true;
             clearPending();
-            listeners.clear();
+            clearListeners();
         }
     };
 }
@@ -110,20 +103,12 @@ export function createEditProfileUsernamesController(options) {
     let usernames = (options.usernames || []).map(normalizeProfileUsername);
     let busyUsername;
     let disposed = false;
-    const listeners = new Set();
     const getSnapshot = () => ({usernames, busyUsername});
-    const emit = () => {
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const activeOrder = () => usernames.filter((username) => username.active).map((username) => username.username);
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         replace(nextUsernames) {
             if(disposed)
                 return;
@@ -196,7 +181,7 @@ export function createEditProfileUsernamesController(options) {
             },
         dispose() {
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
 }
@@ -257,19 +242,11 @@ export function createEditProfileConnectedBotController(initial) {
     let failed = false;
     let disposed = false;
     let requestVersion = 0;
-    const listeners = new Set();
     const getSnapshot = () => ({ bot, loaded, failed });
-    const emit = () => {
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const controller = {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         async load(source) {
                 const version = ++requestVersion;
                 loaded = false;
@@ -304,7 +281,7 @@ export function createEditProfileConnectedBotController(initial) {
         },
         dispose() {
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
     void controller.load(initial);

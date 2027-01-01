@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import { getFilterGroupsConfig } from '@components/sidebarRight/tabs/adminRecentActions/filters/config';
 import backend from '@backend';
 import {ParticipantsFilterKind} from '@backend/model';
@@ -29,7 +30,6 @@ function samePeerIds(first, second) {
 export function createAdminRecentActionsController(options) {
     const groups = getFilterGroupsConfig({ isBroadcast: options.payload.isBroadcast });
     const allFlags = groups.flatMap((group) => group.items.map((item) => item.pFlag));
-    const listeners = new Set();
     let disposed = false;
     let isReady = false;
     let isLoading = false;
@@ -70,12 +70,7 @@ export function createAdminRecentActionsController(options) {
         areAllExpanded: areAllExpanded(),
         expandedLogIds: [...expandedLogIds]
     });
-    const emit = () => {
-        if (disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const getCommittedFilters = () => {
         const flags = toAdminLogFlags(draft.selectedFlags, allFlags);
         const selectedAdmins = draft.selectedAdmins;
@@ -168,11 +163,7 @@ export function createAdminRecentActionsController(options) {
         }
     };
     const controller = {
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         getFilterGroups: () => groups,
         async load() {
                 if (disposed)
@@ -298,7 +289,7 @@ export function createAdminRecentActionsController(options) {
         dispose() {
             disposed = true;
             requestId++;
-            listeners.clear();
+            clearListeners();
         }
     };
     return controller;

@@ -52,3 +52,22 @@ export function createSnapshotAccessor(source, select = (snapshot) => snapshot, 
   };
   return accessor;
 }
+
+export function createSnapshotPublisher(getSnapshot) {
+  const listeners = new Set();
+  return {
+    subscribe(listener) {
+      listeners.add(listener);
+      listener(getSnapshot());
+      return () => listeners.delete(listener);
+    },
+    emit() {
+      if(!listeners.size) return;
+      const snapshot = getSnapshot();
+      listeners.forEach((listener) => listener(snapshot));
+    },
+    clearListeners() {
+      listeners.clear();
+    }
+  };
+}

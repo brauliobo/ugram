@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import backend from '@backend';
 import {ChatRight} from '@backend/model';
 
@@ -56,7 +57,6 @@ function getSharedFolderPeerRejection(peer) {
 }
 
 export function createSharedFolderController(options) {
-  const listeners = new Set();
   let disposed = false;
   let filter = options.payload.filter;
   let chatlistInvite = options.payload.chatlistInvite;
@@ -85,11 +85,7 @@ export function createSharedFolderController(options) {
     actionError
   });
 
-  const emit = () => {
-    if(disposed) return;
-    const snapshot = getSnapshot();
-    listeners.forEach((listener) => listener(snapshot));
-  };
+  const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
 
   const setActionState = (saving, deleting, error) => {
     isSaving = saving;
@@ -149,11 +145,7 @@ export function createSharedFolderController(options) {
 
   return {
     getSnapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      listener(getSnapshot());
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     load,
     updateFilter(nextFilter) {
       if(nextFilter.id !== filter.id) return Promise.resolve();
@@ -224,7 +216,7 @@ export function createSharedFolderController(options) {
     dispose() {
       disposed = true;
       loadRevision++;
-      listeners.clear();
+      clearListeners();
     }
   };
 }

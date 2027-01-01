@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import {join} from '@lib/langPack';
 import deepEqual from '@helpers/object/deepEqual';
 import isSameUserId from '@helpers/isSameUserId';
@@ -142,7 +143,6 @@ export function getChatAutomationSaveErrorKey(error) {
     return 'Error.AnError';
 }
 export function createChatAutomationController(options) {
-    const listeners = new Set();
     const initialState = makeInitialState(options.connectedBot);
     let state = getStateSnapshot(initialState);
     let persistedState = getStateSnapshot(initialState);
@@ -164,12 +164,7 @@ export function createChatAutomationController(options) {
     let navigationCloseRequested = false;
     const getSnapshot = () => (Object.assign(Object.assign(Object.assign({}, getStateSnapshot(state)), search), { saving,
         confirmingPermissions }));
-    const emit = () => {
-        if (disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const hasChanges = () => !sameState(state, persistedState);
     const clearSearch = () => {
         search = Object.assign(Object.assign({}, search), { searching: false, searchFinished: false, searchResults: [], unsupportedUserId: undefined, searchFailed: false });
@@ -243,11 +238,7 @@ export function createChatAutomationController(options) {
         loadBotUsername(initialState.botId, true);
     const controller = {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         hasChanges,
         updateBotQuery(query) {
             search = Object.assign(Object.assign({}, search), { query, editingBotQuery: true });
@@ -443,7 +434,7 @@ export function createChatAutomationController(options) {
             ++searchRequestId;
             if (searchTimer)
                 clearTimeout(searchTimer);
-            listeners.clear();
+            clearListeners();
         }
     };
     return controller;

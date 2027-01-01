@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import copy from '@helpers/object/copy';
 import backend from '@backend';
 const INCLUDED_CATEGORIES = [
@@ -39,7 +40,6 @@ function getInitialSelection(filter, type) {
 }
 export function createIncludedChatsController(options) {
     var _a;
-    const listeners = new Set();
     const draft = copy(options.filter);
     const initialPeerIds = new Set(getPeerIds(draft, options.type));
     let selected = getInitialSelection(draft, options.type);
@@ -52,10 +52,7 @@ export function createIncludedChatsController(options) {
             categoryKeys: selectedArray.filter((key) => !isNumericPeerKey(key))
         };
     };
-    const emit = () => {
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const peerCount = () => [...selected].filter(isNumericPeerKey).length;
     const canSelect = (key) => {
         const normalizedKey = normalizeSelectionKey(key);
@@ -109,11 +106,7 @@ export function createIncludedChatsController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         setLimit(nextLimit) {
             limit = nextLimit;
         },
@@ -122,7 +115,7 @@ export function createIncludedChatsController(options) {
         setPeerSelection,
         save,
         dispose() {
-            listeners.clear();
+            clearListeners();
         }
     };
 }

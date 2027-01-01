@@ -1,6 +1,6 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import backend from '@backend';
 export function createChatAutomationConnectionReviewController(options) {
-  const listeners = new Set();
   let reviews = options.reviewsSource.getSnapshot();
   let processing = false;
   let disposed = false;
@@ -11,12 +11,7 @@ export function createChatAutomationConnectionReviewController(options) {
     review: reviews[0],
     processing
   });
-  const emit = () => {
-    if(disposed)
-      return;
-    const snapshot = getSnapshot();
-    listeners.forEach((listener) => listener(snapshot));
-  };
+  const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
   const unsubscribe = options.reviewsSource.subscribe((nextReviews) => {
     reviews = nextReviews;
     emit();
@@ -24,11 +19,7 @@ export function createChatAutomationConnectionReviewController(options) {
 
   return {
     getSnapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      listener(getSnapshot());
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     async perform(action) {
       const review = reviews[0];
       if(!review || processing)
@@ -59,7 +50,7 @@ export function createChatAutomationConnectionReviewController(options) {
       disposed = true;
       ++actionGeneration;
       unsubscribe();
-      listeners.clear();
+      clearListeners();
     }
   };
 }

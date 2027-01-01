@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import '@helpers/peerIdPolyfill';
 import {getUserFullName} from '@helpers/peerDisplayName';
 import backend from '@backend';
@@ -17,7 +18,6 @@ function createRow(importer, users) {
     };
 }
 export function createChatRequestsController(options) {
-    const listeners = new Set();
     let rows = [];
     let isLoading = false;
     let isEnd = false;
@@ -36,10 +36,7 @@ export function createChatRequestsController(options) {
         query,
         actionPeerId
     });
-    const emit = () => {
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const load = async(nextQuery = query, forceFresh = false) => {
         if(disposed)
             return false;
@@ -95,11 +92,7 @@ export function createChatRequestsController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         load,
         loadMore() {
             return load(query);
@@ -131,7 +124,7 @@ export function createChatRequestsController(options) {
             if (disposed)
                 return;
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
 }

@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import formatBytesPure from '@helpers/formatBytesPure';
 import backend from '@backend';
 import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
@@ -198,7 +199,6 @@ export function probeAudioDurationFromFile(file) {
 }
 
 export function createRingtonesController(options) {
-  const listeners = new Set();
   let disposed = false;
   let ringtones = [];
   let limits = getRingtoneLimits();
@@ -222,11 +222,7 @@ export function createRingtonesController(options) {
     error
   });
 
-  const emit = () => {
-    if(disposed) return;
-    const snapshot = getSnapshot();
-    listeners.forEach((listener) => listener(snapshot));
-  };
+  const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
 
   const stopPreview = () => {
     if(activeAudio) {
@@ -260,11 +256,7 @@ export function createRingtonesController(options) {
 
   return {
     getSnapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      listener(getSnapshot());
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     clearError() {
       if(!error) return;
       error = undefined;
@@ -416,7 +408,7 @@ export function createRingtonesController(options) {
     dispose() {
       disposed = true;
       stopPreview();
-      listeners.clear();
+      clearListeners();
     }
   };
 }

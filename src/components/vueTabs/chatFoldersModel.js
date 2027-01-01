@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import copy from '@helpers/object/copy';
 import {mergeKeyedSuborder} from '@helpers/array/keyedOrder';
 import backend from '@backend';
@@ -46,7 +47,6 @@ function clearSuggestedPeers(filter) {
 }
 export function createChatFoldersController(options) {
     var _a;
-    const listeners = new Set();
     let disposed = false;
     let isReady = false;
     let isAdding = false;
@@ -62,12 +62,7 @@ export function createChatFoldersController(options) {
         tabsInSidebar,
         canCreateFolder
     });
-    const emit = () => {
-        if (disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const countFolderDialogs = async(filter) => {
         const {dialogs} = await backend.dialogs.list({folderId: filter.id, cachedOnly: true});
         let chats = 0;
@@ -114,11 +109,7 @@ export function createChatFoldersController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         async load() {
                 const filters = await options.payload.filters;
                 if (disposed)
@@ -205,7 +196,7 @@ export function createChatFoldersController(options) {
         },
         dispose() {
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
 }

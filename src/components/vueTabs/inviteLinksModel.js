@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import {getUserFullName} from '@helpers/peerDisplayName';
 import {inviteTitle, isActiveInvite} from '@components/vueTabs/inviteLinkSharedModel';
 import backend from '@backend';
@@ -52,7 +53,6 @@ function createImporterRows(importers, users, requested) {
     });
 }
 export function createChatInviteLinksController(options) {
-    const listeners = new Set();
     let disposed = false;
     let isLoading = false;
     let isSaving = false;
@@ -74,12 +74,7 @@ export function createChatInviteLinksController(options) {
         admins,
         error
     });
-    const emit = () => {
-        if (disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const replaceInvite = (previous, next) => {
         const replace = (items) => items.map((invite) => invite.link === previous.link ? next : invite);
         active = replace(active);
@@ -102,11 +97,7 @@ export function createChatInviteLinksController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         async load({fresh = false} = {}) {
                 if (disposed)
                     return false;
@@ -236,12 +227,11 @@ export function createChatInviteLinksController(options) {
             },
         dispose() {
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
 }
 export function createChatInviteLinkController(options) {
-    const listeners = new Set();
     let disposed = false;
     let rows = [];
     let isLoading = false;
@@ -251,12 +241,7 @@ export function createChatInviteLinkController(options) {
     let actionPeerId;
     let generation = 0;
     const getSnapshot = () => ({rows: [...rows], isLoading, isEnd, query, actionPeerId});
-    const emit = () => {
-        if(disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const load = async(nextQuery = query) => {
         if(disposed)
             return false;
@@ -304,11 +289,7 @@ export function createChatInviteLinkController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         load,
         loadMore: () => load(query),
         async toggleRequest(peerId, approved) {
@@ -334,7 +315,7 @@ export function createChatInviteLinkController(options) {
             },
         dispose() {
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
 }

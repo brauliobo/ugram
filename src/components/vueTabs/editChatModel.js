@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import {createRestrictionPermissionFields} from '@components/vueTabs/userPermissionsModel';
 import backend from '@backend';
 import {ChatReactionsKind, ChatRight, EmojiStatusKind, PeerFullKind} from '@backend/model';
@@ -156,7 +157,6 @@ export function canSaveEditChat(snapshot) {
 }
 
 export function createEditChatController(options) {
-  const listeners = new Set();
   let disposed = false;
   let isLoading = false;
   let isSaving = false;
@@ -341,13 +341,7 @@ export function createEditChatController(options) {
     };
   };
 
-  const emit = () => {
-    if(disposed) {
-      return;
-    }
-    const snapshot = getSnapshot();
-    listeners.forEach((listener) => listener(snapshot));
-  };
+  const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
 
   const updateFlags = () => {
     const channel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat) ? chat : undefined;
@@ -373,11 +367,7 @@ export function createEditChatController(options) {
 
   return {
     getSnapshot,
-    subscribe(listener) {
-      listeners.add(listener);
-      listener(getSnapshot());
-      return () => listeners.delete(listener);
-    },
+    subscribe,
     async load() {
       if(disposed) {
         return false;
@@ -698,7 +688,7 @@ export function createEditChatController(options) {
     },
     dispose() {
       disposed = true;
-      listeners.clear();
+      clearListeners();
     }
   };
 }

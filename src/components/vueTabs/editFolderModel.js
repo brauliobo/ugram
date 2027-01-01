@@ -1,3 +1,4 @@
+import {createSnapshotPublisher} from '@helpers/observableSnapshot';
 import copy from '@helpers/object/copy';
 import deepEqual from '@helpers/object/deepEqual';
 import trimRichText from '@lib/richTextProcessor/trimRichText';
@@ -33,7 +34,6 @@ function sameFilter(left, right) {
     return deepEqual(normalizeFilterForCompare(left), normalizeFilterForCompare(right));
 }
 export function createEditFolderController(options) {
-    const listeners = new Set();
     let disposed = false;
     let filter = copy(options.payload.initFilter || createEmptyFolder());
     let originalFilter = copy(filter);
@@ -84,12 +84,7 @@ export function createEditFolderController(options) {
         invitePremiumLimit,
         validationError
     });
-    const emit = () => {
-        if (disposed)
-            return;
-        const snapshot = getSnapshot();
-        listeners.forEach((listener) => listener(snapshot));
-    };
+    const {emit, subscribe, clearListeners} = createSnapshotPublisher(getSnapshot);
     const setBusy = (saving, deleting) => {
         isSaving = saving;
         isDeleting = deleting;
@@ -109,11 +104,7 @@ export function createEditFolderController(options) {
     };
     return {
         getSnapshot,
-        subscribe(listener) {
-            listeners.add(listener);
-            listener(getSnapshot());
-            return () => listeners.delete(listener);
-        },
+        subscribe,
         async load() {
                 const reloads = isNew ? [] : [
                     backend.folders.resolveMissingPeers(filter.id, 'pinnedPeerIds'),
@@ -231,7 +222,7 @@ export function createEditFolderController(options) {
             },
         dispose() {
             disposed = true;
-            listeners.clear();
+            clearListeners();
         }
     };
 }
