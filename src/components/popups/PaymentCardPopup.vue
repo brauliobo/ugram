@@ -2,7 +2,6 @@
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import backend from '@backend';
 import {createI18nAdapter} from '@/vue/adapters';
-import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {SUPPORTED_NATIVE_PROVIDERS} from '@components/popups/paymentCheckoutModel';
 import {createVerificationIframe} from './paymentVerification';
 import cardFormattingPatterns from '@helpers/cards/cardFormattingPatterns';
@@ -23,10 +22,6 @@ const props = defineProps({controller: {type: Object, required: true}, popupProp
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const cardNumber = ref(props.popupProps.savedCard?.cardNumber || '');
-const bank = ref();
-const checking = ref(false);
-const digits = computed(() => cardNumber.value.replace(/\s/g, ''));
-const validNumber = computed(() => !validateCardNumber(digits.value));
 const expiry = ref(props.popupProps.savedCard?.expiryFull || '');
 const cvc = ref(props.popupProps.savedCard?.cvc || '');
 const cardholderName = ref(props.popupProps.savedCard?.cardholderName || '');
@@ -51,7 +46,7 @@ const countryOptions = computed(() => countries.value.map((item) => ({
 const needsName = computed(() => !!nativeParams.value.need_cardholder_name);
 const needsCountry = computed(() => !!nativeParams.value.need_country);
 const needsZip = computed(() => !!nativeParams.value.need_zip);
-const valid = computed(() => validNumber.value &&
+const valid = computed(() => !validateCardNumber(cardNumber.value.replace(/\s/g, '')) &&
   !validateCardExpiry(expiry.value) && cvc.value.replace(/\D/g, '').length >= 3 &&
   (!needsName.value || !!cardholderName.value.trim()) && (!needsCountry.value || !!country.value) && (!needsZip.value || !!zip.value.trim()));
 
@@ -66,29 +61,11 @@ function format(value, pattern, field) {
 
 function updateCardNumber(value, event) {
   const formatted = format(value, cardFormattingPatterns.cardNumber, event?.target);
-  bank.value = undefined;
-  error.value = undefined;
   cardNumber.value = formatted;
   if(event?.target && event.target.value !== formatted) {
     event.target.value = formatted;
   }
 }
-
-async function lookupBank() {
-  if(checking.value || !validNumber.value) return;
-  const number = digits.value;
-  checking.value = true;
-  error.value = undefined;
-  try {
-    const details = await backend.payments.getBankCardDetails(number);
-    if(number === digits.value) bank.value = details;
-  } catch{
-    if(number === digits.value) error.value = 'PaymentBankUnavailable';
-  } finally {
-    checking.value = false;
-  }
-}
-
 
 function updateExpiry(value, event) {
   const formatted = format(value, cardFormattingPatterns.cardExpiry, event?.target).slice(0, 5);
@@ -161,17 +138,6 @@ PopupLayout.payment-card-popup(gap="md" data-testid="payment-card-popup-content"
       required
       @input="updateCardNumber"
     )
-    Button(
-      v-if="validNumber && !bank"
-      type="button"
-      variant="ghost"
-      :loading="checking"
-      :disabled="checking"
-      @click="lookupBank"
-    ) {{ t('PaymentBankLookup') }}
-    Stack(v-if="bank" gap="xs")
-      strong {{ bank.title }}
-      Button(v-for="link in bank.links" :key="link.url" type="button" variant="ghost" @click="safeWindowOpen(link.url)") {{ link.name }}
     TextField(
       v-if="needsName"
       v-model="cardholderName"

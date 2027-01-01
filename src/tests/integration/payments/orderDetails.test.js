@@ -3,7 +3,7 @@ import {peerUser} from '../chat';
 import {TelegramServer} from '../../telegramApi/server';
 import {paymentsWorld} from '../../telegramApi/world/payments';
 
-it('restores saved order information and looks up the issuer only on request', async() => {
+it('restores saved order information without sharing checkout card data', async() => {
   const server = new TelegramServer();
   const {world} = server;
   const alice = world.addUser({firstName: 'Alice'});
@@ -11,11 +11,6 @@ it('restores saved order information and looks up the issuer only on request', a
   const pw = paymentsWorld(world);
   const ledger = pw.ledger(alice.id);
   ledger.savedInfo = {_: 'paymentRequestedInfo', name: 'Alice'};
-  ledger.issuers.set('424242', {
-    _: 'payments.bankCardData',
-    title: 'Example Bank',
-    open_urls: [{_: 'bankCardOpenUrl', name: 'Bank support', url: 'https://example.com/help'}]
-  });
   pw.addInvoiceMessage(shop.id, peerUser(alice), {
     title: 'Coffee',
     description: 'Dark roast',
@@ -39,11 +34,6 @@ it('restores saved order information and looks up the issuer only on request', a
   await user.click('.payment-item-row', 'Payment method');
   const number = '4242424242424242';
   await user.type('input[autocomplete="cc-number"]', number);
-  await user.see('.payment-card-form button', 'bank details');
   expect(server.requestsOf('payments.getBankCardData')).toHaveLength(0);
-  await user.click('.payment-card-form button', 'bank details');
-  await user.see('.payment-card-form', 'Example Bank');
-  await user.see('.payment-card-form button', 'Bank support');
-  expect(server.requestsOf('payments.getBankCardData')[0].params).toEqual({number});
   expect(server.requestsOf('payments.sendPaymentForm')).toHaveLength(0);
 });

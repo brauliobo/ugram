@@ -294,6 +294,15 @@ export default function wrapRichText(text, options = {}) {
                 element.id = entity.name;
                 break;
             }
+            case EntityKind.BANK_CARD: {
+                if(!options.noLinks && !options.wrappingDraft && !contextExternal && backend.supports('payments.checkout')) {
+                    element = document.createElement('a');
+                    element.classList.add('bank-card');
+                    element.href = '#';
+                    element.setAttribute('onclick', 'showBankCard(this)');
+                }
+                break;
+            }
             case EntityKind.PHONE: {
                 if (!(options.noLinks && !entityModel.isInPassMap(passEntities, entity, entityKind))) {
                     element = document.createElement('a');

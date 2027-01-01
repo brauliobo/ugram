@@ -2186,7 +2186,7 @@ const lang = {
     'PaymentCheckoutProvider': 'Payment provider',
     'PaymentUseSavedInfo': 'Use saved order information',
     'PaymentNoSavedInfo': 'No saved order information',
-    'PaymentBankLookup': 'Send card number to Telegram for bank details',
+    'PaymentBankCopy': 'Copy card number',
     'PaymentBankUnavailable': 'Bank details unavailable',
     'PaymentCardNumber': 'Card Number',
     'PaymentCardSavePaymentInformation': 'Save Payment Information',

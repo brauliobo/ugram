@@ -1,4 +1,5 @@
 import PopupElement from '@components/popups';
+import showBankCard from '@components/popups/bankCard';
 import PopupPeer from '@components/popups/peer';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import addAnchorListener from '@helpers/addAnchorListener';
@@ -22,6 +23,10 @@ import {openPeerProfile} from '@components/chat/userProfileRouting';
 import backend from '@backend';
 
 export function registerAnchorListeners(processor) {
+  addAnchorListener({
+    name: 'showBankCard',
+    callback: ({element}) => showBankCard(element.textContent)
+  });
   addAnchorListener({
     name: 'showMaskedAlert',
     callback: ({element}) => {
