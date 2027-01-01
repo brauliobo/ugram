@@ -143,8 +143,15 @@ export class AppNotificationsManager extends AppManager {
         let obj = this.peerSettings[key];
         let peerId;
         let communityId;
+        let threadId;
         if (peer._ === 'inputNotifyPeer') {
             peerId = key = this.appPeersManager.getPeerId(peer.peer);
+            obj = obj[key];
+        }
+        else if (peer._ === 'inputNotifyForumTopic') {
+            peerId = this.appPeersManager.getPeerId(peer.peer);
+            threadId = this.appMessagesIdsManager.generateMessageId(peer.top_msg_id, peer.peer.channel_id);
+            key = this.getPeerKey(peerId, threadId);
             obj = obj[key];
         }
         else if (peer._ === 'inputNotifyCommunity') {
@@ -155,7 +162,7 @@ export class AppNotificationsManager extends AppManager {
             return obj;
         }
         const container = peerId ?
-            this.peerSettings.notifyPeer :
+            this.peerSettings[threadId ? 'notifyForumTopic' : 'notifyPeer'] :
             communityId ?
                 this.peerSettings.notifyCommunity :
                 this.peerSettings;
@@ -165,9 +172,13 @@ export class AppNotificationsManager extends AppManager {
                 key,
                 peerId,
                 communityId,
+                threadId,
                 settings
             });
             return settings;
+        }, (error) => {
+            delete container[key];
+            throw error;
         });
     }
     getNotifyPeerTypeSettings() {
@@ -234,12 +245,29 @@ export class AppNotificationsManager extends AppManager {
         }
         if(peer._ === 'inputNotifyForumTopic') {
             const peerId = this.appPeersManager.getPeerId(peer.peer);
-            return this.peerSettings.notifyForumTopic[this.getPeerKey(peerId, peer.top_msg_id)];
+            const threadId = this.appMessagesIdsManager.generateMessageId(peer.top_msg_id, peer.peer.channel_id);
+            return this.peerSettings.notifyForumTopic[this.getPeerKey(peerId, threadId)];
         }
         if(peer._ === 'inputNotifyCommunity') {
             return this.peerSettings.notifyCommunity[peer.community.channel_id];
         }
         return this.peerSettings[key];
+    }
+    clearCachedNotifySettings(peer) {
+        if(peer._ === 'inputNotifyPeer') {
+            delete this.peerSettings.notifyPeer[this.appPeersManager.getPeerId(peer.peer)];
+        }
+        else if(peer._ === 'inputNotifyForumTopic') {
+            const peerId = this.appPeersManager.getPeerId(peer.peer);
+            const threadId = this.appMessagesIdsManager.generateMessageId(peer.top_msg_id, peer.peer.channel_id);
+            delete this.peerSettings.notifyForumTopic[this.getPeerKey(peerId, threadId)];
+        }
+        else if(peer._ === 'inputNotifyCommunity') {
+            delete this.peerSettings.notifyCommunity[peer.community.channel_id];
+        }
+        else {
+            this.peerSettings[convertInputKeyToKey(peer._)] = null;
+        }
     }
     updateNotifySettings(peer, settings) {
         // this.savePeerSettings(peerId, settings);
@@ -275,9 +303,14 @@ export class AppNotificationsManager extends AppManager {
         return this.apiManager.invokeApi('account.updateNotifySettings', {
             peer,
             settings
-        }).then(() => undefined, (error) => {
+        }).then(() => undefined, async(error) => {
             if(prevSettings && !(prevSettings instanceof Promise)) {
                 this.generateLocalNotifySettingsUpdate(peer, prevSettings);
+            }
+            else {
+                this.clearCachedNotifySettings(peer);
+                const restored = await (prevSettings instanceof Promise ? prevSettings : this.getNotifySettings(peer)).catch(() => undefined);
+                this.generateLocalNotifySettingsUpdate(peer, restored || { _: 'peerNotifySettings', pFlags: {} });
             }
             throw error;
         });
