@@ -1,13 +1,12 @@
-import {chatWithBob} from '../chat';
-import {openSecretChat} from './profile';
+import {chatWithBob, openChat} from '../chat';
 import {SecretDevice} from '../../telegramApi/namespaces/secretChats';
 
 it('accepts an invitation, reads an encrypted reply and reports the sender', async() => {
   const {server, user, alice, bob} = await chatWithBob();
   const other = new SecretDevice(server, bob.id, alice.id);
-  await openSecretChat(user);
-  await user.see('.secret-chat', 'Start Secret Chat');
+  await openChat(user, 'Bob');
   other.invite();
+  await user.click('.toasts-container a', 'Bob');
   await user.click('.secret-chat button:enabled', 'Accept');
   await server.request('messages.acceptEncryption');
   await server.request('messages.sendEncryptedService');
