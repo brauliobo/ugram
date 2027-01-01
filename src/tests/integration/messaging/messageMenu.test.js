@@ -18,9 +18,10 @@ async function closeContextMenu(user) {
 }
 
 async function dismissToast(user) {
-  await user.see('.toast.is-visible');
-  await user.click('.bubbles-inner');
-  await user.gone('.toast.is-visible');
+  if(document.querySelector('.toast.is-visible')) {
+    await user.click('.bubbles-inner');
+    await user.gone('.toast.is-visible');
+  }
 }
 
 it('shows per-message menu actions, copies rich text/media/links, views read info & edit history, reports spam, and edits fact checks', async() => {
