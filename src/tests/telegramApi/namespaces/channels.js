@@ -1,4 +1,5 @@
-const channelOf = ({world, me, error}, input) => world.chats.get(world.peerFromInput(me, input, error).channel_id);
+import {fullFields} from '../world/groups';
+import {channelOf} from './channelsGroups';
 
 export default {
   'channels.getChannels'({id}, context) {
@@ -13,18 +14,10 @@ export default {
     return {
       _: 'messages.chatFull',
       full_chat: {
-        _: 'channelFull',
-        pFlags: {},
-        id: chat.id,
-        about: '',
-        participants_count: chat.members.size,
+        ...fullFields(chat, me),
         read_inbox_max_id: state.readInbox,
         read_outbox_max_id: state.readOutbox,
-        unread_count: world.unread(me, chat.peer).length,
-        chat_photo: {_: 'photoEmpty', id: 0},
-        notify_settings: {_: 'peerNotifySettings', pFlags: {}},
-        bot_info: [],
-        pts: chat.pts
+        unread_count: world.unread(me, chat.peer).length
       },
       chats: [world.chatView(me, chat.id)],
       users: []

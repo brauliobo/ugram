@@ -1,6 +1,7 @@
 import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
 import {Files} from './files';
 import {replyHeaderView} from './topics';
+import {groupView} from './groups';
 
 /**
  * The account state of the whole network: entities, per-account message boxes for private
@@ -23,6 +24,10 @@ export class World extends Entities {
       this.accounts.set(userId, account);
     }
     return account;
+  }
+
+  chatView(viewerId, id) {
+    return groupView(this, viewerId, this.chats.get(id), super.chatView(viewerId, id));
   }
 
   addUser(options) {

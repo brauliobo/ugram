@@ -1,3 +1,5 @@
+import {GROUP_ERRORS} from './errorsGroups';
+
 /**
  * Documented Telegram API RPC errors by method (core.telegram.org/api/errors).
  * Any error raised by a mock handler or injected via `failNext` is checked
@@ -23,6 +25,7 @@ const UNIVERSAL_ERROR_PATTERNS = [
 ];
 
 const METHOD_ERRORS = {
+  ...GROUP_ERRORS,
   'auth.sendCode': {
     PHONE_NUMBER_INVALID: 400,
     PHONE_NUMBER_BANNED: 400,
