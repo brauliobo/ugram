@@ -44,10 +44,6 @@
   "src/tests/api/unreadRace.test.js": {
     "timer": 6
   },
-  "src/tests/backendContract.test.js": {
-    "sourceText": 2,
-    "fakeService": 18
-  },
   "src/tests/fixtures/ephemeralBot/allowlist.test.mjs": {
     "location": 1
   },
