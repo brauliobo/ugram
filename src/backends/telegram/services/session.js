@@ -1,34 +1,37 @@
+import {isAccountRef, readAccountRef} from '@backend/accountRef';
 import {
   createManagerService,
+  invokeTelegramManager,
   requireTelegramProxy,
   requireTelegramRootScope
 } from '../transport';
 
 export const sessionBindings = Object.freeze({
-  attachUpdates: ['apiUpdatesManager', 'attach'],
   forceReconnect: ['networkerFactory', 'forceReconnectTimeout'],
   getAvailability: ['apiManager', 'getAvailability'],
-  getConnectionStatus: ['rootScope', 'getConnectionStatus'],
+  getConnectionStatus: ['apiManager', 'getNormalizedConnectionStatus'],
   getFreeze: ['apiManager', 'getFreeze'],
   getLimits: ['apiManager', 'getLimits'],
   getMyId: ['rootScope', 'getMyId'],
   getPremium: ['rootScope', 'getPremium'],
-  getPrimaryEndpointId: ['apiManager', 'getBaseDcId'],
   getServerTimeOffset: ['timeManager', 'getServerTimeOffset'],
-  isOffline: ['apiManager', 'isOffline'],
-  logOut: ['apiManager', 'logOut'],
-  processUpdate: ['apiUpdatesManager', 'processUpdateMessage'],
+  logOut: ['apiManager', 'logOut', ({migrateTo} = {}) => [
+    isAccountRef(migrateTo) ? readAccountRef(migrateTo).accountId : migrateTo
+  ]],
   setLanguage: ['networkerFactory', 'setLanguage'],
-  startAll: ['networkerFactory', 'startAll'],
   stop: ['networkerFactory', 'stopAll'],
-  subscribeToChannelUpdates: ['apiUpdatesManager', 'subscribeToChannelUpdates'],
-  sync: ['apiUpdatesManager', 'forceGetDifference'],
-  unsubscribeFromChannelUpdates: ['apiUpdatesManager', 'unsubscribeFromChannelUpdates']
+  sync: ['apiUpdatesManager', 'forceGetDifference']
 });
 
 export function createSessionService(context) {
   const service = createManagerService(sessionBindings, context);
   return Object.assign(service, {
+    start: async() => {
+      await Promise.all([
+        invokeTelegramManager('networkerFactory', 'startAll', [], context),
+        invokeTelegramManager('apiUpdatesManager', 'attach', [], context)
+      ]);
+    },
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
     peekAvailability: () => requireTelegramProxy('session.peekAvailability').peekAvailability(),

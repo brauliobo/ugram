@@ -27,7 +27,7 @@ export class SingleInstance extends EventListenerBase {
         this.log = logger('INSTANCE');
         this.onMyClient = () => {
             this.activateInstance();
-            backend.all.session.startAll();
+            backend.all.session.start();
             this.log.warn('activated our client');
         };
         this.onOtherClient = () => {
@@ -88,7 +88,7 @@ export class SingleInstance extends EventListenerBase {
                 sessionStorage.set({ xt_instance: newInstance });
                 if (!this.masterInstance) {
                     this.masterInstance = true;
-                    backend.all.session.startAll();
+                    backend.all.session.start();
                     this.log.warn('now master instance', newInstance);
                 }
                 this.clearDeactivateTimeout();

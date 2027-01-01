@@ -757,6 +757,7 @@ export const ProfileTabKind = Object.freeze({
   UNKNOWN: 'unknown'
 });
 
+<<<<<<< HEAD
 export const ChatRight = Object.freeze({
   VIEW_MESSAGES: 'viewMessages',
   SEND_MESSAGES: 'sendMessages',
@@ -838,4 +839,11 @@ export const BusinessBotRight = Object.freeze({
   TRANSFER_AND_UPGRADE_GIFTS: 'transferAndUpgradeGifts',
   TRANSFER_STARS: 'transferStars',
   MANAGE_STORIES: 'manageStories'
+});
+
+export const ConnectionState = Object.freeze({
+  CONNECTED: 'connected',
+  CONNECTING: 'connecting',
+  CLOSED: 'closed',
+  TIMED_OUT: 'timed_out'
 });

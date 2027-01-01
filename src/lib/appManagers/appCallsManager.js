@@ -334,14 +334,16 @@ export class AppCallsManager extends AppManager {
     }
     // Fetch a window of historical blocks from the conference chain — used on
     // late join (after a reconnect) or when a block update is missed.
-    getGroupCallChainBlocks(call, subChainId, offset, limit) {
+    async getGroupCallChainBlocks(call, subChainId, offset, limit) {
         this.log('getGroupCallChainBlocks', 'id' in call ? call.id : call._, { subChainId, offset, limit });
-        return this.apiManager.invokeApi('phone.getGroupCallChainBlocks', {
+        const updates = await this.apiManager.invokeApi('phone.getGroupCallChainBlocks', {
             call,
             sub_chain_id: subChainId,
             offset,
             limit
         });
+        this.apiUpdatesManager.processUpdateMessage(updates);
+        return updates;
     }
     acceptCall(id, protocol, g_b) {
         return this.apiManager.invokeApi('phone.acceptCall', {

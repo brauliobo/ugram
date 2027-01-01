@@ -1,8 +1,9 @@
-import {DEFAULT_SESSION_AVAILABILITY, DEFAULT_SESSION_LIMITS} from '@backend/constants';
+import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
+import {ConnectionState} from '@backend/model';
 import {buildService} from './helpers';
 
 export function createMemorySessionService(store, _events, context) {
-  const connectionStatus = Object.freeze({online: true, status: 'connected'});
+  const connectionStatus = Object.freeze({status: ConnectionState.CONNECTED, offline: false});
   const availability = Object.freeze({
     ...DEFAULT_SESSION_AVAILABILITY,
     premiumPurchase: false
@@ -17,15 +18,15 @@ export function createMemorySessionService(store, _events, context) {
   });
 
   return buildService('session', context, {
+    start: () => {},
+    logOut: () => {},
     getMyId: () => store.myId,
     getPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
     hasAnyAccountPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
-    isOffline: () => false,
     getConnectionStatus: () => connectionStatus,
     getAvailability: () => availability,
     getFreeze: () => undefined,
     getServerTimeOffset: () => 0,
-    getPrimaryEndpointId: () => 1,
     getLimits: () => limits
   }, {
     peekMyId: () => store.myId,

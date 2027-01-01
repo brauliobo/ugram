@@ -2,12 +2,12 @@ import App from '@config/app';
 import DEBUG from '@config/debug';
 import {i18n} from '@lib/langPack';
 import {logger} from '@lib/logger';
-import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
 import cancelEvent from '@helpers/dom/cancelEvent';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import singleInstance from '@lib/singleInstance';
 import localHistorySyncer, {DEFAULT_BOOT_DELAY_MS} from '@/ugram/storage/localHistorySyncer';
 import backend, {BACKEND_EVENTS} from '@backend';
+import {ConnectionState} from '@backend/model';
 
 const NO_STATUS = false;
 const TEST_DBLCLICK = false;
@@ -93,22 +93,15 @@ class ConnectionStatusComponent {
     };
 
     this.setConnectionStatus = (overrideStatus) => {
-      Promise.all([
-        backend.session.getPrimaryEndpointId(),
-        backend.session.getConnectionStatus()
-      ]).then(([baseDcId, connectionStatus]) => {
-        if(!baseDcId) {
-          baseDcId = App.baseDcId;
-        }
+      backend.session.getConnectionStatus().then((connection) => {
         if(this.setFirstConnectionTimeout) {
           clearTimeout(this.setFirstConnectionTimeout);
           this.setFirstConnectionTimeout = 0;
         }
-        const status = connectionStatus?.['NET-' + baseDcId];
         const effectiveStatus = overrideStatus !== null && overrideStatus !== undefined
           ? overrideStatus
-          : status?.status;
-        const online = !this.browserOffline && Boolean(status) && effectiveStatus === ConnectionStatus.Connected;
+          : connection?.status;
+        const online = !this.browserOffline && Boolean(connection) && effectiveStatus === ConnectionState.CONNECTED;
         if(this.connecting && online) {
           backend.session.sync();
         }
@@ -116,14 +109,14 @@ class ConnectionStatusComponent {
           this.hadConnect = true;
           this.scheduleBootHistorySync();
         }
-        this.timedOut = Boolean(status) && effectiveStatus === ConnectionStatus.TimedOut;
+        this.timedOut = Boolean(connection) && effectiveStatus === ConnectionState.TIMED_OUT;
         this.connectionOffline = !online && (
-          effectiveStatus === ConnectionStatus.Closed ||
-          effectiveStatus === ConnectionStatus.TimedOut ||
+          effectiveStatus === ConnectionState.CLOSED ||
+          effectiveStatus === ConnectionState.TIMED_OUT ||
           this.hadConnect
         );
         this.connecting = !online;
-        this.retryAt = status && status.retryAt;
+        this.retryAt = connection && connection.retryAt;
         this.syncer?.setOnline?.(online);
         DEBUG && this.log('connecting', this.connecting);
         this.renderStatusBar();
@@ -315,11 +308,11 @@ class ConnectionStatusComponent {
       document.addEventListener('dblclick', () => {
         this.setConnectionStatus(bool ? (
           bool = false,
-          ConnectionStatus.Closed
+          ConnectionState.CLOSED
         ) : (
           bool = true,
           this.updating = false,
-          ConnectionStatus.Connected
+          ConnectionState.CONNECTED
         ));
       });
     }

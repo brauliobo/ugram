@@ -38,6 +38,7 @@ import { MTAuthKey } from '@lib/mtproto/authKey';
 import globalRootScope from '@lib/rootScope';
 import RepayRequestHandler from '@appManagers/utils/repayRequestHandler';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
+import {ConnectionState} from '@backend/model/kinds.js';
 const PREMIUM_FILE_NETWORKERS_COUNT = 6;
 const REGULAR_FILE_NETWORKERS_COUNT = 3;
 const DESTROY_NETWORKERS = true;
@@ -270,6 +271,19 @@ export class ApiManager extends ApiManagerMethods {
         AccountController.update(this.getAccountNumber(), {
             dcId: this.baseDcId
         });
+    }
+    async getNormalizedConnectionStatus() {
+        const baseDcId = (await this.getBaseDcId()) || App.baseDcId;
+        const map = this.rootScope.getConnectionStatus();
+        const entry = map === null || map === void 0 ? void 0 : map['NET-' + baseDcId];
+        const status = (entry === null || entry === void 0 ? void 0 : entry.status) === ConnectionStatus.Connected ? ConnectionState.CONNECTED :
+            (entry === null || entry === void 0 ? void 0 : entry.status) === ConnectionStatus.Closed ? ConnectionState.CLOSED :
+                (entry === null || entry === void 0 ? void 0 : entry.status) === ConnectionStatus.TimedOut ? ConnectionState.TIMED_OUT :
+                    ConnectionState.CONNECTING;
+        return Object.assign({
+            status,
+            offline: this.isOffline()
+        }, (entry === null || entry === void 0 ? void 0 : entry.retryAt) !== undefined ? {retryAt: entry.retryAt} : {});
     }
     async logOut(migrateAccountTo) {
         if (this.loggingOut) {

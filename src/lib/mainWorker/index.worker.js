@@ -266,6 +266,11 @@ appTabsManager.onTabStateChange = () => {
     const tabs = appTabsManager.getTabs();
     const areAllIdle = tabs.every((tab) => !!tab.state.idleStartTime);
     autoLockControls.setAreAllIdle(areAllIdle);
+    callbackify(appManagersManager.getManagersByAccount(), (managers) => {
+        for(const key in managers) {
+            managers[key]?.apiUpdatesManager?.syncChannelSubscriptions?.(tabs);
+        }
+    });
     if (!tabs.length && DeferredIsUsingPasscode.isUsingPasscodeUndeferred()) {
         selfTerminate();
     }

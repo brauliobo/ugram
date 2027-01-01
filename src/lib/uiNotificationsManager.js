@@ -657,7 +657,7 @@ export class UiNotificationsManager {
             backend: backend.forAccount(accountNumber)
         };
         this.accounts.set(accountNumber, account);
-        account.backend.session.attachUpdates();
+        account.backend.session.start();
     }
     constructAndStartAll() {
         this.construct();

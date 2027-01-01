@@ -388,9 +388,9 @@ export class GroupForumTab extends ForumTab {
         await _super.asyncInit.call(this);
         const middleware = this.middlewareHelper.get();
         const peerId = this.peerId;
-        backend.session.subscribeToChannelUpdates(this.peerId.toChatId());
+        backend.session.updateTabState('forumPeerId', peerId);
         middleware.onDestroy(() => {
-            backend.session.unsubscribeFromChannelUpdates(this.peerId.toChatId());
+            backend.session.updateTabState('forumPeerId', undefined);
         });
         void this.loadTopicReorderState().catch((error) => console.error('load topic reorder state error', error));
         const peerTitlePromise = wrapPeerTitle({

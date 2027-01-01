@@ -280,11 +280,11 @@ describe('ConnectionStatusComponent offline & outbox UI', () => {
     };
     mockBackend({
       session: {
-        getPrimaryEndpointId: vi.fn(async() => 2),
         getConnectionStatus: vi.fn(async() => ({
-          'NET-2': {status: ConnectionStatus.Connected}
+          status: 'connected',
+          offline: false
         })),
-        syncUpdates: vi.fn(),
+        sync: vi.fn(),
         forceReconnect: vi.fn()
       }
     });
