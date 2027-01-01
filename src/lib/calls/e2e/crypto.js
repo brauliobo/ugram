@@ -8,7 +8,7 @@
  *
  * Spec: src/lib/calls/e2e/notes/messageEncryption.md (KDF + AES-CBC state derivation).
  */
-import aesjs from 'aes-js';
+export {aesCbcEncrypt, aesCbcDecrypt} from '@lib/crypto/utils/aesCbc';
 import sodium from 'libsodium-wrappers';
 import subtle from '@lib/crypto/subtle';
 let sodiumReady;
@@ -40,24 +40,6 @@ export async function hmacSha512(key, data) {
     const k = await hmacImport(key, 'SHA-512');
     const mac = await subtle.sign('HMAC', k, data);
     return new Uint8Array(mac);
-}
-// ===== AES-CBC (raw, no padding) =====
-//
-// Input must already be 16-byte aligned; output has the same length.
-// Implemented via aes-js because Web Crypto's AES-CBC always uses PKCS7.
-export function aesCbcEncrypt(key, iv, data) {
-    if (data.length % 16 !== 0) {
-        throw new Error(`AES-CBC plaintext length not 16-aligned: ${data.length}`);
-    }
-    const cipher = new aesjs.ModeOfOperation.cbc(key, iv);
-    return cipher.encrypt(data);
-}
-export function aesCbcDecrypt(key, iv, data) {
-    if (data.length % 16 !== 0) {
-        throw new Error(`AES-CBC ciphertext length not 16-aligned: ${data.length}`);
-    }
-    const cipher = new aesjs.ModeOfOperation.cbc(key, iv);
-    return cipher.decrypt(data);
 }
 // ===== Constant-time byte comparison =====
 //
