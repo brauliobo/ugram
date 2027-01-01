@@ -5,7 +5,13 @@ import ripple from '@components/ripple';
 import wrapPeerColorPattern from '@components/wrappers/peerColorPattern';
 export default function wrapReply(options) {
     const replyContainer = new ReplyContainer('reply');
-    const fillPromise = replyContainer.fill(options);
+    const fillPromise = replyContainer.fill(options).then((hasMedia) => {
+        if(!replyContainer.subtitle.hasChildNodes()) {
+            replyContainer.container.classList.add('reply-no-subtitle');
+            replyContainer.subtitle.remove();
+        }
+        return hasMedia;
+    });
     replyContainer.container.classList.add('quote-like', 'quote-like-hoverable', 'quote-like-border');
     setDirection(replyContainer.container);
     // replyContainer.border.classList.add('quote-like-border');
@@ -35,10 +41,6 @@ export default function wrapReply(options) {
             canvasClassName: 'reply-background-canvas',
             withCollectible: true
         });
-    }
-    if (!options.subtitle && !options.message) {
-        replyContainer.container.classList.add('reply-no-subtitle');
-        replyContainer.subtitle.remove();
     }
     return { container: replyContainer.container, fillPromise };
 }
