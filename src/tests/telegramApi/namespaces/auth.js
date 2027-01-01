@@ -56,6 +56,9 @@ export default {
     if(user?.immediateSignIn) {
       return {_: 'auth.sentCodeSuccess', authorization: signIn(user, context)};
     }
+    if(user?.fragmentSmsUrl) {
+      return sendCode(server, phone, {_: 'auth.sentCodeTypeFragmentSms', url: user.fragmentSmsUrl, length: 5});
+    }
     if(user?.loginEmail) {
       return sendCode(server, phone, emailCodeType(user.loginEmail));
     }
