@@ -15,11 +15,21 @@ it('shows zero Stars balance as 0, updates live on top up and server changes, an
 
   const {user} = await boot({server, accounts: [alice]});
 
-  // Balance of zero shows 0 ★ (not "[object Object]") and updates live after top up.
+  // Late getStarsStatus response resolving after a newer updateStarsBalance must not overwrite the newer balance.
+  const holdStatus = server.hold('payments.getStarsStatus');
   await openChatMoreMenu(user, 'Bob', 'Send a Gift');
-  await user.see('[data-testid="floating-stars-balance"]', '0');
+  await holdStatus.next();
+
+  pw.creditStars(alice.id, 250, {title: 'Live Newer'});
+  await user.see('[data-testid="floating-stars-balance"]', '250');
+
+  holdStatus.release();
+  await user.see('[data-testid="floating-stars-balance"]', '250');
+  expect(pw.ledger(alice.id).starsBalance).toBe(250);
+
+  // Top up Stars live and verify floating balance + Settings wallet update and page history.
   await user.click('.floating-stars-balance__get-more');
-  await user.see('[data-testid="stars-popup-content"] .stars-popup-balance', '0 ★');
+  await user.see('[data-testid="stars-popup-content"] .stars-popup-balance', '250 ★');
   expect(all('[data-testid="stars-popup-content"]')[0].textContent).not.toContain('[object Object]');
 
   await user.click('[data-testid="stars-popup-content"] .stars-popup-option', '100');
@@ -29,7 +39,7 @@ it('shows zero Stars balance as 0, updates live on top up and server changes, an
   await user.click('[data-testid="payment-checkout-submit"]');
   await user.gone('[data-testid="stars-popup-content"]');
   await user.see('[data-testid="floating-stars-balance"]', String(pw.ledger(alice.id).starsBalance));
-  expect(pw.ledger(alice.id).starsBalance).toBe(100);
+  expect(pw.ledger(alice.id).starsBalance).toBe(350);
   await user.click('[data-testid="send-gift-popup-content"] button[aria-label="Close"]');
   await user.gone('[data-testid="send-gift-popup-content"]');
 
@@ -56,7 +66,7 @@ it('shows zero Stars balance as 0, updates live on top up and server changes, an
 
   await user.click('[data-testid="settings-wallet-load-more"]');
   await user.gone('[data-testid="settings-wallet-load-more"]');
-  expect(all('[data-testid="settings-wallet-history"] .settings-overview-transaction')).toHaveLength(37);
+  expect(all('[data-testid="settings-wallet-history"] .settings-overview-transaction')).toHaveLength(38);
   await user.see('[data-testid="settings-wallet-history"] .settings-overview-transaction', 'Stars Top Up');
   expect(server.requestsOf('payments.getStarsTransactions').map((req) => req.params.offset)).toEqual(['', '30']);
 });
