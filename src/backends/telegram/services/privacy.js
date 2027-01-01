@@ -2,7 +2,7 @@ import {createManagerService} from '../transport';
 import {toTelegramPrivacyKey} from '../model/input/privacy';
 
 export const privacyBindings = Object.freeze({
-  buildPasswordCheck: ['passwordManager', 'getInputCheckPassword'],
+  verifyTwoFactorPassword: ['passwordManager', 'getInputCheckPassword', ({password, state}) => [password, state]],
   cancelRecoveryEmail: ['passwordManager', 'cancelPasswordEmail'],
   checkPassword: ['passwordManager', 'check'],
   confirmRecoveryEmail: ['passwordManager', 'confirmPasswordEmail'],

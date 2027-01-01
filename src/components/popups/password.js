@@ -32,7 +32,7 @@ export async function passwordPopup(options) {
       testId: options.testId ? `${options.testId}-confirm` : 'password-popup-confirm',
       callback: async() => {
         try {
-          const inputCheckPassword = await backend.privacy.buildPasswordCheck(password, state);
+          const inputCheckPassword = await backend.privacy.verifyTwoFactorPassword({password, state});
           const result = await options.callback(inputCheckPassword);
           resolved = true;
           deferred.resolve(result);

@@ -3,7 +3,7 @@ import {defineDomainContract, command, query} from './declare';
 export const privacyContract = defineDomainContract({
   domain: 'privacy',
   methods: {
-    buildPasswordCheck: command({feature: 'privacy.twoFactor'}),
+    verifyTwoFactorPassword: command({feature: 'privacy.twoFactor'}),
     cancelRecoveryEmail: query({feature: 'privacy.twoFactor'}),
     checkPassword: query({feature: 'core'}),
     confirmRecoveryEmail: command({feature: 'privacy.twoFactor'}),
