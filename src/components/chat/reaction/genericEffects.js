@@ -170,9 +170,10 @@ export function warmUpReactionEffect(availableReaction) {
   if(!liteMode.isAvailable('effects_reactions')) {
     return;
   }
+  const assets = backend.model.reaction.assets(availableReaction);
   const docs = [
-    availableReaction.around_animation,
-    availableReaction.center_icon
+    assets.aroundAnimation,
+    assets.centerIcon
   ].filter(Boolean);
   docs.forEach(warmUpDownload);
 }

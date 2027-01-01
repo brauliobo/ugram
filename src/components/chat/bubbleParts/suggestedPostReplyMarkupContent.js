@@ -17,8 +17,9 @@ export default function SuggestedPostReplyMarkupContent() {
   let props = {};
   const onAcceptClick = async() => {
     const canManageDirectMessages = await backend.peers.canManageDirectMessages(props.message.peerId);
-    const stars = backend.model.payment.amountKind(props.message.suggested_post?.price) === CurrencyAmountKind.STARS && +props.message.suggested_post.price.amount || undefined;
-    let scheduleDate = props.message.suggested_post?.schedule_date || undefined;
+    const suggestedPost = backend.model.message.suggestedPost(props.message);
+    const stars = backend.model.payment.amountKind(suggestedPost?.price) === CurrencyAmountKind.STARS && +suggestedPost.price.amount || undefined;
+    let scheduleDate = suggestedPost?.scheduleDate || undefined;
     if(scheduleDate * 1000 < Date.now())
       scheduleDate = undefined;
     if(canManageDirectMessages && !scheduleDate) {

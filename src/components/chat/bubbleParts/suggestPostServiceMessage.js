@@ -1,18 +1,17 @@
 import PeerTitle from '@components/peerTitle';
 import backend from '@backend';
 export function checkIfNotMePosted({ peerId, message, canManageDirectMessages }) {
-    var _c, _d;
     if (!canManageDirectMessages)
         return message.fromId !== backend.session.peekMyId();
     if (backend.model.message.isRegular(message))
         return !backend.model.message.isOut(message);
     const chat = backend.chats.peekChat(peerId);
-    const linkedChat = backend.model.peer.isMonoforum(chat) && chat.linked_monoforum_id ?
-        backend.chats.peekChat(chat.linked_monoforum_id) : undefined;
-    return message.fromId !== ((_d = (_c = linkedChat === null || linkedChat === void 0 ? void 0 : linkedChat.id) === null || _c === void 0 ? void 0 : _c.toPeerId) === null || _d === void 0 ? void 0 : _d.call(_c, true));
+    const linkedPeerId = backend.model.peer.isMonoforum(chat) ?
+        backend.model.peer.linkedMonoforumPeerId(chat) : undefined;
+    return message.fromId !== linkedPeerId;
 }
 export default function addSuggestedPostServiceMessage({ bubble, message, peerId, canManageDirectMessages, loadPromises }) {
-    const suggestedPost = backend.model.message.isRegular(message) && message.suggested_post;
+    const suggestedPost = backend.model.message.isRegular(message) && backend.model.message.suggestedPost(message);
     if (!suggestedPost)
         return;
     return (async () => {

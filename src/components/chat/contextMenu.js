@@ -214,8 +214,9 @@ export default class ChatContextMenu {
         const liveMessage = avatar ? undefined : (bubble.message || this.chat.getMessageByPeer(this.messagePeerId, this.mid));
         this.isDeletedPreserved = !avatar && (bubble.classList.contains('is-ugram-deleted') || !liveMessage);
         this.message = avatar ? undefined : (liveMessage || bubble._ugramContext?.message || bubble._ugramMessage);
-        this.groupedMessages = this.message?.grouped_id ?
-          (await backend.messages.getMessagesByGroupedId(this.message.grouped_id)) || bubble._ugramGroupedMessages :
+        const groupedId = backend.model.message.groupedId(this.message);
+        this.groupedMessages = groupedId ?
+          (await backend.messages.getMessagesByGroupedId(groupedId)) || bubble._ugramGroupedMessages :
           undefined;
         if(!groupedItem && this.groupedMessages?.length) {
           this.message = backend.model.message.mainGrouped(this.groupedMessages);

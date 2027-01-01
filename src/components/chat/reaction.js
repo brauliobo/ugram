@@ -142,7 +142,8 @@ export default class ReactionElement extends HTMLElement {
     if(backend.model.reaction.isEmoji(reaction)) {
       const availableReaction = backend.reactions.peekReaction(reaction.emoticon);
       return callbackify(availableReaction, (availableReaction) => {
-        if(!availableReaction.center_icon) {
+        const assets = backend.model.reaction.assets(availableReaction);
+        if(!assets.centerIcon) {
           this.stickerContainer.classList.add('is-static');
         } else {
           this.stickerContainer.classList.add('is-regular');
@@ -150,7 +151,7 @@ export default class ReactionElement extends HTMLElement {
         if(backend.model.reaction.isInactive(availableReaction)) {
           this.classList.add('is-inactive');
         }
-        const doc = availableReaction.center_icon ?? availableReaction.static_icon;
+        const doc = assets.centerIcon ?? assets.staticIcon;
         this.renderDoc(doc);
       });
     } else if(backend.model.reaction.isCustomEmoji(reaction)) {
@@ -166,7 +167,7 @@ export default class ReactionElement extends HTMLElement {
         this.stickerContainer.append(this.customEmojiElement);
         wrapPromise.then(() => this.maybeRemoveStickerPlaceholder(), noop);
       }
-      this.customEmojiElement.docId = reaction.document_id;
+      this.customEmojiElement.docId = backend.model.media.customEmojiId(reaction);
       return this.customEmojiElement;
     } else if(backend.model.reaction.isPaid(reaction)) {
       this.classList.add('is-paid');
@@ -371,10 +372,10 @@ export default class ReactionElement extends HTMLElement {
       });
       this.append(this.stackedAvatars.container);
     }
-    this.stackedAvatars.render(recentReactions.map((reaction) => backend.model.peer.peerId(reaction.peer_id)));
+    this.stackedAvatars.render(recentReactions.map((reaction) => backend.model.reaction.peerId(reaction)));
   }
 
-  setIsChosen(isChosen = this.reactionCount.chosen_order !== undefined) {
+  setIsChosen(isChosen = backend.model.reaction.isChosen(this.reactionCount)) {
     if(this.type === ReactionLayoutType.Inline) {
       return;
     }
@@ -428,8 +429,9 @@ export default class ReactionElement extends HTMLElement {
       const genericEffectSize = options.sizes.genericEffectSize;
       const isGenericMasked = !!genericEffect;
       const textColor = options.textColor || 'primary-text-color';
+      const assets = backend.model.reaction.assets(availableReaction);
       const aroundParams = {
-        doc: genericEffect || availableReaction?.around_animation,
+        doc: genericEffect || assets?.aroundAnimation,
         size: genericEffect ? genericEffectSize : options.sizes.effectSize,
         target: options.stickerContainer,
         side: 'center',
@@ -456,7 +458,7 @@ export default class ReactionElement extends HTMLElement {
         undefined;
       const stickerResult = (!genericEffect || (isGenericMasked && !liveMaskedMedia)) && !onlyAround && wrapSticker({
         div: div || document.createElement('div'),
-        doc: sticker || availableReaction.center_icon,
+        doc: sticker || assets.centerIcon,
         width: size,
         height: size,
         withThumb: false,
@@ -708,9 +710,10 @@ export default class ReactionElement extends HTMLElement {
         const onlyAround = !!sticker;
         let staticSticker;
         if(availableReaction) {
+          const assets = backend.model.reaction.assets(availableReaction);
           const docs = [
-            availableReaction.around_animation,
-            !onlyAround && availableReaction.center_icon
+            assets.aroundAnimation,
+            !onlyAround && assets.centerIcon
           ].filter(Boolean);
           const isEffectLoaded = docs.every(isDocCached);
           if(isEffectLoaded || !docs.length) {
@@ -718,7 +721,7 @@ export default class ReactionElement extends HTMLElement {
           }
           docs.forEach(warmUpDownload);
           if(!sticker) {
-            sticker = availableReaction.center_icon ?? availableReaction.static_icon;
+            sticker = assets.centerIcon ?? assets.staticIcon;
             staticSticker = true;
           }
         }
@@ -747,7 +750,7 @@ export default class ReactionElement extends HTMLElement {
         assetName: `StarReactionEffect${getUnsafeRandomInt(1, 3)}`
       });
     } else {
-      promise = callbackify(backend.stickers.getCustomEmoji(reaction.document_id), (doc) => {
+      promise = callbackify(backend.stickers.getCustomEmoji(backend.model.media.customEmojiId(reaction)), (doc) => {
         return onEmoticon(doc);
       });
     }

@@ -28,17 +28,18 @@ function getReactionStickerDoc(reaction) {
       if(!availableReaction) {
         return;
       }
+      const assets = backend.model.reaction.assets(availableReaction);
       const candidates = [
-        availableReaction.center_icon,
-        availableReaction.static_icon,
-        availableReaction.select_animation,
-        availableReaction.appear_animation
+        assets.centerIcon,
+        assets.staticIcon,
+        assets.selectAnimation,
+        assets.appearAnimation
       ].filter(Boolean);
       const cached = candidates.find(isDocCached);
       return cached || candidates[0];
     });
   } else if(backend.model.reaction.isCustomEmoji(reaction)) {
-    return backend.stickers.getCustomEmoji(reaction.document_id);
+    return backend.stickers.getCustomEmoji(backend.model.media.customEmojiId(reaction));
   }
 }
 

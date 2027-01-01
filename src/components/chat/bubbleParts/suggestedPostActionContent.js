@@ -5,7 +5,7 @@ import wrapEmojiText from '@lib/richTextProcessor/wrapEmojiText';
 import PeerTitle from '@components/peerTitle';
 import styles from '@components/chat/bubbleParts/suggestedPostActionContent.module.scss';
 import backend from '@backend';
-import {CurrencyAmountKind, MessageActionKind} from '@backend/model';
+import {CurrencyAmountKind, MessageActionKind, ReplyHeaderKind} from '@backend/model';
 import {SUGGESTED_POST_WAIT_FOR_REWARD_HOURS} from '@backend/constants';
 
 const LIMIT_SYMBOLS = 20;
@@ -33,16 +33,17 @@ export default function SuggestedPostActionContent() {
   element.className = styles.Container;
   element.feedProps = (props) => {
     const msgModel = backend.model.message;
-    const suggestedPost = msgModel.isRegular(props.message) ? props.message.suggested_post : undefined;
+    const suggestedPost = msgModel.isRegular(props.message) ? msgModel.suggestedPost(props.message) : undefined;
     const action = props.action;
     const actionKind = action ? msgModel.actionKind(action) : undefined;
+    const actionDetails = action ? msgModel.actionDetails(action) : undefined;
     const isApproval = actionKind === MessageActionKind.SUGGESTED_POST_APPROVAL;
-    const savedPeerId = props.message.saved_peer_id && backend.model.peer.peerId(props.message.saved_peer_id);
+    const savedPeerId = msgModel.savedPeerId(props.message);
     const chargedPeerId = savedPeerId !== backend.session.peekMyId() ? savedPeerId : undefined;
-    const wasPublished = isApproval && action.schedule_date && action.schedule_date * 1000 <= Date.now();
+    const wasPublished = isApproval && actionDetails.scheduleDate && actionDetails.scheduleDate * 1000 <= Date.now();
     const label = document.createElement('div');
     label.className = styles.Label;
-    if(suggestedPost && props.message.reply_to) {
+    if(suggestedPost && msgModel.replyHeaderKind(props.message) !== ReplyHeaderKind.NONE) {
       label.append(i18n(props.fromPeerTitle ? 'SuggestedPosts.SuggestedAChange' : 'SuggestedPosts.YouSuggestedAChange', props.fromPeerTitle ? [props.fromPeerTitle] : undefined));
     }
     else if(suggestedPost) {
@@ -68,7 +69,7 @@ export default function SuggestedPostActionContent() {
     }
     element.replaceChildren(label);
 
-    if(suggestedPost?.price || suggestedPost?.schedule_date) {
+    if(suggestedPost?.price || suggestedPost?.scheduleDate) {
       const grid = document.createElement('div');
       grid.className = styles.Grid;
       if(suggestedPost.price) {
@@ -80,28 +81,28 @@ export default function SuggestedPostActionContent() {
         priceValue.append(i18n(backend.model.payment.amountKind(suggestedPost.price) === CurrencyAmountKind.TON ? 'SuggestedPosts.TONAmount' : 'Stars', [numberThousandSplitterForStars(suggestedPost.price.amount)]));
         grid.append(priceLabel, priceValue);
       }
-      if(suggestedPost.schedule_date) {
+      if(suggestedPost.scheduleDate) {
         const timeLabel = document.createElement('div');
         const timeValue = document.createElement('div');
         timeLabel.className = styles.GridLabel;
         timeValue.className = styles.GridValue;
         timeLabel.append(i18n('SuggestedPosts.Time'));
-        timeValue.append(formatFullSentTime(suggestedPost.schedule_date));
+        timeValue.append(formatFullSentTime(suggestedPost.scheduleDate));
         grid.append(timeLabel, timeValue);
       }
       element.append(grid);
     }
 
-    if(isApproval && action.reject_comment) {
+    if(isApproval && actionDetails.rejectComment) {
       const comment = document.createElement('div');
       comment.className = `${styles.Subtitle} ${styles.center}`;
-      comment.textContent = `"${action.reject_comment}"`;
+      comment.textContent = `"${actionDetails.rejectComment}"`;
       element.append(comment);
     }
 
     if(!isApproval || msgModel.isActionBalanceTooLow(action) || msgModel.isActionRejected(action))
       return;
-    appendSubtitle(element, wasPublished ? 'SuggestedPosts.AgreementReached.Published' : 'SuggestedPosts.AgreementReached.ToBePublished', [createEmoji('📅'), formatFullSentTime(action.schedule_date)]);
+    appendSubtitle(element, wasPublished ? 'SuggestedPosts.AgreementReached.Published' : 'SuggestedPosts.AgreementReached.ToBePublished', [createEmoji('📅'), formatFullSentTime(actionDetails.scheduleDate)]);
     if(!action.price)
       return;
     const chargedPrice = i18n(backend.model.payment.amountKind(action.price) === CurrencyAmountKind.TON ? 'SuggestedPosts.TONAmount' : 'Stars', [numberThousandSplitterForStars(action.price.amount)]);

@@ -42,6 +42,7 @@ export function getSponsoredMessageButtons(options) {
     return [];
   }
   const canReport = backend.model.peer.isSponsoredPeer(message) ? true : backend.model.message.canReport(message);
+  const sponsoredDetails = backend.model.message.sponsoredDetails(message);
   return [
     {
       icon: 'info',
@@ -94,19 +95,19 @@ export function getSponsoredMessageButtons(options) {
       isSponsored: true
     },
     {
-      regularText: message.sponsor_info ? wrapEmojiText(message.sponsor_info) : undefined,
+      regularText: sponsoredDetails?.sponsorInfo ? wrapEmojiText(sponsoredDetails.sponsorInfo) : undefined,
       separator: true,
       secondary: true,
-      onClick: () => copyTextToClipboard(message.sponsor_info),
-      verify: () => extraVerify() && !!message.sponsor_info,
+      onClick: () => copyTextToClipboard(sponsoredDetails.sponsorInfo),
+      verify: () => extraVerify() && !!sponsoredDetails?.sponsorInfo,
       isSponsored: true
     },
     {
-      regularText: message.additional_info ? wrapEmojiText(message.additional_info) : undefined,
+      regularText: sponsoredDetails?.additionalInfo ? wrapEmojiText(sponsoredDetails.additionalInfo) : undefined,
       separator: true,
       secondary: true,
-      onClick: () => copyTextToClipboard(message.additional_info),
-      verify: () => extraVerify() && !!message.additional_info,
+      onClick: () => copyTextToClipboard(sponsoredDetails.additionalInfo),
+      verify: () => extraVerify() && !!sponsoredDetails?.additionalInfo,
       isSponsored: true
     }
   ];
@@ -141,7 +142,8 @@ export function canDownloadMessage(message, withTarget, noForwards, container) {
       findUpClassName(withTarget, 'media-video')
     );
   }
-  if(container && message.restriction_reason && isSensitive(message.restriction_reason)) {
+  const restrictionReasons = backend.model.message.restrictionReasons(message);
+  if(container && restrictionReasons.length && isSensitive(restrictionReasons)) {
     const item = container.querySelector(`[data-peer-id="${message.peerId}"][data-mid="${message.mid}"]`) ||
       container.querySelector(`[data-mid="${message.mid}"]:not([data-peer-id])`);
     return isGoodType && hasTarget && !!item && !hasSensitiveSpoiler(item);
@@ -174,9 +176,10 @@ export async function getUrlToMessage(ctx) {
   if(ctx.chat.type === ChatType.Discussion) {
     threadMessage = await backend.messages.getMessageByPeer(peerId, threadId);
   }
-  const isDiscussionFromChannel = !!(threadMessage?.fwd_from?.channel_post && threadMessage.fwd_from.saved_from_msg_id);
+  const threadFwdInfo = backend.model.message.forwardInfo(threadMessage);
+  const isDiscussionFromChannel = !!(threadFwdInfo?.channelPostId && threadFwdInfo.savedMessageId);
   const sourcePeerId = isDiscussionFromChannel ? threadMessage.fromId : peerId;
-  const sourceMid = isDiscussionFromChannel ? threadMessage.fwd_from.channel_post : mid;
+  const sourceMid = isDiscussionFromChannel ? threadFwdInfo.channelPostId : mid;
   const username = await backend.peers.getPeerUsername(sourcePeerId);
   const exportedLink = await backend.messages.exportLink({
     peerId: sourcePeerId,
@@ -191,7 +194,7 @@ export async function getUrlToMessage(ctx) {
   if(username) {
     url += username;
     if(isDiscussionFromChannel) {
-      url += `/${backend.model.message.serverId(threadMessage.fwd_from.channel_post)}?comment=${msgId}`;
+      url += `/${backend.model.message.serverId(threadFwdInfo.channelPostId)}?comment=${msgId}`;
     } else if(threadId) {
       url += `/${backend.model.message.serverId(threadId)}/${msgId}`;
     } else {
@@ -271,7 +274,7 @@ export async function getPollVoteRestrictionsText(ctx) {
     }) : undefined;
     appendRestriction(getPollVoteRestrictionText(poll, peerName ? 'subscribersOnly' : 'subscribersJoinedTooRecently', peerName));
   }
-  if(poll.countries_iso2?.length) {
+  if(backend.model.poll.allowedCountries(poll).length) {
     appendRestriction(getPollVoteRestrictionText(poll, 'countries'));
   }
   return result.childNodes.length ? result : undefined;
@@ -299,6 +302,7 @@ export async function getPollTextWithEntities(ctx, message) {
       pollId: poll.id
     });
   }
+  const solution = backend.model.poll.solution(results);
   const parts = [
     backend.model.input.textWithEntities(message.message, message.entities),
     lineBreak,
@@ -309,8 +313,8 @@ export async function getPollTextWithEntities(ctx, message) {
       answer.text,
       lineBreak
     ])),
-    ...(results?.solution ? [
-      backend.model.input.textWithEntities(results.solution, results.solution_entities ?? [])
+    ...(solution?.text ? [
+      backend.model.input.textWithEntities(solution.text, solution.entities ?? [])
     ] : [])
   ];
   return concatTextsWithEntities(parts);

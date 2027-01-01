@@ -72,10 +72,10 @@ export class ChatReactionsMenu {
         this.reactionToDocId = (reaction) => {
             if (backend.model.reaction.isPaid(reaction))
                 return PAID_REACTION_EMOJI_DOCID;
-            let docId = reaction.document_id;
+            let docId = backend.model.media.customEmojiId(reaction);
             if (!docId) {
                 const availableReaction = this.availableReactions.find((_reaction) => _reaction.reaction === reaction.emoticon);
-                docId = availableReaction.select_animation.id;
+                docId = backend.model.reaction.assets(availableReaction).selectAnimation.id;
             }
             return docId;
         };
@@ -91,8 +91,8 @@ export class ChatReactionsMenu {
             const reactionsPromise = backend.reactions.getAvailableEffects()
                 .then((availableEffects) => {
                 return availableEffects.filter((availableEffect) => {
-                    return !!availableEffect.effect_animation_id;
-                }).map((availableEffect) => availableEffect.effect_sticker_id);
+                    return !!backend.model.message.effectDetails(availableEffect).animationDocId;
+                }).map((availableEffect) => backend.model.message.effectDetails(availableEffect).stickerDocId);
             });
             return [reactionsPromise];
         };
@@ -130,7 +130,7 @@ export class ChatReactionsMenu {
                 onClick: async(emoji) => {
                     if (emoji.docId && emoji.emoji) {
                         const availableReactions = await backend.reactions.peekAvailableReactions();
-                        const hasNativeReaction = availableReactions.find((_reaction) => { var _a; return ((_a = _reaction.select_animation) === null || _a === void 0 ? void 0 : _a.id) === emoji.docId; });
+                        const hasNativeReaction = availableReactions.find((_reaction) => backend.model.reaction.assets(_reaction)?.selectAnimation?.id === emoji.docId);
                         if (hasNativeReaction) {
                             emoji.emoji = hasNativeReaction.reaction;
                             delete emoji.docId;
@@ -364,7 +364,7 @@ export class ChatReactionsMenu {
         if (availableReactions) {
             this.availableReactions = availableReactions;
             this.freeCustomEmoji = new Set(this.availableReactions
-                .map((availableReaction) => availableReaction.select_animation.id)
+                .map((availableReaction) => backend.model.reaction.assets(availableReaction).selectAnimation.id)
                 .concat(reactions.map((reaction) => this.reactionToDocId(reaction))));
         }
         const renderPromises = reactions.slice(0, REACTIONS_MAX_LENGTH).map((reaction) => {
@@ -375,7 +375,7 @@ export class ChatReactionsMenu {
     }
     renderEffects(availableEffects) {
         const renderPromises = availableEffects.slice(0, REACTIONS_MAX_LENGTH).map((availableEffect) => {
-            return this.renderReaction(backend.model.input.reaction({kind: ReactionKind.CUSTOM_EMOJI, documentId: availableEffect.effect_sticker_id}));
+            return this.renderReaction(backend.model.input.reaction({kind: ReactionKind.CUSTOM_EMOJI, documentId: backend.model.message.effectDetails(availableEffect).stickerDocId}));
         });
         return this.render(renderPromises, availableEffects.length > REACTIONS_MAX_LENGTH);
     }
@@ -416,7 +416,7 @@ export class ChatReactionsMenu {
             }
             this.freeCustomEmoji = new Set(availableEffects
                 .filter((availableEffect) => !backend.model.reaction.isEffectPremiumRequired(availableEffect))
-                .map((availableEffect) => availableEffect.effect_sticker_id));
+                .map((availableEffect) => backend.model.message.effectDetails(availableEffect).stickerDocId));
             this.noPacks = true;
             return this.renderEffects(availableEffects);
         });
@@ -455,14 +455,14 @@ export class ChatReactionsMenu {
         animationIntersector.checkAnimations(true, this.animationGroup, true);
     }
     async splitAvailableEffects(availableEffects) {
-        const [stickers, customEmojis] = partition(availableEffects, (availableEffect) => !availableEffect.effect_animation_id);
-        const docIds = stickers.map((availableEffect) => availableEffect.effect_sticker_id);
+        const [stickers, customEmojis] = partition(availableEffects, (availableEffect) => !backend.model.message.effectDetails(availableEffect).animationDocId);
+        const docIds = stickers.map((availableEffect) => backend.model.message.effectDetails(availableEffect).stickerDocId);
         const docs = await Promise.all(docIds.map((docId) => backend.files.getDoc(docId)));
         return {
             emojis: customEmojis.map((availableEffect) => {
                 return {
                     emoji: '',
-                    docId: availableEffect.effect_sticker_id
+                    docId: backend.model.message.effectDetails(availableEffect).stickerDocId
                 };
             }),
             localStickerSet: {
@@ -562,9 +562,11 @@ export class ChatReactionsMenu {
             const wrap = () => {
                 wrapSticker(Object.assign({ doc, div: appearWrapper, liteModeKey: false, play: availableReaction === undefined ? true : undefined }, options));
             };
-            let doc = availableReaction === null || availableReaction === void 0 ? void 0 : availableReaction.static_icon, delay = false;
+            const availableAssets = backend.model.reaction.assets(availableReaction);
+            let doc = availableAssets?.staticIcon, delay = false;
             if (!doc) {
-                const result = fromLocalThenFetch(getCachedCustomEmoji(reaction.document_id), () => customEmojiStore.request(reaction.document_id));
+                const reactionDocId = backend.model.media.customEmojiId(reaction);
+                const result = fromLocalThenFetch(getCachedCustomEmoji(reactionDocId), () => customEmojiStore.request(reactionDocId));
                 // * a custom emoji reaction fires the effect of its base emoji - warm
                 // * it up so the click plays it instead of the generic fallback
                 if (!this.isEffects && backend.model.reaction.isCustomEmoji(reaction)) {
@@ -588,12 +590,13 @@ export class ChatReactionsMenu {
             }
         }
         else {
-            const selectLoadPromise = wrapSticker(Object.assign({ doc: availableReaction.select_animation, div: selectWrapper, play: false, loop: false, liteModeKey: false }, options)).then(({ render }) => render).then((player) => {
+            const availableAssets = backend.model.reaction.assets(availableReaction);
+            const selectLoadPromise = wrapSticker(Object.assign({ doc: availableAssets.selectAnimation, div: selectWrapper, play: false, loop: false, liteModeKey: false }, options)).then(({ render }) => render).then((player) => {
                 assumeType(player);
                 players.select = player;
                 return lottieLoader.waitForFirstFrame(player);
             }).catch(noop);
-            wrapSticker(Object.assign({ doc: availableReaction.appear_animation, div: appearWrapper, play: true, loop: false, liteModeKey: false }, options)).then(({ render }) => render).then((player) => bindAppearToSelect(player, selectLoadPromise), noop);
+            wrapSticker(Object.assign({ doc: availableAssets.appearAnimation, div: appearWrapper, play: true, loop: false, liteModeKey: false }, options)).then(({ render }) => render).then((player) => bindAppearToSelect(player, selectLoadPromise), noop);
         }
         scaleContainer.append(appearWrapper);
         selectWrapper && scaleContainer.append(selectWrapper);

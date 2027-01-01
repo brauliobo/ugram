@@ -1,9 +1,10 @@
+import backend from '@backend';
 import assumeType from '@helpers/assumeType';
 import { i18n } from '@lib/langPack';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 export default function addPaidServiceMessage({ isAnyGroup, bubble, message, our, peerId, groupedMessages }) {
     assumeType(message);
-    const paidStars = Number(message.paid_message_stars);
+    const paidStars = Number(backend.model.message.paidStars(message));
     const repayRequest = message.repayRequest;
     if (paidStars && !isAnyGroup)
         return (async () => {

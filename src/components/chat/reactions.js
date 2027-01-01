@@ -242,9 +242,8 @@ export default class ReactionsElement extends HTMLElement {
                 paidReactionElement = reactionElement;
                 pendingPaidReaction = pending;
             }
-            const recentReactions = reactions.recent_reactions ?
-                reactions.recent_reactions.filter((reaction) => backend.model.reaction.equals(reaction.reaction, reactionCount.reaction)) :
-                [];
+            const recentReactions = backend.model.reaction.recentReactions(reactions)
+                .filter((reaction) => backend.model.reaction.equals(reaction.reaction, reactionCount.reaction));
             const wasUnread = reactionElement.isUnread;
             const isUnread = recentReactions.some((reaction) => backend.model.reaction.isUnread(reaction));
             reactionElement.reactionCount = Object.assign(Object.assign({}, reactionCount), { count: reactionCount.count + ((_b = (_a = pending === null || pending === void 0 ? void 0 : pending.count) === null || _a === void 0 ? void 0 : _a.call(pending)) !== null && _b !== void 0 ? _b : 0) });
@@ -254,7 +253,7 @@ export default class ReactionsElement extends HTMLElement {
             reactionElement.renderAvatars(recentReactions);
             reactionElement.isUnread = isUnread;
             reactionElement.setIsChosen(isPaidReaction ?
-                !!pending || !!((_c = reactions.top_reactors) === null || _c === void 0 ? void 0 : _c.some((reactor) => backend.model.reaction.isMy(reactor) && reactor.count)) :
+                !!pending || backend.model.reaction.topReactors(reactions).some((reactor) => backend.model.reaction.isMy(reactor) && reactor.count) :
                 undefined);
             if (wasUnread && !isUnread && !(changedResults === null || changedResults === void 0 ? void 0 : changedResults.includes(reactionCount))) {
                 (changedResults !== null && changedResults !== void 0 ? changedResults : (changedResults = [])).push(reactionCount);

@@ -21,8 +21,9 @@ async function getReactionPack(reaction) {
     if (!backend.model.reaction.isCustomEmoji(reaction)) {
         return;
     }
-    const [cachedDocument] = await backend.stickers.getCachedCustomEmojis([reaction.document_id]);
-    const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await backend.stickers.getCustomEmojisByIds([reaction.document_id]))[0];
+    const docId = backend.model.media.customEmojiId(reaction);
+    const [cachedDocument] = await backend.stickers.getCachedCustomEmojis([docId]);
+    const document = cachedDocument !== null && cachedDocument !== void 0 ? cachedDocument : (await backend.stickers.getCustomEmojisByIds([docId]))[0];
     const input = document === null || document === void 0 ? void 0 : document.stickerSetInput;
     if (!backend.model.media.isStickerSetIdRef(input)) {
         return;
@@ -67,9 +68,9 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     const seenPeerIds = new Set();
     const sourceReactions = reactionsList ?
         reactionsList.reactions :
-        (canViewList ? (_d = (_c = message.reactions) === null || _c === void 0 ? void 0 : _c.recent_reactions) !== null && _d !== void 0 ? _d : [] : []);
+        (canViewList ? backend.model.reaction.recentReactions(message.reactions) : []);
     const peerReactions = sourceReactions.filter((peerReaction) => {
-        const peerId = backend.model.peer.peerId(peerReaction.peer_id);
+        const peerId = backend.model.reaction.peerId(peerReaction);
         if (seenPeerIds.has(peerId) ||
             !backend.model.reaction.equals(peerReaction.reaction, reaction)) {
             return false;
@@ -81,7 +82,7 @@ export default async function createReactionContextMenu({ chat, reactionElement,
     const buttons = [];
     const participantButtons = [];
     visiblePeerReactions.forEach((peerReaction) => {
-        const peerId = backend.model.peer.peerId(peerReaction.peer_id);
+        const peerId = backend.model.reaction.peerId(peerReaction);
         const button = {
             avatarInfo: { peerId },
             className: 'reaction-context-menu-participant with-subtitle',

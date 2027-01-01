@@ -39,7 +39,7 @@ import {
   shareMessageWithAndroidSystem
 } from '@/ugram/androidShare';
 import backend from '@backend';
-import {MediaKind} from '@backend/model';
+import {MediaKind, SpecialPeerKind} from '@backend/model';
 
 export function buildLogButtons(ctx) {
   return [
@@ -272,7 +272,7 @@ export function buildMessageButtons(ctx) {
             entities: ctx.message.entities
           });
           ctx.chat.input.onMessageSent(false, false);
-        }, new Date(ctx.message.date * 1000), ctx.message.schedule_repeat_period);
+        }, new Date(ctx.message.date * 1000), backend.model.message.scheduleRepeatPeriod(ctx.message));
       },
       verify: () => ctx.chat.type === ChatType.Scheduled
     },
@@ -333,7 +333,7 @@ export function buildMessageButtons(ctx) {
       onClick: () => {
         ctx.chat.appImManager.openThread({
           peerId: ctx.message.peerId,
-          threadId: ctx.message.reply_to.reply_to_top_id,
+          threadId: backend.model.message.replyInfo(ctx.message).topId,
           lastMsgId: ctx.message.mid
         });
       },
@@ -342,8 +342,7 @@ export function buildMessageButtons(ctx) {
           return false;
         }
         const replies = ctx.message?.replies;
-        const replyTo = ctx.message?.reply_to;
-        return !!(!replies && replyTo?.reply_to_top_id);
+        return !!(!replies && backend.model.message.replyInfo(ctx.message)?.topId);
       }
     },
     {
@@ -353,7 +352,7 @@ export function buildMessageButtons(ctx) {
       verify: async() => {
         return (await backend.messages.canEdit(ctx.message, 'text')) &&
           !!ctx.chat.input.messageInput ||
-          (backend.model.message.isRegular(ctx.message) && backend.model.message.isOut(ctx.message) && !!ctx.message.suggested_post && !backend.model.message.isSuggestedPostAccepted(ctx.message) && !backend.model.message.isSuggestedPostRejected(ctx.message));
+          (backend.model.message.isRegular(ctx.message) && backend.model.message.isOut(ctx.message) && !!backend.model.message.suggestedPost(ctx.message) && !backend.model.message.isSuggestedPostAccepted(ctx.message) && !backend.model.message.isSuggestedPostRejected(ctx.message));
       }
     },
     {
@@ -504,7 +503,7 @@ export function buildMessageButtons(ctx) {
       verify: () => !backend.model.message.isEphemeral(ctx.message) &&
         !ctx.noForwards &&
         ctx.chat.type !== ChatType.Scheduled &&
-        (!backend.model.message.isOutgoing(ctx.message) || ctx.message.fromId === backend.constants.servicePeerId) &&
+        (!backend.model.message.isOutgoing(ctx.message) || backend.model.peer.specialKind(ctx.message.fromId) === SpecialPeerKind.SERVICE) &&
         !backend.model.message.isService(ctx.message)
     },
     {
@@ -681,7 +680,7 @@ export function buildMessageButtons(ctx) {
       onClick: ctx.onViewsClick,
       verify: () => !ctx.peerId.isUser() &&
         !backend.model.message.isEphemeral(ctx.message) &&
-        (!!ctx.message.reactions?.recent_reactions?.length || backend.messages.canViewReadParticipants(ctx.message)),
+        (!!backend.model.reaction.recentReactions(ctx.message.reactions).length || backend.messages.canViewReadParticipants(ctx.message)),
       notDirect: () => true,
       localName: 'views'
     },
@@ -694,7 +693,7 @@ export function buildMessageButtons(ctx) {
     {
       icon: 'delete',
       get className() {
-        if(ctx.message?.ttl_period) {
+        if(backend.model.message.autoDeletePeriod(ctx.message)) {
           return 'danger with-subtitle';
         }
         return 'danger';
@@ -703,7 +702,7 @@ export function buildMessageButtons(ctx) {
         const content = new ContextMenuDeleteOptionText();
         content.feedProps({
           dateTimestamp: ctx.message.date,
-          ttlPeriod: ctx.message.ttl_period || 0
+          ttlPeriod: backend.model.message.autoDeletePeriod(ctx.message) || 0
         });
         return content;
       },

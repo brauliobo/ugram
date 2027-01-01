@@ -230,7 +230,7 @@ export function onEditClick(ctx) {
     });
     return;
   }
-  if(backend.model.message.isRegular(message) && message.suggested_post) {
+  if(backend.model.message.isRegular(message) && backend.model.message.suggestedPost(message)) {
     ctx.chat.input.initSuggestPostChange(message.mid);
     return;
   }

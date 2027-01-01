@@ -87,7 +87,7 @@ function pollType(poll) {
 }
 
 function pollVotes(results, poll) {
-  const count = results?.total_voters || 0;
+  const count = backend.model.poll.totalVoters(results) || 0;
   const key = count ? (backend.model.poll.isQuiz(poll) ? 'Chat.Quiz.MembersAnswered' : 'Chat.Poll.MembersVoted') :
     (backend.model.poll.isClosed(poll) ? 'Chat.Poll.TotalVotesResultEmpty' : 'Chat.Poll.TotalVotesEmpty');
   return i18n(key, count ? [formatNumber(count, 1)] : undefined);
@@ -205,7 +205,7 @@ function renderMedia(state, media, target, middleware, targets, compact = false)
 
 function syncDescription(state) {
   const {dom} = state;
-  const attached = state.media.attached_media;
+  const attached = backend.model.poll.attachedMedia(state.media);
   if(!deepEqual(dom.attachedMedia, attached)) {
     state.descriptionHelper.clean();
     state.descriptionTargets = [];
@@ -259,8 +259,9 @@ function syncHeader(state) {
     dom.headerTypeEl.replaceChildren(i18n(nextTypeKey));
     dom.pollTypeKey = nextTypeKey;
   }
-  const voterPeerIds = state.results?.recent_voters?.length ?
-    state.results.recent_voters.slice(0, 3).map(backend.model.peer.peerId).filter(Boolean) :
+  const recentVoterPeerIds = backend.model.poll.recentVoterPeerIds(state.results);
+  const voterPeerIds = recentVoterPeerIds.length ?
+    recentVoterPeerIds.slice(0, 3).filter(Boolean) :
     [];
   const votersKey = voterPeerIds.join(',');
   if(voterPeerIds.length) {
@@ -278,7 +279,8 @@ function syncHeader(state) {
     dom.votersKey = '';
     state.avatarsHelper.clean();
   }
-  const hasExplanation = showingResults(state) && !!(state.results?.solution || state.results?.solution_media);
+  const solutionDetails = backend.model.poll.solution(state.results);
+  const hasExplanation = showingResults(state) && !!(solutionDetails?.text || solutionDetails?.media);
   if(hasExplanation && !dom.explanationBtn) {
     const explanation = element('button', 'btn-icon');
     explanation.type = 'button';
@@ -297,7 +299,8 @@ function syncHeader(state) {
 
 function syncExplanation(state) {
   const {dom} = state;
-  const shouldShow = state.explanationOpen && showingResults(state) && !!(state.results?.solution || state.results?.solution_media);
+  const solutionDetails = backend.model.poll.solution(state.results);
+  const shouldShow = state.explanationOpen && showingResults(state) && !!(solutionDetails?.text || solutionDetails?.media);
   if(!shouldShow) {
     if(dom.explanationEl) {
       dom.explanationEl.remove();
@@ -311,9 +314,9 @@ function syncExplanation(state) {
     }
     return;
   }
-  const solution = state.results?.solution;
-  const solutionEntities = state.results?.solution_entities;
-  const solutionMedia = state.results?.solution_media;
+  const solution = solutionDetails?.text;
+  const solutionEntities = solutionDetails?.entities;
+  const solutionMedia = solutionDetails?.media;
   if(
     dom.explanationEl &&
     dom.explanationSolution === solution &&
@@ -629,7 +632,7 @@ function syncFooter(state) {
   const restriction = activeRestriction(state);
   const resultsShown = showingResults(state);
   const canView = !restriction && backend.model.poll.isPublicVoters(state.poll) && resultsShown && !!state.results?.results?.some((result) => result.voters);
-  const totalVoters = state.results?.total_voters || 0;
+  const totalVoters = backend.model.poll.totalVoters(state.results) || 0;
   let modeKey;
   if(canView) modeKey = `view:${totalVoters}`;
   else if(state.chosen.size) modeKey = 'submit';
@@ -653,7 +656,8 @@ function syncFooter(state) {
 
 function syncCloseTimer(state) {
   const {dom} = state;
-  if(backend.model.poll.isClosed(state.poll) || !state.poll.close_date) {
+  const closeDate = backend.model.poll.closesAt(state.poll);
+  if(backend.model.poll.isClosed(state.poll) || !closeDate) {
     self.clearTimeout(state.timerTimeout);
     state.timerTimeout = undefined;
     if(dom.timer) {
@@ -663,7 +667,7 @@ function syncCloseTimer(state) {
     }
     return;
   }
-  const remaining = Math.max(0, state.poll.close_date - state.serverTimeOffset - Date.now() / 1000);
+  const remaining = Math.max(0, closeDate - state.serverTimeOffset - Date.now() / 1000);
   if(!remaining) {
     self.clearTimeout(state.timerTimeout);
     state.timerTimeout = undefined;
@@ -692,7 +696,7 @@ function syncCloseTimer(state) {
     state.timerTimeout = self.setTimeout(() => {
       state.timerTimeout = undefined;
       if(!state.middleware()) return;
-      const nextRemaining = Math.max(0, state.poll.close_date - state.serverTimeOffset - Date.now() / 1000);
+      const nextRemaining = Math.max(0, closeDate - state.serverTimeOffset - Date.now() / 1000);
       if(!nextRemaining) {
         syncCloseTimer(state);
         state.render();
@@ -856,7 +860,7 @@ export function createPollMessageContent(options) {
     if(!options.middleware()) return;
     if(state.serverTimeOffset === offset) return;
     state.serverTimeOffset = offset;
-    if(!state.poll.close_date || backend.model.poll.isClosed(state.poll)) return;
+    if(!backend.model.poll.closesAt(state.poll) || backend.model.poll.isClosed(state.poll)) return;
     syncCloseTimer(state);
   });
 

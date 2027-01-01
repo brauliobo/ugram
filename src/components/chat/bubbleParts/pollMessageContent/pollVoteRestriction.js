@@ -1,3 +1,4 @@
+import backend from '@backend';
 import getPollCountryName from '@helpers/getPollCountryName';
 import { join } from '@lib/langPack';
 export function getPollVoteRestrictionDisplayState(activeRestriction, hideResults) {
@@ -7,7 +8,6 @@ export function getPollVoteRestrictionDisplayState(activeRestriction, hideResult
     };
 }
 export function getPollVoteRestrictionText(poll, restriction, peerName) {
-    var _a;
     if (restriction === 'subscribersOnly') {
         return peerName ? {
             langPackKey: 'Poll.VoteRestricted.SubscribersChannel',
@@ -19,8 +19,8 @@ export function getPollVoteRestrictionText(poll, restriction, peerName) {
     if (restriction === 'subscribersJoinedTooRecently') {
         return { langPackKey: 'Poll.VoteRestricted.SubscribersRecent' };
     }
-    const countries = (_a = poll.countries_iso2) === null || _a === void 0 ? void 0 : _a.map(getPollCountryName).filter(Boolean);
-    return (countries === null || countries === void 0 ? void 0 : countries.length) ? {
+    const countries = backend.model.poll.allowedCountries(poll).map(getPollCountryName).filter(Boolean);
+    return countries.length ? {
         langPackKey: 'Poll.VoteRestricted.CountriesList',
         langPackArguments: [join(countries, true, true)]
     } : {

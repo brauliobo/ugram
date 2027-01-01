@@ -138,14 +138,14 @@ export async function hydrateViewsButton(ctx, viewsButton) {
   }
 
   const reactions = ctx.message.reactions;
-  const recentReactions = reactions?.recent_reactions;
-  const isViewingReactions = !!recentReactions?.length;
+  const recentReactions = backend.model.reaction.recentReactions(reactions);
+  const isViewingReactions = !!recentReactions.length;
   const canViewReadParticipants = await backend.messages.canViewReadParticipants(ctx.message);
   if(!middleware()) {
     return;
   }
   const participantsCount = canViewReadParticipants ?
-    (await backend.peers.getPeer(ctx.peerId)).participants_count :
+    backend.model.peer.reportedParticipantsCount(await backend.peers.getPeer(ctx.peerId)) :
     undefined;
   if(!middleware()) {
     return;
@@ -210,7 +210,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
     }
     if(combinedReactions.length) {
       const avatars = new StackedAvatars({avatarSize: AVATAR_SIZE, middleware});
-      avatars.render(recentReactions ? recentReactions.map((r) => backend.model.peer.peerId(r.peer_id)) : combinedReactions.map((reaction) => reaction.peerId));
+      avatars.render(isViewingReactions ? recentReactions.map((r) => backend.model.reaction.peerId(r)) : combinedReactions.map((reaction) => reaction.peerId));
       viewsButton.element.append(avatars.container);
       ctx.canOpenReactedList = true;
     }
@@ -282,7 +282,7 @@ export async function hydrateEmojisButton(ctx, emojisButton, ensureMenuPadding) 
     padding.bottom = 24;
   };
   const docIds = ctx.reactionElement ?
-    [ctx.reactionElement.reactionCount.reaction.document_id] :
+    [backend.model.media.customEmojiId(ctx.reactionElement.reactionCount.reaction)] :
     ctx.getUniqueCustomEmojisFromMessage();
   const inputsPromise = ctx.emojiInputsPromise = deferredPromise();
   await backend.stickers.getCachedCustomEmojis(docIds).then(async(docs) => {
