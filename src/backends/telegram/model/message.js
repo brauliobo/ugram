@@ -1,3 +1,4 @@
+import generateMessageId from '@appManagers/utils/messageId/generateMessageId';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
 import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import {SearchFilterKind} from '@backend/model/input.js';
@@ -548,6 +549,7 @@ export default Object.freeze({
   isTempId: (id) => !!isTempMessageId(id),
   pendingId: (msg) => msg?.random_id,
   historyStorageKey: (options) => getHistoryStorageKey(options),
+  linkTargetId: (peer, id) => generateMessageId(id, peer._ === 'channel' && peer.id),
   historyStorageType: (options) => getHistoryStorageType(options),
   actionDetails,
   typingActionDetails: (action) => action && {

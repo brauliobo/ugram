@@ -53,7 +53,6 @@ export function createMemoryMessagesService(store, events, context) {
     get: ({peerId, messageId, messageIds}) => messageIds ?
       messageIds.map((id) => getMessageByPeer(peerId, id)) :
       getMessageByPeer(peerId, messageId),
-    generateMessageId: () => store.allocateMessageId(),
     canSend: ({peerId}) => Boolean(store.getPeer(peerId)),
     canEdit,
     cantForwardDeleteMids: (storageKey, mids) => {

@@ -194,6 +194,7 @@ export const memoryMessageModel = Object.freeze({
   buildLocal,
   createHistoryStorage,
   historyStorageKey: getHistoryStorageKey,
+  linkTargetId: (_peer, id) => id,
   historyStorageType: getHistoryStorageType,
   replyHeaderKind: (header) => header?.headerKind || ReplyHeaderKind.NONE,
   replyInfo: (message) => message?.replyTo,

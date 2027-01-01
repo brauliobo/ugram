@@ -348,6 +348,7 @@ export const MODEL_SIGNATURES = {
     isTempId: [],
     pendingId: ['message?'],
     historyStorageKey: [],
+    linkTargetId: ['peer'],
     historyStorageType: [],
     actionDetails: ['message|messageAction?'],
     typingActionDetails: ['typingAction?'],

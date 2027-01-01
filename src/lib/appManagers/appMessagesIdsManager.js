@@ -1,6 +1,5 @@
-import { MESSAGE_ID_OFFSET } from '@appManagers/constants';
+import generateMessageId from '@appManagers/utils/messageId/generateMessageId';
 import getServerMessageId from '@appManagers/utils/messageId/getServerMessageId';
-import isEphemeralMessageId from '@appManagers/utils/messageId/isEphemeralMessageId';
 import isLegacyMessageId from '@appManagers/utils/messageId/isLegacyMessageId';
 export class AppMessagesIdsManager {
     // private channelLocals: {[channelId: ChatId]: number} = {};
@@ -10,21 +9,7 @@ export class AppMessagesIdsManager {
         return +(this.generateMessageId(messageId, channelId) + 0.0001).toFixed(4);
     }
     generateMessageId(messageId, channelId) {
-        if (isEphemeralMessageId(messageId) ||
-            !channelId ||
-            !Number.isInteger(messageId) ||
-            messageId <= 0) {
-            return messageId;
-        }
-        messageId = getServerMessageId(messageId);
-        // let localStart = this.channelLocals[channelId];
-        const localStart = MESSAGE_ID_OFFSET;
-        // if(!localStart) {
-        //   localStart = ++this.channelCurLocal * MESSAGE_ID_OFFSET;
-        //   this.channelsByLocals[localStart] = channelId;
-        //   this.channelLocals[channelId] = localStart;
-        // }
-        return localStart + messageId;
+        return generateMessageId(messageId, channelId);
     }
     incrementMessageId(messageId, increment) {
         return this.generateMessageId(getServerMessageId(messageId) + increment, isLegacyMessageId(messageId) ? 0 : 1);

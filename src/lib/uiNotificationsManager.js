@@ -335,12 +335,11 @@ export class UiNotificationsManager {
                 }
                 const peer = await backend.peers.get(peerId);
                 if(!peer || backend.model.peer.isMin(peer)) return;
-                const channelId = backend.model.peer.isChannel(peer) ? peerId.toChatId() : undefined;
                 if (target.story) {
                     appImManager.openStoriesForPeer(peerId);
                     return;
                 }
-                const lastMsgId = await backend.messages.generateMessageId(target.messageId, channelId);
+                const lastMsgId = backend.model.message.linkTargetId(peer, target.messageId);
                 appImManager.setInnerPeer({
                     peerId,
                     lastMsgId

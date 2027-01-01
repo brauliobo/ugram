@@ -27,7 +27,6 @@ export const messagesContract = defineDomainContract({
     filterCachedMessages: query({feature: 'messages.search'}),
     forward: command({feature: 'messages.forward'}),
     generateFakeAvatarMessage: query({feature: 'profile.photos'}),
-    generateMessageId: query({feature: 'core'}),
     getEphemeralHistory: query({feature: 'messages.ephemeral'}),
     getExtendedMedia: query({feature: 'messages.paidMedia'}),
     getFactCheck: query({feature: 'messages.factCheck'}),

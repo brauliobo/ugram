@@ -82,19 +82,17 @@ export const openAndBackgroundMethods = {
       return appDialogsManager.toggleForumTabByPeerId(options.peer.id.toPeerId(true), true, false, CommunityForumTab);
     }
     const isUser = backend.model.peer.isUser(options.peer);
-    const isChannel = backend.model.peer.isChannel(options.peer) && !backend.model.peer.isForbidden(options.peer);
     let peerId = options.peer.id.toPeerId(!isUser);
     const keys = [
       'commentId',
       'lastMsgId',
       'threadId'
     ];
-    const channelId = isChannel ? options.peer.id : undefined;
     const isForum = backend.model.peer.isForum(options.peer);
     const isBotforum = isUser && backend.model.peer.isBotForumView(options.peer);
-    await Promise.all(keys.map(async(key) => {
-      options[key] && (options[key] = await backend.messages.generateMessageId(options[key], channelId));
-    }));
+    for(const key of keys) {
+      if(options[key]) options[key] = backend.model.message.linkTargetId(options.peer, options[key]);
+    }
     const migratedPeerId = backend.model.peer.migratedToPeerId(options.peer);
     if(migratedPeerId) {
       options.peer = await backend.peers.get(migratedPeerId);

@@ -410,6 +410,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `message` stub for cross-peer reply media | `backend.model.message.createReplyMediaStub` | TL `Message.message` |
 | `clearMessageId(id, toServer)` | `backend.model.message.clearId` | `number \| undefined` |
 | `isTempId(id)` | `backend.model.message.isTempId` | `boolean` |
+| External message reference | `backend.model.message.linkTargetId` | Message ID in the destination conversation |
 | `getHistoryStorageKey(options)` | `backend.model.message.historyStorageKey` | `string` |
 | `getHistoryStorageType(options)` | `backend.model.message.historyStorageType` | `string` |
 | `message.pFlags.is_single` | `backend.model.message.isSingle` | `boolean` |

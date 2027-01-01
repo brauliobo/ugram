@@ -678,7 +678,7 @@ export const BubblesInteractionsMixin = {
                     this.followStack.push(bubbleFullMid);
                     if(this.chat.type === ChatType.Logs) {
                         let existingMessage;
-                        replyToMid = await backend.messages.generateMessageId(replyToMid, this.chat.isChannel ? this.peerId.toChatId() : undefined);
+                        replyToMid = msgModel.linkTargetId(backend.peers.peek(this.peerId), replyToMid);
                         try {
                             existingMessage = await backend.messages.get({peerId: replyToPeerId, messageId: replyToMid, fresh: true});
                         }

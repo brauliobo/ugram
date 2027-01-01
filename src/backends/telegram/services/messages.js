@@ -26,7 +26,6 @@ export const messagesBindings = Object.freeze({
   filterCachedMessages: ['appMessagesManager', 'filterMessagesByInputFilterFromStorage', (kind, history, storage, limit) => [toTelegramSearchFilter(kind), history, storage, limit]],
   forward: ['appMessagesManager', 'forwardMessages'],
   generateFakeAvatarMessage: ['appMessagesManager', 'generateFakeAvatarMessage'],
-  generateMessageId: ['appMessagesIdsManager', 'generateMessageId'],
   getEphemeralHistory: ['appMessagesManager', 'getEphemeralHistory'],
   getExtendedMedia: ['appMessagesManager', 'getExtendedMedia'],
   getFactCheck: ['appMessagesManager', 'getFactCheck'],
