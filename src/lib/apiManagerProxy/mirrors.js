@@ -45,7 +45,7 @@ function applyReconciledRecord(bucket, key, value) {
 
 function applyStateValue(current, next) {
   if(Array.isArray(current) && Array.isArray(next)) {
-    current.splice(0, current.length, ...next);
+    current.splice(0, current.length, ...structuredClone(next));
     return current;
   }
   if(isPlainRecord(current) && isPlainRecord(next)) {
@@ -59,7 +59,7 @@ function applyStateValue(current, next) {
     });
     return current;
   }
-  return next;
+  return structuredClone(next);
 }
 
 function applyCommunityEntry(map, key, value) {

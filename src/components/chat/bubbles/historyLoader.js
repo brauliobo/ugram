@@ -570,10 +570,9 @@ export const BubblesHistoryLoaderMixin = {
           return waitForAnimation.then(() => {
               return processResult(historyResult);
           }).then(() => {
-              if(!isAdditionRender && additionalFullMid) {
-                  historyResult.history.unshift(splitFullMid(additionalFullMid).mid);
-              }
-              return this.performHistoryResult(historyResult, reverse, true);
+              const added = !isAdditionRender && additionalFullMid;
+              const history = added ? [splitFullMid(additionalFullMid).mid, ...historyResult.history] : historyResult.history;
+              return this.performHistoryResult({...historyResult, history}, reverse, true);
           });
       };
       const processPromise = (_promise) => {
