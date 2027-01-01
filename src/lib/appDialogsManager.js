@@ -655,8 +655,8 @@ export class AppDialogsManager {
   async onStateLoaded(state) {
     this.stateMiddlewareHelper.clean();
     const middleware = this.stateMiddlewareHelper.get();
-    const filtersArr = state.filtersArr;
-    const haveFilters = filtersArr.length > REAL_FOLDERS.size;
+    const supportsFolders = backend.supports('dialogs.folders');
+    const haveFilters = supportsFolders && state.filtersArr.length > REAL_FOLDERS.size;
     this.disposeStories?.();
     this.disposeStories = this.resizeStoriesList = undefined;
     const {onClick} = foldersSource.getSnapshot();
@@ -680,8 +680,8 @@ export class AppDialogsManager {
 
     let addFiltersPromise;
     if(haveFilters) {
-      addFiltersPromise = addFilters(filtersArr);
-    } else if(backend.supports('dialogs.folders')) {
+      addFiltersPromise = addFilters(state.filtersArr);
+    } else if(supportsFolders) {
       addFiltersPromise = backend.folders.list().then(addFilters);
     }
     this.doNotRenderChatList = undefined;
