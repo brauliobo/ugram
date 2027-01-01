@@ -113,11 +113,11 @@ export class VuePopupLifecycle extends EventListenerBase {
   }
 
   setBodyProps(bodyProps) {
-    this.update({bodyProps});
+    this.update({bodyProps: {...this.snapshot.bodyProps, ...bodyProps}});
   }
 
   setLayoutProps(layoutProps) {
-    this.update({layoutProps});
+    this.update({layoutProps: {...this.snapshot.layoutProps, ...layoutProps}});
   }
 
   setLoading(loading) {
