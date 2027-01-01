@@ -1,0 +1,38 @@
+import {boot} from '../app';
+import {peerUser} from '../chat';
+import {TelegramServer} from '../../telegramApi/server';
+import {paymentsWorld} from '../../telegramApi/world/payments';
+import {openChatMoreMenu} from '../payments/setup';
+
+it('declines sold-out and repriced gifts before charging the confirmed price once', async() => {
+  const server = new TelegramServer();
+  const {world} = server;
+  const pw = paymentsWorld(world);
+  const alice = world.addUser({firstName: 'Alice'});
+  const bob = world.addUser({firstName: 'Bob'});
+  world.send(bob.id, peerUser(alice), {text: 'Hello'});
+  pw.creditStars(alice.id, 100, {title: 'Balance', notify: false});
+  const {user} = await boot({server, accounts: [alice]});
+  await openChatMoreMenu(user, 'Bob', 'Send a Gift');
+  await user.click('[data-stargift-grid-item="1001"]');
+  const submit = '[data-testid="send-gift-submit"]';
+  const gift = pw.starGifts.find((item) => String(item.id) === '1001');
+  gift.soldOut = true;
+  await user.click(submit);
+  await user.see('[role="alert"]', 'Sold out');
+  expect(server.requestsOf('payments.getPaymentForm')).toHaveLength(0);
+  gift.soldOut = false;
+  gift.stars = 30;
+  await user.click(submit);
+  await user.see('[role="alert"]', 'price changed');
+  expect(server.requestsOf('payments.sendStarsForm')).toHaveLength(0);
+  gift.stars = 25;
+  const hold = server.hold('payments.sendStarsForm');
+  await user.click(submit);
+  await hold.next();
+  await user.click(submit);
+  hold.release();
+  await user.gone('[data-testid="send-gift-popup-content"]');
+  expect(server.requestsOf('payments.sendStarsForm')).toHaveLength(1);
+  expect(pw.ledger(alice.id).starsBalance).toBe(75);
+});

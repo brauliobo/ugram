@@ -2,7 +2,8 @@ import {formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
 import {getStarsTransactionTitleKey} from '@helpers/starsTransactionTitleKey';
 import I18n from '@lib/langPack';
 import backend from '@backend';
-import {InvoiceKind, PaymentFormKind} from '@backend/model';
+import {payForGift} from '@components/stargifts/payForGift';
+import {InvoiceKind} from '@backend/model';
 
 const EMPTY_STATE = Object.freeze({
   busy: false,
@@ -204,7 +205,7 @@ export function createSettingsOverviewController(options = {}) {
       if(!isCurrent(version)) return;
       const disallowed = backend.model.peer.disallowedGifts(profile);
       const allowedPremium = backend.model.privacy.isGiftDisallowed(profile, 'disallow_premium_gifts') ? [] : premiumOptions;
-      const allowedGifts = giftOptions.filter((gift) => backend.model.gift.sendPolicy(gift, disallowed).allowed);
+      const allowedGifts = giftOptions.filter((gift) => !gift.isResale && backend.model.gift.sendPolicy(gift, disallowed).allowed);
       publish({
         giftOptions: allowedGifts.map(presentGift),
         loading: false,
@@ -242,11 +243,8 @@ export function createSettingsOverviewController(options = {}) {
           peerId: recipient.peerId
         });
       }
-      const paymentForm = await backend.payments.getPaymentForm(invoice);
-      if(paymentForm.invoice?.currency !== backend.constants.virtualCurrency && backend.model.payment.formKind(paymentForm) !== PaymentFormKind.STAR_GIFT) {
-        throw new Error('This gift requires an external payment method');
-      }
-      await backend.payments.sendStarsForm(invoice, backend.model.payment.formDetails(paymentForm).formId);
+      if(gift.type === 'premium') await payForGift(invoice, gift.priceStars);
+      else await payForGift(invoice, gift.raw.stars, {giftId: gift.raw.id});
       if(disposed) return;
       publish({busy: false, view: undefined});
     }

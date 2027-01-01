@@ -53,6 +53,7 @@ export const DEFAULT_SESSION_LIMITS = Object.freeze({
   fileSize:                     4000 * 512 * 1024,
   folderInviteLinks:            3,
   folders:                      10,
+  giftConversionPeriod:         90 * 86400,
   giftResaleStarsCommission:    0.85,
   giftResaleStarsMax:           0,
   giftResaleStarsMin:           0,

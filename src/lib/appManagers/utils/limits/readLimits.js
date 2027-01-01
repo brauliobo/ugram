@@ -66,6 +66,7 @@ export default function readLimits(appConfig = {}, config = {}, isPremium = fals
     checklistItemLength:          appConfig.todo_item_length_max ?? DEFAULT_SESSION_LIMITS.checklistItemLength,
     checklistItems:               appConfig.todo_items_max ?? DEFAULT_SESSION_LIMITS.checklistItems,
     fileSize:                     fileParts !== undefined ? fileParts * FILE_PART_SIZE : (isPremium ? 8000 * FILE_PART_SIZE : DEFAULT_SESSION_LIMITS.fileSize),
+    giftConversionPeriod:         appConfig.stargifts_convert_period_max ?? DEFAULT_SESSION_LIMITS.giftConversionPeriod,
     giftResaleStarsCommission:    giftResaleStarsCommission !== undefined ? giftResaleStarsCommission / 1000 : DEFAULT_SESSION_LIMITS.giftResaleStarsCommission,
     giftResaleStarsMax:           appConfig.stars_stargift_resale_amount_max ?? DEFAULT_SESSION_LIMITS.giftResaleStarsMax,
     giftResaleStarsMin:           appConfig.stars_stargift_resale_amount_min ?? DEFAULT_SESSION_LIMITS.giftResaleStarsMin,

@@ -113,7 +113,7 @@ export function profileStarGiftsButtonMenu(props) {
   ];
 }
 
-function createCollectionMenu({actions, canManageGifts, collection, peerId}) {
+function createCollectionMenu({actions, store, collection, peerId}) {
   const collectionId = backend.model.gift.collectionId(collection);
   const buttons = [{
     icon: 'link',
@@ -127,7 +127,16 @@ function createCollectionMenu({actions, canManageGifts, collection, peerId}) {
     },
     verify: async() => !!await actions.getCollectionLink(collectionId, peerId)
   }];
-  if(canManageGifts) {
+  if(store.canManageGifts && backend.supports('payments.gifts')) {
+    const index = store.collections.findIndex((it) => backend.model.gift.collectionId(it) === collectionId);
+    for(const direction of [-1, 1]) {
+      if(!store.collections[index + direction]) continue;
+      buttons.push({
+        icon: direction < 0 ? 'arrow_up' : 'arrow_down',
+        text: direction < 0 ? 'MoveUp' : 'MoveDown',
+        onClick: () => actions.moveCollection(collectionId, direction).catch(() => toastNew({langPackKey: 'Error.AnError'}))
+      });
+    }
     buttons.push(
       {
         icon: 'add',
@@ -179,8 +188,13 @@ export function StarGiftsProfileTab(props) {
       scrollParent: props.scrollParent,
       onAddGifts: () => openAddGiftsPopup({actions: model.actions, collectionId: model.store.chosenCollection, peerId: props.peerId}),
       onCreateCollection: () => openCreateCollectionPopup({actions: model.actions, peerId: props.peerId}),
-      onOpenGift: (gift) => PopupStarGiftInfo.open(gift),
-      onCollectionMenu: (collection) => createCollectionMenu({actions: model.actions, canManageGifts: model.store.canManageGifts, collection, peerId: props.peerId})
+      onOpenGift: async(gift) => {
+        const canManage = model.store.canManageGifts;
+        const channelCreator = canManage && props.peerId.isAnyChat() &&
+          backend.model.peer.isCreator(await backend.peers.get(props.peerId));
+        PopupStarGiftInfo.open(gift, {canManage, channelCreator});
+      },
+      onCollectionMenu: (collection) => createCollectionMenu({actions: model.actions, store: model.store, collection, peerId: props.peerId})
     }
   });
   render.destroy = () => {

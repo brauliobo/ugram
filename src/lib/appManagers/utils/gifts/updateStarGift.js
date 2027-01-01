@@ -8,29 +8,14 @@ export function updateStarGift(gift, update) {
         gift.isConverted = converted;
     }
     if (resalePrice !== undefined) {
-        if (resalePrice.length === 0) {
-            gift.resellPriceStars = null;
-            gift.resellPriceTon = null;
-            gift.resellOnlyTon = false;
-            const raw = gift.raw;
-            raw.pFlags.resale_ton_only = undefined;
-            raw.resell_amount = undefined;
-        }
-        else {
-            gift.resellOnlyTon = false;
-            for (const price of resalePrice) {
-                if (price._ === 'starsAmount') {
-                    gift.resellPriceStars = price.amount;
-                }
-                else if (price._ === 'starsTonAmount') {
-                    gift.resellPriceTon = price.amount;
-                    gift.resellOnlyTon = true;
-                }
-            }
-            const raw = gift.raw;
-            raw.pFlags.resale_ton_only = gift.resellOnlyTon ? true : undefined;
-            raw.resell_amount = resalePrice;
-        }
+        gift.resellPriceStars = resalePrice.find((price) => price._ === 'starsAmount')?.amount;
+        gift.resellPriceTon = resalePrice.find((price) => price._ === 'starsTonAmount')?.amount;
+        gift.resellOnlyTon = gift.resellPriceTon !== undefined;
+        gift.raw = {
+            ...gift.raw,
+            pFlags: {...gift.raw.pFlags, resale_ton_only: gift.resellOnlyTon || undefined},
+            resell_amount: resalePrice.length ? resalePrice : undefined
+        };
     }
     if (wearing !== undefined) {
         gift.isWearing = wearing;

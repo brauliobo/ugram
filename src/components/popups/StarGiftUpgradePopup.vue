@@ -7,6 +7,7 @@ import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import GiftAttributes from '@components/stargifts/GiftAttributes.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 
 const props = defineProps({controller: {type: Object, required: true}, popupProps: {type: Object, required: true}});
@@ -15,7 +16,10 @@ const languageVersion = ref(0);
 const keepInfo = ref(true);
 const preview = computed(() => backend.model.gift.upgradePreviewDetails(props.popupProps.preview));
 const prices = computed(() => preview.value?.nextPrices || []);
-const price = computed(() => prices.value.at(-1)?.upgradeStars || 0);
+const price = computed(() => backend.model.gift.savedDetails(props.popupProps.gift.saved)?.upgradeStars ??
+  backend.model.gift.details(props.popupProps.gift.raw).upgradeStars);
+const submitting = ref(false);
+const paymentError = ref('');
 const titleKey = computed(() => props.popupProps.descriptionForPeerId ? 'StarGiftUpgradeTitleFor' : 'StarGiftUpgradeTitle');
 const subtitleKey = computed(() => props.popupProps.descriptionForPeerId ? 'StarGiftUpgradeSubtitleFor' : 'StarGiftUpgradeSubtitle');
 const confirmKey = computed(() => props.popupProps.freeUpgrade ? 'StarGiftUpgradeFree' : props.popupProps.descriptionForPeerId ? 'StarGiftUpgradePrepaid' : 'StarGiftUpgrade');
@@ -25,9 +29,17 @@ function t(key, args) {
   return i18n.t(key, args);
 }
 
-function submit() {
-  props.popupProps.onKeepInfo(keepInfo.value);
-  void props.popupProps.onSubmit();
+async function submit() {
+  if(submitting.value) return;
+  submitting.value = true;
+  paymentError.value = '';
+  try {
+    await props.popupProps.onSubmit(keepInfo.value, price.value);
+  } catch(error) {
+    paymentError.value = error.message || t('Error.AnError');
+  } finally {
+    submitting.value = false;
+  }
 }
 
 onBeforeUnmount(() => i18n.dispose?.());
@@ -35,7 +47,7 @@ onBeforeUnmount(() => i18n.dispose?.());
 
 <template lang="pug">
 PopupLayout.gift-upgrade-popup(
-  :scrollable="false"
+  scrollable
   gap="none"
   data-testid="star-gift-upgrade-popup-content"
 )
@@ -61,6 +73,7 @@ PopupLayout.gift-upgrade-popup(
     )
       template(#leading="")
         span.gift-upgrade-feature-icon(aria-hidden="true") ✦
+    GiftAttributes(:gift-id="props.popupProps.gift.raw.id")
     Checkbox(
       v-if="!props.popupProps.descriptionForPeerId"
       v-model="keepInfo"
@@ -72,17 +85,18 @@ PopupLayout.gift-upgrade-popup(
         size="sm"
         @click="props.popupProps.onPriceDetails()"
       ) {{ t('StarGiftPriceDecreaseLink') }}
+    p(v-if="paymentError" role="alert") {{ paymentError }}
   template(#footer="")
     Stack.gift-upgrade-footer(direction="row" justify="end" gap="sm" full-width)
       Button(variant="secondary" @click="props.controller.requestClose()") {{ t(props.popupProps.descriptionForPeerId && !props.popupProps.canPrepay ? 'OK' : 'Cancel') }}
       Button(
         v-if="!props.popupProps.descriptionForPeerId || props.popupProps.canPrepay"
         variant="primary"
-        :disabled="props.popupProps.loading"
-        :loading="props.popupProps.loading"
+        :disabled="props.popupProps.loading || submitting || (!props.popupProps.freeUpgrade && !price)"
+        :loading="props.popupProps.loading || submitting"
         test-id="star-gift-upgrade-confirm"
         @click="submit"
-      ) {{ t(confirmKey, [price]) }}
+      ) {{ t(confirmKey, [t('StarsCount', [+price])]) }}
 </template>
 
 <style scoped>

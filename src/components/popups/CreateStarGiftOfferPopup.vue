@@ -16,6 +16,7 @@ import Select from '@/vue/common/inputs/Select.vue';
 import PopupElement from '@components/popups';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import {
+  formatGiftTon,
   buildStarsOrTonAmount,
   formatStarGiftApproxUsd,
   sanitizeStarGiftPriceInput,
@@ -46,6 +47,7 @@ const languageVersion = ref(0);
 const ton = ref(false);
 const offerAmount = ref('');
 const offerDuration = ref(86400);
+const failed = ref(false);
 const submitting = ref(false);
 const inputRef = ref(null);
 
@@ -62,14 +64,14 @@ function t(key, args) {
 const limits = computed(() => {
   const cfg = limitsSnapshot.value;
   const minStars = giftDetails.value?.offerMinStars || 0;
-  const maxStars = Math.max(minStars * 2, cfg.giftResaleStarsMax);
+  const maxStars = cfg.giftResaleStarsMax;
   const minStarsUsd = cfg.starsUsdSellRate * minStars;
   const minTonFromStars = parseNanotonFromDecimal(
     String(cfg.tonUsdRate ? minStarsUsd / cfg.tonUsdRate : 0)
   );
   const minTonFromConfig = bigInt(cfg.giftResaleTonMin);
   const minTon = bigInt.max(minTonFromStars, minTonFromConfig);
-  const maxTon = bigInt.max(minTon.multiply(2), cfg.giftResaleTonMax);
+  const maxTon = bigInt(cfg.giftResaleTonMax);
   return {minStars, maxStars, minTon, maxTon};
 });
 
@@ -80,7 +82,7 @@ const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
 const submitLabel = computed(() => {
   const wrapped = ton.value ?
-    formatCurrencyPlain(parseNanotonFromDecimal(offerAmount.value || '0').toString(), backend.constants.cryptoCurrency) :
+    formatGiftTon(parseNanotonFromDecimal(offerAmount.value || '0')) :
     formatCurrencyPlain(offerAmount.value || '0', backend.constants.virtualCurrency);
   return t('StarGiftOffer.CreateOfferSubmit', [wrapped]);
 });
@@ -112,6 +114,7 @@ function handleDurationChange(value) {
 
 async function handleSubmit() {
   if(!canSubmit.value) return;
+  failed.value = false;
   submitting.value = true;
   const starsAmount = buildStarsOrTonAmount(offerAmount.value, ton.value);
   try {
@@ -128,11 +131,10 @@ async function handleSubmit() {
       PopupElement.createPopup(PopupStars, {
         itemPrice: starsAmount.amount,
         ton: ton.value,
-        onTopup: async() => {
-          await handleSubmit();
-        },
         purpose: 'stargift'
       });
+    } else {
+      failed.value = true;
     }
   } finally {
     submitting.value = false;
@@ -174,6 +176,7 @@ PopupLayout.offer-popup(
     gap="sm"
     data-testid="create-star-gift-offer-popup-content"
   )
+    p(v-if="failed" role="alert") {{ t('Error.AnError') }}
     Section(variant="card" gap="sm" :caption="t(ton ? 'StarGiftOffer.CreateOfferSubtitleTON' : 'StarGiftOffer.CreateOfferSubtitleStars', [collectibleName])")
       Stack.offer-tabs-wrap(direction="row" justify="center" full-width)
         Stack.offer-tabs(direction="row" gap="xs" align="center" role="tablist")

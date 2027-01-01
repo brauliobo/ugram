@@ -1,4 +1,5 @@
 import {VueRegionMode} from '@/vue';
+import {payForGift} from '@components/stargifts/payForGift';
 import PopupPayment from '@components/popups/payment';
 import {createVuePopup} from './vuePopupLifecycle';
 import SendGiftPopup from './SendGiftPopup.vue';
@@ -87,7 +88,7 @@ export default class PopupSendGift {
     }
   }
 
-  async submit({gift, message, anonymous, payWithStars, withUpgrade}) {
+  async submit({amount, gift, message, anonymous, payWithStars, withUpgrade}) {
     const peerId = this.options.peerId;
     const text = asTextWithEntities(message);
     let inputInvoice;
@@ -122,10 +123,14 @@ export default class PopupSendGift {
         });
       }
     }
+    if(gift.type === 'stargift') {
+      await payForGift(inputInvoice, amount, {giftId: gift.raw.id});
+      this.popup.hide();
+      return;
+    }
     const payment = await PopupPayment.create({
       inputInvoice,
-      noShowIfStars: true,
-      purpose: gift.type === 'stargift' ? 'stargift' : undefined
+      noShowIfStars: true
     });
     payment.addEventListener('finish', (result) => {
       if(result === 'paid' || result === 'pending') this.popup.hide();

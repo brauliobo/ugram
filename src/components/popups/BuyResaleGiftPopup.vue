@@ -5,13 +5,14 @@ import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
-import PopupPayment from '@components/popups/payment';
+import {payForGift} from '@components/stargifts/payForGift';
+import {formatGiftTon} from '@components/popups/floatingStarsBalance';
 import StarGiftTransferPreview from '@components/stargifts/StarGiftTransferPreview.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain} from '@helpers/paymentsWrapCurrencyAmount';
 import backend from '@backend';
-import {InvoiceKind} from '@backend/model';
+import {BackendErrorKind, InvoiceKind} from '@backend/model';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -26,6 +27,7 @@ const rawGift = computed(() => gift.value.raw || {});
 const isResaleTonOnly = computed(() => backend.model.gift.isResaleTonOnly(rawGift.value));
 const recipientId = computed(() => props.popupProps.recipientId);
 const ton = ref(gift.value.resellOnlyTon ?? false);
+const errorText = ref('');
 const submitting = ref(false);
 const recipientTitle = ref('');
 
@@ -36,7 +38,7 @@ function t(key, args) {
 
 const confirmPriceLabel = computed(() => (
   ton.value ?
-    formatCurrencyPlain(gift.value.resellPriceTon, backend.constants.cryptoCurrency) :
+    formatGiftTon(gift.value.resellPriceTon) :
     formatCurrencyPlain(gift.value.resellPriceStars, backend.constants.virtualCurrency)
 ));
 
@@ -57,29 +59,26 @@ async function handleConfirm() {
   if(submitting.value) return;
   submitting.value = true;
   try {
-    const popup = await PopupPayment.create({
-      inputInvoice: backend.model.input.invoice({
-        kind: InvoiceKind.STAR_GIFT_RESALE,
-        ton: ton.value,
-        slug: rawGift.value.slug,
-        toPeerId: recipientId.value
-      }),
-      noShowIfStars: true,
-      purpose: 'stargift'
+    const invoice = backend.model.input.invoice({
+      kind: InvoiceKind.STAR_GIFT_RESALE,
+      ton: ton.value,
+      slug: rawGift.value.slug,
+      toPeerId: recipientId.value
     });
-    popup.addEventListener('finish', (result) => {
-      if(result === 'paid' || result === 'pending') {
-        props.popupProps.onFinish?.(true);
-        props.controller.hide();
-      }
+    await payForGift(invoice, ton.value ? gift.value.resellPriceTon : gift.value.resellPriceStars, {
+      currency: ton.value ? backend.constants.cryptoCurrency : backend.constants.virtualCurrency
     });
+    props.popupProps.onFinish();
+    props.controller.hide();
+  } catch(error) {
+    errorText.value = backend.model.error.kind(error) === BackendErrorKind.INSUFFICIENT_FUNDS ?
+      t('StarGiftBalanceLow') : error.message || t('Error.AnError');
   } finally {
     submitting.value = false;
   }
 }
 
 function handleCancel() {
-  props.popupProps.onFinish?.(false);
   props.controller.hide();
 }
 
@@ -89,8 +88,8 @@ onMounted(() => {
   }, lifecycle);
   if(isOtherRecipient.value && recipientId.value) {
     wrapPeerTitle({peerId: recipientId.value, plainText: true}).then((title) => {
-      recipientTitle.value = typeof title === 'string' ? title : (title?.textContent || '');
-    }).catch(() => {});
+      recipientTitle.value = title.textContent;
+    }).catch(() => errorText.value = t('Error.AnError'));
   }
 });
 
@@ -108,7 +107,7 @@ PopupLayout.buy-resale-popup(
   FloatingStarsBalance(extra-class="buy-resale-balance" :ton="ton")
   Stack(direction="column" align="center" gap="md" full-width)
     p.buy-resale-only-ton(v-if="isResaleTonOnly") {{ t('StarGiftResaleOnlyTon') }}
-    Stack.buy-resale-tabs(v-else="" direction="row" gap="xs" align="center" role="tablist")
+    Stack.buy-resale-tabs(v-else-if="gift.resellPriceTon && gift.resellPriceStars" direction="row" gap="xs" align="center" role="tablist")
       button.buy-resale-tab(
         type="button"
         role="tab"
@@ -129,16 +128,18 @@ PopupLayout.buy-resale-popup(
     Stack.buy-resale-copy(direction="column" gap="sm" full-width)
       h3.buy-resale-title {{ t('ConfirmPayment') }}
       p.buy-resale-text {{ descriptionText }}
+    p(v-if="errorText" role="alert") {{ errorText }}
   template(#footer="")
     Stack.buy-resale-buttons(direction="row" justify="between" gap="sm" full-width)
       Button(
         variant="ghost"
+        :disabled="submitting"
         test-id="buy-resale-cancel"
         @click="handleCancel"
       ) {{ t('Cancel') }}
       Button(
         variant="primary"
-        :disabled="submitting"
+        :disabled="submitting || (isOtherRecipient && !recipientTitle)"
         :loading="submitting"
         test-id="buy-resale-confirm"
         @click="handleConfirm"

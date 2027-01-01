@@ -27,6 +27,10 @@ export function FloatingStarsBalance(props = {}) {
   return host;
 }
 
+export function formatGiftTon(amount) {
+  return `${formatNanoton(amount, 9)} GRAM`;
+}
+
 export function sanitizeStarGiftPriceInput(value, ton) {
   let clean = String(value ?? '').replace(/,/g, '.');
   const parts = clean.split('.');
@@ -37,35 +41,30 @@ export function sanitizeStarGiftPriceInput(value, ton) {
   if(!ton) {
     clean = clean.replace(/\./g, '');
   }
-  return clean;
+  return ton ? clean.replace(/(\.\d{9})\d+$/, '$1') : clean;
 }
 
 export function formatStarGiftApproxUsd(valueStr, ton, limits) {
-  if(ton) {
-    const float = Number(valueStr) || 0;
-    const usd = limits.tonUsdRate * float;
-    return `≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`;
-  }
-  const value = Number(valueStr) || 0;
-  const usd = limits.starsUsdSellRate * value;
-  return `≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`;
+  const rate = ton ? limits.tonUsdRate : limits.starsUsdSellRate;
+  if(!rate || !Number(valueStr)) return '';
+  return `≈${paymentsWrapCurrencyAmount(rate * Number(valueStr) * 100, 'USD')}`;
 }
 
 export function validateStarGiftPrice(valueStr, ton, limits) {
   if(!valueStr) return undefined;
   if(ton) {
     const nanoton = parseNanotonFromDecimal(valueStr);
-    if(nanoton.lt(limits.minTon)) {
-      return ['StarGiftMinSellAmountTon', [formatNanoton(limits.minTon)]];
+    if(nanoton.lt(bigInt.max(1, limits.minTon))) {
+      return ['StarGiftMinSellAmountTon', [formatNanoton(bigInt.max(1, limits.minTon), 9)]];
     }
     if(nanoton.gt(limits.maxTon)) {
-      return ['StarGiftMaxSellAmountTon', [formatNanoton(limits.maxTon)]];
+      return ['StarGiftMaxSellAmountTon', [formatNanoton(limits.maxTon, 9)]];
     }
     return undefined;
   }
   const value = +valueStr;
-  if(value < limits.minStars) {
-    return ['StarGiftMinSellAmountStars', [limits.minStars]];
+  if(value < Math.max(1, limits.minStars)) {
+    return ['StarGiftMinSellAmountStars', [Math.max(1, limits.minStars)]];
   }
   if(value > limits.maxStars) {
     return ['StarGiftMaxSellAmountStars', [limits.maxStars]];
@@ -91,7 +90,7 @@ export function computeAfterCommission(rawAmount, ton, limits) {
   if(ton) {
     const nanoton = bigInt(String(rawAmount || '0'));
     const commissionPermille = Math.round(limits.giftResaleTonCommission * 1000);
-    return formatNanoton(nanoton.multiply(commissionPermille).divide(1000).toString(), 2);
+    return formatNanoton(nanoton.multiply(commissionPermille).divide(1000).toString(), 9);
   }
   return Math.floor(Number(rawAmount || 0) * limits.giftResaleStarsCommission);
 }

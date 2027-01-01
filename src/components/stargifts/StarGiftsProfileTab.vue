@@ -1,6 +1,8 @@
 <script setup>
 import {onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createI18nAdapter} from '@/vue/adapters';
+import Checkbox from '@/vue/common/inputs/Checkbox.vue';
+import {toastNew} from '@components/toast';
 import Button from '@/vue/common/buttons/Button.vue';
 import TogglePill from '@/vue/common/buttons/TogglePill.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
@@ -34,6 +36,10 @@ let scrollDiff = 0;
 function t(key, args) {
   languageVersion.value;
   return i18n.t(key, args);
+}
+
+function toggleNotifications(enabled) {
+  props.controller.actions.setNotifications(enabled).catch(() => toastNew({langPackKey: 'Error.AnError'}));
 }
 
 function setCollection(id) {
@@ -136,6 +142,15 @@ Stack.stargifts-profile-tab(
   :class="{'has-collections': snapshot.hasCollections}"
   data-testid="stargifts-profile-tab"
 )
+  Checkbox.gift-notifications(
+    v-if="snapshot.canManageGifts && snapshot.notifications !== undefined && backend.supports('payments.gifts')"
+    variant="toggle"
+    input-test-id="gift-notifications"
+    :label="t('StarGiftNotifications')"
+    :checked="snapshot.notifications"
+    :disabled="snapshot.saving"
+    @change="toggleNotifications"
+  )
   .stargift-collection-tabs(v-if="snapshot.hasCollections" ref="collectionsRef" role="tablist")
     TogglePill.stargift-collection-chip(
       variant="subtle"
@@ -196,6 +211,10 @@ Stack.stargifts-profile-tab(
 .stargifts-profile-tab {
   background-color: var(--background-color);
   height: 100%;
+}
+
+.gift-notifications {
+  margin: var(--ds-space-3) var(--ds-space-4);
 }
 
 .stargifts-profile-content {

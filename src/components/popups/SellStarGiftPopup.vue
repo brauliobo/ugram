@@ -18,7 +18,7 @@ import {
   validateStarGiftPrice
 } from '@components/popups/floatingStarsBalance';
 import {toastNew} from '@components/toast';
-import {nanotonToJsNumber, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
+import {formatNanoton, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
 import backend from '@backend';
 
 const props = defineProps({
@@ -40,7 +40,7 @@ function resolveInitialAmount() {
   const cfg = props.popupProps.limits;
   const floorPrice = props.popupProps.floorPrice;
   if(g.resellOnlyTon && g.resellPriceTon) {
-    return String(nanotonToJsNumber(g.resellPriceTon));
+    return formatNanoton(g.resellPriceTon, 9, false);
   }
   if(g.resellPriceStars) {
     return String(g.resellPriceStars);
@@ -95,9 +95,9 @@ const receiveCaption = computed(() => {
   );
 });
 
-const isUnlistAction = computed(() => !sellAmount.value && allowUnlist.value);
+
 const confirmDisabled = computed(() => (
-  loading.value || !!inputError.value || (!sellAmount.value && !allowUnlist.value)
+  loading.value || !!inputError.value || !sellAmount.value
 ));
 
 function handleInput(rawValue, event) {
@@ -114,10 +114,10 @@ function handleTonChange(checked) {
   void nextTick(() => inputRef.value?.focus());
 }
 
-async function handleConfirm() {
-  if(confirmDisabled.value) return;
+async function handleConfirm(unlist) {
+  if(loading.value || (!unlist && confirmDisabled.value)) return;
   loading.value = true;
-  const amount = isUnlistAction.value ? null : buildStarsOrTonAmount(sellAmount.value, ton.value);
+  const amount = unlist ? null : buildStarsOrTonAmount(sellAmount.value, ton.value);
   try {
     await backend.payments.updateResalePrice(toRaw(gift.value.input), amount);
     props.popupProps.onFinish?.(amount === null ? 'unlist' : 'list');
@@ -187,7 +187,8 @@ PopupLayout.sell-popup(
         @change="handleTonChange"
       )
   template(#footer="")
-    Stack.sell-footer(direction="row" full-width)
+    Stack.sell-footer(direction="row" gap="sm" full-width)
+      Button(v-if="allowUnlist" variant="secondary" :disabled="loading" test-id="sell-unlist" @click="handleConfirm(true)") {{ t('StarGiftUnlistConfirm') }}
       Button(
         variant="primary"
         size="lg"
@@ -195,8 +196,8 @@ PopupLayout.sell-popup(
         :disabled="confirmDisabled"
         :loading="loading"
         test-id="sell-confirm"
-        @click="handleConfirm"
-      ) {{ t(isUnlistAction ? 'StarGiftUnlistButton' : 'StarGiftSellButton') }}
+        @click="handleConfirm(false)"
+      ) {{ t(allowUnlist ? 'StarGiftChangePrice' : 'StarGiftSellButton') }}
 </template>
 
 <style scoped>

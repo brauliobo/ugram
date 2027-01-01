@@ -15,6 +15,9 @@ import Checkbox from '@/vue/common/inputs/Checkbox.vue';
 import Textarea from '@/vue/common/inputs/Textarea.vue';
 import FloatingStarsBalance from '@components/popups/FloatingStarsBalance.vue';
 import StarGiftBadge from '@components/stargifts/StarGiftBadge.vue';
+import GiftOptions from '@components/stargifts/GiftOptions.vue';
+import {createStarGiftAuctionPopup} from '@components/popups/starGiftAuction';
+import GiftMarket from '@components/stargifts/GiftMarket.vue';
 import StarGiftsGrid from '@components/stargifts/StarGiftsGrid.vue';
 import StarGiftSticker from '@components/stargifts/StarGiftSticker.vue';
 import {formatMonthsDuration} from '@helpers/date';
@@ -58,6 +61,7 @@ const filteredGiftOptions = computed(() => {
 });
 
 const headerTitle = computed(() => {
+  if(chosen.value?.isResale) return chosen.value.raw.title;
   if(chosen.value?.type === 'premium') return t('GiftPremium');
   return t(isToSelf.value ? 'StarGiftSendGiftSelf' : 'StarGiftSendGift');
 });
@@ -135,6 +139,7 @@ function chooseStarGift(item) {
 }
 
 function back() {
+  paymentError.value = '';
   chosen.value = undefined;
   message.value = '';
   anonymous.value = false;
@@ -142,11 +147,15 @@ function back() {
   withUpgrade.value = false;
 }
 
+const paymentError = ref('');
+
 async function submit() {
+  paymentError.value = '';
   if(!chosen.value || sending.value) return;
   sending.value = true;
   try {
     await props.popupProps.onSubmit({
+      amount: chosenTotalStars.value,
       gift: chosen.value,
       message: message.value,
       anonymous: anonymous.value,
@@ -154,7 +163,7 @@ async function submit() {
       withUpgrade: withUpgrade.value
     });
   } catch(error) {
-    props.controller.setError(error);
+    paymentError.value = error.message || error.type || t('Error.AnError');
   } finally {
     sending.value = false;
   }
@@ -226,6 +235,9 @@ PopupLayout.send-gift-popup(
     )
       SectionHeader.send-gift-section-title(v-if="showPremiumSection" :title="t('StarGiftSendGift')")
       p.send-gift-section-subtitle {{ starGiftsSubtitle }}
+      GiftOptions(v-if="backend.supports('payments.gifts')" title="StarGiftActiveAuctions" :load="() => backend.payments.getGiftAuctions()")
+        template(#default="{items}")
+          Button(v-for="item in items" :key="item.raw.id" variant="secondary" @click="createStarGiftAuctionPopup(item.raw)") {{ item.raw.title }}
       Stack.send-gift-tabs(v-if="hasCollectibles" direction="row" justify="center" gap="xs" role="tablist")
         TogglePill.send-gift-tab(
           role="tab"
@@ -255,7 +267,14 @@ PopupLayout.send-gift-popup(
         :renderer-factory="props.popupProps.rendererFactory"
         :on-click="chooseStarGift"
       )
+  GiftMarket.send-gift-body(
+    v-else-if="chosen.isResale"
+    :gift-id="chosen.raw.id"
+    :recipient-id="props.popupProps.peerId"
+    :on-paid="() => props.controller.hide()"
+  )
   form.send-gift-form(v-else="" data-testid="send-gift-confirm-form" @submit.prevent="submit")
+    p(v-if="paymentError" role="alert") {{ paymentError }}
     Stack.send-gift-preview(direction="column" align="center" gap="sm")
       StarGiftSticker.send-gift-preview-sticker(
         :gift="chosen.type === 'stargift' ? chosen : undefined"

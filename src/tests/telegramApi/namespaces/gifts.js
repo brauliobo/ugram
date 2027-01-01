@@ -1,6 +1,6 @@
 import {peerUser} from '../world/entities';
 import {giftsWorld, resolveOwnerEntity, savedInputMatches} from '../world/gifts';
-import {paymentsWorld, starsAmount} from '../world/payments';
+import {paymentsWorld, starsAmount, tonAmount} from '../world/payments';
 import {checkPassword} from '../world/srp';
 
 function paginate(items, offset, limit) {
@@ -63,9 +63,10 @@ export function getGiftPaymentForm(invoice, pw, {world, me, formId, error}) {
     if(!saved) throw error('STARGIFT_NOT_FOUND');
     const toPeer = world.peerFromInput(me, invoice.to_id, error);
     const ton = !!invoice.pFlags?.ton;
-    const priceObj = saved.gift.resell_amount?.find((a) => ton ? a._ === 'starsTonAmount' : a._ === 'starsAmount') || saved.gift.resell_amount?.[0];
-    const stars = Number(priceObj?.amount ?? 100);
-    pw.forms.set(String(formId), {kind: 'starGiftResale', saved, toPeer, stars, ton});
+    const priceObj = saved.gift.resell_amount?.find((a) => ton ? a._ === 'starsTonAmount' : a._ === 'starsAmount');
+    if(!priceObj) throw error('STARGIFT_NOT_FOUND');
+    const {amount} = priceObj;
+    pw.forms.set(String(formId), {kind: 'starGiftResale', saved, toPeer, amount, ton});
     return {
       _: 'payments.paymentFormStarGift',
       form_id: formId,
@@ -73,7 +74,7 @@ export function getGiftPaymentForm(invoice, pw, {world, me, formId, error}) {
         _: 'invoice',
         pFlags: {},
         currency: ton ? 'TON' : 'XTR',
-        prices: [{_: 'labeledPrice', label: saved.gift.title || 'Resale Gift', amount: stars}]
+        prices: [{_: 'labeledPrice', label: saved.gift.title, amount}]
       }
     };
   }
@@ -91,6 +92,17 @@ export function getGiftPaymentForm(invoice, pw, {world, me, formId, error}) {
   }
 
   return undefined;
+}
+
+function chargeGift(pw, me, price, title, error) {
+  const ledger = pw.ledger(me);
+  if(price._ === 'starsTonAmount') {
+    if(ledger.tonBalance < BigInt(price.amount)) throw error('BALANCE_TOO_LOW');
+    pw.creditTon(me, -BigInt(price.amount), {title, notify: false});
+    return tonAmount(ledger.tonBalance);
+  }
+  pw.debitStars(me, Number(price.amount), {title, gift: true, notify: false}, error);
+  return starsAmount(ledger.starsBalance);
 }
 
 export function payGiftForm(form, pw, {world, me, server, error}) {
@@ -133,14 +145,17 @@ export function payGiftForm(form, pw, {world, me, server, error}) {
   }
 
   if(form.kind === 'starGiftResale') {
-    pw.debitStars(me, form.stars, {title: 'Resale Gift', gift: true, notify: false}, error);
-    const fromPeer = form.saved.gift.owner_id || peerUser(me);
+    const price = form.saved.gift.resell_amount?.find((item) => item._ === (form.ton ? 'starsTonAmount' : 'starsAmount'));
+    if(!price || BigInt(price.amount) !== BigInt(form.amount)) throw error('FORM_EXPIRED');
+    const balance = chargeGift(pw, me, price, 'Resale Gift', error);
+    const fromPeer = form.saved.gift.owner_id;
+    delete form.saved.gift.resell_amount;
+    delete form.saved.gift.pFlags.resale_ton_only;
     const {sent} = gw.transferGift(fromPeer, form.saved, form.toPeer, me);
-    const ledger = pw.ledger(me);
     return {
       _: 'payments.paymentResult',
       updates: server.updates(me, [
-        {_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)},
+        {_: 'updateStarsBalance', balance},
         {_: updateTypeFor(world, sent.message.peer), message: sent.message, pts: sent.pts, pts_count: 1}
       ])
     };
@@ -183,7 +198,52 @@ export function payGiftForm(form, pw, {world, me, server, error}) {
   return undefined;
 }
 
+function auctionView(state, world, me) {
+  return {
+    state: {
+      _: 'starGiftAuctionState',
+      version: state.version,
+      start_date: state.startDate,
+      end_date: state.endDate,
+      min_bid_amount: state.minBidAmount,
+      bid_levels: [],
+      top_bidders: [],
+      next_round_at: state.nextRoundAt,
+      last_gift_num: 1,
+      gifts_left: state.giftsLeft,
+      current_round: 1,
+      total_rounds: 5,
+      rounds: [{_: 'starGiftAuctionRound', num: 1, duration: 1200}]
+    },
+    user_state: {
+      _: 'starGiftAuctionUserState',
+      pFlags: {},
+      ...(state.userBidAmount !== undefined && {bid_amount: state.userBidAmount, bid_date: world.now, min_bid_amount: state.minBidAmount, bid_peer: peerUser(me)}),
+      acquired_count: state.winnings.length
+    }
+  };
+}
+
 export default {
+  'payments.getStarGiftActiveAuctions'(_, {world, me}) {
+    const states = [...new Set(giftsWorld(world).auctions.values())].filter((state) => state.endDate > world.now);
+    const auctions = states.map((state) => ({
+      _: 'starGiftActiveAuctionState', gift: state.gift, ...auctionView(state, world, me)
+    }));
+    return {_: 'payments.starGiftActiveAuctions', auctions, ...world.peersIn(me, auctions)};
+  },
+
+  'payments.getStarGiftAuctionAcquiredGifts'({gift_id}, {world, me}) {
+    const {winnings} = giftsWorld(world).auctions.get(String(gift_id));
+    return {_: 'payments.starGiftAuctionAcquiredGifts', gifts: winnings, ...world.peersIn(me, winnings)};
+  },
+
+  'payments.getStarGiftUpgradeAttributes'({gift_id}, {world}) {
+    const gw = giftsWorld(world);
+    const gift = gw.auctions.get(String(gift_id))?.gift ?? paymentsWorld(world).starGifts.find((it) => String(it.id) === String(gift_id));
+    return {_: 'payments.starGiftUpgradeAttributes', attributes: gw.makeAttributes({modelName: gift.title})};
+  },
+
   'payments.getSavedStarGifts'({pFlags = {}, peer, collection_id, offset = '', limit = 50}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
     const gw = giftsWorld(world);
@@ -208,6 +268,7 @@ export default {
       _: 'payments.savedStarGifts',
       pFlags: {},
       count: list.length,
+      chat_notifications_enabled: resolveOwnerEntity(world, target).giftNotificationsEnabled,
       gifts: slice,
       ...(nextOffset && {next_offset: nextOffset}),
       ...world.peersIn(me, target, slice)
@@ -287,17 +348,31 @@ export default {
     return info;
   },
 
-  'payments.getResaleStarGifts'({pFlags = {}, gift_id}, {world, me}) {
+  'payments.getResaleStarGifts'({pFlags = {}, gift_id, attributes, offset, limit}, {world, me}) {
     const gw = giftsWorld(world);
-    let gifts = gw.resaleGifts.filter((g) => String(g.gift_id) === String(gift_id));
+    let gifts = Array.from(gw.uniqueGiftsBySlug.values(), (saved) => saved.gift)
+      .filter((gift) => gift.resell_amount && String(gift.gift_id) === String(gift_id));
+    const choices = new Map();
+    for(const gift of gifts) {
+      for(const attr of gift.attributes) {
+        if(attr._ === 'starGiftAttributeOriginalDetails') continue;
+        choices.set(attr.document?.id ?? attr.backdrop_id, attr);
+      }
+    }
+    for(const filter of attributes) {
+      gifts = gifts.filter((gift) => gift.attributes.some((attr) => filter.backdrop_id !== undefined ?
+        attr.backdrop_id === filter.backdrop_id : attr.document?.id === filter.document_id));
+    }
     if(pFlags.sort_by_price) gifts = gifts.slice().sort((a, b) => Number(a.resell_amount?.[0]?.amount ?? 0) - Number(b.resell_amount?.[0]?.amount ?? 0));
     else if(pFlags.sort_by_num) gifts = gifts.slice().sort((a, b) => a.num - b.num);
+    const {slice, nextOffset} = paginate(gifts, offset, limit);
     return {
       _: 'payments.resaleStarGifts',
       pFlags: {},
       count: gifts.length,
-      gifts,
-      attributes: gw.makeAttributes(),
+      gifts: slice,
+      next_offset: nextOffset,
+      attributes: [...choices.values()],
       attributes_hash: 1,
       ...world.peersIn(me, gifts)
     };
@@ -305,7 +380,8 @@ export default {
 
   'payments.updateStarGiftPrice'({stargift, resell_amount}, {world, me, server, error}) {
     const {saved} = giftsWorld(world).findByInput(me, stargift, error);
-    const amount = Number(resell_amount?.amount ?? 0);
+    delete saved.gift.pFlags.resale_ton_only;
+    const amount = Number(resell_amount.amount);
     if(amount > 0) {
       saved.gift.resell_amount = [resell_amount];
       saved.gift.pFlags = {...saved.gift.pFlags, ...(resell_amount._ === 'starsTonAmount' && {resale_ton_only: true})};
@@ -319,6 +395,7 @@ export default {
     const target = world.peerFromInput(me, peer, error);
     const saved = giftsWorld(world).uniqueGiftsBySlug.get(slug);
     if(!saved) throw error('STARGIFT_SLUG_INVALID');
+    const balance = chargeGift(paymentsWorld(world), me, price, 'Gift offer', error);
     const sent = world.send(me, target, {
       action: {
         _: 'messageActionStarGiftPurchaseOffer',
@@ -328,7 +405,10 @@ export default {
         expires_at: world.now + duration
       }
     });
-    return server.updates(me, [{_: updateTypeFor(world, target), message: sent.message, pts: sent.pts, pts_count: 1}]);
+    return server.updates(me, [
+      {_: 'updateStarsBalance', balance},
+      {_: updateTypeFor(world, target), message: sent.message, pts: sent.pts, pts_count: 1}
+    ]);
   },
 
   'payments.resolveStarGiftOffer'({pFlags, offer_msg_id}, {world, me, server, error}) {
@@ -464,27 +544,7 @@ export default {
     return {
       _: 'payments.starGiftAuctionState',
       gift: state.gift,
-      state: {
-        _: 'starGiftAuctionState',
-        version: state.version,
-        start_date: state.startDate,
-        end_date: state.endDate,
-        min_bid_amount: state.minBidAmount,
-        bid_levels: [],
-        top_bidders: [],
-        next_round_at: state.nextRoundAt,
-        last_gift_num: 1,
-        gifts_left: state.giftsLeft,
-        current_round: 1,
-        total_rounds: 5,
-        rounds: [{_: 'starGiftAuctionRound', num: 1, duration: 1200}]
-      },
-      user_state: {
-        _: 'starGiftAuctionUserState',
-        pFlags: {},
-        ...(state.userBidAmount !== undefined && {bid_amount: state.userBidAmount, bid_date: world.now, min_bid_amount: state.minBidAmount, bid_peer: peerUser(me)}),
-        acquired_count: 0
-      },
+      ...auctionView(state, world, me),
       timeout: 30,
       ...world.peersIn(me, state.gift)
     };
