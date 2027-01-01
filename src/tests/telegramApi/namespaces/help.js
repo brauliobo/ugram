@@ -61,8 +61,23 @@ export default {
     return {_: 'help.peerColors', hash: 0, colors: []};
   },
 
-  'help.getPromoData'(params, {world}) {
-    return {_: 'help.promoDataEmpty', expires: world.now + 7200};
+  'help.getPromoData'(params, {world, me}) {
+    const account = world.account(me);
+    const pending = world.promoSuggestions || [];
+    const dismissed = [...(account.dismissedSuggestions || [])];
+    if(!pending.length && !dismissed.length) {
+      return {_: 'help.promoDataEmpty', expires: world.now + 7200};
+    }
+    return {
+      _: 'help.promoData',
+      pFlags: {},
+      expires: world.now + 7200,
+      peer: {_: 'peerUser', user_id: me},
+      chats: [],
+      users: [],
+      pending_suggestions: pending.filter((s) => !dismissed.includes(s)),
+      dismissed_suggestions: dismissed
+    };
   },
 
   'help.getAppConfig'(params, {world}) {
@@ -91,9 +106,21 @@ export default {
       channels_limit_premium: 1000,
       saved_dialogs_pinned_limit_default: 5,
       saved_dialogs_pinned_limit_premium: 100,
+      giveaway_boosts_per_premium: 4,
+      giveaway_add_peers_max: 10,
+      giveaway_countries_max: 10,
+      giveaway_period_max: 604800,
+      premium_promo_order: ['double_limits', 'stories', 'voice_to_text', 'faster_download', 'translations'],
       ...(world.appConfig || {})
     };
-    return {_: 'help.appConfig', hash: 1, config: toJsonValue(entries)};
+    return {_: 'help.appConfig', hash: ++world.now, config: toJsonValue(entries)};
+  },
+
+  'help.dismissSuggestion'({suggestion}, {world, me}) {
+    const account = world.account(me);
+    account.dismissedSuggestions ??= new Set();
+    account.dismissedSuggestions.add(suggestion);
+    return true;
   },
 
   'help.getPremiumPromo'() {

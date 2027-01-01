@@ -60,15 +60,121 @@ function starGiftOptionsSum(pw, invoice) {
 }
 
 export default {
-  'payments.getPremiumGiftCodeOptions'() {
-    return [
-      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 3, currency: 'USD', amount: 1199},
-      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 3, currency: 'XTR', amount: 1000},
-      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 6, currency: 'USD', amount: 1999},
-      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 6, currency: 'XTR', amount: 1700},
-      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 12, currency: 'USD', amount: 2999},
-      {_: 'premiumGiftCodeOption', pFlags: {}, users: 1, months: 12, currency: 'XTR', amount: 2500}
-    ];
+  'payments.getPremiumGiftCodeOptions'(params, {world}) {
+    return paymentsWorld(world).premiumGiftCodeOptions.map((option) => ({
+      _: 'premiumGiftCodeOption',
+      pFlags: {},
+      users: option.users,
+      months: option.months,
+      currency: option.currency,
+      amount: option.amount
+    }));
+  },
+
+  'payments.getStarsGiveawayOptions'(params, {world}) {
+    return paymentsWorld(world).starsGiveawayOptions.map((option) => ({
+      _: 'starsGiveawayOption',
+      pFlags: {
+        ...(option.extended && {extended: true}),
+        ...(option.default && {default: true})
+      },
+      stars: option.stars,
+      yearly_boosts: option.yearlyBoosts,
+      currency: option.currency,
+      amount: option.amount,
+      winners: option.winners.map((w) => ({
+        _: 'starsGiveawayWinnersOption',
+        pFlags: {...(w.default && {default: true})},
+        users: w.users,
+        per_user_stars: w.perUserStars
+      }))
+    }));
+  },
+
+  'payments.getGiveawayInfo'({peer, msg_id}, {world, me, error}) {
+    const target = world.peerFromInput(me, peer, error);
+    const msg = world.message(me, target, msg_id);
+    if(!msg) throw error('MESSAGE_ID_INVALID');
+    const pw = paymentsWorld(world);
+    const info = pw.giveaways.get(msg.uid);
+    if(!info) throw error('MESSAGE_ID_INVALID');
+    if(info.kind === 'results' || msg.media?._ === 'messageMediaGiveawayResults') {
+      const winner = info.winnerIds?.has(me);
+      return {
+        _: 'payments.giveawayInfoResults',
+        pFlags: {
+          ...(winner && {winner: true}),
+          ...(info.refunded && {refunded: true})
+        },
+        start_date: info.startDate,
+        ...(winner && info.giftCodeSlug && {gift_code_slug: info.giftCodeSlug}),
+        ...(winner && info.starsPrize !== undefined && {stars_prize: info.starsPrize}),
+        finish_date: info.finishDate,
+        winners_count: info.winnersCount,
+        ...(info.activatedCount !== undefined && {activated_count: info.activatedCount})
+      };
+    }
+    return {
+      _: 'payments.giveawayInfo',
+      pFlags: {
+        ...(info.participating && {participating: true})
+      },
+      start_date: info.startDate
+    };
+  },
+
+  'payments.launchPrepaidGiveaway'({peer, giveaway_id, purpose}, {world, me, server, error}) {
+    const pw = paymentsWorld(world);
+    const target = world.peerFromInput(me, peer, error);
+    pw.ensureRevenueAccess(target, me, error);
+    const state = pw.channelBoosts(target);
+    const idx = state.prepaidGiveaways.findIndex((g) => String(g.id) === String(giveaway_id));
+    if(idx === -1) throw error('GIVEAWAY_ID_INVALID');
+    const [prepaid] = state.prepaidGiveaways.splice(idx, 1);
+    const channels = [target.channel_id, ...(purpose.additional_peers || []).map((p) => world.peerFromInput(me, p, error).channel_id)];
+    const sent = pw.addGiveawayMessage(me, target, {
+      channels,
+      quantity: prepaid.quantity,
+      months: prepaid.months,
+      stars: prepaid.stars,
+      onlyNewSubscribers: !!purpose.pFlags?.only_new_subscribers,
+      winnersAreVisible: !!purpose.pFlags?.winners_are_visible,
+      countries: purpose.countries_iso2 || [],
+      prizeDescription: purpose.prize_description,
+      untilDate: purpose.until_date
+    });
+    state.boosts += prepaid.boosts ?? prepaid.quantity * 4;
+    if(state.nextLevelBoosts !== undefined && state.boosts >= state.nextLevelBoosts) {
+      state.level += 1;
+      state.currentLevelBoosts = state.nextLevelBoosts;
+      state.nextLevelBoosts += 4;
+    }
+    return server.updates(me, [{_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1}]);
+  },
+
+  'payments.checkGiftCode'({slug}, {world, me, error}) {
+    const code = paymentsWorld(world).giftCodes.get(slug);
+    if(!code) throw error('GIFT_SLUG_EXPIRED');
+    return {
+      _: 'payments.checkedGiftCode',
+      pFlags: {...(code.viaGiveaway && {via_giveaway: true})},
+      ...(code.fromPeer && {from_id: code.fromPeer}),
+      ...(code.giveawayMsgId && {giveaway_msg_id: code.giveawayMsgId}),
+      ...(code.toId !== undefined && {to_id: code.toId}),
+      date: code.date,
+      days: code.days,
+      ...(code.usedDate && {used_date: code.usedDate}),
+      ...world.peersIn(me, code.fromPeer)
+    };
+  },
+
+  'payments.applyGiftCode'({slug}, {world, me, server, error}) {
+    const code = paymentsWorld(world).giftCodes.get(slug);
+    if(!code) throw error('GIFT_SLUG_EXPIRED');
+    if(code.usedDate) throw error('GIFT_SLUG_EXPIRED');
+    code.usedDate = ++world.now;
+    world.users.get(me).premium = true;
+    return server.updates(me, [{_: 'updateUser', user_id: me}]);
   },
 
   'payments.getStarsTopupOptions'(params, {world}) {
@@ -354,6 +460,27 @@ export default {
 
     if(invoice._ === 'inputInvoiceStars') {
       const {purpose} = invoice;
+      if(purpose?._ === 'inputStorePaymentStarsGiveaway') {
+        const boostPeer = world.peerFromInput(me, purpose.boost_peer, error);
+        pw.forms.set(String(formId), {kind: 'giveaway', starsGiveaway: true, boostPeer, purpose});
+        return {
+          _: 'payments.paymentForm',
+          pFlags: {},
+          form_id: formId,
+          bot_id: me,
+          title: 'Stars Giveaway',
+          description: `${purpose.stars} Stars`,
+          invoice: {
+            _: 'invoice',
+            pFlags: {test: true},
+            currency: purpose.currency,
+            prices: [{_: 'labeledPrice', label: `${purpose.stars} Stars Giveaway`, amount: Number(purpose.amount)}]
+          },
+          provider_id: me,
+          url: 'about:blank',
+          users: [world.userView(me, me)]
+        };
+      }
       pw.forms.set(String(formId), {kind: 'starsTopup', purpose});
       return {
         _: 'payments.paymentForm',
@@ -367,6 +494,29 @@ export default {
           pFlags: {test: true},
           currency: purpose.currency,
           prices: [{_: 'labeledPrice', label: `${purpose.stars} Stars`, amount: Number(purpose.amount)}]
+        },
+        provider_id: me,
+        url: 'about:blank',
+        users: [world.userView(me, me)]
+      };
+    }
+
+    if(invoice._ === 'inputInvoicePremiumGiftCode') {
+      const {purpose, option} = invoice;
+      const boostPeer = purpose.boost_peer ? world.peerFromInput(me, purpose.boost_peer, error) : undefined;
+      pw.forms.set(String(formId), {kind: 'giveaway', starsGiveaway: false, boostPeer, purpose, option});
+      return {
+        _: 'payments.paymentForm',
+        pFlags: {},
+        form_id: formId,
+        bot_id: me,
+        title: 'Premium Giveaway',
+        description: `${option.months} months`,
+        invoice: {
+          _: 'invoice',
+          pFlags: {test: true},
+          currency: option.currency,
+          prices: [{_: 'labeledPrice', label: `${option.months} months Premium`, amount: Number(option.amount)}]
         },
         provider_id: me,
         url: 'about:blank',
@@ -462,6 +612,37 @@ export default {
         _: 'payments.paymentResult',
         updates: server.updates(me, [{_: 'updateStarsBalance', balance: starsAmount(ledger.starsBalance)}])
       };
+    }
+
+    if(form.kind === 'giveaway') {
+      const {purpose, boostPeer, option, starsGiveaway} = form;
+      if(boostPeer && boostPeer._ === 'peerChannel') {
+        const channels = [boostPeer.channel_id, ...(purpose.additional_peers || []).map((p) => world.peerFromInput(me, p, error).channel_id)];
+        const quantity = starsGiveaway ? Number(purpose.users) : Number(option?.users || purpose.users?.length || 1);
+        const sent = pw.addGiveawayMessage(me, boostPeer, {
+          channels,
+          quantity,
+          months: starsGiveaway ? undefined : option?.months,
+          stars: starsGiveaway ? purpose.stars : undefined,
+          onlyNewSubscribers: !!purpose.pFlags?.only_new_subscribers,
+          winnersAreVisible: !!purpose.pFlags?.winners_are_visible,
+          countries: purpose.countries_iso2 || [],
+          prizeDescription: purpose.prize_description,
+          untilDate: purpose.until_date
+        });
+        const state = pw.channelBoosts(boostPeer);
+        state.boosts += quantity * 4;
+        if(state.nextLevelBoosts !== undefined && state.boosts >= state.nextLevelBoosts) {
+          state.level += 1;
+          state.currentLevelBoosts = state.nextLevelBoosts;
+          state.nextLevelBoosts += 4;
+        }
+        return {
+          _: 'payments.paymentResult',
+          updates: server.updates(me, [{_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1}])
+        };
+      }
+      return {_: 'payments.paymentResult', updates: server.updates(me, [])};
     }
 
     const {inv, peer, msgId, uid} = form;

@@ -89,5 +89,16 @@ export const PAYMENT_ERRORS = {
   },
   'payments.getStarGiftAuctionState': {
     STARGIFT_NOT_FOUND: 400
+  },
+  'premium.applyBoost': {
+    BOOST_NOT_MODIFIED: 400,
+    PREMIUM_ACCOUNT_REQUIRED: 400,
+    PREMIUM_GIFTED_USERS: 400
+  },
+  'payments.checkGiftCode': {
+    GIFT_SLUG_EXPIRED: 400
+  },
+  'payments.applyGiftCode': {
+    GIFT_SLUG_EXPIRED: 400
   }
 };

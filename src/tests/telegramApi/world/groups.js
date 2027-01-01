@@ -180,6 +180,7 @@ export function fullFields(chat, viewerId) {
     _: 'channelFull',
     pFlags: {
       ...((admin || (chat.kind !== 'channel' && !chat.participantsHidden)) && {can_view_participants: true}),
+      ...(admin && {can_view_stats: true}),
       ...(viewerId === chat.creatorId && {can_set_username: true, can_delete_channel: true}),
       ...(admin && chat.statsDc && {can_view_stats: true}),
       ...(chat.participantsHidden && {participants_hidden: true}),
@@ -190,7 +191,7 @@ export function fullFields(chat, viewerId) {
     chat_photo: chat.fullPhoto ?? {_: 'photoEmpty', id: 0},
     bot_info: [],
     ...common,
-    ...(admin && chat.statsDc && {stats_dc: chat.statsDc}),
+    ...(admin && {stats_dc: chat.statsDc ?? 2}),
     participants_count: chat.members.size,
     ...(chat.savedGifts?.length && {stargifts_count: chat.savedGifts.length}),
     pts: chat.pts,

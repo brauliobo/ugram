@@ -44,6 +44,10 @@ export class PaymentsWorld {
   forms = new Map();
   receipts = new Map();
   paidMedia = new Map();
+  boosts = new Map();
+  myBoostSlotsByUser = new Map();
+  giveaways = new Map();
+  giftCodes = new Map();
   nextId = 1;
 
   constructor(world) {
@@ -63,7 +67,35 @@ export class PaymentsWorld {
       {users: 1, months: 6, currency: 'USD', amount: 1999},
       {users: 1, months: 6, currency: 'XTR', amount: 1700},
       {users: 1, months: 12, currency: 'USD', amount: 2999},
-      {users: 1, months: 12, currency: 'XTR', amount: 2500}
+      {users: 1, months: 12, currency: 'XTR', amount: 2500},
+      {users: 5, months: 3, currency: 'USD', amount: 5499},
+      {users: 5, months: 12, currency: 'USD', amount: 13999},
+      {users: 10, months: 3, currency: 'USD', amount: 9999},
+      {users: 10, months: 12, currency: 'USD', amount: 24999}
+    ];
+    this.starsGiveawayOptions = [
+      {
+        stars: 1000,
+        yearlyBoosts: 4,
+        currency: 'USD',
+        amount: 1999,
+        default: true,
+        winners: [
+          {users: 5, perUserStars: 200, default: true},
+          {users: 10, perUserStars: 100}
+        ]
+      },
+      {
+        stars: 2500,
+        yearlyBoosts: 10,
+        currency: 'USD',
+        amount: 4499,
+        extended: true,
+        winners: [
+          {users: 5, perUserStars: 500, default: true},
+          {users: 25, perUserStars: 100}
+        ]
+      }
     ];
     this.starGifts = [
       {
@@ -348,6 +380,149 @@ export class PaymentsWorld {
     if(peer.user_id !== me) {
       throw error('PEER_ID_INVALID');
     }
+  }
+
+  channelBoosts(peer) {
+    const key = peerKey(peer);
+    let state = this.boosts.get(key);
+    if(!state) {
+      const channelId = peer.channel_id ?? peer.chat_id ?? peer;
+      const chat = this.world.chats.get(channelId);
+      const slug = chat?.username || `c/${channelId}`;
+      state = {
+        level: 0,
+        boosts: 0,
+        currentLevelBoosts: 0,
+        nextLevelBoosts: 4,
+        boostUrl: `https://t.me/boost/${slug}`,
+        boosters: [],
+        prepaidGiveaways: []
+      };
+      this.boosts.set(key, state);
+    }
+    return state;
+  }
+
+  myBoostSlots(userId) {
+    let slots = this.myBoostSlotsByUser.get(userId);
+    if(!slots) {
+      const now = this.world.now;
+      slots = [
+        {slot: 1, peer: undefined, date: now - 3600, expires: now + 30 * 86400},
+        {slot: 2, peer: undefined, date: now - 3600, expires: now + 30 * 86400}
+      ];
+      this.myBoostSlotsByUser.set(userId, slots);
+    }
+    return slots;
+  }
+
+  addPrepaidGiveaway(peer, {id = String(this.nextId++), months = 3, quantity = 5, stars, boosts} = {}) {
+    const state = this.channelBoosts(peer);
+    const entry = {
+      id: String(id),
+      quantity,
+      date: ++this.world.now,
+      ...(stars ? {stars, boosts: boosts ?? 4} : {months})
+    };
+    state.prepaidGiveaways.push(entry);
+    return entry;
+  }
+
+  addGiftCode(slug, {viaGiveaway = true, fromPeer, giveawayMsgId, toId, days = 90, usedDate} = {}) {
+    const entry = {
+      slug,
+      viaGiveaway,
+      fromPeer,
+      giveawayMsgId,
+      toId,
+      date: ++this.world.now,
+      days,
+      usedDate
+    };
+    this.giftCodes.set(slug, entry);
+    return entry;
+  }
+
+  addGiveawayMessage(senderId, peer, {
+    channels = [peer.channel_id],
+    quantity = 5,
+    months = 3,
+    stars,
+    onlyNewSubscribers = false,
+    winnersAreVisible = true,
+    countries = [],
+    prizeDescription,
+    untilDate = this.world.now + 3 * 86400,
+    participating = true
+  } = {}) {
+    const media = {
+      _: 'messageMediaGiveaway',
+      pFlags: {
+        ...(onlyNewSubscribers && {only_new_subscribers: true}),
+        ...(winnersAreVisible && {winners_are_visible: true})
+      },
+      channels,
+      ...(countries.length && {countries_iso2: countries}),
+      ...(prizeDescription && {prize_description: prizeDescription}),
+      quantity,
+      ...(months && !stars && {months}),
+      ...(stars && {stars: Number(stars)}),
+      until_date: untilDate
+    };
+    const sent = this.world.send(senderId, peer, {media});
+    this.giveaways.set(sent.message.uid, {
+      kind: 'active',
+      startDate: this.world.now - 60,
+      participating
+    });
+    return sent;
+  }
+
+  addGiveawayResultsMessage(senderId, channel, {
+    launchMsgId,
+    winners,
+    unclaimedCount = 0,
+    months = 3,
+    stars,
+    prizeDescription,
+    giftCodeSlug = `gift_${this.nextId++}`,
+    untilDate = this.world.now - 60,
+    winnerId
+  } = {}) {
+    const winnerIds = winners.map((u) => typeof u === 'object' ? u.id : u);
+    const media = {
+      _: 'messageMediaGiveawayResults',
+      pFlags: {},
+      channel_id: channel.id,
+      launch_msg_id: launchMsgId,
+      winners_count: winnerIds.length,
+      unclaimed_count: unclaimedCount,
+      winners: winnerIds,
+      ...(months && !stars && {months}),
+      ...(stars && {stars: Number(stars)}),
+      ...(prizeDescription && {prize_description: prizeDescription}),
+      until_date: untilDate
+    };
+    const sent = this.world.send(senderId, channel.peer, {media});
+    this.giveaways.set(sent.message.uid, {
+      kind: 'results',
+      startDate: untilDate - 3600,
+      finishDate: untilDate,
+      winnersCount: winnerIds.length,
+      activatedCount: 0,
+      winnerIds: new Set(winnerId !== undefined ? [winnerId] : winnerIds),
+      giftCodeSlug
+    });
+    if(giftCodeSlug) {
+      this.addGiftCode(giftCodeSlug, {
+        viaGiveaway: true,
+        fromPeer: channel.peer,
+        giveawayMsgId: launchMsgId,
+        toId: winnerId ?? winnerIds[0],
+        days: (months || 3) * 30
+      });
+    }
+    return sent;
   }
 }
 
