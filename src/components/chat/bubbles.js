@@ -150,7 +150,7 @@ export default class ChatBubbles {
         // format shared-contact phones that lack their country code without misreading the
         // leading digits (#30681); the self user is always cached by chat-construction time
         const myPhone = (_a = backend.users.peekUser(backend.session.peekMyId().toUserId())) === null || _a === void 0 ? void 0 : _a.phone;
-        this.myCountryCode = myPhone ? (_b = formatPhoneNumber(myPhone).code) === null || _b === void 0 ? void 0 : _b.country_code : undefined;
+        this.myCountryCode = myPhone ? backend.model.auth.countryDialCode(formatPhoneNumber(myPhone).code) : undefined;
         this.constructBubbles();
         // * constructor end
         this.batchProcessor = new BatchProcessor({

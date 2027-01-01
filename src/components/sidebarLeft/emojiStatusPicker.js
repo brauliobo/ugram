@@ -25,7 +25,7 @@ export function openEmojiStatusPicker(options) {
 
       const convertEmojiStatuses = (emojiStatuses) => {
         return emojiStatuses.statuses
-          .map((status) => status.document_id)
+          .map((status) => backend.model.media.customEmojiId(status))
           .filter(Boolean);
       };
 

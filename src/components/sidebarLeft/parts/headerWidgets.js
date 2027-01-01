@@ -54,7 +54,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
 
   const wrapStatus = async(middleware) => {
     const user = backend.users.peekUser(backend.session.peekMyId().toUserId());
-    const emojiStatus = user.emoji_status;
+    const emojiStatus = backend.model.peer.emojiStatus(user);
     if(!emojiStatus) {
       statusBtnIcon.replaceChildren();
       replaceButtonIcon(statusBtnIcon, 'star').classList.add('identity-circle__content');
@@ -64,7 +64,7 @@ export function setupHeaderWidgets(sidebar, sidebarHeader) {
       middleware: statusMiddlewareHelper?.get() || sidebar.getMiddleware(),
       reaction: backend.model.input.reaction({
         kind: ReactionKind.CUSTOM_EMOJI,
-        documentId: emojiStatus.document_id
+        documentId: backend.model.media.customEmojiId(emojiStatus)
       }),
       sizes: {
         genericEffect: 26,

@@ -41,7 +41,7 @@ export async function processEmptyFilter(searchSuper, {message, searchGroup, med
     withStories: true,
     meAsSaved: !isSaved,
     autonomous: isSaved,
-    fromName: !peerId ? backend.model.message.fwdFromName(message.fwd_from) : undefined
+    fromName: !peerId ? backend.model.message.fwdFromName(message) : undefined
   });
   const setLastMessagePromise = appDialogsManager.setLastMessageN({
     dialog: backend.model.input.dialogPlaceholder(peerId),
@@ -179,6 +179,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
   }
   const previewDiv = document.createElement('div');
   previewDiv.classList.add('preview');
+  const webPageDetails = backend.model.media.webPageDetails(webPage);
   if(webPage.photo) {
     wrapPhoto({
       container: previewDiv,
@@ -197,7 +198,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
     previewDiv.classList.add('empty');
     setInnerHTML(
       previewDiv,
-      wrapAbbreviation(webPage.title || webPage.display_url || webPage.description || webPage.url, true)
+      wrapAbbreviation(webPage.title || webPageDetails?.displayUrl || webPage.description || webPage.url, true)
     );
   }
   const title = wrapWebPageTitle(webPage);
@@ -218,7 +219,7 @@ export async function processUrlFilter(searchSuper, {message, promises, middlewa
     subtitleFragment.append('\n', await wrapSenderToPeer(message));
   }
   if(!title.textContent) {
-    title.append(wrapPlainText(webPage.display_url.split('/', 1)[0]));
+    title.append(wrapPlainText((webPageDetails?.displayUrl || '').split('/', 1)[0]));
   }
   const row = new Row({
     title,

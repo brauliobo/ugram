@@ -661,7 +661,7 @@ export const BubblesRenderMessageMixin = {
       let factCheckBox;
       if(factCheck) {
           const country = I18n.countriesList.find(value => value.iso2 === factCheck.country);
-          const countryName = country.name || country.default_name;
+          const countryName = backend.model.auth.countryLabel(country);
           const textController = createValueController(factCheck.text);
           if(!factCheck.text) {
               backend.messages.getFactCheck(message.peerId, message.mid)

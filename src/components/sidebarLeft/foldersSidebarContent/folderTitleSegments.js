@@ -16,10 +16,11 @@ export function segmentFolderTitle(title) {
       continue;
     if(entity.offset > offset)
       segments.push({type: 'text', key: `text:${offset}:${entity.offset}`, text: text.slice(offset, entity.offset)});
+    const documentId = backend.model.media.customEmojiId(entity);
     segments.push({
       type:       'customEmoji',
-      documentId: entity.document_id,
-      key:        `${entity.offset}:${entity.length}:${entity.document_id}:${index}`,
+      documentId,
+      key:        `${entity.offset}:${entity.length}:${documentId}:${index}`,
       text:       text.slice(entity.offset, end)
     });
     offset = end;

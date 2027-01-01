@@ -82,8 +82,9 @@ const MAX_AUTO_LOAD_PAGES = 5;
 
 export function getDocumentFileName(doc) {
   if(!doc) return '';
-  if(typeof doc.file_name === 'string' && doc.file_name) {
-    return doc.file_name;
+  const direct = backend.model.media.documentName(doc);
+  if(typeof direct === 'string' && direct) {
+    return direct;
   }
   return backend.model.media.fileName(doc) || '';
 }
@@ -100,7 +101,7 @@ export function getFileExtension(fileName) {
 export function classifyDocumentFileType(doc) {
   if(!doc) return 'other';
   const ext = getFileExtension(getDocumentFileName(doc));
-  const mime = String(doc.mime_type || '').toLowerCase().split(';')[0].trim();
+  const mime = String(backend.model.media.mimeType(doc) || '').toLowerCase().split(';')[0].trim();
 
   if(ext === 'pdf' || mime === 'application/pdf' || mime === 'application/x-pdf' || doc.type === 'pdf') {
     return 'pdf';

@@ -250,7 +250,7 @@ export function createGiveaway({giveaway, loadPromises, middleware}) {
         const country = I18n.countriesList.find((item) => item.iso2 === iso2);
         const item = document.createElement('span');
         item.className = 'bubble-giveaway-country';
-        item.append(wrapEmojiText(getCountryEmoji(iso2) + ' ' + (country.name || country.default_name)));
+        item.append(wrapEmojiText(getCountryEmoji(iso2) + ' ' + backend.model.auth.countryLabel(country)));
         return item;
       });
       const countriesElement = document.createElement('div');

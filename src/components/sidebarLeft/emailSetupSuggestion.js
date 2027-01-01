@@ -17,7 +17,8 @@ export default function createEmailSetupSuggestion(options = {}) {
       backend.privacy.getTwoFactorState()
     ]);
     if(disposed || currentRequest !== request) return;
-    if(passwordState.login_email_pattern && !passwordState.email_unconfirmed_pattern) return;
+    const details = backend.model.auth.passwordDetails(passwordState);
+    if(details?.loginEmailPattern && !details?.unconfirmedEmailPattern) return;
     const noskip = data.pendingSuggestions.includes(EMAIL_SETUP_KEY_NOSKIP);
     if(!data.pendingSuggestions.includes(EMAIL_SETUP_KEY) && !noskip) return;
     showEmailSetupPopup({

@@ -373,12 +373,13 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
         .filter((attachMenuBot) => backend.model.peer.showInSideMenu(attachMenuBot))
         .map((attachMenuBot) => {
           const icon = backend.model.media.attachMenuBotIcon(attachMenuBot);
+          const botDetails = backend.model.peer.attachMenuBot(attachMenuBot);
           return {
-            regularText: wrapEmojiText(attachMenuBot.short_name),
+            regularText: wrapEmojiText(botDetails.shortName),
             onClick: () => {
               appImManager.openWebApp({
                 attachMenuBot,
-                botId: attachMenuBot.bot_id,
+                botId: botDetails.peerId,
                 isSimpleWebView: true,
                 fromSideMenu: true
               });
@@ -392,9 +393,10 @@ export function createToolsMenu(sidebar, mountTo, positionPadding, direction = '
         if(!isObject(user)) {
           return '' + user;
         }
-        let name = user.first_name;
-        if(user.last_name) {
-          name += ' ' + user.last_name;
+        let name = backend.model.peer.firstName(user);
+        const lastName = backend.model.peer.lastName(user);
+        if(lastName) {
+          name += ' ' + lastName;
         }
         name = limitSymbols(name, 15, 18);
         return wrapEmojiText(name);

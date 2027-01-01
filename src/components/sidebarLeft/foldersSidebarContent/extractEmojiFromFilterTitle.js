@@ -24,7 +24,7 @@ export default function extractEmojiFromFilterTitle(textWithEntities) {
   let emoji;
   const kind = backend.model.entity.kind(emojiEntity);
   if(kind === EntityKind.CUSTOM_EMOJI)
-    docId = emojiEntity.document_id;
+    docId = backend.model.media.customEmojiId(emojiEntity);
   if(kind === EntityKind.EMOJI)
     emoji = text.slice(emojiEntity.offset, emojiEntity.offset + emojiEntity.length);
   return {

@@ -23,7 +23,7 @@ export function filterSearchSuperMessagesByType(messages, type) {
         !message ||
         !backend.model.message.isRegular(message) ||
         backend.model.media.kind(message.media) !== MediaKind.DOCUMENT ||
-        message.media.ttl_seconds
+        backend.model.media.selfDestructSeconds(message.media)
       ) {
         return false;
       }
@@ -431,7 +431,7 @@ export async function canViewGroups(searchSuper) {
     return false;
   }
   const userFull = await backend.profile.getProfile(peerId.toUserId());
-  return !!userFull.common_chats_count;
+  return !!backend.model.peer.commonChatsCount(userFull);
 }
 
 export async function canViewStories(searchSuper) {
@@ -472,7 +472,7 @@ export async function getProfileTabsData(searchSuper) {
   }
   const profile = await backend.profile.getProfileByPeerId(peerId);
   return {
-    giftsCount: profile.stargifts_count ?? 0,
-    mainTab: searchSuper.useMainProfileTab ? profile.main_tab : undefined
+    giftsCount: backend.model.peer.giftsCount(profile) ?? 0,
+    mainTab: searchSuper.useMainProfileTab ? backend.model.peer.mainProfileTab(profile) : undefined
   };
 }

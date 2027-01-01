@@ -18,7 +18,7 @@ import backend from '@backend';
 
 export function getUnknownUserCountryName(phoneCountry) {
   const country = I18n.countriesList.find(value => value.iso2 === phoneCountry);
-  return country?.name ?? country?.default_name;
+  return backend.model.auth.countryLabel(country) || undefined;
 }
 
 export function formatUnknownUserRegistrationDate(registrationMonth) {

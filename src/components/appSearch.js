@@ -117,6 +117,7 @@ export default class AppSearch {
             messages.forEach((message) => {
                 try {
                     const peerId = this.peerId ? message.fromId : message.peerId;
+                    const savedPeerId = backend.model.message.savedPeerId(message);
                     appDialogsManager.addDialogAndSetLastMessage({
                         peerId: this.fromSavedDialog ? backend.session.peekMyId() : peerId,
                         container: this.scrollable /* searchGroup.list */,
@@ -128,7 +129,7 @@ export default class AppSearch {
                         wrapOptions: {
                             middleware
                         },
-                        threadId: this.fromSavedDialog ? (message.saved_peer_id ? backend.model.peer.peerId(message.saved_peer_id) : backend.session.peekMyId()) : undefined
+                        threadId: this.fromSavedDialog ? (savedPeerId || backend.session.peekMyId()) : undefined
                     });
                 }
                 catch (err) {

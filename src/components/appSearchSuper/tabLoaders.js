@@ -64,7 +64,7 @@ export function loadChats(searchSuper) {
         username = '@' + username;
       }
       const toJoin = [username];
-      if(peer.participants_count || peer.participants) {
+      if(backend.model.peer.reportedParticipantsCount(peer) || peer.participants) {
         toJoin.push(await getChatMembersString(peerId.toChatId()));
       }
       dom.lastMessageSpan.append(...join(toJoin.filter(Boolean), false));
@@ -305,7 +305,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
             const processedPeerIds = new Set();
             const toRender = [];
             for(const participant of participantsList) {
-              const peerId = participant.user_id.toPeerId(false);
+              const peerId = backend.model.participant.peerId(participant);
               processedPeerIds.add(peerId);
               const existing = membersParticipantMap.get(peerId);
               if(
@@ -330,16 +330,17 @@ export async function loadMembers(searchSuper, {mediaTab}) {
           listMiddleware.onClean(backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, onChatFullUpdate));
         } else {
           const onParticipantUpdate = (update) => {
-            if(chatId !== update.channel_id) {
+            const details = backend.model.participant.updateDetails(update);
+            if(details?.chatPeerId?.toChatId() !== chatId) {
               return;
             }
-            const peerId = backend.model.participant.peerId(update.prev_participant || update.new_participant);
+            const peerId = backend.model.participant.peerId(details.previous || details.next);
             const wasRendered = membersList.has(peerId);
-            if(wasRendered || backend.model.participant.isLeft(update.new_participant)) {
+            if(wasRendered || backend.model.participant.isLeft(details.next)) {
               deleteByPeerId(peerId);
             }
-            if((!update.prev_participant || wasRendered) && update.new_participant) {
-              renderParticipant(update.new_participant);
+            if((!details.previous || wasRendered) && details.next) {
+              renderParticipant(details.next);
             }
           };
           listMiddleware.onClean(backend.events.on(BACKEND_EVENTS.CHAT_PARTICIPANT, onParticipantUpdate));
@@ -585,10 +586,12 @@ export async function renderPeerDialogs(searchSuper, peerIds, group, middleware,
     });
     const peer = await backend.peers.getPeer(peerId);
     const username = await backend.peers.getPeerUsername(peerId);
-    if('participants_count' in peer) {
+    const participantsCount = backend.model.peer.reportedParticipantsCount(peer);
+    const botActiveUsers = backend.model.peer.botActiveUsers(peer);
+    if(participantsCount !== undefined) {
       dom.lastMessageSpan.append(await getChatMembersString(peerId.toChatId()));
-    } else if('bot_active_users' in peer) {
-      dom.lastMessageSpan.append(i18n('BotUsers', [numberThousandSplitter(peer.bot_active_users)]));
+    } else if(botActiveUsers !== undefined) {
+      dom.lastMessageSpan.append(i18n('BotUsers', [numberThousandSplitter(botActiveUsers)]));
     } else if(username) {
       dom.lastMessageSpan.append('@' + username);
     } else if(type === 'bots') {
@@ -676,10 +679,11 @@ export async function loadApps(searchSuper, {mediaTab, middleware}) {
     void (async() => {
       const peerId = el.dataset.peerId.toPeerId();
       const userFull = await backend.profile.getProfile(peerId);
+      const menuButton = backend.model.peer.botProfile(backend.model.peer.botInfos(userFull)[0])?.menuButton;
       appImManager.openWebApp({
         botId: peerId.toUserId(),
-        url: userFull.bot_info.menu_button.url,
-        buttonText: userFull.bot_info.menu_button.text,
+        url: menuButton.url,
+        buttonText: menuButton.text,
         fromBotMenu: true,
         peerId
       });
