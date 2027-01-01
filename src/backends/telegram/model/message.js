@@ -9,6 +9,7 @@ import {
   TypingActionKind,
   UrlAuthResultKind
 } from '@backend/model/kinds.js';
+import entityModel from './entity';
 import {FILTER_MAP, toTelegramSearchFilter} from './input/search.js';
 import filterMessagesByInputFilter from '@appManagers/utils/messages/filterMessagesByInputFilter';
 import canSaveMessageMedia from '@appManagers/utils/messages/canSaveMessageMedia';
@@ -364,6 +365,16 @@ export default Object.freeze({
   },
   unreadReactions: (msg) => (msg ? getUnreadReactions(msg) : undefined),
   text: (msg) => msg?.message || '',
+  contentDetails: (msg) => ({
+    mid: msg.mid,
+    date: msg.date,
+    media: msg.media,
+    document: msg.media?.document,
+    previewUrl: msg.media?.webpage?.url,
+    entities: msg.entities?.map((entity) => ({
+      kind: entityModel.kind(entity), offset: entity.offset, length: entity.length, url: entity.url
+    })) || EMPTY_LIST
+  }),
   isMentionUnread: (msg) => !!(msg && isMentionUnread(msg)),
   mediaDuration: (msg) => (msg ? getMediaDurationFromMessage(msg) : undefined),
   isOutAlwaysRead: (peer, msg, myId) => !!(msg && isMessageOutAlwaysRead(peer, msg, myId)),

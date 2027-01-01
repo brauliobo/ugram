@@ -83,6 +83,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.peer.primaryInviteLink` | exported_invite | link |
 | `backend.model.peer.lastSeenAt` | status.was_online | timestamp |
 | `backend.model.message.text` | message | string |
+| `backend.model.message.contentDetails` | message | `{mid, date, media, document, previewUrl, entities}` |
 | `backend.model.message.actionDetails` | fields of messageAction\* | the action's facts by meaning, peers as peer ids |
 | `backend.model.message.replyInfo` | reply_to\*, quote_\*, poll_option | {messageId, peerId, topId, monoforumPeerId, storyPeerId, storyId, quoteText, quoteEntities, quoteOffset, pollOption, forwardInfo, media} |
 | `backend.model.message.forwardInfo` | fwd_from, saved_from_\*, channel_post | {fromPeerId, fromName, date, channelPostId, postAuthor, savedPeerId, savedMessageId, savedSenderPeerId, savedSenderName, savedDate} |

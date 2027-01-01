@@ -275,6 +275,7 @@ export const MODEL_SIGNATURES = {
     isQuoteReply: ['message|replyHeader?'],
     isSavedOutForward: ['message?'],
     text: ['message?'],
+    contentDetails: ['message'],
     isSuggestedPostAccepted: ['message?'],
     isSuggestedPostRejected: ['message?'],
     isActionAccepted: ['messageAction?'],

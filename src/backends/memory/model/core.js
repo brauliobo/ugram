@@ -173,6 +173,16 @@ export const memoryMessageModel = Object.freeze({
   isUnread: (msg) => Boolean(msg?.flags?.unread),
   isOwn: (msg, myId) => isOutgoing(msg) || senderPeerId(msg) === myId,
   text: (msg) => msg?.body || '',
+  contentDetails: (msg) => ({
+    mid: msg.id,
+    date: msg.sentAt,
+    media: msg.attachment,
+    document: msg.attachment?.mediaKind === 'document' ? msg.attachment.asset : undefined,
+    previewUrl: msg.attachment?.url,
+    entities: msg.formatRuns.map(({runKind, start, len, extra}) => ({
+      kind: runKind, offset: start, length: len, url: extra?.url
+    }))
+  }),
   media: (msg, onlyInner) => msg?.attachment?.asset || (onlyInner ? undefined : msg?.attachment || undefined),
   mediaDuration: (msg) => msg?.attachment?.asset?.duration,
   peerId: (msg) => msg?.peerId,

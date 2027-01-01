@@ -1,7 +1,7 @@
 import requireDelivery from '@helpers/requireDelivery';
 import {getElectronAutomationApi} from '@/ugram/multimodal/constants';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {ChatRight, EntityKind, MediaKind} from '@backend/model';
+import {ChatRight, DocumentKind, EntityKind, MediaKind} from '@backend/model';
 
 const RUNTIME_STATE_KEY = Symbol.for('ugram.telegramAutomationRuntime.state');
 const MAX_RECENT_INCOMING = 200;
@@ -124,7 +124,7 @@ export async function listCachedTelegramPeers() {
 
   if(Array.isArray(dialogs)) {
     for(const dialog of dialogs) {
-      const peerId = dialog?.peerId;
+      const peerId = backend.model.dialog.key(dialog);
       if(peerId == null) {
         continue;
       }
@@ -171,14 +171,10 @@ export async function executeTelegramSend({peerId, text}) {
   }
 
   let capturedMid = null;
-  const onMessageSent = (payload) => {
-    const msg = payload?.message;
-    const sentPeerId = msg?.peerId;
-    if(sentPeerId != null && String(sentPeerId) === String(peerId)) {
-      if(!msg?.message || msg.message.trim() === text.trim()) {
-        capturedMid = payload?.mid ?? msg?.mid ?? msg?.id ?? capturedMid;
-      }
-    }
+  const onMessageSent = ({message, mid}) => {
+    if(String(backend.model.message.peerId(message)) !== String(peerId)) return;
+    const sentText = backend.model.message.text(message);
+    if(!sentText || sentText.trim() === text.trim()) capturedMid = mid;
   };
 
   const unsubscribe = backend.events.on(BACKEND_EVENTS.MESSAGE_SENT, onMessageSent);
@@ -293,15 +289,10 @@ export async function executeTelegramForward({fromPeerId, targetPeerIds, mids, d
   };
 }
 
-function extractUrlFromRawMessage(msg) {
-  const webpageUrl = msg?.media?.webpage?.url;
-  if(typeof webpageUrl === 'string' && webpageUrl.trim()) {
-    return webpageUrl.trim();
-  }
-  const text = typeof msg?.message === 'string' ? msg.message : '';
-  const entities = Array.isArray(msg?.entities) ? msg.entities : [];
+function extractUrl(text, {previewUrl, entities}) {
+  if(previewUrl?.trim()) return previewUrl.trim();
   for(const entity of entities) {
-    const entityKind = backend.model.entity.kind(entity);
+    const entityKind = entity.kind;
     if(entityKind === EntityKind.TEXT_URL && typeof entity.url === 'string' && entity.url.trim()) {
       return entity.url.trim();
     }
@@ -316,25 +307,24 @@ function extractUrlFromRawMessage(msg) {
   return match ? match[0].replace(/[),.!?;:]+$/, '') : '';
 }
 
-function classifyMessageMedia(media) {
-  if(!media || typeof media !== 'object') {
+function classifyMessageMedia({media, document: doc}) {
+  if(!media) {
     return {hasMedia: false, mediaType: 'text'};
   }
   const mediaKind = backend.model.media.kind(media);
   if(mediaKind === MediaKind.PHOTO) {
     return {hasMedia: true, mediaType: 'photo'};
   }
-  if(mediaKind === MediaKind.DOCUMENT && media.document) {
-    const doc = media.document;
-    const docType = typeof doc.type === 'string' ? doc.type.toLowerCase() : '';
+  if(mediaKind === MediaKind.DOCUMENT && doc) {
+    const docType = backend.model.media.documentKind(doc);
     const mime = (backend.model.media.mimeType(doc) || '').toLowerCase();
-    if(docType === 'video' || docType === 'gif' || docType === 'round' || mime.startsWith('video/')) {
+    if([DocumentKind.VIDEO, DocumentKind.ANIMATED, DocumentKind.ROUND_VIDEO].includes(docType) || mime.startsWith('video/')) {
       return {hasMedia: true, mediaType: 'video'};
     }
-    if(docType === 'photo' || mime.startsWith('image/')) {
+    if(mime.startsWith('image/')) {
       return {hasMedia: true, mediaType: 'photo'};
     }
-    if(docType === 'audio' || docType === 'voice' || mime.startsWith('audio/')) {
+    if(docType === DocumentKind.AUDIO || docType === DocumentKind.VOICE || mime.startsWith('audio/')) {
       return {hasMedia: true, mediaType: 'audio'};
     }
     return {hasMedia: true, mediaType: 'document'};
@@ -355,15 +345,16 @@ export function extractIncomingTelegramMessage(rawMsg) {
   if(backend.model.message.isOut(rawMsg) || backend.model.message.isOutgoing(rawMsg)) {
     return null;
   }
-  const peerId = rawMsg.peerId;
-  const mid = rawMsg.mid ?? rawMsg.id;
+  const peerId = backend.model.message.peerId(rawMsg);
+  const content = backend.model.message.contentDetails(rawMsg);
+  const {mid, date} = content;
   if(peerId == null || mid == null) {
     return null;
   }
 
-  const {hasMedia, mediaType} = classifyMessageMedia(rawMsg.media);
-  const text = typeof rawMsg.message === 'string' ? rawMsg.message : '';
-  const url = extractUrlFromRawMessage(rawMsg);
+  const {hasMedia, mediaType} = classifyMessageMedia(content);
+  const text = backend.model.message.text(rawMsg);
+  const url = extractUrl(text, content);
   const peer = backend.peers.peek(peerId);
   const peerTitle = peer ? formatPeerTitle(peer, peerId, classifyPeer(peer, peerId, null)) : '';
 
@@ -381,7 +372,7 @@ export function extractIncomingTelegramMessage(rawMsg) {
     hasMedia,
     mediaType,
     replyToMsgId: backend.model.message.replyInfo(rawMsg)?.messageId ?? null,
-    date: Number(rawMsg.date) || Math.floor(Date.now() / 1000),
+    date,
     isOutgoing: false,
     isService: false
   };
