@@ -87,6 +87,9 @@ test('reload with a warm cache paints cached chats without an empty flash, then 
   await expect(page.locator('#ugram-cold-shell')).toHaveCount(0);
   await expect(page.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'})).toContainText('Fresh update after reload');
 
+  world.publish(alice.id, {_: 'updateChannelTooLong', pFlags: {}, channel_id: news.id, pts: news.pts});
+  await expect(page.locator('#chatlist-container .chatlist-chat', {hasText: 'News Desk'})).toContainText('Fresh channel post');
+
   await page.locator('#chatlist-container .chatlist-chat', {hasText: 'Bob'}).click();
   await expect(page.locator('.chat.active .bubble .translatable-message', {hasText: 'Fresh update after reload'})).toBeVisible();
 
