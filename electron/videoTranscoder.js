@@ -689,8 +689,4 @@ function createVideoTranscoder({
   };
 }
 
-module.exports = {
-  MEDIA_TRANSCODE_CHANNELS,
-  createVideoTranscoder,
-  parseRangeHeader
-};
+module.exports = {createVideoTranscoder, parseRangeHeader};

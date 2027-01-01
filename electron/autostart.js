@@ -181,8 +181,6 @@ function createAutostartManager({
 module.exports = {
   buildLinuxDesktopEntry,
   createAutostartManager,
-  getLinuxAutostartPath,
   isLinuxDesktopEntryEnabled,
-  LINUX_AUTOSTART_FILENAME,
   quoteDesktopExecArg
 };

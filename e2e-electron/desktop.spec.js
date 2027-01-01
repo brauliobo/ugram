@@ -1,0 +1,187 @@
+import {existsSync} from 'node:fs';
+import {mkdir, mkdtemp, readFile, rm, stat} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {expect, test as telegramTest} from '../e2e/integration/telegram';
+import {launchElectron} from './launch';
+
+const test = telegramTest.extend({
+  control: [false, {option: true}],
+  desktop: async({bundle, control}, use) => {
+    const profile = await mkdtemp(join(tmpdir(), 'desktop-'));
+    const metadata = join(profile, 'control.json');
+    const env = {
+      ...process.env,
+      HOME:                       profile,
+      XDG_CONFIG_HOME:            profile,
+      UGRAM_E2E:                  '1',
+      UGRAM_DEV_CONTROL:          control ? '1' : '0',
+      UGRAM_ELECTRON_DEV_CONTROL: '0',
+      UGRAM_DEV_CONTROL_METADATA: metadata,
+      ELECTRON_DEV_SERVER_URL:    bundle.origin + 'site.webmanifest'
+    };
+    delete env.ELECTRON_RUN_AS_NODE;
+    const desktop = {profile, metadata};
+    async function start() {
+      desktop.app = await launchElectron({args: ['.', '--user-data-dir=' + join(profile, 'ugram')], env});
+      const context = desktop.app.context();
+      const findPage = (path) => context.pages().find((page) => new URL(page.url()).pathname === path);
+      await expect.poll(() => context.pages().map((page) => new URL(page.url()).pathname))
+        .toEqual(expect.arrayContaining(['/shell.html', '/site.webmanifest']));
+      desktop.shell = findPage('/shell.html');
+      desktop.page = findPage('/site.webmanifest');
+    }
+    desktop.restart = async() => {
+      await desktop.app.close();
+      await start();
+    };
+    try {
+      await start();
+      await use(desktop);
+    } finally {
+      await desktop.app?.close();
+      await rm(profile, {recursive: true, force: true});
+    }
+  },
+
+  page: async({desktop}, use) => use(desktop.page)
+});
+
+async function startChat(telegram, boot) {
+  const alice = telegram.world.addUser({firstName: 'Alice', phone: '15550100001'});
+  const bob = telegram.world.addUser({firstName: 'Bob', phone: '15550100002'});
+  telegram.world.send(bob.id, {_: 'peerUser', user_id: alice.id}, {text: 'Hello Alice'});
+  return {bob, url: await boot([alice])};
+}
+
+test('only approved quick shares reach the selected Telegram chat once', async({desktop, page, telegram, boot}) => {
+  const {bob} = await startChat(telegram, boot);
+  const row = page.locator('.chatlist-chat', {hasText: 'Bob'});
+  await expect(row).toContainText('Hello Alice');
+  for(const view of [desktop.shell, page]) {
+    expect(await view.evaluate(() => ({
+      node:     typeof window.require,
+      ipc:      typeof window.ipcRenderer,
+      embedded: window.electronHelpers.multimodal.isEmbeddedTelegramView,
+      custom:   window.electronHelpers.windowControls.isCustomWindow
+    }))).toEqual({
+      node:     'undefined',
+      ipc:      'undefined',
+      embedded: view === page,
+      custom:   view === desktop.shell && process.platform !== 'darwin'
+    });
+  }
+
+  const {shell} = desktop;
+  await shell.evaluate((peerId) => window.electronHelpers.automation.saveRule({
+    name:    'Send reports',
+    enabled: true,
+    trigger: {type: 'manual.bridge'},
+    filters: {domains: ['example.com'], keywordExcludes: ['private']},
+    actions: [{type: 'telegram.send', peerId, template: '{{title}} {{url}}'}]
+  }), bob.id);
+  const share = (title, url = 'https://example.com/report') =>
+    shell.evaluate(async(event) => (await window.electronHelpers.automation.triggerManual(event)).runs, {title, url});
+
+  await shell.locator('#ugram-bridge-toggle-btn').click();
+  const master = shell.locator('[data-automation-action="master-toggle"]');
+  const card = shell.locator('[data-rule-id]', {hasText: 'Send reports'});
+  const toggle = card.locator('[data-rule-toggle]');
+  await expect(card).toBeVisible();
+  await master.click();
+  await expect(master).toContainText('Automations Paused');
+  expect(await share('Report')).toEqual([]);
+  await master.click();
+  await expect(master).toContainText('Automations ON');
+  await toggle.click();
+  await expect(card).toHaveClass(/is-disabled/);
+  expect(await share('Report')).toEqual([]);
+  await toggle.click();
+  await expect(card).not.toHaveClass(/is-disabled/);
+  expect(await share('Private report')).toEqual([]);
+  expect(await share('Report', 'https://example.org/report')).toEqual([]);
+  expect(telegram.requestsOf('messages.sendMessage')).toHaveLength(0);
+  const runs = await share('Report');
+  expect(runs).toMatchObject([{status: 'succeeded'}]);
+  await expect(card).toContainText('1 / 1 ok');
+  await shell.getByRole('button', {name: 'Close Drawer'}).click();
+  await row.click();
+  await expect(page.locator('.bubble.is-out.is-sent')).toContainText('Report https://example.com/report');
+  expect(await share('Report')).toEqual([]);
+  expect(telegram.requestsOf('messages.sendMessage').map(({params}) => params.peer.user_id)).toEqual([bob.id]);
+});
+
+test('keeps both copies of a download and remembers desktop preferences after restart', async({desktop, page, telegram, boot}) => {
+  const {url} = await startChat(telegram, boot);
+  await expect(page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
+  const dir = join(desktop.profile, 'downloads');
+  await mkdir(dir);
+  const saved = await page.evaluate(async(folder) => {
+    const {downloads} = window.electronHelpers;
+    await downloads.setDownloadsDir(folder);
+    const names = [];
+    for(const byte of [1, 2]) {
+      const file = await downloads.saveToDownloads({fileName: 'report.txt', data: new Uint8Array([byte])});
+      names.push(file.fileName);
+    }
+    return names;
+  }, dir);
+  expect(saved).toEqual(['report.txt', 'report (1).txt']);
+  expect(await Promise.all(saved.map(async(name) => [...await readFile(join(dir, name))]))).toEqual([[1], [2]]);
+  await desktop.shell.evaluate(async() => {
+    const {proxy, spellcheck, desktopPrefs} = window.electronHelpers;
+    await proxy.saveProxy({type: 'socks5', host: 'proxy.example.com', port: 1080});
+    await spellcheck.setEnabled(false);
+    await desktopPrefs.set({closeToTray: false});
+  });
+  expect((await stat(join(desktop.profile, 'ugram', 'ugram-proxy-prefs.json'))).mode & 0o777).toBe(0o600);
+  expect(existsSync(desktop.metadata)).toBe(false);
+  await page.evaluate(async() => {
+    const worker = await navigator.serviceWorker.ready;
+    await navigator.serviceWorker.register(worker.active.scriptURL, {type: 'module', scope: '/stale/'});
+  });
+  const hasStaleWorker = () => desktop.page.evaluate(async() =>
+    (await navigator.serviceWorker.getRegistrations()).some((registration) => registration.scope.endsWith('/stale/'))
+  );
+  expect(await hasStaleWorker()).toBe(true);
+  await desktop.restart();
+  expect(await hasStaleWorker()).toBe(false);
+  await desktop.page.goto(url);
+  await expect(desktop.page.locator('.chatlist-chat', {hasText: 'Bob'})).toContainText('Hello Alice');
+  const prefs = await desktop.shell.evaluate(async() => {
+    const {proxy, spellcheck, desktopPrefs, downloads} = window.electronHelpers;
+    return {
+      proxy:       await proxy.getState(),
+      spellcheck:  await spellcheck.getState(),
+      closeToTray: (await desktopPrefs.get()).closeToTray,
+      downloads:   await downloads.getDownloadsDir()
+    };
+  });
+  expect(prefs).toMatchObject({
+    proxy:       {enabled: false, proxies: [{host: 'proxy.example.com', port: 1080}]},
+    spellcheck:  {enabled: false},
+    closeToTray: false,
+    downloads:   {downloadsDir: dir}
+  });
+});
+
+test.describe('developer control', () => {
+  test.use({control: true});
+
+  test('requires authorization for window state', async({desktop}) => {
+    await expect.poll(() => existsSync(desktop.metadata)).toBe(true);
+    expect((await stat(desktop.metadata)).mode & 0o777).toBe(0o600);
+    const {host, port, path, token} = JSON.parse(await readFile(desktop.metadata, 'utf8'));
+    expect(host).toBe('127.0.0.1');
+    const windowState = (headers) => fetch(`http://${host}:${port}${path}`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({id: 1, method: 'window.getState'})
+    });
+    expect((await windowState({})).status).toBe(401);
+    expect((await windowState({Authorization: 'Bearer invalid'})).status).toBe(401);
+    const response = await windowState({Authorization: `Bearer ${token}`});
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({id: 1, result: {visible: true}});
+  });
+});

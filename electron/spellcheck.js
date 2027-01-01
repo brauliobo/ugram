@@ -356,9 +356,5 @@ module.exports = {
   buildSpellcheckContextMenuItems,
   createSpellcheckManager,
   DEFAULT_SPELLCHECK_PREFS,
-  loadSpellcheckPrefs,
-  normalizeLanguages,
-  saveSpellcheckPrefs,
-  SPELLCHECK_CHANNELS,
-  SPELLCHECK_PREFS_FILENAME
+  saveSpellcheckPrefs
 };

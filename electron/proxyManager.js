@@ -527,14 +527,11 @@ function createProxyManager({
 }
 
 module.exports = {
-  buildProxyRules,
   createProxyManager,
   DEFAULT_PROXY_PREFS,
   DEFAULT_TEST_TIMEOUT_MS,
   loadProxyPrefs,
   normalizeProxyProfile,
-  PROXY_CHANNELS,
-  PROXY_PREFS_FILENAME,
   saveProxyPrefs,
   testProxyReachability,
   VALID_PROXY_TYPES

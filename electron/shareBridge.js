@@ -352,12 +352,4 @@ function createShareBridge({
   };
 }
 
-module.exports = {
-  BRIDGE_CHANNELS,
-  createShareBridge,
-  fetchImageAsFile,
-  formatClipboardText,
-  MAX_HISTORY_ITEMS,
-  MAX_IMAGE_BYTES,
-  normalizeShareInput
-};
+module.exports = {createShareBridge, fetchImageAsFile, formatClipboardText};

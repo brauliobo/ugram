@@ -448,11 +448,4 @@ function registerNativeDownloads({
   };
 }
 
-module.exports = {
-  DESKTOP_PREFS_FILENAME,
-  NATIVE_DOWNLOADS_CHANNELS,
-  loadDownloadsPrefs,
-  registerNativeDownloads,
-  resolveUniqueDownloadPath,
-  sanitizeFileName
-};
+module.exports = {DESKTOP_PREFS_FILENAME, registerNativeDownloads};

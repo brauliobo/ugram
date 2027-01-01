@@ -77,4 +77,4 @@ function getElectronLaunchArgs(args = [], options) {
   return [...switches, ...args];
 }
 
-module.exports = {configureDisplayBackend, getDisplayBackend, getElectronLaunchArgs};
+module.exports = {configureDisplayBackend, getElectronLaunchArgs};

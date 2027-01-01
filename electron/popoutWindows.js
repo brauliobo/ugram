@@ -470,13 +470,4 @@ function createPopoutWindowsManager({
   };
 }
 
-module.exports = {
-  buildChatPopoutUrl,
-  buildMediaPopoutUrl,
-  createPopoutWindowsManager,
-  getPopoutBrowserWindowOptions,
-  makeChatPopoutKey,
-  makeMediaPopoutKey,
-  POPOUT_CHANNELS,
-  POPOUT_WINDOW_CONFIG
-};
+module.exports = {createPopoutWindowsManager};

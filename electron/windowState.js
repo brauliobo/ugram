@@ -324,8 +324,6 @@ module.exports = {
   DEFAULT_SAVE_DEBOUNCE_MS,
   DEFAULT_WINDOW_BOUNDS,
   getDisplayWorkAreas,
-  isBoundsVisibleOnDisplays,
-  loadWindowState,
   MIN_WINDOW_HEIGHT,
   MIN_WINDOW_WIDTH,
   sanitizeWindowState,

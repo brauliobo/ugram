@@ -296,14 +296,4 @@ function registerSystemLocaleIpc({ipcMain, app, systemPreferences, ...deps} = {}
   };
 }
 
-module.exports = {
-  SYSTEM_LOCALE_CHANNELS,
-  normalizePosixLocaleToBcp47,
-  parsePlasmaLocaleRc,
-  inferHourCycleFromLocale,
-  resolveLinuxSystemFormatting,
-  resolveMacOSSystemFormatting,
-  resolveWindowsSystemFormatting,
-  resolveSystemLocaleFormatting,
-  registerSystemLocaleIpc
-};
+module.exports = {inferHourCycleFromLocale, resolveSystemLocaleFormatting, registerSystemLocaleIpc};

@@ -502,11 +502,4 @@ function createDeepLinkManager({
   };
 }
 
-module.exports = {
-  createDeepLinkManager,
-  DEEP_LINK_PROTOCOLS,
-  extractDeepLinkFromArgv,
-  isDeepLinkUrl,
-  normalizeDeepLinkUrl,
-  registerDeepLinkProtocols
-};
+module.exports = {createDeepLinkManager, DEEP_LINK_PROTOCOLS, isDeepLinkUrl, registerDeepLinkProtocols};

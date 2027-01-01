@@ -630,13 +630,10 @@ async function startDevControl(options) {
 module.exports = {
   CONTROL_FILE_PREFIX,
   CONTROL_HOST,
-  CONTROL_PATH,
   CONTROL_UPLOAD_PREFIX,
   dispatchControlMessage,
   guessStagedMimeType,
   hasDevControlFlag,
-  isDevControlEnabled,
-  MAX_CONTROL_PAYLOAD,
   normalizeRendererInput,
   PACKAGED_METADATA_FILENAME,
   reloadHandlers,

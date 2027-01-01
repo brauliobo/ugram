@@ -94,13 +94,6 @@ function isMacOS(platform) {
   return platform === MACOS_PLATFORM;
 }
 
-function getWindowShellState(platform) {
-  return {
-    platform,
-    isCustomWindow: !isMacOS(platform)
-  };
-}
-
 function isFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
@@ -214,13 +207,11 @@ body::before {
 module.exports = {
   getMacOSTitlebarDragRegionStyle,
   getMainWindowOptions,
-  getWindowShellState,
   isMacOS,
   isViewportFlag,
   parseViewportArg,
   parseViewportSpec,
   registerWindowShellIpc,
   VIEWPORT_FLAG_PRESETS,
-  VIEWPORT_PRESETS,
-  WINDOW_SHELL_CHANNELS
+  VIEWPORT_PRESETS
 };

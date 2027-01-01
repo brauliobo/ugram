@@ -301,18 +301,11 @@ function registerPipIpc(ipcMain, getMainWindow) {
 module.exports = {
   APP_TITLE,
   attachPipWindowSupport,
-  CLIENT_PIP_FRAME_NAME,
   configurePipChildWindow,
   formatWindowTitle,
-  getPipBrowserWindowOptions,
   guardWindowTitle,
   isAllowedPipUrl,
-  isLocalhostTitle,
-  isPipWindowOpenRequest,
-  parsePipFeatures,
   parseTelegramNotificationCount,
-  PIP_CHANNELS,
   registerPipIpc,
-  sanitizeAppTitle,
-  VIDEO_PIP_FRAME_NAME
+  sanitizeAppTitle
 };

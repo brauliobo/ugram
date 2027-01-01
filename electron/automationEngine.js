@@ -24,10 +24,8 @@ const {
   buildSeenKey,
   buildSyntheticTestEvent,
   extractUrlsFromText,
-  matchesAutomationFilters,
   matchesTrigger,
-  pruneSeenKeys,
-  renderAutomationTemplate
+  pruneSeenKeys
 } = require('./automation/filters');
 const {
   loadStore,
@@ -657,7 +655,6 @@ function createAutomationEngine({
 }
 
 module.exports = {
-  AUTOMATION_CHANNELS,
   AUTOMATION_SCHEMA_VERSION,
   buildSeenKey,
   buildSyntheticTestEvent,
@@ -665,7 +662,6 @@ module.exports = {
   createEmptyStore,
   extractUrlsFromText,
   loadStore,
-  matchesAutomationFilters,
   matchesTrigger,
   MAX_RUN_LOGS,
   MAX_SEEN_KEYS,
@@ -673,7 +669,6 @@ module.exports = {
   normalizePeerId,
   normalizeRule,
   pruneSeenKeys,
-  renderAutomationTemplate,
   VALID_ACTION_TYPES,
   VALID_MEDIA_FILTERS,
   VALID_TRIGGER_TYPES

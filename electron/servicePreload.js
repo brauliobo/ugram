@@ -983,17 +983,13 @@ if(ipcRenderer && typeof ipcRenderer.send === 'function' && typeof window !== 'u
 
 if(typeof module !== 'undefined' && module.exports) {
   module.exports = {
-    canonicalizeAutomationUrl,
     classifyXActionButton,
     detectServiceMode,
-    extractRedditAutomationPayload,
     extractRedditPost,
-    extractTweetAutomationPayload,
     extractXTweetFromArticle,
     findXActionButton,
     findXLoggedInProfileHandle,
     getServiceDomHelpersScript,
-    installNotificationClickRelay,
-    SERVICE_INTERNAL_CHANNELS
+    installNotificationClickRelay
   };
 }
