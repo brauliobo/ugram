@@ -45,7 +45,7 @@ function isSupportedInlineMarkup(markup) {
   return !markup || backend.model.keyboard.markupKind(markup) === KeyboardMarkupKind.INLINE;
 }
 
-export function canPatchBubbleTextInPlace(bubbles, bubble, message) {
+function canPatchBubbleTextInPlace(bubbles, bubble, message) {
   if(!bubble || !message || !backend.model.message.isRegular(message)) {
     return false;
   }
