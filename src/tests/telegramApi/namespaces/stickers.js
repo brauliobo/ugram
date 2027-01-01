@@ -1,4 +1,4 @@
-import {stickerSetOf} from '../world/shell';
+import {stickersOf} from '../world/stickers';
 
 /** The sets every account has for animated emoji; this server holds no stickers in them. */
 const SYSTEM_SETS = [
@@ -11,15 +11,35 @@ const SYSTEM_SETS = [
 ];
 
 export default {
+  'messages.getAllStickers'(params, {world}) {
+    const sets = stickersOf(world).allStickerSets();
+    return {_: 'messages.allStickers', hash: sets.length, sets};
+  },
+
+  'messages.getRecentStickers'(params, {world}) {
+    const stickers = stickersOf(world).recentStickers();
+    return {
+      _: 'messages.recentStickers',
+      hash: stickers.length,
+      packs: [],
+      stickers,
+      dates: stickers.map(() => world.now)
+    };
+  },
+
   'messages.getStickerSet'({stickerset}, {world, error}) {
-    if(stickerset._ === 'inputStickerSetShortName') {
-      const custom = stickerSetOf(world, stickerset.short_name);
-      if(!custom) {
-        throw error('STICKERSET_INVALID');
-      }
-      return custom;
+    const custom = stickersOf(world).getByInput(stickerset);
+    if(custom) {
+      return {
+        _: 'messages.stickerSet',
+        set: custom.set,
+        packs: custom.packs,
+        keywords: custom.keywords,
+        documents: custom.documents
+      };
     }
-    const index = SYSTEM_SETS.indexOf(stickerset._);
+
+    const index = SYSTEM_SETS.indexOf(stickerset?._);
     if(index < 0) {
       throw error('STICKERSET_INVALID');
     }
@@ -35,15 +55,24 @@ export default {
   },
 
   'messages.getStickers'({emoticon}, {world}) {
-    return {_: 'messages.stickers', hash: 0, stickers: emoticon.startsWith('👋') ? world.greetingStickers : []};
+    const fromSets = stickersOf(world).searchStickers({emoticon});
+    const stickers = fromSets.length ? fromSets : (emoticon.startsWith('👋') ? world.greetingStickers : []);
+    return {_: 'messages.stickers', hash: stickers.length, stickers};
+  },
+
+  'messages.searchStickers'({q = '', emoticon = ''}, {world}) {
+    const stickers = stickersOf(world).searchStickers({q, emoticon});
+    return {_: 'messages.foundStickers', pFlags: {}, hash: stickers.length, stickers};
   },
 
   'messages.getCustomEmojiDocuments'({document_id}, {world}) {
-    return document_id.map((id) => world.files.files.get(String(id))?.document ?? {_: 'documentEmpty', id});
+    const stickers = stickersOf(world);
+    return document_id.map((id) => world.files.files.get(Number(id))?.document ?? stickers.findDocument(id) ?? world.files.customEmoji(id));
   },
 
-  'messages.getEmojiStickers'() {
-    return {_: 'messages.allStickers', hash: 0, sets: []};
+  'messages.getEmojiStickers'(params, {world}) {
+    const sets = stickersOf(world).allEmojiSets();
+    return {_: 'messages.allStickers', hash: sets.length, sets};
   },
 
   'messages.getEmojiKeywords'({lang_code}) {
@@ -66,23 +95,15 @@ export default {
     return {_: 'attachMenuBots', hash: 0, bots: [], users: []};
   },
 
-  'messages.getEmojiGroups'(params, {world}) {
-    return {_: 'messages.emojiGroups', hash: 0, groups: world.emojiGroups?.esg || []};
+  'messages.getEmojiGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
   },
 
-  'messages.getEmojiStickerGroups'(params, {world}) {
-    return {_: 'messages.emojiGroups', hash: 0, groups: world.emojiGroups?.stickers || []};
-  },
-
-  'messages.getRecentStickers'() {
-    return {_: 'messages.recentStickers', hash: 0, packs: [], stickers: [], dates: []};
+  'messages.getEmojiStickerGroups'() {
+    return {_: 'messages.emojiGroups', hash: 0, groups: []};
   },
 
   'messages.getFeaturedStickers'() {
     return {_: 'messages.featuredStickers', pFlags: {}, hash: 0, count: 0, sets: [], unread: []};
-  },
-
-  'messages.getAllStickers'() {
-    return {_: 'messages.allStickers', hash: 0, sets: []};
   }
 };

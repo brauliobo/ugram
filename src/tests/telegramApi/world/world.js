@@ -1,5 +1,6 @@
 import {Entities, peerChannel, peerChat, peerId, peerKey, peerUser} from './entities';
 import {Files} from './files';
+import {stickersOf} from './stickers';
 import {replyHeaderView} from './topics';
 import {groupView} from './groups';
 
@@ -17,6 +18,10 @@ export class World extends Entities {
   emojiGroups = {esg: [], stickers: []};
   /** What Telegram offers to greet someone with in a new chat. */
   greetingStickers = [this.files.sticker('👋')];
+
+  get stickers() {
+    return stickersOf(this);
+  }
 
   account(userId) {
     let account = this.accounts.get(userId);
