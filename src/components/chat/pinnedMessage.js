@@ -229,6 +229,8 @@ export default function createChatPinnedMessage(topbar, chat) {
             return;
         if(userHidden)
             return;
+        if(loadedTop && loadedBottom && !count)
+            return;
         let currentIndex = mids.findIndex((_mid) => _mid <= mid);
         if(currentIndex !== -1 && !isNeededMore(currentIndex)) {
             currentIndex += offsetIndex;

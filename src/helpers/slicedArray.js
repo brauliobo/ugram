@@ -285,6 +285,7 @@ export default class SlicedArray {
         // const fixHalfBackLimit = add_offset && !(limit / add_offset % 2) && (sliceEnd % 2) ? 1 : 0;
         // sliceEnd += fixHalfBackLimit;
         const sliced = slice.slice(sliceStart, sliceEnd);
+        if (!sliceStart && slice.isEnd(SliceEnd.Bottom)) sliced.setEnd(SliceEnd.Bottom);
         const topWasMeantToLoad = addOffset < 0 ? limit + addOffset : limit;
         const bottomWasMeantToLoad = Math.abs(addOffset);
         // can use 'slice' here to check because if it's end, then 'sliced' is out of 'slice'
