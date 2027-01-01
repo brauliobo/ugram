@@ -18,7 +18,7 @@ export function window(messages, {offset_id, offset_date, add_offset = 0, limit,
 export function messagesResult({world, me}, peer, page, count) {
   const messages = page.map((message) => world.messageView(me, message));
   const body = {messages, topics: [], ...world.peersIn(me, peer, messages)};
-  if(world.isChannel(peer)) {
+  if(peer && world.isChannel(peer)) {
     return {_: 'messages.channelMessages', pFlags: {}, pts: world.chats.get(peer.channel_id).pts, count, ...body};
   }
 

@@ -7,12 +7,14 @@ const SEARCH_FILTERS = {
   inputMessagesFilterPinned: (message) => !!message.pinned,
   inputMessagesFilterPhotos: (message) => message.media?._ === 'messageMediaPhoto',
   inputMessagesFilterDocument: (message) => message.media?._ === 'messageMediaDocument',
-  inputMessagesFilterUrl: (message) => /https?:\/\//.test(message.message)
+  inputMessagesFilterUrl: (message) => /https?:\/\//.test(message.message),
+  inputMessagesFilterPhoneCalls: (message) => message.action?._ === 'messageActionPhoneCall'
 };
 
 /** Messages of the history a `MessagesFilter` selects; this server stores none of the other kinds. */
 function filtered(history, filter) {
-  return history.filter((message) => !message.action && SEARCH_FILTERS[filter._]?.(message));
+  const calls = filter._ === 'inputMessagesFilterPhoneCalls';
+  return history.filter((message) => (calls || !message.action) && SEARCH_FILTERS[filter._]?.(message));
 }
 
 function peerOf({world, me, error}, input) {
@@ -108,8 +110,10 @@ export default {
 
   'messages.search'(params, context) {
     const {world, me} = context;
-    const peer = peerOf(context, params.peer);
-    const found = filtered(world.history(me, peer), params.filter)
+    // The call history searches every private and basic group chat.
+    const peer = params.peer._ === 'inputPeerEmpty' ? undefined : peerOf(context, params.peer);
+    const history = peer ? world.history(me, peer) : world.account(me).messages.toSorted((a, b) => b.id - a.id);
+    const found = filtered(history, params.filter)
     .filter((message) => message.message.toLowerCase().includes(params.q.toLowerCase()));
     return messagesResult(context, peer, window(found, params), found.length);
   },
