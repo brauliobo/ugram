@@ -12,7 +12,7 @@ const DEFAULT_DESKTOP_PREFS = Object.freeze({
   minimizeToTray: false
 });
 
-const DESKTOP_PREFS_FILENAME = 'ugram-desktop-prefs.json';
+const {DESKTOP_PREFS_FILENAME, readDesktopPreferences, updateDesktopPreferences} = require('./desktopPreferences');
 
 const DESKTOP_PREFS_CHANNELS = Object.freeze({
   get: 'ugram-desktop-get-prefs',
@@ -366,64 +366,11 @@ function createTrayIcon(nativeImage, candidates, platform = process.platform) {
 }
 
 function loadDesktopPrefs(prefsPath) {
-  const defaults = {...DEFAULT_DESKTOP_PREFS};
-  if(typeof prefsPath !== 'string' || !prefsPath.trim()) {
-    return defaults;
-  }
-
-  try {
-    if(!fs.existsSync(prefsPath)) {
-      return defaults;
-    }
-
-    const raw = fs.readFileSync(prefsPath, 'utf8');
-    const parsed = JSON.parse(raw);
-    if(!parsed || typeof parsed !== 'object') {
-      return defaults;
-    }
-
-    return {
-      closeToTray: typeof parsed.closeToTray === 'boolean'
-        ? parsed.closeToTray
-        : DEFAULT_DESKTOP_PREFS.closeToTray,
-      minimizeToTray: typeof parsed.minimizeToTray === 'boolean'
-        ? parsed.minimizeToTray
-        : DEFAULT_DESKTOP_PREFS.minimizeToTray
-    };
-  } catch(error) {
-    console.warn(`Failed to load desktop preferences (${prefsPath}):`, error?.message || error);
-    return defaults;
-  }
-}
-
-function saveDesktopPrefs(prefsPath, prefs) {
-  if(typeof prefsPath !== 'string' || !prefsPath.trim()) {
-    return false;
-  }
-
-  const payloadObj = {
-    closeToTray: Boolean(prefs?.closeToTray)
+  const {closeToTray, minimizeToTray} = readDesktopPreferences(prefsPath);
+  return {
+    closeToTray:    typeof closeToTray === 'boolean' ? closeToTray : DEFAULT_DESKTOP_PREFS.closeToTray,
+    minimizeToTray: typeof minimizeToTray === 'boolean' ? minimizeToTray : DEFAULT_DESKTOP_PREFS.minimizeToTray
   };
-  if(prefs?.minimizeToTray) {
-    payloadObj.minimizeToTray = true;
-  }
-
-  const tmpPath = `${prefsPath}.tmp.${process.pid}.${Date.now()}`;
-  try {
-    fs.mkdirSync(path.dirname(prefsPath), {recursive: true});
-    const payload = `${JSON.stringify(payloadObj, null, 2)}\n`;
-    fs.writeFileSync(tmpPath, payload, {encoding: 'utf8', mode: 0o600});
-    fs.renameSync(tmpPath, prefsPath);
-    return true;
-  } catch(error) {
-    console.warn(`Failed to save desktop preferences (${prefsPath}):`, error?.message || error);
-    try {
-      if(fs.existsSync(tmpPath)) {
-        fs.unlinkSync(tmpPath);
-      }
-    } catch(_cleanupError) {}
-    return false;
-  }
 }
 
 function createInitialUnreadCounts() {
@@ -737,7 +684,7 @@ function createTrayManager({
   }
 
   function persistCurrentPrefs() {
-    saveDesktopPrefs(resolvedPrefsPath, {
+    updateDesktopPreferences(resolvedPrefsPath, {
       closeToTray,
       minimizeToTray
     });
@@ -901,6 +848,5 @@ module.exports = {
   formatTrayTooltip,
   loadDesktopPrefs,
   renderBadgedTrayPng,
-  resolveIconPath,
-  saveDesktopPrefs
+  resolveIconPath
 };

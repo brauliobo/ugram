@@ -3,7 +3,7 @@ const fsPromises = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 
-const DESKTOP_PREFS_FILENAME = 'ugram-desktop-prefs.json';
+const {DESKTOP_PREFS_FILENAME, readDesktopPreferences, updateDesktopPreferences} = require('./desktopPreferences');
 const MAX_RECORDED_DOWNLOADS = 200;
 
 const NATIVE_DOWNLOADS_CHANNELS = Object.freeze({
@@ -31,65 +31,17 @@ function resolveDefaultDownloadsDir(app) {
   return path.join(os.homedir(), 'Downloads');
 }
 
-function readJsonObjectSync(filePath) {
-  if(typeof filePath !== 'string' || !filePath.trim()) {
-    return {};
-  }
-  try {
-    if(!fs.existsSync(filePath)) {
-      return {};
-    }
-    const raw = fs.readFileSync(filePath, 'utf8');
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch(error) {
-    console.warn(`Failed to read downloads preferences (${filePath}):`, error?.message || error);
-    return {};
-  }
-}
-
 function loadDownloadsPrefs(prefsPath, fallbackDir) {
   const fallback = typeof fallbackDir === 'string' && fallbackDir.trim()
     ? path.resolve(fallbackDir.trim())
     : path.join(os.homedir(), 'Downloads');
 
-  const existing = readJsonObjectSync(prefsPath);
+  const existing = readDesktopPreferences(prefsPath);
   const savedDir = typeof existing.downloadsDir === 'string' ? existing.downloadsDir.trim() : '';
 
   return {
     downloadsDir: savedDir ? path.resolve(savedDir) : fallback
   };
-}
-
-function saveDownloadsPrefs(prefsPath, downloadsDir) {
-  if(typeof prefsPath !== 'string' || !prefsPath.trim()) {
-    return false;
-  }
-  if(typeof downloadsDir !== 'string' || !downloadsDir.trim()) {
-    return false;
-  }
-
-  const tmpPath = `${prefsPath}.tmp.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}`;
-  try {
-    const existing = readJsonObjectSync(prefsPath);
-    const nextPrefs = {
-      ...existing,
-      downloadsDir: path.resolve(downloadsDir.trim())
-    };
-    fs.mkdirSync(path.dirname(prefsPath), {recursive: true});
-    const payload = `${JSON.stringify(nextPrefs, null, 2)}\n`;
-    fs.writeFileSync(tmpPath, payload, {encoding: 'utf8', mode: 0o600});
-    fs.renameSync(tmpPath, prefsPath);
-    return true;
-  } catch(error) {
-    console.warn(`Failed to save downloads preferences (${prefsPath}):`, error?.message || error);
-    try {
-      if(fs.existsSync(tmpPath)) {
-        fs.unlinkSync(tmpPath);
-      }
-    } catch{}
-    return false;
-  }
 }
 
 function sanitizeFileName(name) {
@@ -229,7 +181,7 @@ function registerNativeDownloads({
       return {ok: false, downloadsDir: currentDownloadsDir, error: 'Invalid directory path'};
     }
     currentDownloadsDir = path.resolve(nextDir.trim());
-    saveDownloadsPrefs(resolvedPrefsPath, currentDownloadsDir);
+    updateDesktopPreferences(resolvedPrefsPath, {downloadsDir: currentDownloadsDir});
     return {ok: true, downloadsDir: currentDownloadsDir};
   }
 
@@ -245,7 +197,7 @@ function registerNativeDownloads({
       return {ok: false, canceled: true, downloadsDir: currentDownloadsDir};
     }
     currentDownloadsDir = path.resolve(result.filePaths[0]);
-    saveDownloadsPrefs(resolvedPrefsPath, currentDownloadsDir);
+    updateDesktopPreferences(resolvedPrefsPath, {downloadsDir: currentDownloadsDir});
     return {ok: true, canceled: false, downloadsDir: currentDownloadsDir};
   }
 
@@ -502,6 +454,5 @@ module.exports = {
   loadDownloadsPrefs,
   registerNativeDownloads,
   resolveUniqueDownloadPath,
-  sanitizeFileName,
-  saveDownloadsPrefs
+  sanitizeFileName
 };

@@ -27,6 +27,7 @@ const {
 const {createAutostartManager} = require('./autostart');
 const {createAutoUpdater} = require('./autoUpdater');
 const {createDeepLinkManager, registerDeepLinkProtocols} = require('./deepLink');
+const {DESKTOP_PREFS_FILENAME} = require('./desktopPreferences');
 const {openExternal} = require('./serviceNavigation');
 const {configureDisplayBackend} = require('./displayBackend');
 const {hasDevControlFlag, resolveDevControlOptions, startDevControl} = require('./devControl');
@@ -654,7 +655,7 @@ app.whenReady().then(async() => {
     mainWindow,
     multimodal: currentMultimodal,
     autostart:  currentAutostart,
-    prefsPath:  path.join(app.getPath('userData'), 'ugram-desktop-prefs.json'),
+    prefsPath:  path.join(app.getPath('userData'), DESKTOP_PREFS_FILENAME),
     onQuit:     () => app.quit()
   });
 
