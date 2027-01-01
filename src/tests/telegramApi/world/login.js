@@ -69,7 +69,7 @@ export function loginToken(server, session) {
 
 /** `user`, signed in on another device, scans the QR code the app shows. */
 export function scanLoginQr(server, user) {
-  const session = [...server.sessions.values()].find((session) => session.loginToken);
+  const session = [...server.sessions.values()].findLast((session) => session.loginToken);
   session.scannedBy = user.id;
 }
 
