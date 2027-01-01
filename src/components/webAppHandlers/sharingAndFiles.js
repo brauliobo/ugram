@@ -11,11 +11,13 @@ import {
   debouncePopupMethod,
   dispatchWebViewEvent,
   getBotId,
+  getBotPeerId,
   getBotTitleNode
 } from './helpers';
 import '@components/popups/confirmation.scss';
 import backend from '@backend';
-import {ChatRight, WebFileKind} from '@backend/model';
+import shareRequestedPeers from '@components/popups/shareRequestedPeers';
+import {ChatRight, KeyboardButtonKind, WebFileKind} from '@backend/model';
 
 function isValidHttpUrl(url) {
   if(typeof url !== 'string' || !url.trim()) return false;
@@ -29,6 +31,21 @@ function isValidHttpUrl(url) {
 
 export function createSharingAndFilesHandlers(webApp) {
   let fileDownloadPending = false;
+
+  const requestChat = async({req_id} = {}) => {
+    if(!req_id || !backend.supports('bots.miniApps')) return;
+    const fail = (error) => dispatchWebViewEvent(webApp, 'requested_chat_failed', {req_id, error});
+    try {
+      const button = await backend.bots.getChatRequest(getBotId(webApp), req_id);
+      if(webApp.destroyed) return;
+      if(backend.model.keyboard.buttonKind(button) !== KeyboardButtonKind.REQUEST_PEER) return fail('UNKNOWN_BUTTON');
+      const sent = await shareRequestedPeers(button, getBotPeerId(webApp), {webappReqId: req_id});
+      if(sent !== true) return fail(sent);
+      dispatchWebViewEvent(webApp, 'requested_chat_sent', {req_id});
+    } catch(error) {
+      fail(error?.type || 'USER_DECLINED');
+    }
+  };
 
   const sendPreparedMessage = debouncePopupMethod(webApp, async(payload = {}) => {
     const {id} = payload;
@@ -212,6 +229,7 @@ export function createSharingAndFilesHandlers(webApp) {
 
   return {
     handlers: {
+      web_app_request_chat: requestChat,
       web_app_send_prepared_message: sendPreparedMessage,
       web_app_download_file: handleFileDownload,
       web_app_request_file_download: handleFileDownload,

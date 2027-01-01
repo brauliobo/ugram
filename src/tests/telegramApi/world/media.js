@@ -1,3 +1,4 @@
+import {paymentsWorld} from './payments';
 import {webPagesOf} from './richText';
 import {peerUser} from './entities.js';
 import {
@@ -558,6 +559,25 @@ export class MediaStore {
   materializeInputMedia(userId, inputMedia, error) {
     const pFlags = inputMedia?.pFlags || {};
     switch(inputMedia?._) {
+      case 'inputMediaStakeDice': {
+        const game = this.world.users.get(userId).diceGame;
+        if(inputMedia.game_hash !== game.game_hash) throw new Error('Unknown dice round');
+        const stake = inputMedia.ton_amount;
+        const value = 1 + inputMedia.client_seed[0] % 6;
+        const reward = Math.floor(stake * game.params[value - 1] / 1000);
+        paymentsWorld(this.world).creditTon(userId, reward - stake);
+        game.prev_stake = stake;
+        game.current_streak = value === 6 ? (game.current_streak + 1) % 3 : 0;
+        if(game.plays_left !== undefined) game.plays_left--;
+        return {
+          _: 'messageMediaDice', pFlags: {}, emoticon: '🎲', value,
+          game_outcome: {
+            _: 'messages.emojiGameOutcome', seed: inputMedia.client_seed, stake_ton_amount: stake, ton_amount: reward
+          }
+        };
+      }
+      case 'inputMediaDice':
+        return {_: 'messageMediaDice', pFlags: {}, emoticon: inputMedia.emoticon, value: 1 + this.world.nextUid++ % 6};
       case 'inputMediaWebPage': {
         const webpage = webPagesOf(this.world).get(inputMedia.url);
         if(!webpage) throw error('MEDIA_INVALID');

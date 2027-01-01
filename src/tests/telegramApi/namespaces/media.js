@@ -17,6 +17,10 @@ function captionOf({error}, text = '') {
 }
 
 export default {
+  'messages.getEmojiGameInfo'(_, {world, me}) {
+    return world.users.get(me).diceGame || {_: 'messages.emojiGameUnavailable'};
+  },
+
   'messages.uploadMedia'(params, context) {
     peerOf(context, params.peer);
     return mediaOf(context.world).materializeInputMedia(context.me, params.media, context.error);

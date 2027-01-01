@@ -57,6 +57,7 @@ export default {
           ...(user.stargiftsAvailable && {display_gifts_button: true})
         },
         id: userId,
+        ...(user.verification && {bot_verification: user.verification}),
         ...(user.about && {about: user.about}),
         settings: getPeerSettings(world, me, key),
         notify_settings: {_: 'peerNotifySettings', pFlags: {}},

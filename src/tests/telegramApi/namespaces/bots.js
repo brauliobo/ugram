@@ -33,6 +33,13 @@ function login({peer, msg_id, button_id, url}, {world, me, error}) {
 }
 
 export default {
+  'bots.getRequestedWebViewButton'({bot, webapp_req_id}, {world, me, error}) {
+    const user = getBotUser(world, me, bot, error, 'BOT_ID_INVALID');
+    const button = user.chatRequests?.get(webapp_req_id);
+    if(!button) throw error('WEBAPP_REQ_ID_INVALID');
+    return button;
+  },
+
   'bots.canSendMessage'({bot}, {world, me, error}) {
     const user = getBotUser(world, me, bot, error, 'BOT_INVALID');
     return world.users.get(me).writeAccessBots.has(user.id);
@@ -204,13 +211,17 @@ export default {
     return true;
   },
 
-  'bots.setCustomVerification'({peer, bot, pFlags, custom_description}, {world, me, error}) {
+  'bots.setCustomVerification'({bot, peer, pFlags, custom_description}, {world, me, error}) {
+    const user = getBotUser(world, me, bot, error, 'BOT_INVALID');
+    const verifier = user.botInfo?.verifier_settings;
+    if(user.ownerId !== me || !verifier) throw error('BOT_VERIFIER_FORBIDDEN');
     const target = world.peerFromInput(me, peer, error);
-    if(bot) {
-      getBotUser(world, me, bot, error);
-    }
-    const state = settingsState(world, target.user_id || target.channel_id);
-    state.customVerification = pFlags?.enabled ? (custom_description || 'Verified') : undefined;
+    const account = target.user_id ? world.users.get(target.user_id) : world.chats.get(target.channel_id);
+    if(!account) throw error('PEER_ID_INVALID');
+    account.verification = pFlags?.enabled ? {
+      _: 'botVerification', bot_id: user.id, icon: verifier.icon,
+      description: custom_description || verifier.custom_description || verifier.company
+    } : undefined;
     return true;
   },
 

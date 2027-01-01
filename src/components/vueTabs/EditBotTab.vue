@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, shallowRef, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import verifyBotPeer from '@components/vueTabs/verifyBotPeer';
 import EditBotAvatar from '@components/vueTabs/EditBotAvatar.vue';
 import EditBotCommunitySection from '@components/vueTabs/EditBotCommunitySection.vue';
 import EditBotUsernames from '@components/vueTabs/EditBotUsernames.vue';
@@ -230,6 +231,12 @@ onBeforeUnmount(() => {
           )
             Icon.button-icon(:name="action.icon" size="lg")
             | {{ t(action.text) }}
+          button.btn-primary.btn-transparent(
+            v-if="backend.supports('bots') && data.verifier && backend.model.peer.isBotCanEdit(data.user)"
+            type="button" @click="verifyBotPeer(data)"
+          )
+            Icon.button-icon(name="check" size="lg")
+            | {{ t('BotVerify.Title') }}
     EditBotCommunitySection(
       v-if="backend.model.peer.isBot(data.user) && backend.model.peer.isBotCanEdit(data.user)"
       :data="data"

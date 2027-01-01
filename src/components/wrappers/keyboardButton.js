@@ -6,18 +6,15 @@ import toggleDisability from '@helpers/dom/toggleDisability';
 import { i18n } from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import { showPickUser3Popup } from '@components/popups/pickUser';
-import selectRequestPeers from '@components/popups/requestPeer';
+import shareRequestedPeers from '@components/popups/shareRequestedPeers';
 import { toast, toastNew } from '@components/toast';
 import wrapCustomEmoji from '@components/wrappers/customEmoji';
 import { makeMediaSize } from '@helpers/mediaSize';
 import ReplyMarkupLayout from '@components/chat/bubbleParts/replyMarkupLayout';
 import classNames from '@helpers/string/classNames';
-import showCreateBotPopup from '@components/popups/createBot';
-import confirmationPopup from '@components/confirmationPopup';
-import { wrapFormattedDuration } from './wrapDuration';
-import formatDuration from '@helpers/formatDuration';
+import confirmationPopup, {ignoreConfirmationCancel} from '@components/confirmationPopup';
 import backend from '@backend';
-import {BackendErrorKind, ChatRight, EntityKind, InlineQueryPeerKind, KeyboardButtonKind, MediaKind, RequestPeerKind} from '@backend/model';
+import {ChatRight, EntityKind, InlineQueryPeerKind, KeyboardButtonKind, MediaKind} from '@backend/model';
 export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, wrapOptions, className }) {
     var _a;
     let text = wrapRichText(button.text, { noLinks: true, noLinebreaks: true });
@@ -187,62 +184,7 @@ export function getKeyboardButtonHandler({ button, chat, message, replyMarkup, w
             break;
         }
         case KeyboardButtonKind.REQUEST_PEER: {
-            onClick = async() => {
-                const {buttonId, peerType} = backend.model.keyboard.buttonDetails(button);
-                const peerTypeKind = backend.model.keyboard.requestPeerKind(peerType);
-                if (peerTypeKind === RequestPeerKind.CREATE_BOT) {
-                    const rules = backend.model.keyboard.requestPeerRules(peerType);
-                    showCreateBotPopup({
-                        requestingPeerId: peerId,
-                        suggestedBotName: rules.suggestedName,
-                        suggestedUsername: rules.suggestedUsername,
-                        onCreate: async({ name, username }) => {
-                            try {
-                                const createBotResult = await backend.bots.createManagedBot({
-                                    managerId: peerId,
-                                    botName: name,
-                                    username: username
-                                });
-                                if (createBotResult.status === 'wait') {
-                                    toastNew({
-                                        langPackKey: 'CreateBot.TooManyBotsCreated',
-                                        langPackArguments: [wrapFormattedDuration(formatDuration(createBotResult.waitTime))]
-                                    });
-                                    return true; // Close it, wait time is long
-                                }
-                                if (createBotResult.status === 'error') {
-                                    toastNew({
-                                        langPackKey: 'CreateBot.FailedToCreate',
-                                        langPackArguments: []
-                                    });
-                                    return false;
-                                }
-                                const user = createBotResult.user;
-                                await backend.bots.sendRequestedPeer({peerId, buttonId, requestedPeerIds: [user.id.toPeerId()], source: { mid: messageMid }});
-                                return true;
-                            }
-                            catch (_b) {
-                                return false;
-                            }
-                        }
-                    });
-                    return;
-                }
-                let requestedPeerIds;
-                try {
-                    requestedPeerIds = await selectRequestPeers({ button, requestingPeerId: peerId });
-                }
-                catch (_a) {
-                    return;
-                }
-                backend.bots.sendRequestedPeer({peerId, buttonId, requestedPeerIds, source: { mid: messageMid }}).catch((err) => {
-                    if (backend.model.error.kind(err) === BackendErrorKind.INVITE_PERMISSION_REQUIRED) {
-                        toastNew({
-                            langPackKey: peerTypeKind === RequestPeerKind.BROADCAST ? 'Error.RequestPeer.NoRights.Channel' : 'Error.RequestPeer.NoRights.Group'
-                        });
-                    }
-                });
-            };
+            onClick = () => shareRequestedPeers(button, peerId, {mid: messageMid}).catch(ignoreConfirmationCancel);
             break;
         }
         case KeyboardButtonKind.COPY: {

@@ -1,5 +1,11 @@
 /** Documented errors of the settings, privacy, notifications, business and bot methods (core.telegram.org/api/errors). */
 export const SETTINGS_ERRORS = {
+  'bots.getPreviewMedias': {BOT_INVALID: 400},
+  'bots.getPreviewInfo': {BOT_INVALID: 400},
+  'bots.addPreviewMedia': {BOT_INVALID: 400},
+  'bots.editPreviewMedia': {BOT_INVALID: 400},
+  'bots.deletePreviewMedia': {BOT_INVALID: 400},
+  'bots.reorderPreviewMedias': {BOT_INVALID: 400},
   'bots.canSendMessage': {BOT_INVALID: 400},
   'bots.allowSendMessage': {BOT_INVALID: 400},
   'account.changeAuthorizationSettings': {HASH_INVALID: 400},
@@ -93,6 +99,8 @@ export const SETTINGS_ERRORS = {
   'account.confirmBotConnection': {
     USER_ID_INVALID: 400
   },
+  'bots.getRequestedWebViewButton': {BOT_ID_INVALID: 400, WEBAPP_REQ_ID_INVALID: 400},
+  'bots.setCustomVerification': {BOT_INVALID: 400, BOT_VERIFIER_FORBIDDEN: 403, PEER_ID_INVALID: 400},
   'bots.checkUsername': {
     USERNAME_INVALID: 400,
     USERNAME_OCCUPIED: 400

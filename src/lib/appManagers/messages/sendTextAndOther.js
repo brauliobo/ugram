@@ -693,10 +693,11 @@ export class MessagesSendTextAndOtherMixin {
               };
               break;
           }
+          case 'inputMediaStakeDice':
           case 'inputMediaDice': {
               media = {
                   _: 'messageMediaDice',
-                  emoticon: inputMedia.emoticon,
+                  emoticon: inputMedia._ === 'inputMediaStakeDice' ? '🎲' : inputMedia.emoticon,
                   value: 0
               };
               break;

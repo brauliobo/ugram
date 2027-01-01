@@ -7,6 +7,8 @@ import Icon from '@/vue/common/display/Icon.vue';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import StateBlock from '@/vue/common/layout/StateBlock.vue';
 import Switch from '@/vue/common/inputs/Switch.vue';
+import {createVuePopup} from '@components/popups/vuePopupLifecycle';
+import BotPreviews from './BotPreviews.vue';
 import PeerProfileAvatar from './PeerProfileAvatar.vue';
 import ProfileAboutText from './ProfileAboutText.vue';
 import ProfileBadges from './ProfileBadges.vue';
@@ -36,6 +38,20 @@ let unsubscribeLanguage;
 function t(key, args) {
   languageVersion.value;
   return i18n.t(key, args);
+}
+
+const editPreviews = computed(() => backend.model.peer.isBotCanEdit(snapshot.value.peer) &&
+  backend.model.peer.isBotHasMainApp(snapshot.value.peer));
+
+function openPreviews() {
+  createVuePopup({
+    titleLangKey: 'BotPreviews.Title',
+    closable: true,
+    showAvatar: false,
+    testId: 'bot-previews',
+    bodyComponent: BotPreviews,
+    bodyProps: {botId: snapshot.value.peerId.toUserId(), editable: editPreviews.value}
+  }).show();
 }
 
 function runAction(action, value) {
@@ -417,6 +433,13 @@ onBeforeUnmount(() => {
           Icon(name="gift")
 
     section.profile-section.profile-section-bot(v-if="snapshot.botInfo || snapshot.bot")
+      Button.profile-row(
+        v-if="backend.supports('bots.miniApps') && (editPreviews || backend.model.peer.botProfile(snapshot.botInfo)?.hasPreviews)"
+        variant="subtle" size="md" full-width @click="openPreviews"
+      )
+        Icon.profile-row-icon(name="camera")
+        span.profile-row-copy
+          strong {{ t('BotPreviews.Title') }}
       Button.profile-row(v-if="backend.model.peer.botProfile(snapshot.botInfo)?.privacyPolicyUrl" variant="subtle" size="md" full-width @click="runAction('openBotPrivacy', snapshot.botInfo)")
         Icon.profile-row-icon(name="privacypolicy")
         span.profile-row-copy

@@ -126,5 +126,77 @@
   {
     "method": "smsjobs.updateSettings",
     "reason": "Peer-to-peer SMS jobs are an official-client-only server-gated program, not available to Ugram."
+  },
+  {
+    "method": "account.getBotBusinessConnection",
+    "reason": "Recovers an uncached connection_id from business updates delivered to the connected bot. User accounts manage connections through account.getConnectedBots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.editAccessSettings",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.exportBotToken",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.getAccessSettings",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.getBotCommands",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.getBotMenuButton",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.resetBotCommands",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.setBotBroadcastDefaultAdminRights",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.setBotCommands",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.setBotGroupDefaultAdminRights",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "bots.setBotMenuButton",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.editInlineBotMessage",
+    "reason": "Requires InputBotInlineMessageID from a bot inline-send or callback update or bot web view result. User sessions receive ordinary message IDs. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.getGameHighScores",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.getInlineGameHighScores",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.savePreparedInlineMessage",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.sendWebViewResultMessage",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.setGameScore",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
+  },
+  {
+    "method": "messages.setInlineGameScore",
+    "reason": "Telegram method documentation restricts this call to bots. Neither Desktop nor Android invokes it."
   }
 ]
