@@ -58,7 +58,7 @@ const ENTITY_TYPES = {
   communityRequest: ['CommunityPeerRequest'],
   profileTab: ['ProfileTab'],
   stats: ['StatsGraph', 'StatsAbsValueAndPrev', 'StatsPercentValue', 'stats.BroadcastStats', 'stats.MegagroupStats',
-    'StatsGroupTopPoster', 'StatsGroupTopAdmin', 'PostInteractionCounters'],
+    'stats.MessageStats', 'stats.StoryStats', 'stats.PollStats', 'StatsGroupTopPoster', 'StatsGroupTopAdmin', 'PostInteractionCounters'],
   sendAsPeer: ['SendAsPeer'],
   webPageAttribute: ['WebPageAttribute'],
   photoSize: ['PhotoSize', 'VideoSize'],
