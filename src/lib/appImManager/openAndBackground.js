@@ -36,7 +36,13 @@ export const openAndBackgroundMethods = {
       showForwardPopup(undefined, async(peerId, threadId) => {
         await this.setPeer({peerId, threadId});
         if(share.files?.length) {
-          const foundMedia = share.files.some((file) => MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || isConvertibleMov(file));
+          let foundMedia = false;
+          for(const file of share.files) {
+            if(MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || await isConvertibleMov(file)) {
+              foundMedia = true;
+              break;
+            }
+          }
           PopupElement.createPopup(PopupNewMedia, this.chat, share.files, foundMedia ? 'media' : 'document');
         } else {
           const preparedPaymentResult = await PaidMessagesInterceptor.prepareStarsForPayment({messageCount: 1, peerId});

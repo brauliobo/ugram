@@ -6,20 +6,21 @@ import backend from '@backend';
 // An actual transcode (non-H.264 source) runs at roughly realtime though, so
 // there the media-editor cap stays and bigger files fall back to documents.
 const MAX_TRANSCODABLE_SIZE = MAX_EDITABLE_VIDEO_SIZE;
-const UPLOAD_PART_SIZE = 512 * 1024;
-const FALLBACK_MAX_FILEPARTS = 4000;
-function getMaxUploadSize() {
-    const limits = backend.session.peekLimits();
-    return !(limits instanceof Promise) && limits?.fileSize ? limits.fileSize : FALLBACK_MAX_FILEPARTS * UPLOAD_PART_SIZE;
-}
 // 'in-memory' fastStart holds the media twice at finalization (the muxer's
 // buffers + the target buffer); above this size the moov goes to the end of
 // the file instead, halving the memory peak — players reach it via ranges
 const IN_MEMORY_FASTSTART_MAX_SIZE = 512 * 1024 * 1024;
+export function isMovFileWithinSize(file, maxUploadSize) {
+    return getFileMimeType(file) === 'video/quicktime' && file.size <= maxUploadSize;
+}
 // * whether this .mov can be offered the mp4 conversion at all; whether the
 // * conversion actually succeeds is only known per-file, when it runs
-export function isConvertibleMov(file) {
-    return getFileMimeType(file) === 'video/quicktime' && file.size <= getMaxUploadSize();
+export async function isConvertibleMov(file) {
+    if (getFileMimeType(file) !== 'video/quicktime') {
+        return false;
+    }
+    const {fileSize} = await backend.session.getLimits();
+    return file.size <= fileSize;
 }
 // * Remuxes (or, when the codec demands it, transcodes) a QuickTime .mov file
 // * into a streamable mp4. H.264+AAC sources — the typical macOS screen

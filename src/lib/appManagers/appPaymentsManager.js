@@ -83,35 +83,35 @@ export default class AppPaymentsManager extends AppManager {
             number: number.trim()
         });
     }
-    normalizeInputUser(userOrPeerId) {
-        if (typeof userOrPeerId === 'number') {
-            return this.appUsersManager.getUserInput(userOrPeerId.toUserId());
-        }
-        return userOrPeerId;
+    toInputUser(peerId) {
+        return this.appUsersManager.getUserInput(peerId.toUserId());
     }
     normalizeStorePayment(purpose) {
-        if (!purpose || typeof purpose !== 'object') {
+        if(!purpose) {
             return purpose;
         }
-        const next = Object.assign({}, purpose);
-        if (Array.isArray(next.users)) {
-            next.users = next.users.map((entry) => this.normalizeInputUser(entry));
+        if(purpose._ === 'inputStorePaymentPremiumGiftCode') {
+            return Object.assign({}, purpose, {
+                users: purpose.users.map((peerId) => this.toInputUser(peerId))
+            });
         }
-        if (next.user_id !== undefined) {
-            next.user_id = this.normalizeInputUser(next.user_id);
+        if(purpose._ === 'inputStorePaymentStarsGift') {
+            return Object.assign({}, purpose, {
+                user_id: this.toInputUser(purpose.user_id)
+            });
         }
-        return next;
+        return purpose;
     }
     normalizeInvoice(invoice) {
-        if (!invoice || typeof invoice !== 'object') {
+        if(!invoice) {
             return invoice;
         }
         const next = Object.assign({}, invoice);
-        if (next.purpose) {
+        if(next.purpose) {
             next.purpose = this.normalizeStorePayment(next.purpose);
         }
-        if (next.user_id !== undefined) {
-            next.user_id = this.normalizeInputUser(next.user_id);
+        if(next._ === 'inputInvoicePremiumGiftStars') {
+            next.user_id = this.toInputUser(next.user_id);
         }
         return next;
     }

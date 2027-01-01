@@ -101,10 +101,6 @@ describe('telegram model: input builders', () => {
   it('builds privacy keys and rules', () => {
     expect(model.input.privacyKey(PrivacyKeyKind.PHONE_NUMBER)).toEqual({_: 'inputPrivacyKeyPhoneNumber'});
     expect(model.input.privacyRule(PrivacyRuleInputKind.ALLOW_ALL)).toEqual({_: 'inputPrivacyValueAllowAll'});
-    expect(model.input.privacyRule({kind: PrivacyRuleInputKind.ALLOW_USERS, users: [{_: 'inputUserSelf'}]})).toEqual({
-      _: 'inputPrivacyValueAllowUsers',
-      users: [{_: 'inputUserSelf'}]
-    });
     expect(model.input.privacyRule({kind: PrivacyRuleInputKind.ALLOW_USERS, peerIds: [101]})).toEqual({
       _: 'inputPrivacyValueAllowUsers',
       users: [101]

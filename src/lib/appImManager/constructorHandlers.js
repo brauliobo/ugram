@@ -337,7 +337,7 @@ export function createConstructorHandlers(manager) {
     }
     if(chatInput.editMessage) {
       const file = files[0];
-      const canUploadAsMedia = (MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || isConvertibleMov(file)) && canUploadAsWhenEditing({message: chatInput.editMessage, asWhat: 'media'});
+      const canUploadAsMedia = (MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || await isConvertibleMov(file)) && canUploadAsWhenEditing({message: chatInput.editMessage, asWhat: 'media'});
       const canUploadAsDocument = canUploadAsWhenEditing({message: chatInput.editMessage, asWhat: 'document'});
       chatInput.willAttachType = (canUploadAsMedia ? 'media' : canUploadAsDocument ? 'document' : undefined);
       if(chatInput.willAttachType) {
@@ -345,7 +345,7 @@ export function createConstructorHandlers(manager) {
       }
       return;
     }
-    chatInput.willAttachType = attachType || ((MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(files[0])) || isConvertibleMov(files[0])) ? 'media' : 'document');
+    chatInput.willAttachType = attachType || ((MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(files[0])) || await isConvertibleMov(files[0])) ? 'media' : 'document');
     PopupElement.createPopup(PopupNewMedia, manager.chat, files, chatInput.willAttachType, undefined, undefined, ephemeralSnapshot);
   };
 

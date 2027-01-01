@@ -188,11 +188,8 @@ export class AppUsersManager extends AppManager {
         });
     }
     indexMyself() {
-        const user = this.getSelf();
-        if (!user) {
-            return;
-        }
-        this.contactsIndex.indexObject(user.id, this.getUserSearchText(user.id));
+        const userId = this.getSelf().id;
+        this.contactsIndex.indexObject(userId, this.getUserSearchText(userId));
     }
     get userId() {
         return this.rootScope.myId.toUserId();

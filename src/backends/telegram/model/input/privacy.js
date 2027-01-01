@@ -45,7 +45,7 @@ export function privacyRule(spec) {
     throw new Error(`Unknown privacy rule kind: ${kind}`);
   }
   if(kind === PrivacyRuleInputKind.ALLOW_USERS || kind === PrivacyRuleInputKind.DISALLOW_USERS) {
-    return {_, users: spec.users ?? (spec.peerIds || [])};
+    return {_, users: spec.peerIds || []};
   }
   if(kind === PrivacyRuleInputKind.ALLOW_CHAT_PARTICIPANTS || kind === PrivacyRuleInputKind.DISALLOW_CHAT_PARTICIPANTS) {
     return {_, chats: spec.chats || []};

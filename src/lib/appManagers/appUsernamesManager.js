@@ -4,13 +4,13 @@ export default class AppUsernamesManager extends AppManager {
         return this.appUsersManager.resolveUsername(username);
     }
     checkUsername({ username, peerId }) {
-        if (peerId?.isAnyChat?.()) {
+        if (peerId && peerId.isAnyChat()) {
             return this.appChatsManager.checkUsername(peerId.toChatId(), username);
         }
         return this.appUsersManager.checkUsername(username);
     }
     updateUsername({ username, peerId }) {
-        if (peerId?.isAnyChat?.()) {
+        if (peerId && peerId.isAnyChat()) {
             return this.appChatsManager.updateUsername(peerId.toChatId(), username);
         }
         return this.appUsersManager.updateUsername(username);

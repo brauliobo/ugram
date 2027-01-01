@@ -8,7 +8,7 @@ import placeCaretAtEnd from '@helpers/dom/placeCaretAtEnd';
 import {attachClickEvent} from '@helpers/dom/clickEvent';
 import MEDIA_MIME_TYPES_SUPPORTED from '@environment/mediaMimeTypesSupport';
 import {canConvertGifToVideo, canConvertGifToVideoSync} from '@helpers/gifToVideo';
-import {isConvertibleMov} from '@helpers/movToVideo';
+import {isMovFileWithinSize} from '@helpers/movToVideo';
 import getFileMimeType, {normalizeFileMimeType} from '@helpers/files/getFileMimeType';
 import deferredPromise from '@helpers/cancellablePromise';
 import {ObjectURLScope} from '@helpers/objectUrl';
@@ -228,8 +228,9 @@ export default class PopupNewMedia extends PopupElement {
       sendFileDetails: [],
       group: true
     };
-    const {captionLength: captionMaxLength} = await backend.session.getLimits();
+    const {captionLength: captionMaxLength, fileSize} = await backend.session.getLimits();
     this.captionLengthMax = captionMaxLength;
+    this.maxUploadSize = fileSize;
     const canSend = await PopupNewMedia.canSend(Object.assign(
       Object.assign({}, this.chat.getMessageSendingParams()),
       {onlyVisible: true}
@@ -381,7 +382,7 @@ export default class PopupNewMedia extends PopupElement {
 
   canConvertMov(file) {
     return 'lastModified' in file &&
-      isConvertibleMov(file) &&
+      isMovFileWithinSize(file, this.maxUploadSize) &&
       !this.failedConversions.has(file);
   }
 

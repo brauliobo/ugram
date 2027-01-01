@@ -319,7 +319,13 @@ async function openMediaOrPrefill(appImManager, composedText, files) {
       getFileMimeType,
       isConvertibleMov
     } = await bridgeState.services.getPopupDeps();
-    const foundMedia = files.some((file) => MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || isConvertibleMov(file));
+    let foundMedia = false;
+    for(const file of files) {
+      if(MEDIA_MIME_TYPES_SUPPORTED.has(getFileMimeType(file)) || await isConvertibleMov(file)) {
+        foundMedia = true;
+        break;
+      }
+    }
     PopupElement.createPopup(PopupNewMedia, chat, files, foundMedia ? 'media' : 'document');
     return 'media-popup';
   }

@@ -69,7 +69,9 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     this.onLanguageChange = (language) => {
       rootScope.managers.all.networkerFactory.setLanguage(language);
       rootScope.managers.appAttachMenuBotsManager.onLanguageChange();
-      rootScope.managers.appUsersManager.indexMyself();
+      if(rootScope.myId && this.mirrors?.peers?.[rootScope.myId]) {
+        rootScope.managers.appUsersManager.indexMyself();
+      }
     };
     this.onMirrorTask = createOnMirrorTask(this);
     this.mirrors = this.mirrorHub.mirrors;
@@ -356,13 +358,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     if(!this.config) {
       const cachedStateConfig = !overwrite ? this.mirrors?.state?.config : undefined;
       if(cachedStateConfig && typeof cachedStateConfig === 'object' && Object.keys(cachedStateConfig).length) {
-        this.config = cachedStateConfig;
-        void rootScope.managers.apiManager.getConfig().then((config) => {
-          if(config) {
-            this.config = config;
-          }
-        }).catch(() => {});
-        return this.config;
+        return this.config = cachedStateConfig;
       }
       const promise = rootScope.managers.apiManager.getConfig().then((config) => {
         if(this.config === promise) {

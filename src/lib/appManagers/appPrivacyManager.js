@@ -27,9 +27,7 @@ export class AppPrivacyManager extends AppManager {
         const normalizedRules = rules.map((inputRule) => {
             if (Array.isArray(inputRule?.users)) {
                 return Object.assign({}, inputRule, {
-                    users: inputRule.users.map((entry) => typeof entry === 'number' ?
-                        this.appUsersManager.getUserInput(entry.toUserId()) :
-                        entry)
+                    users: inputRule.users.map((peerId) => this.appUsersManager.getUserInput(peerId.toUserId()))
                 });
             }
             return inputRule;

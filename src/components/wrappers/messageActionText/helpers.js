@@ -118,7 +118,12 @@ export async function wrapTopicIcon(options) {
     accountBackend.stickers.getCustomEmoji(iconEmojiId).then((doc) => doc.stickerEmojiRaw) :
     wrapCustomEmojiAwaited(Object.assign(Object.assign({}, options), {docIds: [iconEmojiId]})).then((fragment) => {
       fragment.lastElementChild.classList.add('topic-icon');
-      return fragment;
+      if(fragment.childNodes.length === 1 && fragment.firstElementChild) {
+        return fragment.firstElementChild;
+      }
+      const span = document.createElement('span');
+      span.append(fragment);
+      return span;
     });
 }
 

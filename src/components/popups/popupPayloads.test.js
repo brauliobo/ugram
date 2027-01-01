@@ -96,17 +96,16 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
   });
 
   it('builds inputInvoiceStars with stars gift and stars topup purposes deep-equal', () => {
-    const userRef = {_: 'inputUser', user_id: 42, access_hash: 'h'};
     const giftPurpose = model.input.storePayment({
       kind: StorePaymentKind.STARS_GIFT,
       amount: 199,
       currency: 'USD',
       stars: 100,
-      user: userRef
+      peerId: 42
     });
     expect(giftPurpose).toStrictEqual({
       _: 'inputStorePaymentStarsGift',
-      user_id: userRef,
+      user_id: 42,
       stars: 100,
       currency: 'USD',
       amount: 199
@@ -174,7 +173,6 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
 
   it('builds inputInvoiceStarGift, inputInvoicePremiumGiftStars, and inputInvoicePremiumGiftCode deep-equal', () => {
     const peer = {_: 'inputPeerUser', user_id: 9, access_hash: 'h'};
-    const inputUser = {_: 'inputUser', user_id: 9, access_hash: 'h'};
     const text = model.input.textWithEntities('Happy birthday!', []);
     expect(text).toStrictEqual({_: 'textWithEntities', text: 'Happy birthday!', entities: []});
 
@@ -195,12 +193,12 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
 
     expect(model.input.invoice({
       kind: InvoiceKind.PREMIUM_GIFT_STARS,
-      user: inputUser,
+      peerId: 9,
       months: 3,
       message: text
     })).toStrictEqual({
       _: 'inputInvoicePremiumGiftStars',
-      user_id: inputUser,
+      user_id: 9,
       months: 3,
       message: text
     });
@@ -208,14 +206,14 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
     const option = {_: 'premiumGiftCodeOption', months: 3, currency: 'USD', amount: 1199};
     const sendGiftPurpose = model.input.storePayment({
       kind: StorePaymentKind.PREMIUM_GIFT_CODE,
-      users: [inputUser],
+      peerIds: [9],
       currency: 'USD',
       amount: 1199,
       message: undefined
     });
     expect(sendGiftPurpose).toStrictEqual({
       _: 'inputStorePaymentPremiumGiftCode',
-      users: [inputUser],
+      users: [9],
       currency: 'USD',
       amount: 1199,
       message: undefined
@@ -234,11 +232,11 @@ describe('popup payment/gift/giveaway/checklist/poll payload deep-equality', () 
       kind: StorePaymentKind.PREMIUM_GIFT_CODE,
       amount: 1199,
       currency: 'USD',
-      users: [inputUser]
+      peerIds: [9]
     });
     expect(giftPremiumPurpose).toStrictEqual({
       _: 'inputStorePaymentPremiumGiftCode',
-      users: [inputUser],
+      users: [9],
       currency: 'USD',
       amount: 1199
     });
