@@ -103,13 +103,13 @@ async function fetchDocumentBlob({doc, kind, queueId, autoDownload, getCacheCont
     return null;
   }
 
-  const downloadDoc = backend.files.downloadDoc;
-  if(typeof downloadDoc !== 'function') {
+  const download = backend.files.download;
+  if(typeof download !== 'function') {
     return null;
   }
 
   if(cacheContext?.downloaded) {
-    const blob = await downloadDoc(doc, queueId, true);
+    const blob = await download({media: doc, queueId, onlyCache: true});
     return blob ? {blob} : null;
   }
 
@@ -117,7 +117,7 @@ async function fetchDocumentBlob({doc, kind, queueId, autoDownload, getCacheCont
     return null;
   }
 
-  const blob = await downloadDoc(doc, queueId, false);
+  const blob = await download({media: doc, queueId, onlyCache: false});
   return blob ? {blob} : null;
 }
 

@@ -296,7 +296,7 @@ function errorMessage(error) {
 function resolveDownloadManager(options) {
   if(options.downloadManager) return options.downloadManager;
   return {
-    downloadMedia: (downloadOptions) => backend.files.downloadMedia(downloadOptions)
+    downloadMedia: (downloadOptions) => backend.files.download(downloadOptions)
   };
 }
 

@@ -165,25 +165,25 @@ export class AppDownloadManager {
             }
         }
         const promise = this.d(fileName, () => {
-            let cb;
+            let call;
             if (type === 'url') {
-                cb = backend.files.getMediaUrl;
+                call = () => backend.files.getMediaUrl(options);
             }
             else if (type === 'void' /*  || type === 'disc' */) {
-                cb = backend.files.downloadMediaVoid;
+                call = () => backend.files.download(Object.assign(Object.assign({}, options), { output: 'void' }));
             }
             else /* if(type === 'blob') */ {
-                cb = backend.files.downloadMedia;
+                call = () => backend.files.download(options);
             }
             if (promiseBefore) {
                 return promiseBefore.then(() => {
-                    return cb(options);
+                    return call();
                 }, () => {
                     delete options.downloadId;
-                    return cb(options);
+                    return call();
                 });
             }
-            return cb(options);
+            return call();
         }, type);
         const docName = backend.model.media.isDocument(options.media) ? backend.model.media.documentName(options.media) : undefined;
         if (type !== 'disc' && type !== 'void' && !options.thumb && docName) {

@@ -518,6 +518,13 @@ export class ApiFileManager extends AppManager {
         return url === null || url === void 0 ? void 0 : url.startsWith('web-app-ext:');
     }
     download(options) {
+        if (options?.media) {
+            const promise = this.downloadMedia(Object.assign(Object.assign({}, options), { output: undefined }));
+            return options.output === 'void' ? promise.then(noop) : promise;
+        }
+        if (options?.output === 'void') {
+            return this.download(Object.assign(Object.assign({}, options), { output: undefined })).then(noop);
+        }
         var _a, _b;
         const log = this.log.bindPrefix('download');
         let size = (_a = options.size) !== null && _a !== void 0 ? _a : 0;
@@ -845,9 +852,6 @@ export class ApiFileManager extends AppManager {
                 // Ignore invalid media options when purging disk cache
             }
         }
-    }
-    downloadMediaVoid(options) {
-        return this.downloadMedia(options).then(noop);
     }
     delete(fileName) {
         delete this.downloadPromises[fileName];
