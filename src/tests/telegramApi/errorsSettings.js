@@ -74,5 +74,37 @@ export const SETTINGS_ERRORS = {
   'messages.setHistoryTTL': {
     TTL_PERIOD_INVALID: 400,
     CHAT_NOT_MODIFIED: 400
+  },
+  'account.updateBusinessIntro': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.updateBusinessWorkHours': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.updateBusinessLocation': {
+    BUSINESS_ADDRESS_ACTIVE: 400,
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.updateBusinessGreetingMessage': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.updateBusinessAwayMessage': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.createBusinessChatLink': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.editBusinessChatLink': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'account.deleteBusinessChatLink': {
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'messages.checkQuickReplyShortcut': {
+    SHORTCUT_INVALID: 400,
+    PREMIUM_ACCOUNT_REQUIRED: 403
+  },
+  'messages.editQuickReplyShortcut': {
+    SHORTCUT_INVALID: 400
   }
 };

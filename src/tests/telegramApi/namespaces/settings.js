@@ -409,29 +409,6 @@ export default {
     return settingsState(world, me).autoDownloadSettings;
   },
 
-  'account.getConnectedBots'(params, {world, me}) {
-    const bot = settingsState(world, me).connectedBot;
-    if(!bot) {
-      return {_: 'account.connectedBots', connected_bots: [], users: []};
-    }
-    const recipients = bot.recipients;
-    const usersList = [world.userView(me, bot.bot_id), ...world.peersIn(me, recipients).users];
-    return {
-      _: 'account.connectedBots',
-      connected_bots: [bot],
-      users: usersList
-    };
-  },
-
-  'account.getBusinessChatLinks'(params, {world, me}) {
-    return {
-      _: 'account.businessChatLinks',
-      links: settingsState(world, me).businessChatLinks,
-      chats: [],
-      users: []
-    };
-  },
-
   'contacts.exportContactToken'(params, {world, me}) {
     const state = settingsState(world, me);
     state.contactToken ??= {
@@ -530,18 +507,6 @@ export default {
   'messages.getMyStickers'(params, {world, me}) {
     const myStickers = settingsState(world, me).myStickers;
     return {_: 'messages.myStickers', count: myStickers.length, sets: myStickers};
-  },
-
-  'messages.getQuickReplies'(params, {world, me}) {
-    const state = settingsState(world, me);
-    const messages = [...state.quickReplyMessages.values()].map((msg) => world.messageView(me, msg));
-    return {
-      _: 'messages.quickReplies',
-      quick_replies: state.quickReplies,
-      messages,
-      chats: [],
-      users: []
-    };
   },
 
   'messages.getSuggestedDialogFilters'(params, {world, me}) {

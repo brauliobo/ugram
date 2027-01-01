@@ -58,6 +58,10 @@ async function saveLocation() {
       savedNotice.value = true;
       toastNew({langPackKey: 'Saved'});
     }
+  } catch{
+    if(!lifecycle.disposed) {
+      errorKey.value = 'Error.AnError';
+    }
   } finally {
     if(!lifecycle.disposed) {
       saving.value = false;

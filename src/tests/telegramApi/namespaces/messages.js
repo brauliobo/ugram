@@ -6,6 +6,8 @@ import {chargeStars} from '../world/reactions';
 import {applyTodoMediaEdit} from '../world/polls';
 import {paymentsWorld} from '../world/payments';
 
+const SHORTCUT_RE = /^[a-zA-Z0-9_]{1,32}$/;
+
 const MAX_LENGTH = 4096;
 
 const docHas = (message, predicate) => message.media?._ === 'messageMediaDocument' &&
@@ -229,18 +231,28 @@ export default {
       account.quickReplies ??= [];
       const qrs = account.quickReplies;
       let isNew = false;
-      let entry = params.quick_reply_shortcut._ === 'inputQuickReplyShortcutId' ?
-        qrs.find((item) => item.shortcutId === params.quick_reply_shortcut.shortcut_id) :
-        qrs.find((item) => item.shortcut === params.quick_reply_shortcut.shortcut);
-      if(!entry) {
-        isNew = true;
-        const nextId = qrs.reduce((max, item) => Math.max(max, item.shortcutId), 0) + 1;
-        entry = {
-          shortcutId: nextId,
-          shortcut: params.quick_reply_shortcut.shortcut || `shortcut_${nextId}`,
-          messages: []
-        };
-        qrs.push(entry);
+      let entry;
+      if(params.quick_reply_shortcut._ === 'inputQuickReplyShortcutId') {
+        entry = qrs.find((item) => item.shortcutId === params.quick_reply_shortcut.shortcut_id);
+        if(!entry) {
+          throw error('SHORTCUT_INVALID');
+        }
+      } else {
+        const name = String(params.quick_reply_shortcut.shortcut || '');
+        if(!SHORTCUT_RE.test(name)) {
+          throw error('SHORTCUT_INVALID');
+        }
+        entry = qrs.find((item) => item.shortcut.toLowerCase() === name.toLowerCase());
+        if(!entry) {
+          isNew = true;
+          const nextId = qrs.reduce((max, item) => Math.max(max, item.shortcutId), 0) + 1;
+          entry = {
+            shortcutId: nextId,
+            shortcut: name,
+            messages: []
+          };
+          qrs.push(entry);
+        }
       }
       const msgId = ++account.nextMessageId;
       const msg = {
@@ -250,10 +262,12 @@ export default {
         peer_id: {_: 'peerUser', user_id: me},
         date: world.now,
         message: textOf(context, params.message),
-        ...(params.entities && {entities: params.entities})
+        ...(params.entities?.length && {entities: params.entities}),
+        quick_reply_shortcut_id: entry.shortcutId
       };
       entry.messages.push(msg);
       const updates = [
+        ...(params.random_id !== undefined ? [{_: 'updateMessageID', id: msgId, random_id: params.random_id}] : []),
         ...(isNew ? [{_: 'updateNewQuickReply', quick_reply: quickReplyView(entry)}] : []),
         {_: 'updateQuickReplyMessage', message: msg}
       ];
@@ -429,18 +443,26 @@ export default {
     };
   },
 
-  'messages.checkQuickReplyShortcut'({shortcut}, {world, me}) {
+  'messages.checkQuickReplyShortcut'({shortcut}, {world, me, error}) {
+    const name = String(shortcut || '');
+    if(!SHORTCUT_RE.test(name)) {
+      throw error('SHORTCUT_INVALID');
+    }
     const list = world.account(me).quickReplies || [];
-    return !list.some((entry) => entry.shortcut === shortcut);
+    return !list.some((entry) => entry.shortcut.toLowerCase() === name.toLowerCase());
   },
 
   'messages.editQuickReplyShortcut'({shortcut_id, shortcut}, {world, me, error}) {
+    const name = String(shortcut || '');
+    if(!SHORTCUT_RE.test(name)) {
+      throw error('SHORTCUT_INVALID');
+    }
     const list = world.account(me).quickReplies || [];
     const entry = list.find((item) => item.shortcutId === shortcut_id);
     if(!entry) {
       throw error('SHORTCUT_ID_INVALID');
     }
-    entry.shortcut = shortcut;
+    entry.shortcut = name;
     world.publish(me, {_: 'updateNewQuickReply', quick_reply: quickReplyView(entry)});
     return true;
   },
@@ -457,6 +479,19 @@ export default {
     return true;
   },
 
+  'messages.deleteQuickReplyMessages'({shortcut_id, id}, {world, me, server, error}) {
+    const account = world.account(me);
+    const entry = (account.quickReplies || []).find((item) => item.shortcutId === shortcut_id);
+    if(!entry) {
+      throw error('SHORTCUT_ID_INVALID');
+    }
+    const deletedSet = new Set(id || []);
+    entry.messages = entry.messages.filter((msg) => !deletedSet.has(msg.id));
+    const upd = {_: 'updateDeleteQuickReplyMessages', shortcut_id, messages: id || []};
+    world.publish(me, upd);
+    return server.updates(me, [upd]);
+  },
+
   'messages.reorderQuickReplies'({order}, {world, me, error}) {
     const account = world.account(me);
     const list = account.quickReplies || [];
@@ -469,32 +504,39 @@ export default {
     return true;
   },
 
-  'messages.getQuickReplyMessages'({shortcut_id}, {world, me, error}) {
+  'messages.getQuickReplyMessages'({shortcut_id, id}, {world, me, error}) {
     const entry = (world.account(me).quickReplies || []).find((item) => item.shortcutId === shortcut_id);
     if(!entry) {
       throw error('SHORTCUT_ID_INVALID');
     }
+    const idFilter = id?.length ? new Set(id) : null;
+    const messages = idFilter ? entry.messages.filter((msg) => idFilter.has(msg.id)) : entry.messages;
     return {
       _: 'messages.messages',
-      messages: entry.messages,
+      messages,
       topics: [],
       chats: [],
       users: []
     };
   },
 
-  'messages.sendQuickReplyMessages'({peer, shortcut_id}, context) {
+  'messages.sendQuickReplyMessages'({peer, shortcut_id, id, random_id}, context) {
     const {world, me, server, error} = context;
     const target = peerOf(context, peer);
     const entry = (world.account(me).quickReplies || []).find((item) => item.shortcutId === shortcut_id);
     if(!entry) {
       throw error('SHORTCUT_ID_INVALID');
     }
+    const idFilter = id?.length ? new Set(id) : null;
+    const toSend = idFilter ? entry.messages.filter((msg) => idFilter.has(msg.id)) : entry.messages;
     const updates = [];
-    for(const msg of entry.messages) {
+    toSend.forEach((msg, idx) => {
       const sent = world.send(me, target, {text: msg.message, entities: msg.entities});
+      if(random_id?.[idx] !== undefined) {
+        updates.push({_: 'updateMessageID', id: sent.message.id, random_id: random_id[idx]});
+      }
       updates.push({_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1});
-    }
+    });
     return server.updates(me, updates);
   },
 
