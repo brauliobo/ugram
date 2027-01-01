@@ -34,19 +34,42 @@ function createRtmpJoinDataJson(ssrc) {
 export function createTelegramLivestreamTransport(context) {
   const invoke = (manager, method, args = []) => invokeTelegramManager(manager, method, args, context);
   const sessions = new Map();
+  let pendingJoins = 0;
+  let unsubscribeEvents = null;
 
-  subscribeTelegramServicePortEvent('rtmpStreamTime', ({callId, time}) => {
-    const entry = sessions.get(String(callId));
-    if(entry) {
-      entry.lastKnownTime = time;
+  function ensureSubscribed() {
+    if(unsubscribeEvents) {
+      return;
     }
-  });
+    const offTime = subscribeTelegramServicePortEvent('rtmpStreamTime', ({callId, time}) => {
+      const entry = sessions.get(String(callId));
+      if(entry) {
+        entry.lastKnownTime = time;
+      }
+    });
+    let offDestroyed;
+    try {
+      offDestroyed = subscribeTelegramServicePortEvent('rtmpStreamDestroyed', (callId) => {
+        emitTelegramEvent(BACKEND_EVENTS.LIVESTREAM_UPDATED, {callId, streamDestroyed: true});
+      });
+    } catch(err) {
+      offTime();
+      throw err;
+    }
+    unsubscribeEvents = () => {
+      offTime();
+      offDestroyed();
+    };
+  }
 
-  subscribeTelegramServicePortEvent('rtmpStreamDestroyed', (callId) => {
-    emitTelegramEvent(BACKEND_EVENTS.LIVESTREAM_UPDATED, {callId, streamDestroyed: true});
-  });
+  function releaseSubscriptionsIfIdle() {
+    if(sessions.size === 0 && pendingJoins === 0 && unsubscribeEvents) {
+      unsubscribeEvents();
+      unsubscribeEvents = null;
+    }
+  }
 
-  async function joinLivestream({peerId, callId: requestedCallId, rejoin = false}) {
+  async function joinLivestreamInner({peerId, callId: requestedCallId, rejoin = false}) {
     if(rejoin) {
       const existing = sessions.get(String(requestedCallId));
       if(!existing || existing.leaving) {
@@ -55,6 +78,7 @@ export function createTelegramLivestreamTransport(context) {
       if(existing.rejoinPromise) {
         return existing.rejoinPromise;
       }
+      ensureSubscribed();
       const nextSsrc = randomSsrc();
       existing.rejoinPromise = (async() => {
         await invoke('appGroupCallsManager', 'joinGroupCall', [
@@ -122,6 +146,20 @@ export function createTelegramLivestreamTransport(context) {
     };
   }
 
+  async function joinLivestream(options) {
+    if(options.rejoin) {
+      return joinLivestreamInner(options);
+    }
+    pendingJoins += 1;
+    try {
+      ensureSubscribed();
+      return await joinLivestreamInner(options);
+    } finally {
+      pendingJoins -= 1;
+      releaseSubscriptionsIfIdle();
+    }
+  }
+
   async function leaveLivestream({callId, discard = false, streamOnly = false}) {
     const key = String(callId);
     const entry = sessions.get(key);
@@ -136,6 +174,7 @@ export function createTelegramLivestreamTransport(context) {
       await entry.rejoinPromise.catch(() => undefined);
     }
     sessions.delete(key);
+    releaseSubscriptionsIfIdle();
     await invoke('appGroupCallsManager', 'hangUp', [callId, discard ? true : entry?.ssrc]);
   }
 
