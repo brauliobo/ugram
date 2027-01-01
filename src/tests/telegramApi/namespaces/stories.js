@@ -39,5 +39,10 @@ export default {
 
   'stories.getAllReadPeerStories'(params, {world}) {
     return {_: 'updates', updates: [], users: [], chats: [], date: world.now, seq: 0};
+  },
+
+  'stories.getPinnedStories'({peer}, {world, me, error}) {
+    world.peerFromInput(me, peer, error);
+    return {_: 'stories.stories', pFlags: {}, count: 0, stories: [], chats: [], users: []};
   }
 };
