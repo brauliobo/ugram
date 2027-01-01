@@ -1,5 +1,5 @@
 import {formatWalletAmount} from '@/vue/settings/formatWalletAmount';
-import backend from '@backend';
+import backend, {BACKEND_EVENTS} from '@backend';
 import {InvoiceKind, PaymentFormKind} from '@backend/model';
 
 const EMPTY_STATE = Object.freeze({
@@ -61,6 +61,10 @@ export function createSettingsOverviewController(options = {}) {
     state = {...state, ...patch};
     [...listeners].forEach((listener) => listener(state));
   };
+
+  const unsubscribeBalance = backend.events.on(BACKEND_EVENTS.STARS_BALANCE, ({balance, ton}) => {
+    if(state.view === 'wallet' && !!ton === state.ton) publish({walletBalance: String(balance)});
+  });
 
   const beginRequest = (patch = {}) => {
     const version = ++requestVersion;
@@ -268,6 +272,7 @@ export function createSettingsOverviewController(options = {}) {
       if(disposed) return;
       disposed = true;
       requestVersion++;
+      unsubscribeBalance();
       listeners.clear();
     },
     get disposed() {
