@@ -171,11 +171,12 @@ export function isEmptyGraphError(graph) {
 }
 
 export function getGraphTitleKey(key, mode) {
-  return key === 'languages' && mode === 'megagroup' ? 'MembersLanguageChartTitle' : GRAPH_TITLE_KEYS[key];
+  return key === 'languages' && mode === 'megagroup' ? 'MembersLanguageChartTitle' : GRAPH_TITLE_KEYS[key] ?? 'Statistics';
 }
 
 export function getOrderedGraphEntries(graphs, mode) {
-  return GRAPH_ORDER[mode].map((key) => ({
+  const keys = new Set([...GRAPH_ORDER[mode], ...Object.keys(graphs)]);
+  return [...keys].filter((key) => graphs[key]).map((key) => ({
     key,
     graph: graphs[key],
     titleKey: getGraphTitleKey(key, mode),

@@ -1,3 +1,4 @@
+import {StatsKind} from '@backend/model';
 import {
   buildOverviewMetrics,
   buildThemeChartColors,
@@ -75,14 +76,9 @@ describe('statisticsCharts helpers', () => {
       colors: {y0: 'GREEN#4bd964', y1: 'RED#fe3b30'}
     };
 
-    it('parses statsGraph JSON strings, normalizes colors, and wires title/tooltip/zoom', () => {
+    it('parses chart JSON, normalizes colors, and wires title/tooltip/zoom', () => {
       const zoomHandler = vi.fn();
-      const graph = {
-        _: 'statsGraph',
-        json: {_: 'dataJSON', data: JSON.stringify(samplePayload)},
-        zoom_token: 'tok_123'
-      };
-      const parsed = parseGraphData(graph, {
+      const parsed = parseGraphData(JSON.stringify(samplePayload), {
         title: 'Followers',
         xOnZoom: zoomHandler
       });
@@ -94,7 +90,7 @@ describe('statisticsCharts helpers', () => {
       expect(parsed.types).toEqual({x: 'x', y0: 'bar', y1: 'bar'});
     });
 
-    it('clones object inputs so TChart in-place column.shift() never mutates raw data', () => {
+    it('parses independent columns for repeated renders after TChart mutates its input', () => {
       const raw = {
         columns: [
           ['x', 1000, 2000],
@@ -104,31 +100,28 @@ describe('statisticsCharts helpers', () => {
         names: {y0: 'Total'},
         colors: {y0: 'LIGHT_BLUE#3497ed'}
       };
-      const parsedA = parseGraphData(raw, {title: 'Growth'});
+      const data = JSON.stringify(raw);
+      const parsedA = parseGraphData(data, {title: 'Growth'});
       parsedA.columns.forEach((col) => col.shift());
       expect(raw.columns[0]).toEqual(['x', 1000, 2000]);
       expect(raw.columns[1]).toEqual(['y0', 10, 20]);
       expect(raw.colors.y0).toBe('LIGHT_BLUE#3497ed');
 
-      const parsedB = parseGraphData(raw, {title: 'Growth'});
+      const parsedB = parseGraphData(data, {title: 'Growth'});
       expect(parsedB.columns[0]).toEqual(['x', 1000, 2000]);
       expect(parsedB.colors.y0).toBe('#3497ed');
     });
 
     it('converts bar series to area when percentage flag is enabled', () => {
-      const graph = {
-        _: 'statsGraph',
-        json: {_: 'dataJSON', data: JSON.stringify(samplePayload)}
-      };
-      const parsed = parseGraphData(graph, {title: 'Languages', percentage: true});
+      const parsed = parseGraphData(JSON.stringify(samplePayload), {title: 'Languages', percentage: true});
       expect(parsed.types).toEqual({x: 'x', y0: 'area', y1: 'area'});
     });
 
     it('returns null for malformed or empty graph payloads', () => {
       expect(parseGraphData(null)).toBeNull();
-      expect(parseGraphData({_: 'statsGraph', json: {data: '{broken'}})).toBeNull();
-      expect(parseGraphData({columns: [['x']], types: {x: 'x'}})).toBeNull();
-      expect(parseGraphData({columns: [['y0', 1, 2]], types: {y0: 'line'}})).toBeNull();
+      expect(parseGraphData('{broken')).toBeNull();
+      expect(parseGraphData(JSON.stringify({columns: [['x']], types: {x: 'x'}}))).toBeNull();
+      expect(parseGraphData(JSON.stringify({columns: [['y0', 1, 2]], types: {y0: 'line'}}))).toBeNull();
     });
   });
 
@@ -202,15 +195,11 @@ describe('statisticsCharts helpers', () => {
     });
 
     it('orders known graphs and appends extra statsGraph entries without duplication', () => {
-      const entries = getOrderedGraphEntries({
-        languages_graph: {_: 'statsGraphAsync', token: 'a'},
-        growth_graph: {_: 'statsGraph', json: {data: '{}'}},
-        custom_graph: {_: 'statsGraphAsync', token: 'c'}
-      }, 'broadcast');
-      expect(entries.map((e) => e.key)).toEqual(['growth_graph', 'languages_graph', 'custom_graph']);
+      const entries = getOrderedGraphEntries({languages: 'a', growth: 'b', custom: 'c'}, 'broadcast');
+      expect(entries.map((e) => e.key)).toEqual(['growth', 'languages', 'custom']);
       expect(entries[1].percentage).toBe(true);
-      expect(getGraphTitleKey('languages_graph', 'megagroup')).toBe('MembersLanguageChartTitle');
-      expect(getGraphTitleKey('languages_graph', 'broadcast')).toBe('LanguagesChartTitle');
+      expect(getGraphTitleKey('languages', 'megagroup')).toBe('MembersLanguageChartTitle');
+      expect(getGraphTitleKey('languages', 'broadcast')).toBe('LanguagesChartTitle');
     });
   });
 
@@ -258,16 +247,15 @@ describe('statisticsCharts helpers', () => {
 
     it('builds broadcast overview metrics and hides zero-only reactions/story metrics', () => {
       const metrics = buildOverviewMetrics({
-        _: 'stats.broadcastStats',
         followers: {_: 'statsAbsValueAndPrev', current: 552, previous: 500},
-        enabled_notifications: {_: 'statsPercentValue', part: 219, total: 552},
-        views_per_post: {_: 'statsAbsValueAndPrev', current: 310, previous: 350},
-        shares_per_post: {_: 'statsAbsValueAndPrev', current: 12, previous: 10},
-        reactions_per_post: {_: 'statsAbsValueAndPrev', current: 0, previous: 0},
-        views_per_story: {_: 'statsAbsValueAndPrev', current: 0, previous: 0},
-        shares_per_story: {_: 'statsAbsValueAndPrev', current: 3, previous: 1},
-        reactions_per_story: {_: 'statsAbsValueAndPrev', current: 0, previous: 0}
-      });
+        enabledNotifications: {_: 'statsPercentValue', part: 219, total: 552},
+        viewsPerPost: {_: 'statsAbsValueAndPrev', current: 310, previous: 350},
+        sharesPerPost: {_: 'statsAbsValueAndPrev', current: 12, previous: 10},
+        reactionsPerPost: {_: 'statsAbsValueAndPrev', current: 0, previous: 0},
+        viewsPerStory: {_: 'statsAbsValueAndPrev', current: 0, previous: 0},
+        sharesPerStory: {_: 'statsAbsValueAndPrev', current: 3, previous: 1},
+        reactionsPerStory: {_: 'statsAbsValueAndPrev', current: 0, previous: 0}
+      }, StatsKind.BROADCAST);
 
       expect(metrics.map((m) => m.key)).toEqual([
         'followers',
@@ -286,12 +274,11 @@ describe('statisticsCharts helpers', () => {
 
     it('builds megagroup overview metrics and formats period ranges', () => {
       const metrics = buildOverviewMetrics({
-        _: 'stats.megagroupStats',
         members: {_: 'statsAbsValueAndPrev', current: 420, previous: 400},
         messages: {_: 'statsAbsValueAndPrev', current: 1500, previous: 1200},
         viewers: {_: 'statsAbsValueAndPrev', current: 180, previous: 160},
         posters: {_: 'statsAbsValueAndPrev', current: 45, previous: 50}
-      });
+      }, StatsKind.SUPERGROUP);
       expect(metrics.map((m) => m.key)).toEqual(['members', 'messages', 'viewers', 'posters']);
       expect(formatPeriod({_: 'statsDateRangeDays', min_date: 1704067200, max_date: 1706745600})).toContain('–');
       expect(formatPeriod(null)).toBe('');
