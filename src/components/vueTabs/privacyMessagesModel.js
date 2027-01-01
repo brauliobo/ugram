@@ -44,12 +44,12 @@ export function getStarsRangeState(stars, startFromZero = false) {
     const normalized = (units - min) / (totalUnits - min);
     return { min, units, normalized };
 }
-export function calculateStarsCommissionAndWithdrawalPrice(stars, appConfig, { commissionKey = 'stars_paid_message_commission_permille', withdrawRateKey = 'stars_usd_withdraw_rate_x1000' } = {}) {
-    const commission = (+appConfig[commissionKey] || 0) / 1000;
-    const centsPerStar = (+appConfig[withdrawRateKey] || 0) / 1000;
+export function calculateStarsCommissionAndWithdrawalPrice(stars, limits = {}, { commissionKey = 'paidMessageCommission', withdrawRateKey = 'starsUsdWithdrawRate' } = {}) {
+    const commission = +limits[commissionKey] || 0;
+    const dollarsPerStar = +limits[withdrawRateKey] || 0;
     return {
         commissionPercents: Math.round(commission * 100),
-        willReceiveDollars: Math.max(0.01 * Number(!!stars), Math.round(commission * centsPerStar * stars) / 100)
+        willReceiveDollars: Math.max(0.01 * Number(!!stars), Math.round(commission * dollarsPerStar * stars * 100) / 100)
     };
 }
 function cloneDraft(draft) {

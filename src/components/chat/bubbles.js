@@ -177,14 +177,14 @@ export default class ChatBubbles {
         return this.batchProcessor.queuePromise;
     }
     finishPeerChange() {
-        const snapshot = readChatChromeSnapshot(this.peerId, {getAppConfig: () => this.chat.appConfig || {}});
+        const snapshot = readChatChromeSnapshot(this.peerId);
         const canWrite = snapshot.canSend;
         const hasMessages = this.chat.hasMessages();
         const middleware = this.getMiddleware();
         const {isBroadcast, isLikeGroup, peerId, isTemporaryThread, noInput} = this.chat;
         return () => {
             this.chatInner.classList.toggle('has-rights', canWrite);
-            this.container.classList.toggle('is-chat-input-hidden', !canWrite && !this.chat.appConfig.freeze_since_date);
+            this.container.classList.toggle('is-chat-input-hidden', !canWrite && !backend.session.peekFreeze());
             const tmpThreadCls = 'is-temporary-thread';
             if(!isTemporaryThread && this.container.classList.contains(tmpThreadCls)) {
                 setTimeout(() => {

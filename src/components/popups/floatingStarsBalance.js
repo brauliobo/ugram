@@ -40,15 +40,14 @@ export function sanitizeStarGiftPriceInput(value, ton) {
   return clean;
 }
 
-export function formatStarGiftApproxUsd(valueStr, ton, appConfig) {
-  if(!appConfig) return '≈$0.00';
+export function formatStarGiftApproxUsd(valueStr, ton, limits) {
   if(ton) {
     const float = Number(valueStr) || 0;
-    const usd = (appConfig.ton_usd_rate || 0) * float;
+    const usd = limits.tonUsdRate * float;
     return `≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`;
   }
   const value = Number(valueStr) || 0;
-  const usd = (appConfig.stars_usd_sell_rate_x1000 || 0) / 1000 * value / 100;
+  const usd = limits.starsUsdSellRate * value;
   return `≈${paymentsWrapCurrencyAmount(usd * 100, 'USD')}`;
 }
 
@@ -88,12 +87,11 @@ export function buildStarsOrTonAmount(valueStr, ton) {
   });
 }
 
-export function computeAfterCommission(rawAmount, ton, appConfig) {
+export function computeAfterCommission(rawAmount, ton, limits) {
   if(ton) {
     const nanoton = bigInt(String(rawAmount || '0'));
-    const commission = appConfig.ton_stargift_resale_commission_permille;
-    return formatNanoton(nanoton.multiply(commission).divide(1000).toString(), 2);
+    const commissionPermille = Math.round(limits.giftResaleTonCommission * 1000);
+    return formatNanoton(nanoton.multiply(commissionPermille).divide(1000).toString(), 2);
   }
-  const commission = appConfig.stars_stargift_resale_commission_permille;
-  return Math.floor(Number(rawAmount || 0) * (commission / 1000));
+  return Math.floor(Number(rawAmount || 0) * limits.giftResaleStarsCommission);
 }

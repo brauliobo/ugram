@@ -33,8 +33,8 @@ export default async function showConvertToGigagroupPopup(chatId) {
         catch (_) {
             return;
         }
-        const config = await backend.session.getConfig();
+        const limits = await backend.session.getLimits();
         await backend.channels.convertToBroadcastGroup(chatId.toPeerId(true));
-        toastNew({ langPackKey: 'BroadcastGroupConvertDone', langPackArguments: [config.megagroup_size_max] });
+        toastNew({ langPackKey: 'BroadcastGroupConvertDone', langPackArguments: [limits.supergroupSize] });
     
 }

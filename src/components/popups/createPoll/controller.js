@@ -17,19 +17,17 @@ export class CreatePollController {
   }
 
   async initialize() {
-    const [appConfig, canEncodeVideo] = await Promise.all([
-      backend.session.getAppConfig(),
+    const [limits, canEncodeVideo] = await Promise.all([
+      backend.session.getLimits(),
       supportsVideoEncoding()
     ]);
     if(this.disposed) return;
     this.canEncodeVideo = canEncodeVideo;
     this.model.setLimits({
-      closePeriodMax: appConfig.poll_close_period_max ?? 2628000,
-      countriesMax: appConfig.poll_countries_max ?? 12,
-      maxDescriptionLength: this.options.isPremium ?
-        appConfig.caption_length_limit_premium ?? 4096 :
-        appConfig.caption_length_limit_default ?? 1024,
-      maxOptions: appConfig.poll_answers_max ?? 12
+      closePeriodMax: limits.pollClosePeriod,
+      countriesMax: limits.pollCountries,
+      maxDescriptionLength: limits.captionLength,
+      maxOptions: limits.pollAnswers
     });
   }
 

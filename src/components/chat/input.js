@@ -184,7 +184,7 @@ class ChatInput {
     let lastSendMenuIsPaid;
     const apply = () => {
       const isInitialApply = !didInitialApply;
-      const snapshot = readChatChromeSnapshot(peerId, {getAppConfig: () => this.chat?.appConfig || {}});
+      const snapshot = readChatChromeSnapshot(peerId);
       const extras = this.swrInputExtras || {};
       const isBroadcast = snapshot.isBroadcast;
       const isBroadcastGroup = snapshot.isBroadcastGroup;
@@ -201,7 +201,6 @@ class ChatInput {
           backend.model.peer.title(snapshot.peer)) || '')) ||
         '';
       const isPremiumRequired = this.chat.isPremiumRequired;
-      const appConfig = snapshot.appConfig;
       const autoDeletePeriod = {result: snapshot.autoDeletePeriod};
       const canManageAutoDelete = extras.canManageAutoDelete;
       const peerMuted = snapshot.peerMuted;
@@ -269,7 +268,7 @@ class ChatInput {
       }
       let haveSomethingInControl = false;
       if(this.chat && this.frozenBtn) {
-        const good = !haveSomethingInControl && appConfig.freeze_since_date && !canSend;
+        const good = !haveSomethingInControl && !!backend.session.peekFreeze() && !canSend;
         haveSomethingInControl ||= good;
         this.frozenBtn.classList.toggle('hide', !good);
       }

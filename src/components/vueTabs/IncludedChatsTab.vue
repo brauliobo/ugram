@@ -100,7 +100,7 @@ async function initialize() {
       controller.value.setLimit(selectionLimit.value);
     });
   };
-  lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.APP_CONFIG, onAppConfig));
+  lifecycle.onDispose(backend.events.on(BACKEND_EVENTS.SESSION_CONFIG_UPDATE, onAppConfig));
   isReady.value = true;
 }
 

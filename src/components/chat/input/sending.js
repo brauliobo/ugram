@@ -75,7 +75,7 @@ export async function sendMessageWithForwardImpl(ChatInputClass, {
         messageCount += forwarding[fromPeerId].length;
       }
     }
-    const {messageLength: MAX_LENGTH} = await backend.session.getLimits();
+    const {messageLength: MAX_LENGTH} = backend.session.peekLimits();
     const textOverflow = value.length > MAX_LENGTH;
     messageCount += trimmedValue ?
       splitStringByLength(value, MAX_LENGTH).length :

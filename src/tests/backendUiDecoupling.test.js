@@ -47,7 +47,9 @@ function createTestProxy() {
     mirrors: mirrorHub.mirrors,
     avatarPhotoIds: {},
     closeMTProtoWorker: vi.fn(),
-    dispatchUserAuth: vi.fn()
+    dispatchUserAuth: vi.fn(),
+    setAppConfig: vi.fn(),
+    setConfig: vi.fn()
   });
   proxy.processMirrorTaskMap = createProcessMirrorTaskMap(proxy);
   proxy.onMirrorTask = createOnMirrorTask(proxy);

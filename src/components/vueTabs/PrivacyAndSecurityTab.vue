@@ -39,7 +39,7 @@ const controller = createPrivacyAndSecurityController({
     premium: isPremium.value
 });
 const passkeysController = createPasskeysController({
-    getMaxPasskeys: () => Promise.resolve(props.payload.appConfig).then((config) => config.passkeys_account_passkeys_max || 0)
+    getMaxPasskeys: () => Promise.resolve(props.payload.limits).then((limits) => limits.passkeys)
 });
 const {snapshot: passkeysSnapshot} = usePasskeys(passkeysController, {dispose: true});
 const navigationController = createPrivacyAndSecurityNavigationController({
@@ -54,15 +54,15 @@ const autoDeleteHost = ref();
 const isClearing = ref(false);
 const isDeleting = ref(false);
 const privacyRows = computed(() => {
-    const appConfig = snapshot.value.appConfig;
-    if(!appConfig)
+    const availability = snapshot.value.availability;
+    if(!availability)
         return [];
-    const hidden = isPremiumFeaturesHidden(appConfig, isPremium.value);
+    const hidden = isPremiumFeaturesHidden(availability, isPremium.value);
     return PRIVACY_AND_SECURITY_ROWS.filter((row) => !row.premiumOnly || !hidden);
 });
 const passkeysVisible = computed(() => {
-    const appConfig = snapshot.value.appConfig;
-    return !!passkeysSnapshot.value.passkeys.length || !!(appConfig === null || appConfig === void 0 ? void 0 : appConfig.settings_display_passkeys) && IS_WEB_AUTHN_SUPPORTED;
+    const availability = snapshot.value.availability;
+    return !!passkeysSnapshot.value.passkeys.length || !!availability?.passkeys && IS_WEB_AUTHN_SUPPORTED;
 });
 const ugram = computed(() => settings.value?.ugram || SETTINGS_INIT.ugram);
 function setUgramSetting(path, value) {

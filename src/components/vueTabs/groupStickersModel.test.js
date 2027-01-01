@@ -83,7 +83,7 @@ function setupBackend(overrides = {}) {
       ...overrides.stickers
     },
     session: {
-      getAppConfig: vi.fn(async() => ({group_emoji_stickers_level_min: 5})),
+      getLimits: vi.fn(async() => ({groupEmojiPackLevel: 5})),
       ...overrides.session
     }
   };

@@ -143,7 +143,7 @@ export const AppPasskeysTab = scaffoldVueTab({
   getComponentProps: function(payload) {
     return {
       payload,
-      maxPasskeys: backend.session.getAppConfig().then((config) => config.passkeys_account_passkeys_max || 0),
+      maxPasskeys: backend.session.getLimits().then((limits) => limits.passkeys),
       openPasskeyDetails: (options) => {
         void import('@components/popups/passkey').then(({default: showPasskeyPopup}) => showPasskeyPopup(options));
       }
@@ -327,7 +327,8 @@ export const AppActiveWebSessionsTab = scaffoldVueTabEventable({
 });
 
 const getPrivacyAndSecurityInitArgs = (fromTab) => ({
-  appConfig: backend.session.getAppConfig(),
+  availability: backend.session.getAvailability(),
+  limits: backend.session.getLimits(),
   globalPrivacy: backend.privacy.getGlobalSettings(),
   webAuthorizations: backend.account.getWebSessions()
 });

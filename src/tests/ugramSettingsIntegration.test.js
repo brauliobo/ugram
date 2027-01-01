@@ -118,7 +118,8 @@ describe('Ugram settings moved into native settings tabs', () => {
     const target = mount(PrivacyAndSecurityTab, {
       tab: {container},
       payload: {
-        appConfig: {},
+        availability: {},
+        limits: {passkeys: 0},
         globalPrivacy: {_: 'globalPrivacySettings', pFlags: {}},
         webAuthorizations: []
       },

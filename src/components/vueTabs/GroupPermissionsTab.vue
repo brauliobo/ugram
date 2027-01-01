@@ -48,7 +48,7 @@ const snapshot = shallowRef({
   exceptionsComplete: true,
   showBoosters: false,
   showConversion: false,
-  appConfig: {},
+  limits: {},
   error: undefined,
   exceptionsError: undefined
 });
@@ -92,7 +92,7 @@ const paidEnabled = computed(() => paidStars.value > 0);
 const paidRange = computed(() => getStarsRangeState(paidStars.value || 1));
 const paidPrice = computed(() => calculateStarsCommissionAndWithdrawalPrice(
   paidStars.value,
-  snapshot.value.appConfig
+  snapshot.value.limits
 ));
 const paidDescription = computed(() => t('PaidMessages.SetPriceGroupDescription', [
   paidPrice.value.commissionPercents,

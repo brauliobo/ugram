@@ -450,16 +450,8 @@ export default function wrapRichText(text, options = {}) {
                     const wrapped = wrapUrl(url, entity.safe);
                     url = wrapped.url;
                     onclick = wrapped.onclick;
-                    if (options.whitelistedDomains) {
-                        try {
-                            const hostname = new URL(url).hostname;
-                            if (!options.whitelistedDomains.includes(hostname)) {
-                                break;
-                            }
-                        }
-                        catch (err) {
-                            break;
-                        }
+                    if (options.isTrustedLink && !options.isTrustedLink(url)) {
+                        break;
                     }
                     if (entityKind === EntityKind.TEXT_URL) {
                         if (nextEntity && entityModel.kind(nextEntity) === EntityKind.URL &&

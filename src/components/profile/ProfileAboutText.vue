@@ -30,7 +30,7 @@ function renderAbout() {
   const fragment = wrapRichText(text, {
     entities,
     middleware: props.middleware,
-    whitelistedDomains: policy.whitelistedDomains
+    isTrustedLink: policy.isTrustedLink
   });
   host.replaceChildren(fragment);
 }

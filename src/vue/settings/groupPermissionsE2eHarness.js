@@ -119,10 +119,10 @@ export function mountGroupPermissionsE2E(options = {}) {
       getUser: async(id) => ({_: 'user', id, first_name: `User ${id}`, pFlags: {}})
     },
     session: {
-      getConfig: async() => ({megagroup_size_max: 1000}),
-      getAppConfig: async() => ({
-        stars_paid_message_commission_permille: 850,
-        stars_usd_withdraw_rate_x1000: 1000
+      getLimits: async() => ({
+        supergroupSize: 1000,
+        paidMessageCommission: 0.85,
+        starsUsdWithdrawRate: 0.01
       })
     }
   });

@@ -78,8 +78,8 @@ export function createChatMembersController(options) {
                 const chat = await backend.chats.getChat(options.chatId);
                 const isBroadcast = await backend.chats.isBroadcast(options.chatId);
                 const channelFull = await Promise.resolve(backend.profile.getFull({peerId: options.chatId.toPeerId(true)})).catch(() => undefined);
-                const [appConfig, canChangePermissions, canManageAdmins] = await Promise.all([
-                    backend.session.getAppConfig(),
+                const [limits, canChangePermissions, canManageAdmins] = await Promise.all([
+                    backend.session.getLimits(),
                     backend.chats.hasRights(options.chatId, ChatRight.CHANGE_PERMISSIONS),
                     backend.chats.hasRights(options.chatId, ChatRight.ADD_ADMINS)
                 ]);
@@ -88,7 +88,7 @@ export function createChatMembersController(options) {
                 if(!isChatMembersChat(chat)) {
                     throw new Error(`Unsupported chat type for members tab: ${backend.model.peer.kind(chat)}`);
                 }
-                return getChatMembersState(chat, isBroadcast, channelFull, appConfig.hidden_members_group_size_min || 0, {
+                return getChatMembersState(chat, isBroadcast, channelFull, limits.hiddenMembersMinGroupSize, {
                     canChangePermissions,
                     canManageAdmins
                 });

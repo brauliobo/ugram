@@ -389,7 +389,7 @@ export function initChatInputHandlers(input) {
       input.inputState.set({messageCount: 0});
       return;
     }
-    const {messageLength} = await backend.session.getLimits();
+    const {messageLength} = backend.session.peekLimits();
     const splitted = splitStringByLength(value, messageLength);
     input.inputState.set({messageCount: splitted.length});
   }, 120);

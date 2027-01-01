@@ -396,8 +396,8 @@ export async function onQuoteClick(ctx) {
   const messageWithText = ctx.getMessageWithText();
   const {peerId} = messageWithText;
   let {text: value, entities = [], offset: startIndex} = ctx.getQuotedText();
-  const appConfig = await backend.session.getAppConfig();
-  let maxLength = appConfig.quote_length_max ?? 1024;
+  const limits = await backend.session.getLimits();
+  let maxLength = limits.quoteLength;
   const whitespaceLength = value.length - value.trimEnd().length;
   if(whitespaceLength) {
     maxLength = Math.min(value.length - whitespaceLength, maxLength);

@@ -8,7 +8,7 @@ import numberThousandSplitter from '@helpers/number/numberThousandSplitter';
 import isRTL, {endsWithRTL} from '@helpers/string/isRTL';
 import I18n, {_i18n} from '@lib/langPack';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import {useAppConfig} from '@stores/appState';
+import {useAvailability} from '@stores/sessionConfig';
 import backend from '@backend';
 import {EntityKind, KeyboardMarkupKind} from '@backend/model';
 
@@ -158,7 +158,7 @@ function canReuseBubbleTimeSpan(prevMessage, message, chatType) {
   const nextEditDate = msgModel.editDate(message);
   const prevEdited = Boolean(prevEditDate && !msgModel.isEditHide(prevMessage));
   const nextEdited = Boolean(nextEditDate && !msgModel.isEditHide(message));
-  const primaryEditedDate = Boolean(useAppConfig?.()?.message_primary_edited_date);
+  const primaryEditedDate = Boolean(useAvailability()().primaryEditedDate);
   const canPatchFirstEditInPlace = !prevEdited && nextEdited && !primaryEditedDate && chatType !== ChatType.Scheduled;
   if(prevEdited !== nextEdited && !canPatchFirstEditInPlace) {
     return false;

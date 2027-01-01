@@ -5,7 +5,7 @@ import PopupElement from '@components/popups';
 import showDatePickerPopup from '@components/popups/datePicker';
 import PopupStars from '@components/popups/stars';
 import {formatFullSentTime} from '@helpers/date';
-import {appStateSource, getAppState} from '@stores/appState';
+import {limitsSource} from '@stores/sessionConfig';
 import useStars from '@stores/stars';
 
 export default class SuggestPostPopup extends PopupElement {
@@ -20,11 +20,9 @@ export default class SuggestPostPopup extends PopupElement {
     host.dataset.vueMountOwner = 'suggest-post-popup';
     const controller = new SuggestPostController({
       ...options,
-      getAppConfig: () => getAppState().appConfig || {},
+      getLimits: () => limitsSource.getSnapshot(),
       formatTimestamp: (timestamp) => formatFullSentTime(timestamp).textContent,
-      subscribeAppConfig: (listener) => appStateSource.subscribe((state, change) => {
-        if(change.keys.includes('appConfig')) listener(state.appConfig);
-      }),
+      subscribeLimits: (listener) => limitsSource.subscribe(listener),
       showDatePicker: showDatePickerPopup,
       onFinish: (payload) => {
         onFinish(payload);

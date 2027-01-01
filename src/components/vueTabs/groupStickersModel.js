@@ -22,7 +22,7 @@ export function createGroupStickersController(options) {
         status: 'loading',
         isLoading: true,
         sets: [],
-        appConfig: {},
+        limits: {},
         query: '',
         searching: false,
         searchFinished: false
@@ -81,10 +81,10 @@ export function createGroupStickersController(options) {
             emit();
         }
         try {
-            const [chatFull, chat, appConfig, allStickers] = await Promise.all([
+            const [chatFull, chat, limits, allStickers] = await Promise.all([
                 backend.profile.getFull({peerId: options.payload.chatId.toPeerId(true)}),
                 backend.chats.getChat(options.payload.chatId),
-                backend.session.getAppConfig(),
+                backend.session.getLimits(),
                 isEmoji ?
                     backend.stickers.getEmojiStickers() :
                     backend.stickers.getAllStickers()
@@ -93,7 +93,7 @@ export function createGroupStickersController(options) {
                 return false;
             loaded = true;
             const currentSet = backend.model.peer.groupStickerSet(chatFull, isEmoji);
-            snapshot = Object.assign(Object.assign({}, snapshot), { status: 'ready', isLoading: false, chat, currentSet, sets: allStickers.sets, appConfig, query: backend.model.media.stickerSetDetails(currentSet)?.shortName || '', error: undefined });
+            snapshot = Object.assign(Object.assign({}, snapshot), { status: 'ready', isLoading: false, chat, currentSet, sets: allStickers.sets, limits, query: backend.model.media.stickerSetDetails(currentSet)?.shortName || '', error: undefined });
             emit();
             return true;
         }
@@ -159,7 +159,7 @@ export function createGroupStickersController(options) {
         var _a, _b;
         if (disposed)
             return 'disposed';
-        const requiredLevel = (_a = snapshot.appConfig.group_emoji_stickers_level_min) !== null && _a !== void 0 ? _a : 0;
+        const requiredLevel = snapshot.limits.groupEmojiPackLevel;
         const chatLevel = snapshot.chat && 'level' in snapshot.chat ? snapshot.chat.level || 0 : 0;
         if (set && isEmoji && chatLevel < requiredLevel)
             return 'level-required';

@@ -10,7 +10,6 @@ import opusDecodeController from '@lib/opusDecodeController';
 import MTProtoMessagePort from '@lib/mainWorker/mainMessagePort';
 import toggleStorages from '@helpers/toggleStorages';
 import idleController from '@helpers/idleController';
-import callbackify from '@helpers/callbackify';
 import {forgetLoadedURL} from '@helpers/dom/loadedUrlCache';
 import {getCurrentAccount} from '@lib/accounts/getCurrentAccount';
 import getProxiedManagers, {createProxiedManagersForAccount} from '@lib/getProxiedManagers';
@@ -160,14 +159,13 @@ export class ApiManagerProxy extends MTProtoMessagePort {
           const payload = args?.[0];
           this.invalidateForumTopicCache(accountNumber, payload?.peerId);
         } else if(name === 'app_config') {
-          this.appConfig = args?.[0];
-          ignoreRestrictionReasons(this.appConfig?.ignore_restriction_reasons ?? []);
+          this.setAppConfig(args?.[0]);
         } else if(name === 'config') {
-          this.config = args?.[0];
+          this.setConfig(args?.[0]);
         }
         // @ts-ignore
         rootScope.dispatchEventSingle(name, ...args);
-        if(name === 'app_config' || name === 'config' || name === 'premium_toggle') {
+        if(name === 'premium_toggle') {
           rootScope.dispatchEventSingle('session_config_update');
         }
       },
@@ -267,10 +265,8 @@ export class ApiManagerProxy extends MTProtoMessagePort {
       this.invalidatePeerIsContactCache();
       this.invalidateCachedFullPeerRpc();
       this.customEmojiDocCache?.clear();
-      this.appConfig = undefined;
       this.config = undefined;
-      ignoreRestrictionReasons([]);
-      rootScope.dispatchEventSingle('session_config_update');
+      this.setAppConfig(undefined);
       this.clearAllHistoryStorages();
     });
     window.addEventListener('online', () => {
@@ -335,102 +331,31 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     return import.meta.env.PROD ? result : freezeInvokeResultForDev(result, ack);
   }
 
-  getCachedAppConfigSync() {
-    if(this.appConfig && typeof this.appConfig.then !== 'function') {
-      return this.appConfig;
-    }
-    const cached = this.mirrors?.state?.appConfig;
-    return cached && typeof cached === 'object' && Object.keys(cached).length ? cached : undefined;
+  setAppConfig(appConfig) {
+    this.appConfig = appConfig;
+    ignoreRestrictionReasons(appConfig?.ignore_restriction_reasons ?? []);
+    rootScope.dispatchEventSingle('session_config_update');
   }
 
-  getCachedConfigSync() {
-    if(this.config && typeof this.config.then !== 'function') {
-      return this.config;
-    }
-    const cached = this.mirrors?.state?.config;
-    return cached && typeof cached === 'object' && Object.keys(cached).length ? cached : undefined;
-  }
-
-  syncMirroredSessionConfig(key) {
-    if(key === 'appConfig') {
-      const appConfig = this.mirrors?.state?.appConfig;
-      if(appConfig && typeof appConfig === 'object' && Object.keys(appConfig).length) {
-        this.appConfig = appConfig;
-        ignoreRestrictionReasons(appConfig.ignore_restriction_reasons ?? []);
-      }
-      rootScope.dispatchEventSingle('session_config_update');
-    } else if(key === 'config') {
-      const config = this.mirrors?.state?.config;
-      if(config && typeof config === 'object' && Object.keys(config).length) {
-        this.config = config;
-      }
-      rootScope.dispatchEventSingle('session_config_update');
-    }
-  }
-
-  getAppConfig(overwrite) {
-    if(overwrite) {
-      this.appConfig = undefined;
-    }
-    if(!this.appConfig) {
-      const cachedStateAppConfig = !overwrite ? this.mirrors?.state?.appConfig : undefined;
-      if(cachedStateAppConfig && typeof cachedStateAppConfig === 'object' && Object.keys(cachedStateAppConfig).length) {
-        this.appConfig = cachedStateAppConfig;
-        ignoreRestrictionReasons(cachedStateAppConfig.ignore_restriction_reasons ?? []);
-        void rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
-          if(appConfig) {
-            this.appConfig = appConfig;
-            ignoreRestrictionReasons(appConfig.ignore_restriction_reasons ?? []);
-          }
-        }).catch(() => {});
-        return this.appConfig;
-      }
-      const promise = rootScope.managers.apiManager.getAppConfig().then((appConfig) => {
-        if(this.appConfig === promise) {
-          this.appConfig = appConfig;
-        }
-        ignoreRestrictionReasons(appConfig?.ignore_restriction_reasons ?? []);
-        return appConfig;
-      });
-      return this.appConfig = promise;
-    }
-    return this.appConfig;
-  }
-
-  getConfig(overwrite) {
-    if(overwrite) {
-      this.config = undefined;
-    }
-    if(!this.config) {
-      const cachedStateConfig = !overwrite ? this.mirrors?.state?.config : undefined;
-      if(cachedStateConfig && typeof cachedStateConfig === 'object' && Object.keys(cachedStateConfig).length) {
-        return this.config = cachedStateConfig;
-      }
-      const promise = rootScope.managers.apiManager.getConfig().then((config) => {
-        if(this.config === promise) {
-          this.config = config;
-        }
-        return config;
-      });
-      return this.config = promise;
-    }
-    return this.config;
+  setConfig(config) {
+    this.config = config;
+    rootScope.dispatchEventSingle('session_config_update');
   }
 
   peekLimits({premium} = {}) {
-    return readLimits(this.getCachedAppConfigSync(), this.getCachedConfigSync(), premium ?? rootScope.premium);
+    return readLimits(this.appConfig, this.config, premium ?? rootScope.premium);
   }
 
   peekAvailability() {
-    return readAvailability(this.getCachedAppConfigSync());
+    return readAvailability(this.appConfig);
   }
 
   peekFreeze() {
-    return readFreeze(this.getCachedAppConfigSync());
+    return readFreeze(this.appConfig);
   }
 
   peekIsTrustedWebPageUrl(url) {
-    const domains = this.getCachedAppConfigSync()?.whitelisted_domains;
+    const domains = this.appConfig?.whitelisted_domains;
     if(!Array.isArray(domains)) {
       return true;
     }
@@ -442,7 +367,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
   }
 
   peekExternalLinkAction(urlString) {
-    const appConfig = this.getCachedAppConfigSync();
+    const appConfig = this.appConfig;
     if(!appConfig) {
       return undefined;
     }
@@ -455,7 +380,7 @@ export class ApiManagerProxy extends MTProtoMessagePort {
     if(appConfig.url_auth_domains?.includes(parsed.hostname)) {
       return {kind: 'url_auth'};
     }
-    const autologinToken = this.getCachedConfigSync()?.autologin_token;
+    const autologinToken = this.config?.autologin_token;
     if(autologinToken && appConfig.autologin_domains?.includes(parsed.hostname)) {
       parsed.searchParams.set('autologin_token', autologinToken);
       return {kind: 'autologin', url: parsed.toString()};
@@ -465,10 +390,6 @@ export class ApiManagerProxy extends MTProtoMessagePort {
 
   isPremiumFeaturesHidden() {
     return !this.peekAvailability().premiumPurchase && !rootScope.premium;
-  }
-
-  isPremiumPurchaseBlocked() {
-    return !this.peekAvailability().premiumPurchase;
   }
 
   async hasSomeonePremium() {

@@ -20,7 +20,9 @@ const USER_ID = 424242;
 function stubDeterministicBackend(fullUser, state) {
     Object.assign(backend.session, {
         getAccountNumber: () => Promise.resolve(1),
-        getAppConfig: () => Promise.resolve({}),
+        getLimits: () => Promise.resolve({}),
+        getAvailability: () => Promise.resolve({}),
+        getFreeze: () => Promise.resolve(undefined),
         getTimezonesList: () => Promise.resolve({timezones: []}),
         getPremium: () => Promise.resolve(false)
     });

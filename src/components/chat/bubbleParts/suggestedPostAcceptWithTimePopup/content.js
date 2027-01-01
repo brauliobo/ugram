@@ -21,7 +21,7 @@ export default function SuggestedPostAcceptWithTimePopupContent() {
   let props = {};
   let publishTimestamp;
   let isFinishing = false;
-  let commission = formatSuggestedPostCommission();
+  let commission = formatSuggestedPostCommission(backend.session.peekLimits());
   const description = document.createElement('div');
   description.className = styles.Description;
   const updateDescription = () => {

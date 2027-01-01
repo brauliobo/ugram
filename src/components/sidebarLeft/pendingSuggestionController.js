@@ -3,7 +3,7 @@ import selectPendingSuggestion from '@components/sidebarLeft/selectPendingSugges
 import IS_NOTIFICATION_SUPPORTED from '@environment/notificationSupport';
 import IS_WEB_AUTHN_SUPPORTED from '@environment/webAuthn';
 import {appSettingsSource, setAppSettings} from '@stores/appSettings';
-import {appStateSource} from '@stores/appStateSource';
+import {availabilitySource as defaultAvailabilitySource, freezeSource as defaultFreezeSource} from '@stores/sessionConfig';
 import {botConnectionReviewsSource} from '@stores/chatAutomation';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {usePendingSuggestions} from '@stores/promo';
@@ -32,7 +32,8 @@ function arePendingSuggestionSnapshotsEqual(prev, next) {
 
 export function createPendingSuggestionController(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || usePendingSuggestions();
-  const stateSource = options.appStateSource || appStateSource;
+  const availability = options.availabilitySource || defaultAvailabilitySource;
+  const freeze = options.freezeSource || defaultFreezeSource;
   const settingsSource = options.appSettingsSource || appSettingsSource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
   const reviewsSource = options.botConnectionReviewsSource || botConnectionReviewsSource;
@@ -58,14 +59,13 @@ export function createPendingSuggestionController(options = {}) {
   let disposed = false;
 
   const getAvailability = () => {
-    const state = stateSource.getSnapshot();
     const settings = settingsSource.get();
     const pending = pendingSuggestions();
     const reviews = reviewsSource.getSnapshot();
     return {
       birthdayContacts: birthdaySuggestions.contacts.available(),
       birthdaySetup: birthdaySuggestions.setup.available(),
-      frozen: !!state.appConfig?.freeze_since_date,
+      frozen: !!freeze.getSnapshot(),
       notifications: isNotificationSuggestionAvailable(settings, notificationSupported),
       passkey: webAuthnSupported && pending.has(PASSKEY_SETUP_KEY),
       bot: reviews.length > 0
@@ -75,14 +75,14 @@ export function createPendingSuggestionController(options = {}) {
   const update = () => {
     if(disposed) return;
     const reviews = reviewsSource.getSnapshot();
-    const availability = getAvailability();
-    const nextKind = availability.bot ? 'bot' : selectPendingSuggestion(availability);
+    const nextAvailability = getAvailability();
+    const nextKind = nextAvailability.bot ? 'bot' : selectPendingSuggestion(nextAvailability);
     observable.setSnapshot({
       botConnectionReviews: reviews,
       collapsed: sidebarSource.getSnapshot().isSidebarCollapsed,
       kind: nextKind,
       pendingSuggestions: pendingSuggestions(),
-      premiumPurchaseBlocked: !!stateSource.getSnapshot().appConfig?.premium_purchase_blocked
+      premiumPurchaseBlocked: !availability.getSnapshot().premiumPurchase
     });
   };
 
@@ -145,11 +145,8 @@ export function createPendingSuggestionController(options = {}) {
   }
 
   cleanups.push(sidebarSource.subscribe(update));
-  cleanups.push(stateSource.subscribe((_snapshot, change) => {
-    if(!change || !Array.isArray(change.keys) || !change.keys.length || change.keys.includes('appConfig')) {
-      update();
-    }
-  }));
+  cleanups.push(availability.subscribe(update));
+  cleanups.push(freeze.subscribe(update));
   cleanups.push(settingsSource.subscribe((change) => {
     const keys = change?.keys;
     if(!Array.isArray(keys) || !keys.length || keys[0] === 'notifications') {

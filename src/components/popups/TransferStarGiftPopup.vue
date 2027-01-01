@@ -1,6 +1,7 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import Button from '@/vue/common/buttons/Button.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
 import Row from '@/vue/common/layout/Row.vue';
@@ -14,7 +15,7 @@ import StarGiftTransferPreview from '@components/stargifts/StarGiftTransferPrevi
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {numberThousandSplitterForStars} from '@helpers/number/numberThousandSplitter';
 import {formatCurrencyPlain, formatNanoton} from '@helpers/paymentsWrapCurrencyAmount';
-import {useAppConfig} from '@stores/appState';
+import {limitsSource} from '@stores/sessionConfig';
 
 const props = defineProps({
   controller: {type: Object, required: true},
@@ -26,7 +27,7 @@ const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const recipientName = ref('');
 const submitting = ref(false);
-const appConfig = useAppConfig();
+const limitsSnapshot = useObservableSnapshot(limitsSource);
 
 const gift = computed(() => props.popupProps.gift || {});
 const rawGift = computed(() => gift.value.raw);
@@ -69,7 +70,7 @@ const popupText = computed(() => {
     const amount = isTon ?
       t('SuggestedPosts.TONAmount', [formatNanoton(price.amount, 2)]) :
       t('Stars', [numberThousandSplitterForStars(price.amount)]);
-    const after = computeAfterCommission(price.amount, isTon, appConfig);
+    const after = computeAfterCommission(price.amount, isTon, limitsSnapshot.value);
     const amountAfterCommission = isTon ?
       t('SuggestedPosts.TONAmount', [after]) :
       t('Stars', [numberThousandSplitterForStars(after)]);

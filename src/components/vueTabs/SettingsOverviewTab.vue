@@ -24,6 +24,8 @@ import {createSettingsOverviewProfileActions} from '@/vue/settings/settingsOverv
 import {createSettingsOverviewProfileController} from '@/vue/settings/settingsOverviewProfileController';
 import SectionHeader from '@/vue/common/layout/SectionHeader.vue';
 import SearchInput from '@/vue/common/inputs/SearchInput.vue';
+import {availabilitySource} from '@stores/sessionConfig';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import backend, {BACKEND_EVENTS} from '@backend';
 
 const props = defineProps({
@@ -44,7 +46,8 @@ const settingsOverviewActions = createSettingsOverviewActions(settingsOverviewCo
 const settings = shallowRef(settingsAdapter.getSnapshot());
 const languageVersion = ref(0);
 const settingsSearchQuery = ref('');
-const premiumBlocked = ref(false);
+const availability = useObservableSnapshot(availabilitySource);
+const premiumBlocked = computed(() => !availability.value.premiumPurchase);
 const premium = ref(backend.session.peekPremium());
 const authorizations = ref();
 const connectedBot = ref();
@@ -80,10 +83,6 @@ const profileController = createSettingsOverviewProfileController({
   lifecycle,
   peerId: backend.session.peekMyId()
 });
-
-function updatePremiumBlocked(snapshot) {
-  premiumBlocked.value = !!snapshot.appConfig?.premium_purchase_blocked;
-}
 
 function t(key) {
   languageVersion.value;
@@ -187,8 +186,6 @@ settingsAdapter.subscribe(({settings: nextSettings}) => {
 i18nAdapter.subscribe(() => {
   languageVersion.value += 1;
 }, lifecycle);
-updatePremiumBlocked(appStateAdapter.getSnapshot());
-appStateAdapter.subscribe(updatePremiumBlocked, lifecycle);
 subscribeToRootScopeEvent(BACKEND_EVENTS.PREMIUM_TOGGLE, (value) => {
   premium.value = value;
   settingsOverviewController.setPremium(value);

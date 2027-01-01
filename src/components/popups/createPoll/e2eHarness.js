@@ -8,12 +8,11 @@ export function mountCreatePollE2E() {
   launcher.textContent = 'Open poll';
   document.body.append(launcher);
   Object.assign(backend.session, {
-    getAppConfig: async() => ({
-      caption_length_limit_default: 1024,
-      caption_length_limit_premium: 4096,
-      poll_answers_max: 12,
-      poll_close_period_max: 2628000,
-      poll_countries_max: 12
+    getLimits: async() => ({
+      captionLength: 1024,
+      pollAnswers: 12,
+      pollClosePeriod: 2628000,
+      pollCountries: 12
     })
   });
   Object.assign(backend.messages, {

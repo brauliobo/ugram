@@ -1,15 +1,8 @@
-import {
-  MESSAGES_ALBUM_MAX_SIZE,
-  SERVER_IMAGE_MIME_TYPES,
-  SUGGESTED_POST_DEFAULT_STARS_COMMISSION,
-  SUGGESTED_POST_WAIT_FOR_REWARD_HOURS,
-  TOPIC_COLORS
-} from '@backend/constants';
+import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import {buildService} from './helpers';
 
 export function createMemorySessionService(store, _events, context) {
   const connectionStatus = Object.freeze({online: true, status: 'connected'});
-  const appConfig = Object.freeze({});
   const availability = Object.freeze({
     ageVerification: false,
     autoArchive: false,
@@ -21,71 +14,12 @@ export function createMemorySessionService(store, _events, context) {
     primaryEditedDate: false
   });
   const limits = Object.freeze({
-    aiToneExamples:               3,
-    aiTonePromptLength:           1024,
-    aiToneTitleLength:            12,
-    aiTonesSaved:                 5,
-    albumSize:                    MESSAGES_ALBUM_MAX_SIZE,
-    antiSpamMinGroupSize:         0,
-    bioLength:                    70,
-    boostsPerGift:                1,
-    captionLength:                4096,
-    chatlistUpdatePeriod:         3600,
-    chatsPerFolder:               100,
-    checklistItemLength:          255,
-    checklistItems:               10,
-    favoriteStickers:             5,
-    fileSize:                     100 * 1024 * 1024,
-    folderInviteLinks:            3,
-    folders:                      10,
-    giftResaleStarsCommission:    0.85,
-    giftResaleStarsMax:           0,
-    giftResaleStarsMin:           0,
-    giftResaleTonCommission:      0.9,
-    giftResaleTonMax:             0,
-    giftResaleTonMin:             0,
-    giveawayBoostsPerPremium:     1,
-    giveawayCountries:            10,
-    giveawayPeers:                10,
-    giveawayPeriod:               604800,
-    groupEmojiPackLevel:          0,
-    hiddenMembersMinGroupSize:    0,
-    joinedChannels:               500,
-    joinedSharedFolders:          3,
-    messageLength:                4096,
-    noForwardsRequestPeriod:      86400,
-    paidMessageCommission:        0.85,
-    paidPostStars:                10000,
-    paidReactionStars:            2500,
-    passkeys:                     0,
-    photoMimeTypes:               Object.freeze([...SERVER_IMAGE_MIME_TYPES]),
-    pinnedDialogs:                100,
-    pinnedDialogsInFolder:        100,
-    pinnedSavedDialogs:           5,
-    pinnedTopics:                 5,
-    pollAnswers:                  12,
-    pollClosePeriod:              2628000,
-    pollCountries:                12,
-    publicLinks:                  10,
-    quoteLength:                  1024,
-    reactionsPerMessage:          11,
-    ringtoneDuration:             5,
-    ringtoneSize:                 300 * 1024,
-    ringtonesSaved:               100,
-    savedGifs:                    200,
-    similarChannels:              10,
-    starsUsdSellRate:             0,
-    starsUsdWithdrawRate:         0,
-    storiesStealthFuturePeriod:   1500,
-    storiesStealthPastPeriod:     300,
-    subscriptionStars:            2500,
-    suggestedPostRewardHours:     SUGGESTED_POST_WAIT_FOR_REWARD_HOURS,
-    suggestedPostStarsCommission: SUGGESTED_POST_DEFAULT_STARS_COMMISSION / 1000,
-    suggestedPostStarsMax:        100000,
-    suggestedPostStarsMin:        5,
-    supergroupSize:               200000,
-    tonUsdRate:                   0,
-    topicColors:                  TOPIC_COLORS
+    ...DEFAULT_SESSION_LIMITS,
+    fileSize: 100 * 1024 * 1024,
+    folders: 10,
+    joinedSharedFolders: 3,
+    pinnedDialogs: 100,
+    reactionsPerMessage: 11
   });
 
   return buildService('session', context, {
@@ -97,21 +31,17 @@ export function createMemorySessionService(store, _events, context) {
     getAvailability: () => availability,
     getFreeze: () => undefined,
     getServerTimeOffset: () => 0,
-    getAppConfig: () => appConfig,
-    getConfig: () => Object.freeze({}),
     getPrimaryEndpointId: () => 1,
     getLimits: () => limits
   }, {
     peekMyId: () => store.myId,
     peekPremium: () => Boolean(store.users.get(store.myId)?.flags?.premium),
-    peekAppConfig: () => appConfig,
     peekAvailability: () => availability,
     peekExternalLinkAction: () => undefined,
     peekFreeze: () => undefined,
     peekIsTrustedWebPageUrl: () => true,
     peekLimits: () => limits,
     peekConnectionStatus: () => connectionStatus,
-    peekPremiumFeaturesHidden: () => true,
-    peekPremiumPurchaseBlocked: () => true
+    peekPremiumFeaturesHidden: () => true
   });
 }

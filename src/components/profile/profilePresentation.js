@@ -554,11 +554,19 @@ export function getRecommendedBotName(bot, fallbackLabel = '') {
   return name || (bot?.username ? `@${bot.username}` : fallbackLabel);
 }
 
-const TELEGRAM_ABOUT_WHITELISTED_DOMAINS = Object.freeze([
+const TELEGRAM_ABOUT_WHITELISTED_DOMAINS = new Set([
   't.me',
   'telegram.me',
   'telegram.dog'
 ]);
+
+const isTelegramTrustedAboutLink = (url) => {
+  try {
+    return TELEGRAM_ABOUT_WHITELISTED_DOMAINS.has(new URL(url).hostname);
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Mirrors tdesktop's Info::Profile::AboutWithEntities (`info_profile_values.cpp`):
@@ -582,7 +590,7 @@ export function getProfileAboutEntityPolicy(peer) {
     allowHashtags,
     allowBotCommands,
     stripExternalLinks,
-    whitelistedDomains: stripExternalLinks ? TELEGRAM_ABOUT_WHITELISTED_DOMAINS : undefined
+    isTrustedLink: stripExternalLinks ? isTelegramTrustedAboutLink : undefined
   };
 }
 

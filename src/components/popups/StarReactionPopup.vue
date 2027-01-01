@@ -1,13 +1,14 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import ChatSendAs from '@components/chat/sendAs';
 import createIcon from '@components/icon';
 import SessionAvatar from '@components/vueTabs/SessionAvatar.vue';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import {easeOutCircApply} from '@helpers/easing/easeOutCirc';
 import {openPeerProfile} from '@components/chat/userProfileRouting';
-import {useAppState} from '@stores/appState';
+import {limitsSource} from '@stores/sessionConfig';
 import useStars from '@stores/stars';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
@@ -32,8 +33,8 @@ const balance = ref(0);
 let unsubscribeStars;
 let sendAs;
 
-const [appState] = useAppState();
-const maximumStars = computed(() => appState.appConfig?.stars_paid_reaction_amount_max || 2500);
+const limitsSnapshot = useObservableSnapshot(limitsSource);
+const maximumStars = computed(() => limitsSnapshot.value.paidReactionStars);
 const message = computed(() => props.popupProps.message || {});
 const defaultSendAs = computed(() => props.popupProps.defaultSendAs);
 

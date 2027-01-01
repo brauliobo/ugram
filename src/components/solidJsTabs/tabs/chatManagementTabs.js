@@ -264,7 +264,7 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
   title: (p) => p.invite ? 'InviteLinks.Edit' : 'NewLink',
   getComponentModule: () => import('@components/vueTabs/EditChatInviteLinkTab.vue'),
   getComponentProps: async function(payload) {
-    const appConfig = await backend.session.getAppConfig();
+    const limits = await backend.session.getLimits();
     return {
       tab: createTabBridge(this, {
         container: this.container,
@@ -272,8 +272,8 @@ export const AppEditChatInviteLinkTab = scaffoldVueTabEventable({
       }),
       payload,
       config: {
-        starsSubscriptionAmountMax: appConfig.stars_subscription_amount_max,
-        starsUsdSellRateX1000: appConfig.stars_usd_sell_rate_x1000
+        starsSubscriptionAmountMax: limits.subscriptionStars,
+        starsUsdSellRate: limits.starsUsdSellRate
       },
       onFinish: (chatInvite) => this.eventListener.dispatchEvent('finish', chatInvite)
     };

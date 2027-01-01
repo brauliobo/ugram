@@ -1,7 +1,7 @@
 import {IS_PREVIEW} from '@config/debug';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
 import rootScope from '@lib/rootScope';
-import {appStateSource} from '@stores/appStateSource';
+import {availabilitySource as defaultAvailabilitySource} from '@stores/sessionConfig';
 import {foldersSidebarSource} from '@stores/foldersSidebar';
 import {
   useDismissedSuggestions,
@@ -97,17 +97,16 @@ export function createBirthdaySuggestionsController(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || usePendingSuggestions();
   const dismissedSuggestions = options.dismissedSuggestions || useDismissedSuggestions();
   const promoDataLoaded = options.promoDataLoaded || usePromoDataLoaded();
-  const stateSource = options.appStateSource || appStateSource;
+  const availability = options.availabilitySource || defaultAvailabilitySource;
   const sidebarSource = options.foldersSidebarSource || foldersSidebarSource;
   const actions = options.actions || {};
   const resolvePeerTitle = options.getPeerTitle;
-  const initialAppState = stateSource.getSnapshot();
   const observable = createObservableSnapshot({
     collapsed: sidebarSource.getSnapshot().isSidebarCollapsed,
     contactBirthdays: undefined,
     firstName: '',
     loading: false,
-    premiumPurchaseBlocked: !!initialAppState.appConfig?.premium_purchase_blocked,
+    premiumPurchaseBlocked: !availability.getSnapshot().premiumPurchase,
     promoDataLoaded: promoDataLoaded(),
     dismissedSuggestions: dismissedSuggestions(),
     pendingSuggestions: pendingSuggestions()
@@ -250,14 +249,12 @@ export function createBirthdaySuggestionsController(options = {}) {
   }
 
   cleanups.push(sidebarSource.subscribe((snapshot) => update({collapsed: snapshot.isSidebarCollapsed})));
-  cleanups.push(stateSource.subscribe((snapshot, change) => {
-    if(!change || change.keys.includes('appConfig')) {
-      const blocked = !!snapshot.appConfig?.premium_purchase_blocked;
-      const changed = blocked !== observable.getSnapshot().premiumPurchaseBlocked;
-      update({premiumPurchaseBlocked: blocked});
-      if(changed) {
-        void loadContactBirthdays();
-      }
+  cleanups.push(availability.subscribe((snapshot) => {
+    const blocked = !snapshot.premiumPurchase;
+    const changed = blocked !== observable.getSnapshot().premiumPurchaseBlocked;
+    update({premiumPurchaseBlocked: blocked});
+    if(changed) {
+      void loadContactBirthdays();
     }
   }));
   cleanups.push(promoDataLoaded.subscribe((value) => update({promoDataLoaded: value})));

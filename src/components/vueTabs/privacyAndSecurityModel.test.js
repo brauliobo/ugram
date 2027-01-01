@@ -10,11 +10,11 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { describe, expect, it, vi } from 'vitest';
 import { createPrivacyAndSecurityController, describeMessagesPrivacy, describePrivacyRules, getPrivacyRowText, isPremiumFeaturesHidden } from '@components/vueTabs/privacyAndSecurityModel';
 import {mockBackend} from '@/tests/helpers/mockBackend';
-const appConfig = {
-    autoarchive_setting_available: true,
-    premium_purchase_blocked: false,
-    settings_display_passkeys: true,
-    need_age_video_verification: false
+const availability = {
+    autoArchive: true,
+    premiumPurchase: true,
+    passkeys: true,
+    ageVerification: false
 };
 const globalPrivacy = {
     _: 'globalPrivacySettings',
@@ -108,13 +108,13 @@ describe('privacy and security model', () => {
         expect(getPrivacyRowText(row, (key) => key)).toBe('PrivacySettingsController.MyContacts (-1, +1)');
         expect(describeMessagesPrivacy(globalPrivacy, true).langKey).toBe('Privacy.ContactsAndPremium');
         expect(describeMessagesPrivacy(globalPrivacy, false).langKey).toBe('PrivacySettingsController.Everbody');
-        expect(isPremiumFeaturesHidden(Object.assign(Object.assign({}, appConfig), { premium_purchase_blocked: true }), false)).toBe(true);
+        expect(isPremiumFeaturesHidden(Object.assign(Object.assign({}, availability), { premiumPurchase: false }), false)).toBe(true);
     });
     it('loads service data and saves the new-chat and sensitive-content changes through backend services', async() => {
         const { savedGlobalSettings, savedContentSettings } = setupServices();
         const controller = createPrivacyAndSecurityController({
             payload: {
-                appConfig,
+                availability,
                 globalPrivacy,
                 webAuthorizations: []
             },

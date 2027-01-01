@@ -52,10 +52,10 @@ export class AgeVerificationPopup {
   async load() {
     this.popup.setLoading(true);
     try {
-      this.appConfig = await backend.session.getAppConfig();
+      const country = await backend.privacy.getAgeVerificationCountry();
       if(this.destroyed) return;
       this.popup.setBodyProps({
-        country: this.appConfig.verify_age_country,
+        country,
         onError: (error) => this.popup.setError(error),
         onLoadingChange: (loading) => this.popup.setLoading(loading),
         onVerify: () => this.verify()
@@ -67,10 +67,9 @@ export class AgeVerificationPopup {
   }
 
   async verify() {
-    if(!this.appConfig) return false;
-    const username = this.appConfig.verify_age_bot_username || 'TelegramAge';
-    const peer = await backend.usernames.resolve({username});
+    const peer = await backend.privacy.resolveAgeVerificationBot();
     const bot = backend.model.peer.isUser(peer) ? peer : undefined;
+    if(!bot) return false;
     this._switchedToWebApp = true;
     this.destroy();
     (this.options.appImManager || appImManager).openWebApp({

@@ -58,9 +58,8 @@ export default class PopupToggleReadDate extends PopupElement {
     };
 
     const details = map[this.type];
-    const [titles, isPremiumPurchaseBlocked, stickerContainer] = await Promise.all([
+    const [titles, stickerContainer] = await Promise.all([
       Promise.all(new Array(2).fill(0).map(() => wrapPeerTitle({peerId: this.peerId, onlyFirstName: true}))),
-      backend.session.peekPremiumPurchaseBlocked(),
       wrapLocalSticker({
         width: 86,
         height: 86,
@@ -75,6 +74,7 @@ export default class PopupToggleReadDate extends PopupElement {
     ]);
 
     if(this.destroyed) return;
+    const isPremiumPurchaseBlocked = !backend.session.peekAvailability().premiumPurchase;
     this.titles = titles;
     this.isPremiumPurchaseBlocked = isPremiumPurchaseBlocked;
     this.stickerContainer = stickerContainer;

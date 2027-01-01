@@ -77,11 +77,11 @@ vi.mock('@components/chat/sendContextMenu', () => ({
   }
 }));
 
-vi.mock('@stores/appState', async(importOriginal) => {
+vi.mock('@stores/sessionConfig', async(importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    useAppConfig: () => ({freeze_appeal_url: 'https://t.me/spambot'}),
+    useFreeze: () => () => ({appealUrl: 'https://t.me/spambot'}),
     useIsFrozen: () => false
   };
 });
@@ -126,7 +126,7 @@ describe('showForwardPopup runtime mount', () => {
     rootScope.myId = 1001;
     mockBackend({
       session: {
-        getConfig: vi.fn(async() => ({message_length_max: 4096}))
+        getLimits: vi.fn(async() => ({messageLength: 4096}))
       },
       messages: {
         canSendToPeer: vi.fn(async() => true),

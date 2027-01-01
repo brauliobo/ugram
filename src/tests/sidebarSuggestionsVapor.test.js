@@ -177,12 +177,12 @@ describe('Sidebar Left suggestions & accounts limit Pure Vapor migration', () =>
   });
 
   it('mounts FrozenSuggestion via createFrozenSuggestion and reacts to sidebar collapse', async() => {
-    const appStateSource = createSource({appConfig: {freeze_since_date: 123}});
+    const freezeSource = createSource({since: 123});
     const foldersSidebarSource = createSource({isSidebarCollapsed: false});
     const onActivate = vi.fn();
 
     const suggestion = createFrozenSuggestion({
-      appStateSource,
+      freezeSource,
       foldersSidebarSource,
       onActivate
     });

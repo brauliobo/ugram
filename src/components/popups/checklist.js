@@ -13,6 +13,7 @@ function textValue(value) {
 
 export default function showChecklistPopup(options) {
   const {chat, editMessage, focusItemId, appending} = options;
+  const initialLimits = backend.session.peekLimits();
   const popup = createVuePopup({
     className: 'popup-checklist',
     closable: true,
@@ -24,8 +25,8 @@ export default function showChecklistPopup(options) {
       title: textValue(editMessage?.media?.todo?.title),
       tasks: editMessage?.media?.todo?.list?.map((item) => ({id: item.id, title: textValue(item.title), existing: true})) || [],
       focusItemId,
-      maxItems: 10,
-      itemLengthMax: 255,
+      maxItems: initialLimits.checklistItems,
+      itemLengthMax: initialLimits.checklistItemLength,
       allowOthersToMarkAsDone: backend.model.media.isTodoOthersCanComplete(editMessage?.media?.todo),
       allowOthersToAddTasks: backend.model.media.isTodoOthersCanAppend(editMessage?.media?.todo),
       onSubmit: (payload) => submit({popup, chat, editMessage, appending, payload}),
@@ -36,10 +37,10 @@ export default function showChecklistPopup(options) {
     showAvatar: false,
     testId: 'checklist-popup'
   });
-  backend.session.getAppConfig().then((config) => {
+  backend.session.getLimits().then((limits) => {
     popup.setLayoutProps({
-      maxItems: config.todo_items_max ?? 10,
-      itemLengthMax: config.todo_item_length_max ?? 255
+      maxItems: limits.checklistItems,
+      itemLengthMax: limits.checklistItemLength
     });
   });
   popup.show();

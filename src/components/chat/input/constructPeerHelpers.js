@@ -78,8 +78,8 @@ function buildAttachMenuButtons(input) {
       }
       return input.chat && Promise.all([
         input.chat.canGiftPremium(),
-        backend.session.getAppConfig()
-      ]).then(([canGift, {premium_gift_attach_menu_icon}]) => canGift && premium_gift_attach_menu_icon);
+        backend.session.getAvailability()
+      ]).then(([canGift, {premiumGiftAttachMenu}]) => canGift && premiumGiftAttachMenu);
     }
   }, {
     icon: 'poll',

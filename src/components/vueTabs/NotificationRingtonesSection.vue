@@ -161,7 +161,7 @@ function ringtoneMeta(doc) {
 
 onMounted(() => {
   controller = createRingtonesController({
-    getAppConfig: () => backend.session.getAppConfig()
+    getLimits: () => backend.session.getLimits()
   });
   snapshot.value = controller.getSnapshot();
   lifecycle.onDispose(controller.subscribe((nextSnapshot) => {

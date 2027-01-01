@@ -1,11 +1,11 @@
 import FrozenSuggestion from '@components/sidebarLeft/FrozenSuggestion.vue';
 import {mountSidebarVaporComponent} from '@components/sidebarLeft/pendingSuggestion';
-import {appStateSource as defaultAppStateSource} from '@stores/appStateSource';
+import {freezeSource as defaultFreezeSource} from '@stores/sessionConfig';
 
 export default function createFrozenSuggestion(options = {}) {
-  const stateSource = options.appStateSource || defaultAppStateSource;
+  const freeze = options.freezeSource || defaultFreezeSource;
   return {
-    available: () => !!stateSource.getSnapshot().appConfig?.freeze_since_date,
+    available: () => !!freeze.getSnapshot(),
     component: () => mountSidebarVaporComponent(FrozenSuggestion, {
       collapsed: options.collapsed,
       foldersSidebarSource: options.foldersSidebarSource,

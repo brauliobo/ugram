@@ -64,8 +64,7 @@ export class BoostsViaGiftsController {
       durationOption: undefined,
       premiumOptions: [],
       starsOptions: [],
-      rangeValues: [],
-      appConfig: {}
+      rangeValues: []
     };
     this.popup = createVuePopup({
       className: 'popup-boosts',
@@ -88,17 +87,17 @@ export class BoostsViaGiftsController {
   }
 
   async construct() {
-    const [premiumOptions, appConfig, starsOptions] = await Promise.all([
+    const [premiumOptions, limits, starsOptions] = await Promise.all([
       backend.payments.getPremiumGiftCodeOptions(this.peerId),
-      backend.session.getAppConfig(),
+      backend.session.getLimits(),
       backend.payments.getStarsGiveawayOptions()
     ]);
     this.premiumGiftCodeOptions = premiumOptions;
-    this.appConfig = appConfig;
+    this.limits = limits;
     this.starsOptions = starsOptions || [];
-    this.channelsLimit = appConfig.giveaway_add_peers_max ?? 10;
+    this.channelsLimit = limits.giveawayPeers;
     this.subscribersLimit = this.channelsLimit;
-    this.countriesLimit = appConfig.giveaway_countries_max ?? 10;
+    this.countriesLimit = limits.giveawayCountries;
     if(this.prepaidGiveaway) this.snapshot.subscriptionsCount = this.prepaidGiveaway.quantity;
     this.selectStarsOption(this.starsOptions[0]);
     this.rebuild();
@@ -108,7 +107,7 @@ export class BoostsViaGiftsController {
   rebuild() {
     const {stars, subscriptionsCount, starsOption, starsWinner} = this.snapshot;
     const count = stars ? starsWinner?.users || 0 : subscriptionsCount;
-    const boosts = stars ? starsOption?.yearly_boosts || 0 : count * (this.appConfig.giveaway_boosts_per_premium ?? 1);
+    const boosts = stars ? starsOption?.yearly_boosts || 0 : count * this.limits.giveawayBoostsPerPremium;
     const rangeValues = stars ? (starsOption?.winners || []).map((winner) => winner.users) : [1, 3, 5, 7, 10, 25, 50, 100].filter((value) => this.premiumGiftCodeOptions?.some((option) => option.users === value));
     const durationOptions = !stars && !this.prepaidGiveaway ? groupedDurationOptions(this.premiumGiftCodeOptions || [], subscriptionsCount) : [];
     const durationOption = this.snapshot.durationOption || durationOptions[0];
@@ -161,7 +160,7 @@ export class BoostsViaGiftsController {
     const minTimeDate = new Date(now * 1000);
     const minDate = new Date(minTimeDate);
     minDate.setHours(0, 0, 0, 0);
-    const maxDate = new Date((now + (this.appConfig.giveaway_period_max ?? 604800)) * 1000);
+    const maxDate = new Date((now + this.limits.giveawayPeriod) * 1000);
     showDatePickerPopup({
       initDate: new Date(this.snapshot.expiration * 1000),
       withTime: true,
@@ -270,7 +269,7 @@ export class BoostsViaGiftsController {
   async submit() {
     if(this.snapshot.loading) return false;
     const now = tsNow(true);
-    if(!this.snapshot.specific && !isGiveawayUntilDateValid(this.snapshot.expiration, now, this.appConfig.giveaway_period_max ?? 604800)) {
+    if(!this.snapshot.specific && !isGiveawayUntilDateValid(this.snapshot.expiration, now, this.limits.giveawayPeriod)) {
       this.update({error: this.t('BoostsViaGifts.InvalidEndDate')});
       return false;
     }

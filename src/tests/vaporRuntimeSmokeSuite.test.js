@@ -191,11 +191,11 @@ vi.mock('@stores/stars', () => ({
   }
 }));
 
-vi.mock('@stores/appState', async(importOriginal) => {
+vi.mock('@stores/sessionConfig', async(importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    useAppConfig: () => ({freeze_appeal_url: 'https://t.me/spambot'}),
+    useFreeze: () => () => ({appealUrl: 'https://t.me/spambot'}),
     useIsFrozen: () => false
   };
 });
@@ -851,7 +851,7 @@ describe('Vapor runtime mount & warning-free smoke suite', () => {
         },
         popupProps: {
           peerId: -100999,
-          appConfig: {boosts_per_sent_gift: 3},
+          limits: {boostsPerGift: 3},
           myBoosts: {
             my_boosts: [
               {

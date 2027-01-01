@@ -18,7 +18,7 @@ export default class PopupSellStarGift {
       layoutProps: {
         gift: this.gift,
         allowUnlist: this.allowUnlist,
-        appConfig: {},
+        limits: backend.session.peekLimits(),
         floorPrice: undefined,
         onFinish: (result) => {
           if(this.finished) return;
@@ -41,15 +41,15 @@ export default class PopupSellStarGift {
   }
 
   async construct() {
-    const [appConfig, floorPrice] = await Promise.all([
-      backend.session.getAppConfig(),
+    const [limits, floorPrice] = await Promise.all([
+      backend.session.getLimits(),
       backend.payments.getFloorPrice(this.gift.raw.title)
     ]);
     if(this.destroyed || this.popup.destroyed) return;
     this.popup.setLayoutProps({
       gift: this.gift,
       allowUnlist: this.allowUnlist,
-      appConfig,
+      limits,
       floorPrice,
       onFinish: (result) => {
         if(this.finished) return;

@@ -10,11 +10,14 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 import { mountVue } from '@/vue';
 import PrivacyAndSecurityTab from '@components/vueTabs/PrivacyAndSecurityTab.vue';
 import { patchE2eBackend } from '@/vue/settings/e2eBackendPatch';
-const appConfig = {
-    autoarchive_setting_available: true,
-    premium_purchase_blocked: false,
-    settings_display_passkeys: true,
-    need_age_video_verification: false
+const availability = {
+    autoArchive: true,
+    premiumPurchase: true,
+    passkeys: true,
+    ageVerification: false
+};
+const limits = {
+    passkeys: 5
 };
 const globalPrivacy = {
     _: 'globalPrivacySettings',
@@ -172,7 +175,8 @@ export function mountPrivacyAndSecurityE2E() {
         }
     };
     const payload = {
-        appConfig,
+        availability,
+        limits,
         globalPrivacy,
         webAuthorizations: [{_: 'webAuthorization', hash: 1}]
     };

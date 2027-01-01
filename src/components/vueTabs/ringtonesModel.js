@@ -1,10 +1,11 @@
 import formatBytesPure from '@helpers/formatBytesPure';
 import backend from '@backend';
+import {DEFAULT_SESSION_LIMITS} from '@backend/constants';
 import {NotificationSoundKind} from '@backend/model';
 
-export const DEFAULT_RINGTONE_MAX_DURATION = 5;
-export const DEFAULT_RINGTONE_MAX_SIZE = 300 * 1024;
-export const DEFAULT_RINGTONE_MAX_COUNT = 100;
+export const DEFAULT_RINGTONE_MAX_DURATION = DEFAULT_SESSION_LIMITS.ringtoneDuration;
+export const DEFAULT_RINGTONE_MAX_SIZE = DEFAULT_SESSION_LIMITS.ringtoneSize;
+export const DEFAULT_RINGTONE_MAX_COUNT = DEFAULT_SESSION_LIMITS.ringtonesSaved;
 
 export const ALLOWED_RINGTONE_MIME_TYPES = new Set([
   'audio/mpeg',
@@ -30,10 +31,10 @@ export const ALLOWED_RINGTONE_EXTENSIONS = new Set([
   'flac'
 ]);
 
-export function getRingtoneLimits(appConfig) {
-  const maxDuration = Number(appConfig?.ringtone_duration_max);
-  const maxSize = Number(appConfig?.ringtone_size_max);
-  const maxCount = Number(appConfig?.ringtone_saved_count_max);
+export function getRingtoneLimits(limits) {
+  const maxDuration = Number(limits?.ringtoneDuration);
+  const maxSize = Number(limits?.ringtoneSize);
+  const maxCount = Number(limits?.ringtonesSaved);
   return {
     maxDuration: Number.isFinite(maxDuration) && maxDuration > 0 ? maxDuration : DEFAULT_RINGTONE_MAX_DURATION,
     maxSize: Number.isFinite(maxSize) && maxSize > 0 ? maxSize : DEFAULT_RINGTONE_MAX_SIZE,
@@ -276,13 +277,13 @@ export function createRingtonesController(options) {
         emit();
       }
       try {
-        const [appConfig, result] = await Promise.all([
-          options.getAppConfig ? Promise.resolve(options.getAppConfig()).catch(() => undefined) : Promise.resolve(undefined),
+        const [nextLimits, result] = await Promise.all([
+          options.getLimits ? Promise.resolve(options.getLimits()) : Promise.resolve(undefined),
           backend.account.getSavedRingtones(overwrite)
         ]);
         if(disposed) return;
-        if(appConfig) {
-          limits = getRingtoneLimits(appConfig);
+        if(nextLimits) {
+          limits = getRingtoneLimits(nextLimits);
         }
         if(backend.model.notification.isSavedRingtones(result) && Array.isArray(result.ringtones)) {
           ringtones = result.ringtones.slice();

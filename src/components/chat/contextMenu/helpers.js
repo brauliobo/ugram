@@ -325,7 +325,7 @@ export async function getPollTextWithEntities(ctx, message) {
 }
 
 export async function getMessageLanguage(ctx) {
-  if(ctx.chat.appConfig.freeze_since_date || ctx.selectedMessages || !ctx.message) {
+  if(backend.session.peekFreeze() || ctx.selectedMessages || !ctx.message) {
     return;
   }
   if(backend.model.message.isRegular(ctx.message) && backend.model.media.kind(ctx.message.media) === MediaKind.POLL) {

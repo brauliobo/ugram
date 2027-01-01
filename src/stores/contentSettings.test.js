@@ -1,20 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {describe, expect, it, vi} from 'vitest';
+import {BACKEND_EVENTS} from '@backend';
 import {createContentSettingsStore} from './contentSettings';
 
 const createHarness = (initialState = {}) => {
   const listeners = new Map();
   const state = {
-    appConfig: {},
     ...initialState
   };
-  const applyRestrictionReasons = vi.fn();
+  let availability = initialState.availability || {};
   const getContentSettings = vi.fn();
   const store = createContentSettingsStore({
     getState: () => state,
+    getAvailability: () => availability,
     getContentSettings,
-    applyRestrictionReasons,
     subscribeToEvent(event, listener) {
       listeners.set(event, listener);
       return () => listeners.delete(event);
@@ -24,8 +24,10 @@ const createHarness = (initialState = {}) => {
   return {
     state,
     store,
+    setAvailability(next) {
+      availability = next;
+    },
     getContentSettings,
-    applyRestrictionReasons,
     dispatch(event, payload) {
       return listeners.get(event)?.(payload);
     },
@@ -50,6 +52,7 @@ describe('content settings store', () => {
     const harness = createHarness({
       accountContentSettings: {
         value: {
+          _: 'account.contentSettings',
           pFlags: {
             sensitive_enabled: true,
             sensitive_can_change: true
@@ -57,9 +60,8 @@ describe('content settings store', () => {
         }
       },
       ageVerification: {date: '2026-08-24'},
-      appConfig: {
-        ignore_restriction_reasons: ['sensitive'],
-        need_age_video_verification: true
+      availability: {
+        ageVerification: true
       }
     });
 
@@ -67,15 +69,12 @@ describe('content settings store', () => {
     expect(harness.store.sensitiveCanChange()).toBe(true);
     expect(harness.store.needAgeVerification()).toBe(true);
     expect(harness.store.ageVerified()).toBe(true);
-    expect(harness.store.ignoreRestrictionReasons()).toEqual(['sensitive']);
     expect(harness.store.sensitiveEnabled.getSnapshot()).toBe(true);
-    expect(harness.applyRestrictionReasons).toHaveBeenCalledOnce();
-    expect(harness.applyRestrictionReasons).toHaveBeenCalledWith(['sensitive']);
 
     harness.store.dispose();
   });
 
-  it('applies app config before its asynchronous content refresh', async() => {
+  it('applies availability before its asynchronous content refresh', async() => {
     const harness = createHarness();
     const nextContentSettings = deferred();
     const updates = [];
@@ -83,18 +82,16 @@ describe('content settings store', () => {
     harness.store.needAgeVerification.subscribe((value) => updates.push(['age-required', value]));
     harness.store.sensitiveCanChange.subscribe((value) => updates.push(['can-change', value]));
 
-    harness.dispatch('app_config', {
-      ignore_restriction_reasons: ['copyright'],
-      need_age_video_verification: true
-    });
+    harness.setAvailability({ageVerification: true});
+    harness.dispatch(BACKEND_EVENTS.SESSION_CONFIG_UPDATE);
 
     expect(harness.store.needAgeVerification()).toBe(true);
     expect(harness.store.sensitiveCanChange()).toBe(false);
-    expect(harness.applyRestrictionReasons).toHaveBeenLastCalledWith(['copyright']);
     expect(updates).toEqual([['age-required', true]]);
 
     harness.state.ageVerification = {date: '2026-08-24'};
     nextContentSettings.resolve({
+      _: 'account.contentSettings',
       pFlags: {
         sensitive_enabled: true,
         sensitive_can_change: true
@@ -125,16 +122,16 @@ describe('content settings store', () => {
 
     const firstRefresh = harness.store.refresh();
     const secondRefresh = harness.store.refresh();
-    second.resolve({pFlags: {sensitive_enabled: true}});
+    second.resolve({_: 'account.contentSettings', pFlags: {sensitive_enabled: true}});
     await expect(secondRefresh).resolves.toBe(true);
-    first.resolve({pFlags: {sensitive_enabled: false}});
+    first.resolve({_: 'account.contentSettings', pFlags: {sensitive_enabled: false}});
     await expect(firstRefresh).resolves.toBe(false);
 
     expect(harness.store.sensitiveEnabled()).toBe(true);
     expect(enabledUpdates).toEqual([true]);
 
-    harness.getContentSettings.mockResolvedValue({pFlags: {sensitive_enabled: true}});
-    harness.dispatch('app_config', {});
+    harness.getContentSettings.mockResolvedValue({_: 'account.contentSettings', pFlags: {sensitive_enabled: true}});
+    harness.dispatch(BACKEND_EVENTS.SESSION_CONFIG_UPDATE);
     await flushPromises();
     expect(enabledUpdates).toEqual([true]);
 
@@ -145,20 +142,20 @@ describe('content settings store', () => {
     const harness = createHarness();
     const refresh = deferred();
     harness.getContentSettings.mockReturnValue(refresh.promise);
-    harness.state.appConfig = {need_age_video_verification: true};
+    harness.setAvailability({ageVerification: true});
 
-    expect(harness.dispatch('user_auth')).toBeUndefined();
+    expect(harness.dispatch(BACKEND_EVENTS.USER_AUTH)).toBeUndefined();
     expect(harness.getContentSettings).toHaveBeenCalledOnce();
     expect(harness.store.sensitiveEnabled()).toBe(false);
 
-    refresh.resolve({pFlags: {sensitive_enabled: true}});
+    refresh.resolve({_: 'account.contentSettings', pFlags: {sensitive_enabled: true}});
     await flushPromises();
     expect(harness.store.sensitiveEnabled()).toBe(true);
     expect(harness.store.needAgeVerification()).toBe(true);
 
     harness.store.dispose();
-    expect(harness.hasListener('app_config')).toBe(false);
-    expect(harness.hasListener('user_auth')).toBe(false);
+    expect(harness.hasListener(BACKEND_EVENTS.SESSION_CONFIG_UPDATE)).toBe(false);
+    expect(harness.hasListener(BACKEND_EVENTS.USER_AUTH)).toBe(false);
   });
 
   it('has no Solid or Vue ownership at the neutral boundary', () => {

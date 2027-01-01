@@ -149,10 +149,12 @@ export const openAndBackgroundMethods = {
     return this.setInnerPeer(Object.assign({}, options, {peerId}));
   },
 
-  openPremiumBot() {
-    return backend.session.getAppConfig().then((appConfig) => {
-      return this.openUsername({userName: appConfig.premium_bot_username});
-    });
+  async openPremiumBot() {
+    const peer = await backend.payments.getPremiumBot();
+    if(!peer) {
+      return;
+    }
+    return this.op({peer});
   },
 
   openUsername(options) {
@@ -295,8 +297,10 @@ export const openAndBackgroundMethods = {
   },
 
   async initGifting() {
-    const appConfig = await backend.session.getAppConfig();
-    const user = await backend.usernames.resolve({username: appConfig.premium_bot_username});
+    const user = await backend.payments.getPremiumBot();
+    if(!user) {
+      return;
+    }
     const peerId = user.id.toPeerId(false);
     backend.messages.sendText({peerId, text: '/gift'});
     this.setInnerPeer({peerId});

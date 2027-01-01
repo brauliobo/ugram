@@ -2,14 +2,14 @@ import {mountVueRegion} from '@/vue';
 import PopupElement from '@components/popups';
 import FrozenPopup from '@components/popups/FrozenPopup.vue';
 import appImManager from '@lib/appImManager';
-import {useAppConfig} from '@stores/appState';
+import {useFreeze} from '@stores/sessionConfig';
 
 const TEST = false;
 
 export default function showFrozenPopup() {
-  const appConfig = useAppConfig();
-  const url = TEST ? 'https://t.me/telegram' : appConfig.freeze_appeal_url;
-  const untilDate = TEST ? Date.now() + 86400e3 : appConfig.freeze_until_date * 1000;
+  const freeze = useFreeze()();
+  const url = TEST ? 'https://t.me/telegram' : freeze?.appealUrl;
+  const untilDate = TEST ? Date.now() + 86400e3 : (freeze?.until || 0) * 1000;
   const username = (url || '').split('/').pop();
   const onAppeal = () => {
     appImManager.openUrl(url);

@@ -21,7 +21,6 @@ import backend from '@backend';
 
 const props = defineProps({
   chatId: {type: [String, Number], required: true},
-  getAppConfig: {type: Function, required: false},
   handleChannelsTooMuch: {type: Function, required: false},
   navigation: {type: Object, required: false},
   openAddMembers: {type: Function, required: false},

@@ -45,7 +45,7 @@ export function mountChatMembersE2E() {
       }
     },
     session: {
-      getAppConfig: async() => ({hidden_members_group_size_min: 200})
+      getLimits: async() => ({hiddenMembersMinGroupSize: 200})
     }
   });
   const fixture = createE2eTab(host, state);
@@ -54,7 +54,6 @@ export function mountChatMembersE2E() {
     target: fixture.target,
     props: {
       chatId: 42,
-      getAppConfig: async() => ({hidden_members_group_size_min: 200}),
       handleChannelsTooMuch: (getPromise) => getPromise(),
       navigation: {
         openPeer: (peerId) => state.openedPeers.push(peerId),

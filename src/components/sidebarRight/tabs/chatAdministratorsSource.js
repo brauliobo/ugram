@@ -9,14 +9,14 @@ export default async function createChatAdministratorsSource(options) {
         var _a;
         const { tab, chatId, middleware } = options;
         const peerId = chatId.toPeerId(true);
-        const [chat, isBroadcast, chatFull, appConfig] = await Promise.all([
+        const [chat, isBroadcast, chatFull, limits] = await Promise.all([
             backend.chats.getChat(chatId),
             backend.chats.isBroadcast(chatId),
             backend.profile.getFull({peerId}),
-            backend.session.getAppConfig()
+            backend.session.getLimits()
         ]);
         const canSeeAntiSpam = !isBroadcast &&
-            backend.model.peer.reportedParticipantsCount(chat) >= appConfig.telegram_antispam_group_size_min;
+            backend.model.peer.reportedParticipantsCount(chat) >= limits.antiSpamMinGroupSize;
         return {
             canAddAdmins: backend.model.peer.hasRights(chat, ChatRight.ADD_ADMINS),
             antiSpam: canSeeAntiSpam ? {

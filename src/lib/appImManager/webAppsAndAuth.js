@@ -22,7 +22,7 @@ import {useAppState} from '@stores/appState';
 import {openWebAppInAppBrowser, openGameInAppBrowser} from '@components/browser';
 import IS_WEB_APP_BROWSER_SUPPORTED from '@environment/webAppBrowserSupport';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
-import backend, {BACKEND_EVENTS} from '@backend';
+import backend from '@backend';
 import {UrlAuthResultKind} from '@backend/model';
 
 export const webAppsAndAuthMethods = {
@@ -386,36 +386,19 @@ export const webAppsAndAuthMethods = {
   },
 
   handleAutologinDomains() {
-    let appConfig, config;
-    backend.events.on(BACKEND_EVENTS.APP_CONFIG, (_appConfig) => appConfig = _appConfig);
-    backend.events.on(BACKEND_EVENTS.CONFIG, (_config) => config = _config);
-    backend.session.getAppConfig().then((_appConfig) => appConfig = _appConfig);
-    backend.session.getConfig().then((_config) => config = _config);
     const onAuthAnchorClick = (element) => {
-      if(!appConfig) {
+      const action = backend.session.peekExternalLinkAction(element.href);
+      if(!action) {
         return;
       }
-      // element.href can be an unparseable value (e.g. in-page fragment links render as `https://#anchor`),
-      // in which case it's certainly not an autologin/url_auth domain — bail instead of throwing.
-      let url;
-      try {
-        url = new URL(element.href);
-      } catch{
-        return;
-      }
-      if(appConfig.url_auth_domains?.includes(url.hostname)) {
+      if(action.kind === 'url_auth') {
         this.handleUrlAuth({url: element.href});
         cancelEvent();
         return;
       }
-      const autologinToken = config.autologin_token;
-      if(!autologinToken || !appConfig.autologin_domains) {
-        return;
-      }
-      const originalUrl = element.dataset.originalUrl ?? (element.dataset.originalUrl = element.href);
-      if(appConfig.autologin_domains.includes(url.hostname)) {
-        url.searchParams.set('autologin_token', autologinToken);
-        element.href = url.toString();
+      if(action.kind === 'autologin') {
+        const originalUrl = element.dataset.originalUrl ?? (element.dataset.originalUrl = element.href);
+        element.href = action.url;
         setTimeout(() => {
           element.href = originalUrl;
           delete element.dataset.originalUrl;

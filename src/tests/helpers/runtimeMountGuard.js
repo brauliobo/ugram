@@ -189,13 +189,13 @@ export function createRuntimeMountGuard(options = {}) {
 export function createMockRootScopeManagers(overrides = {}) {
   const defaults = {
     apiManager: {
-      getConfig: vi.fn(async() => ({message_length_max: 4096})),
-      getAppConfig: vi.fn(async() => ({
-        ton_usd_rate: 5.5,
-        boosts_per_sent_gift: 3,
-        freeze_appeal_url: 'https://t.me/spambot'
+      getLimits: vi.fn(async() => ({
+        boostsPerGift: 3,
+        messageLength: 4096,
+        tonUsdRate: 5.5
       })),
-      getLimit: vi.fn(async() => 10)
+      getFreeze: vi.fn(async() => ({appealUrl: 'https://t.me/spambot'})),
+      getAvailability: vi.fn(async() => ({}))
     },
     dialogsStorage: {
       getDialogs: vi.fn(async({filterId, query} = {}) => {

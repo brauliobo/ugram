@@ -7,9 +7,7 @@ import {
 export const sessionBindings = Object.freeze({
   attachUpdates: ['apiUpdatesManager', 'attach'],
   forceReconnect: ['networkerFactory', 'forceReconnectTimeout'],
-  getAppConfig: ['apiManager', 'getAppConfig'],
   getAvailability: ['apiManager', 'getAvailability'],
-  getConfig: ['apiManager', 'getConfig'],
   getConnectionStatus: ['rootScope', 'getConnectionStatus'],
   getFreeze: ['apiManager', 'getFreeze'],
   getLimits: ['apiManager', 'getLimits'],
@@ -33,7 +31,6 @@ export function createSessionService(context) {
   return Object.assign(service, {
     hasAnyAccountPremium: () =>
       requireTelegramProxy('session.hasAnyAccountPremium').hasSomeonePremium(),
-    peekAppConfig: (overwrite) => requireTelegramProxy('session.peekAppConfig').getAppConfig(overwrite),
     peekAvailability: () => requireTelegramProxy('session.peekAvailability').peekAvailability(),
     peekConnectionStatus: () => requireTelegramRootScope('session.peekConnectionStatus').connectionStatus,
     peekExternalLinkAction: (url) => requireTelegramProxy('session.peekExternalLinkAction').peekExternalLinkAction(url),
@@ -42,8 +39,6 @@ export function createSessionService(context) {
     peekLimits: (options) => requireTelegramProxy('session.peekLimits').peekLimits(options),
     peekPremiumFeaturesHidden: () =>
       requireTelegramProxy('session.peekPremiumFeaturesHidden').isPremiumFeaturesHidden(),
-    peekPremiumPurchaseBlocked: () =>
-      requireTelegramProxy('session.peekPremiumPurchaseBlocked').isPremiumPurchaseBlocked(),
     peekMyId: () => requireTelegramRootScope('session.peekMyId').myId,
     peekPremium: () => requireTelegramRootScope('session.peekPremium').premium
   });

@@ -36,13 +36,14 @@ export default class PopupBoost extends PopupPeer {
     }
     async construct() {
         
-            let [boostsStatus, myBoosts, appConfig, isPremiumPurchaseBlocked, peer] = await Promise.all([
+            let [boostsStatus, myBoosts, limits, availability, peer] = await Promise.all([
                 backend.payments.getBoostsStatus(this.peerId).catch(() => undefined),
                 backend.payments.getMyBoosts(),
-                backend.session.getAppConfig(),
-                backend.session.peekPremiumPurchaseBlocked(),
+                backend.session.getLimits(),
+                backend.session.getAvailability(),
                 backend.peers.get(this.peerId)
             ]);
+            const isPremiumPurchaseBlocked = !availability.premiumPurchase;
             const isBroadcast = backend.model.peer.isBroadcastChannel(peer);
             if (!boostsStatus) {
                 toastNew({ langPackKey: 'CantBoostChat' });
@@ -224,7 +225,7 @@ export default class PopupBoost extends PopupPeer {
                             descriptionLangKey: 'Boost.GetMoreBoosts',
                             descriptionLangArgs: [
                                 await wrapPeerTitle({ peerId: this.peerId }),
-                                (_a = appConfig.boosts_per_sent_gift) !== null && _a !== void 0 ? _a : 1
+                                limits.boostsPerGift
                             ],
                             button: {
                                 langKey: 'GiftPremium'
@@ -237,7 +238,7 @@ export default class PopupBoost extends PopupPeer {
                     }
                     else if (!availableBoost) {
                         this.hide();
-                        PopupElement.createPopup(PopupReassignBoost, this.peerId, myBoosts, appConfig);
+                        PopupElement.createPopup(PopupReassignBoost, this.peerId, myBoosts, limits);
                         return;
                     } /*  else if(hasMyBoost) {
                       type = 'BOOST_NOT_MODIFIED';

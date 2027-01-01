@@ -26,11 +26,11 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
   let unsubscribeSources = [];
 
   const areTranslationsAvailable = (manual = false) => {
-    const appConfig = sources.getAppConfig();
-    if(appConfig?.freeze_since_date) {
+    if(sources.getFreeze()) {
       return false;
     }
-    return (manual ? appConfig?.translations_manual_enabled : appConfig?.translations_auto_enabled) === 'enabled';
+    const availability = sources.getAvailability();
+    return Boolean(manual ? availability?.manualTranslate : availability?.autoTranslate);
   };
   const canTranslate = (manual = false) => {
     if(!areTranslationsAvailable(manual)) {
@@ -80,7 +80,7 @@ export function createPeerTranslationController(peerId, sources = createDefaultS
     }
     started = true;
     unsubscribeSources = [
-      sources.subscribeAppState(refresh),
+      sources.subscribeSessionConfig(refresh),
       sources.subscribeFullPeer(peerId, refresh),
       sources.subscribeLanguage(refresh),
       sources.subscribePeer((updatedPeerId) => {

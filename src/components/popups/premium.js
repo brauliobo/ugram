@@ -112,18 +112,17 @@ export default class PopupPremium extends PopupElement {
     async initTabs() {
         
             var _a, _b;
-            const [premiumPromo, appConfig] = await Promise.all([
+            const [premiumPromo, promoOrder] = await Promise.all([
                 backend.payments.getPremiumPromo(),
-                backend.session.getAppConfig()
+                backend.payments.getPremiumPromoOrder()
             ]);
-            const order = this.filterOrder(premiumPromo, appConfig.premium_promo_order);
+            const order = this.filterOrder(premiumPromo, promoOrder);
             const isPremiumActive = backend.session.peekPremium();
             this.props = {
                 order,
                 features: await this.createFeatures(premiumPromo, order),
                 premiumPromo,
                 middleware: this.middlewareHelper.get(),
-                appConfig,
                 isPremiumActive,
                 gift: this.gift,
                 peerId: this.peerId || ((_a = this.stack) === null || _a === void 0 ? void 0 : _a.peerId),

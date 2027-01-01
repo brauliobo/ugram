@@ -8,10 +8,10 @@ import '@components/popups/chatlistInvite.scss';
 import '@components/popups/forward.scss';
 
 export default class PopupReassignBoost {
-  constructor(peerId, myBoosts, appConfig) {
+  constructor(peerId, myBoosts, limits) {
     this.peerId = peerId;
     this.myBoosts = myBoosts;
-    this.appConfig = appConfig;
+    this.limits = limits;
     this.popup = createVuePopup({
       className: 'popup-forward popup-chatlist-invite popup-boost',
       closable: true,
@@ -19,7 +19,7 @@ export default class PopupReassignBoost {
       layoutProps: {
         peerId,
         myBoosts,
-        appConfig
+        limits
       },
       mode: VueRegionMode.PURE_VAPOR,
       overlayClosable: true,

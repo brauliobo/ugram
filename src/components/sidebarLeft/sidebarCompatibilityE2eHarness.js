@@ -38,7 +38,8 @@ export function mountSidebarCompatibilityE2E() {
   host.append(pendingTarget, authorizationTarget);
   document.body.append(host);
 
-  const appStateSource = createSource({appConfig: {freeze_since_date: 1}});
+  const availabilitySource = createSource({premiumPurchase: true});
+  const freezeSource = createSource({since: 1});
   const appSettingsSource = {
     get: () => ({notifications: {suggested: true}}),
     subscribe: () => () => {}
@@ -57,7 +58,8 @@ export function mountSidebarCompatibilityE2E() {
       showFrozenPopup: () => state.frozenActivations++
     },
     appSettingsSource,
-    appStateSource,
+    availabilitySource,
+    freezeSource,
     birthdaySuggestions,
     botConnectionReviewsSource,
     createEmailSetupSuggestion: () => () => {},
@@ -111,7 +113,7 @@ export function mountSidebarCompatibilityE2E() {
     },
     setAuthorizations: authorizationsSource.set,
     setCollapsed: (collapsed) => foldersSidebarSource.set({isSidebarCollapsed: collapsed}),
-    setFrozen: (frozen) => appStateSource.set({appConfig: frozen ? {freeze_since_date: 1} : {}})
+    setFrozen: (frozen) => freezeSource.set(frozen ? {since: 1} : undefined)
   });
   return state;
 }

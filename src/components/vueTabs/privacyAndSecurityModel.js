@@ -26,8 +26,8 @@ const LOADING_ROW = {
     disallowCount: 0,
     allowCount: 0
 };
-export function isPremiumFeaturesHidden(appConfig, premium) {
-    return !!appConfig.premium_purchase_blocked && !premium;
+export function isPremiumFeaturesHidden(availability, premium) {
+    return !availability?.premiumPurchase && !premium;
 }
 export function describePrivacyRules(rules) {
     const details = backend.model.privacy.rulesDetails(rules);
@@ -70,8 +70,8 @@ export function getPrivacyRowText(row, t) {
 }
 export async function loadPrivacyAndSecurityData(payload) {
         var _a, _b;
-        const [appConfig, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = await Promise.all([
-            Promise.resolve(payload.appConfig),
+        const [availability, globalPrivacy, webAuthorizations, blocked, passwordState, appState, autoDeletePeriod, contentSettings] = await Promise.all([
+            Promise.resolve(payload.availability),
             Promise.resolve(payload.globalPrivacy),
             Promise.resolve(payload.webAuthorizations),
             backend.users.getBlocked(),
@@ -81,7 +81,7 @@ export async function loadPrivacyAndSecurityData(payload) {
             backend.privacy.getContentSettings()
         ]);
         return {
-            appConfig,
+            availability,
             globalPrivacy,
             webAuthorizations,
             blockedPeerIds: blocked.peerIds,
@@ -163,7 +163,7 @@ export function createPrivacyAndSecurityController(options) {
             update({
                 loading: false,
                 loaded: true,
-                appConfig: data.appConfig,
+                availability: data.availability,
                 globalPrivacy: data.globalPrivacy,
                 webAuthorizations: data.webAuthorizations,
                 blockedPeerIds: data.blockedPeerIds,
@@ -171,14 +171,14 @@ export function createPrivacyAndSecurityController(options) {
                 passwordState: data.passwordState,
                 passcodeEnabled: data.passcodeEnabled,
                 autoDeletePeriod: data.autoDeletePeriod,
-                privacyCaption: isPremiumFeaturesHidden(data.appConfig, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
-                newChatsVisible: premium || !!data.appConfig.autoarchive_setting_available,
+                privacyCaption: isPremiumFeaturesHidden(data.availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
+                newChatsVisible: premium || !!data.availability?.autoArchive,
                 newChatsEnabled: initialNewChatsEnabled,
                 sensitiveVisible: backend.model.privacy.canChangeSensitive(data.contentSettings),
                 sensitiveEnabled: backend.model.privacy.isSensitiveEnabled(data.contentSettings),
                 sensitiveCanChange: backend.model.privacy.canChangeSensitive(data.contentSettings),
                 ageVerified: data.ageVerified,
-                needAgeVerification: !!data.appConfig.need_age_video_verification
+                needAgeVerification: !!data.availability?.ageVerification
             });
             await refreshPrivacyRows();
         }).catch(() => {
@@ -254,10 +254,10 @@ export function createPrivacyAndSecurityController(options) {
         },
         setPremium(value) {
             premium = value;
-            if (snapshot.appConfig) {
+            if (snapshot.availability) {
                 update({
-                    privacyCaption: isPremiumFeaturesHidden(snapshot.appConfig, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
-                    newChatsVisible: premium || !!snapshot.appConfig.autoarchive_setting_available
+                    privacyCaption: isPremiumFeaturesHidden(snapshot.availability, premium) ? 'GroupsAndChannelsHelp' : 'Privacy.MessagesCaption',
+                    newChatsVisible: premium || !!snapshot.availability.autoArchive
                 });
                 updateGlobalPrivacyRow();
             }

@@ -4,8 +4,7 @@ import {readChatChromeSnapshot, subscribeChatChrome} from './chatChrome';
 describe('chat chrome snapshot', () => {
   it('reads peer flags, mute and ttl from local snapshots only', () => {
     const snapshot = readChatChromeSnapshot(11, {
-      getAppConfig: () => ({freeze_since_date: 0}),
-      getDialog: () => ({notify_settings: {_: 'peerNotifySettings', silent: true}, ttl_period: 3600}),
+      getDialog: () => ({_: 'dialog', notify_settings: {_: 'peerNotifySettings', silent: true}, ttl_period: 3600}),
       getFullPeer: () => ({_: 'userFull', about: 'bio'}),
       getPeer: () => ({_: 'user', first_name: 'Ada', id: 11, pFlags: {}}),
       getPeerSettings: () => ({_: 'peerSettings', pFlags: {}}),

@@ -1,5 +1,4 @@
 import {
-  DEFAULT_MAX_STARS,
   SuggestPostController,
   normalizeInitialTimestamp,
   normalizeStarsInput
@@ -8,28 +7,28 @@ import {
 describe('suggest-post popup model', () => {
   it('normalizes limits and rejects stale initial publishing times', () => {
     expect(normalizeStarsInput('12x34', 1000)).toBe('1000');
-    expect(normalizeStarsInput('', DEFAULT_MAX_STARS)).toBe('');
+    expect(normalizeStarsInput('', 100000)).toBe('');
     expect(normalizeInitialTimestamp(1060, 1_000_000)).toBeUndefined();
     expect(normalizeInitialTimestamp(1061, 1_000_000)).toBe(1061);
   });
 
-  it('tracks app-config validation and emits the unchanged public payload', () => {
-    let updateConfig;
+  it('tracks session-limits validation and emits the unchanged public payload', () => {
+    let updateLimits;
     const onFinish = vi.fn();
     const controller = new SuggestPostController({
-      getAppConfig: () => ({
-        stars_suggested_post_amount_min: 5,
-        stars_suggested_post_amount_max: 100,
-        stars_suggested_post_commission_permille: 700,
-        stars_usd_withdraw_rate_x1000: 1300
+      getLimits: () => ({
+        suggestedPostStarsMin: 5,
+        suggestedPostStarsMax: 100,
+        suggestedPostStarsCommission: 0.7,
+        starsUsdWithdrawRate: 0.013
       }),
       initialStars: 4,
       initialTimestamp: 2000,
       now: () => 1_000_000,
       onFinish,
       showDatePicker: vi.fn(),
-      subscribeAppConfig: (listener) => {
-        updateConfig = listener;
+      subscribeLimits: (listener) => {
+        updateLimits = listener;
         return vi.fn();
       }
     });
@@ -45,9 +44,9 @@ describe('suggest-post popup model', () => {
     expect(controller.finish()).toBe(true);
     expect(onFinish).toHaveBeenCalledWith({stars: 25, timestamp: 2000});
 
-    updateConfig({
-      stars_suggested_post_amount_min: 30,
-      stars_suggested_post_amount_max: 20
+    updateLimits({
+      suggestedPostStarsMin: 30,
+      suggestedPostStarsMax: 20
     });
     expect(controller.getSnapshot()).toMatchObject({
       hasErrors: true,
@@ -60,6 +59,12 @@ describe('suggest-post popup model', () => {
   it('opens the time picker with a ten-minute floor and stores its result', () => {
     const showDatePicker = vi.fn();
     const controller = new SuggestPostController({
+      getLimits: () => ({
+        suggestedPostStarsMin: 5,
+        suggestedPostStarsMax: 100000,
+        suggestedPostStarsCommission: 0.7,
+        starsUsdWithdrawRate: 0.013
+      }),
       now: () => new Date(2026, 7, 25, 12, 5, 20).getTime(),
       onFinish: vi.fn(),
       showDatePicker

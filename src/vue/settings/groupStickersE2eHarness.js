@@ -91,7 +91,7 @@ function patchGroupStickersBackend(stickerCurrent, stickerFound, emojiCurrent, e
             }
         },
         session: {
-            getAppConfig: async() => ({ group_emoji_stickers_level_min: 2 })
+            getLimits: async() => ({ groupEmojiPackLevel: 2 })
         }
     });
 }

@@ -323,7 +323,7 @@ describe('vueTabs reactivity and non-flicker fixes', () => {
         getAllStickers: vi.fn(async() => ({_: 'messages.allStickers', sets: [pack]})),
         getStickerSet: vi.fn(async() => ({set: pack}))
       },
-      session: {getAppConfig: vi.fn(async() => ({}))}
+      session: {getLimits: vi.fn(async() => ({groupEmojiPackLevel: 0}))}
     });
     const groupController = createGroupStickersController({
       payload: {chatId: 10, isEmoji: false}

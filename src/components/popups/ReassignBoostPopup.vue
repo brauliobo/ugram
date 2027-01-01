@@ -88,7 +88,7 @@ function toggleEntry(entry) {
     toastNew({
       langPackKey: 'Boost.Reassign.Wait',
       langPackArguments: [
-        createI18nNode('MoreBoosts', [props.popupProps.appConfig?.boosts_per_sent_gift ?? 1]),
+        createI18nNode('MoreBoosts', [props.popupProps.limits.boostsPerGift]),
         anchorCallback(() => {
           hideToast();
           props.controller.hideWithCallback(() => {
@@ -138,7 +138,7 @@ async function renderDescription() {
         });
       })
     ]),
-    createI18nNode('Boost.Additional', [props.popupProps.appConfig?.boosts_per_sent_gift ?? 1])
+    createI18nNode('Boost.Additional', [props.popupProps.limits.boostsPerGift])
   ]));
 }
 

@@ -55,14 +55,12 @@ function createObservable(initialSnapshot) {
   };
 }
 
-export function getAiToneLimits(appConfig = {}, premium = false) {
+export function getAiToneLimits(limits = {}) {
   return {
-    examples: appConfig.aicompose_tone_examples_num || 3,
-    instructions: appConfig.aicompose_tone_prompt_length_max || 1024,
-    saved: premium ?
-      (appConfig.aicompose_tone_saved_limit_premium || 20) :
-      (appConfig.aicompose_tone_saved_limit_default || 5),
-    title: appConfig.aicompose_tone_title_length_max || 12
+    examples: limits.aiToneExamples,
+    instructions: limits.aiTonePromptLength,
+    saved: limits.aiTonesSaved,
+    title: limits.aiToneTitleLength
   };
 }
 

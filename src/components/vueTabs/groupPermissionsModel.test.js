@@ -96,8 +96,11 @@ function createHarness(overrides = {}) {
       ...overrides.users
     },
     session: {
-      getConfig: async() => ({megagroup_size_max: 1000}),
-      getAppConfig: async() => ({stars_paid_message_commission_permille: 850}),
+      getLimits: async() => ({
+        supergroupSize: 1000,
+        paidMessageCommission: 0.85,
+        starsUsdWithdrawRate: 0.01
+      }),
       ...overrides.session
     }
   };

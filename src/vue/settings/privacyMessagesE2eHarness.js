@@ -115,9 +115,9 @@ export function mountPrivacyMessagesE2E() {
         props: {
             tab,
             premium: true,
-            appConfig: {
-                stars_paid_message_commission_permille: 100,
-                stars_usd_withdraw_rate_x1000: 1000
+            limits: {
+                paidMessageCommission: 0.1,
+                starsUsdWithdrawRate: 0.01
             }
         }
     });

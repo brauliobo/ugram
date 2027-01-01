@@ -4,8 +4,7 @@ import {showSharingPickerPopup} from '@components/popups/pickUser';
 import backend from '@backend';
 
 export async function getAiEditorLimits() {
-  const appConfig = await backend.session.getAppConfig();
-  return getAiToneLimits(appConfig, backend.session.peekPremium());
+  return getAiToneLimits(await backend.session.getLimits());
 }
 
 export function createAiEditorController(options) {

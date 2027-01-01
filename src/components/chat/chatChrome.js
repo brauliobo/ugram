@@ -6,11 +6,6 @@ import {getCachedGlobalPrivacy, getCachedPeerSettings, getCachedScheduledMessage
 import backend from '@backend';
 import {ChatRight} from '@backend/model';
 
-function readAppConfig(getAppConfig) {
-  const appConfig = getAppConfig();
-  return appConfig && typeof appConfig === 'object' && typeof appConfig.then !== 'function' ? appConfig : {};
-}
-
 export function readChatChromeSnapshot(peerId, dependencies = {}) {
   const getPeerValue = dependencies.getPeer || getPeer;
   const getFullPeer = dependencies.getFullPeer || getCachedFullPeer;
@@ -18,13 +13,11 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
   const getPrivacy = dependencies.getPrivacy || getCachedGlobalPrivacy;
   const getScheduled = dependencies.getScheduled || getCachedScheduledMessages;
   const getPeerSettings = dependencies.getPeerSettings || getCachedPeerSettings;
-  const getAppConfig = dependencies.getAppConfig || (() => ({}));
   const peer = getPeerValue(peerId);
   const fullPeer = getFullPeer(peerId);
   const dialog = getDialogValue(peerId);
   const peerSettings = getPeerSettings(peerId);
   const flags = readPeerFlags(peer);
-  const appConfig = readAppConfig(getAppConfig);
   const sendOptions = {
     freezeAppealPeerId: dependencies.freezeAppealPeerId,
     isThread: !!dependencies.isThread,
@@ -32,7 +25,6 @@ export function readChatChromeSnapshot(peerId, dependencies = {}) {
   };
   return {
     ...flags,
-    appConfig,
     autoDeletePeriod: backend.model.dialog.autoDeletePeriod(dialog) ?? backend.model.peer.autoDeletePeriod(fullPeer),
     canManageDirectMessages: canManageDirectMessagesFromPeer(peer, getPeerValue),
     canSend: peer ? canSendFromPeer(peer, ChatRight.SEND_MESSAGES, sendOptions) : true,

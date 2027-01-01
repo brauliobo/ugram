@@ -82,7 +82,12 @@ describe('AI editor model', () => {
 });
 
 describe('AI tone models', () => {
-  const limits = getAiToneLimits({}, false);
+  const limits = getAiToneLimits({
+    aiToneExamples: 3,
+    aiTonePromptLength: 1024,
+    aiTonesSaved: 5,
+    aiToneTitleLength: 12
+  });
 
   it('enforces create limits, changed edit values and retryable submission', async() => {
     const onSubmit = vi.fn().mockRejectedValueOnce(new Error()).mockResolvedValueOnce(undefined);

@@ -2,6 +2,7 @@
 import {computed, nextTick, onBeforeUnmount, onMounted, ref} from 'vue';
 import bigInt from 'big-integer';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import Button from '@/vue/common/buttons/Button.vue';
 import Icon from '@/vue/common/display/Icon.vue';
 import PopupLayout from '@/vue/common/layout/PopupLayout.vue';
@@ -22,7 +23,7 @@ import {
 import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, parseNanotonFromDecimal} from '@helpers/paymentsWrapCurrencyAmount';
 import rootScope from '@lib/rootScope';
-import {useAppConfig} from '@stores/appState';
+import {limitsSource} from '@stores/sessionConfig';
 import backend from '@backend';
 
 const DURATION_OPTIONS = [
@@ -48,7 +49,7 @@ const offerDuration = ref(86400);
 const submitting = ref(false);
 const inputRef = ref(null);
 
-const appConfig = useAppConfig();
+const limitsSnapshot = useObservableSnapshot(limitsSource);
 const rawGift = computed(() => props.popupProps.gift?.raw);
 const giftDetails = computed(() => backend.model.gift.details(rawGift.value));
 const collectibleName = computed(() => (rawGift.value ? backend.model.gift.collectibleName(rawGift.value) : ''));
@@ -59,21 +60,22 @@ function t(key, args) {
 }
 
 const limits = computed(() => {
+  const cfg = limitsSnapshot.value;
   const minStars = giftDetails.value?.offerMinStars || 0;
-  const maxStars = Math.max(minStars * 2, appConfig.stars_stargift_resale_amount_max || 0);
-  const minStarsUsd = (appConfig.stars_usd_sell_rate_x1000 || 0) / 1000 * minStars / 100;
+  const maxStars = Math.max(minStars * 2, cfg.giftResaleStarsMax);
+  const minStarsUsd = cfg.starsUsdSellRate * minStars;
   const minTonFromStars = parseNanotonFromDecimal(
-    String(appConfig.ton_usd_rate ? minStarsUsd / appConfig.ton_usd_rate : 0)
+    String(cfg.tonUsdRate ? minStarsUsd / cfg.tonUsdRate : 0)
   );
-  const minTonFromConfig = bigInt(appConfig.ton_stargift_resale_amount_min || 0);
+  const minTonFromConfig = bigInt(cfg.giftResaleTonMin);
   const minTon = bigInt.max(minTonFromStars, minTonFromConfig);
-  const maxTon = bigInt.max(minTon.multiply(2), appConfig.ton_stargift_resale_amount_max || 0);
+  const maxTon = bigInt.max(minTon.multiply(2), cfg.giftResaleTonMax);
   return {minStars, maxStars, minTon, maxTon};
 });
 
 const inputError = computed(() => validateStarGiftPrice(offerAmount.value, ton.value, limits.value));
 const errorText = computed(() => inputError.value ? t(inputError.value[0], inputError.value[1]) : '');
-const approxUsd = computed(() => formatStarGiftApproxUsd(offerAmount.value, ton.value, appConfig));
+const approxUsd = computed(() => formatStarGiftApproxUsd(offerAmount.value, ton.value, limitsSnapshot.value));
 const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
 const submitLabel = computed(() => {

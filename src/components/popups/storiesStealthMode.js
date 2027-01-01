@@ -3,13 +3,12 @@ import PopupElement from '@components/popups';
 import PopupPremium from '@components/popups/premium';
 import StoriesStealthModePopup from '@components/popups/StoriesStealthModePopup.vue';
 import tsNow from '@helpers/tsNow';
-import rootScope from '@lib/rootScope';
-import {useAppConfig} from '@stores/appState';
+import {useLimits} from '@stores/sessionConfig';
 import usePremium from '@stores/premium';
 import backend from '@backend';
 
 export default async function showStoriesStealthModePopup(props = {}) {
-  const appConfig = useAppConfig();
+  const limits = useLimits()();
   const isPremium = usePremium();
   const stealthMode = await backend.stories.getStealthMode();
   const stealth = backend.model.story.stealthMode(stealthMode);
@@ -29,8 +28,8 @@ export default async function showStoriesStealthModePopup(props = {}) {
     target: host,
     props: {
       isPremium: !!isPremium(),
-      pastPeriod: appConfig.stories_stealth_past_period,
-      futurePeriod: appConfig.stories_stealth_future_period,
+      pastPeriod: limits.storiesStealthPastPeriod,
+      futurePeriod: limits.storiesStealthFuturePeriod,
       cooldownUntilDate: stealth?.cooldownUntil || 0,
       onUnlock: () => {
         PopupPremium.show({feature: 'stories'});

@@ -115,12 +115,12 @@ export class AppDialogsManager {
       if(!REAL_FOLDERS.has(filterId)) {
         Promise.all([
           backend.dialogs.getFilter(filterId),
-          backend.session.getAppConfig()
-        ]).then(([filter, appConfig]) => {
+          backend.session.getLimits()
+        ]).then(([filter, limits]) => {
           if(TEST_TOP_NOTIFICATION ? false : backend.model.dialog.folderKind(filter) !== FolderKind.CHATLIST || this.filterId !== filterId) {
             return;
           }
-          const updatePeriod = (appConfig.chatlist_update_period ?? 3600) * 1000;
+          const updatePeriod = limits.chatlistUpdatePeriod * 1000;
           const filterRendered = this.filtersRendered[filterId];
           let updatedTime = filterRendered.topNotification && !TEST_TOP_NOTIFICATION ?
             filter.updatedTime || 0 :

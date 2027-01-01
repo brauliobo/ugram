@@ -109,7 +109,7 @@ export function mountDirectMessagesGifsE2E() {
                 scrollable: directScrollable
             },
             payload: { chat: createChannel(100, 200) },
-            appConfig: {}
+            limits: { paidMessageCommission: 0.85, starsUsdWithdrawRate: 0.01 }
         }
     });
     const gifsMount = mountVue({

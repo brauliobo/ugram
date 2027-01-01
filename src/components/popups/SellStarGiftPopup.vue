@@ -32,12 +32,12 @@ const languageVersion = ref(0);
 const inputRef = ref(null);
 
 const gift = computed(() => props.popupProps.gift || {});
-const appConfig = computed(() => props.popupProps.appConfig || {});
+const sessionLimits = computed(() => props.popupProps.limits);
 const allowUnlist = computed(() => !!props.popupProps.allowUnlist);
 
 function resolveInitialAmount() {
   const g = props.popupProps.gift || {};
-  const cfg = props.popupProps.appConfig || {};
+  const cfg = props.popupProps.limits;
   const floorPrice = props.popupProps.floorPrice;
   if(g.resellOnlyTon && g.resellPriceTon) {
     return String(nanotonToJsNumber(g.resellPriceTon));
@@ -46,7 +46,7 @@ function resolveInitialAmount() {
     return String(g.resellPriceStars);
   }
   if(floorPrice) {
-    return String(bigInt.min(floorPrice, cfg.stars_stargift_resale_amount_max));
+    return String(bigInt.min(floorPrice, cfg.giftResaleStarsMax));
   }
   return '';
 }
@@ -61,28 +61,28 @@ function t(key, args) {
 }
 
 const limits = computed(() => ({
-  minStars: appConfig.value.stars_stargift_resale_amount_min || 0,
-  maxStars: appConfig.value.stars_stargift_resale_amount_max || 0,
-  minTon: bigInt(appConfig.value.ton_stargift_resale_amount_min || 0),
-  maxTon: bigInt(appConfig.value.ton_stargift_resale_amount_max || 0)
+  minStars: sessionLimits.value.giftResaleStarsMin,
+  maxStars: sessionLimits.value.giftResaleStarsMax,
+  minTon: bigInt(sessionLimits.value.giftResaleTonMin),
+  maxTon: bigInt(sessionLimits.value.giftResaleTonMax)
 }));
 
 const inputError = computed(() => validateStarGiftPrice(sellAmount.value, ton.value, limits.value));
 const errorText = computed(() => inputError.value ? t(inputError.value[0], inputError.value[1]) : '');
-const approxUsd = computed(() => formatStarGiftApproxUsd(sellAmount.value, ton.value, appConfig.value));
+const approxUsd = computed(() => formatStarGiftApproxUsd(sellAmount.value, ton.value, sessionLimits.value));
 const currencyIconName = computed(() => (ton.value ? 'ton' : 'star'));
 
-const percentage = computed(() => (
-  (ton.value ?
-    appConfig.value.ton_stargift_resale_commission_permille :
-    appConfig.value.stars_stargift_resale_commission_permille) / 10
-));
+const percentage = computed(() => Math.round((
+  ton.value ?
+    sessionLimits.value.giftResaleTonCommission :
+    sessionLimits.value.giftResaleStarsCommission
+) * 100));
 
 const afterCommission = computed(() => {
   const raw = ton.value ?
     parseNanotonFromDecimal(sellAmount.value || '0').toString() :
     sellAmount.value;
-  return computeAfterCommission(raw, ton.value, appConfig.value);
+  return computeAfterCommission(raw, ton.value, sessionLimits.value);
 });
 
 const receiveCaption = computed(() => {

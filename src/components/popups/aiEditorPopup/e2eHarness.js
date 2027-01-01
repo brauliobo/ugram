@@ -55,11 +55,11 @@ export function mountAiEditorE2E() {
     saveTone: async(_tone, unsave) => calls.push(unsave ? 'unsave-tone' : 'save-tone')
   });
   Object.assign(backend.session, {
-    getAppConfig: async() => ({
-      aicompose_tone_examples_num: 2,
-      aicompose_tone_prompt_length_max: 32,
-      aicompose_tone_saved_limit_default: 1,
-      aicompose_tone_title_length_max: 12
+    getLimits: async() => ({
+      aiToneExamples: 2,
+      aiTonePromptLength: 32,
+      aiTonesSaved: 1,
+      aiToneTitleLength: 12
     })
   });
 

@@ -34,7 +34,8 @@ export function mountChatTranslationPlateE2E() {
     };
     const emit = (name, value) => listeners.get(name)?.forEach((listener) => listener(value));
     const sources = {
-        getAppConfig: () => ({translations_auto_enabled: 'enabled', translations_manual_enabled: 'enabled'}),
+        getAvailability: () => ({autoTranslate: true, manualTranslate: true}),
+        getFreeze: () => undefined,
         getFullPeer: () => fullPeer,
         getLanguageSnapshot: () => ({normalizedLanguageCode: 'en'}),
         getPeer: () => ({pFlags: {}}),
@@ -52,7 +53,7 @@ export function mountChatTranslationPlateE2E() {
             };
             emit('settings');
         },
-        subscribeAppState: (listener) => subscribe('appState', listener),
+        subscribeSessionConfig: (listener) => subscribe('sessionConfig', listener),
         subscribeFullPeer: (_peerId, listener) => subscribe('fullPeer', listener),
         subscribeLanguage: (listener) => subscribe('language', listener),
         subscribePeer: (listener) => subscribe('peer', listener),

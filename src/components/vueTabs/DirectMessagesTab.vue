@@ -10,16 +10,20 @@ import Range from '@/vue/common/inputs/Range.vue';
 import {calculateStarsCommissionAndWithdrawalPrice, getStarsRangeState, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
 import {createDirectMessagesDraft, directMessagesDraftHasChanges, getDirectMessagesSaveValues} from '@components/vueTabs/directMessagesModel';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
+import {limitsSource} from '@stores/sessionConfig';
 import backend from '@backend';
 
 const props = defineProps({
   tab: {type: Object, required: true},
   payload: {type: Object, required: true},
-  appConfig: {type: Object, required: false}
+  limits: {type: Object, required: false}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
-const appConfig = ref(props.appConfig || {});
+const limitsSnapshot = useObservableSnapshot(limitsSource);
+const fetchedLimits = ref(undefined);
+const limits = computed(() => props.limits || fetchedLimits.value || limitsSnapshot.value);
 const languageVersion = ref(0);
 const isReady = ref(false);
 const isSaving = ref(false);
@@ -33,7 +37,7 @@ const hasChanges = computed(() => directMessagesDraftHasChanges(initial.value, {
   stars: stars.value
 }));
 const starsRange = computed(() => getStarsRangeState(stars.value, true));
-const price = computed(() => calculateStarsCommissionAndWithdrawalPrice(stars.value, appConfig.value));
+const price = computed(() => calculateStarsCommissionAndWithdrawalPrice(stars.value, limits.value));
 
 function t(key, args) {
   languageVersion.value;
@@ -118,9 +122,9 @@ onMounted(() => {
   props.tab.header.append(saveButton);
   props.tab.setConfirmationGuard(confirmClose);
   updateSaveButton();
-  if(!props.appConfig) {
-    void backend.session.getAppConfig().then((config) => {
-      if(!lifecycle.disposed) appConfig.value = config || {};
+  if(!props.limits) {
+    void backend.session.getLimits().then((nextLimits) => {
+      if(!lifecycle.disposed) fetchedLimits.value = nextLimits;
     });
   }
   void loadSettings();

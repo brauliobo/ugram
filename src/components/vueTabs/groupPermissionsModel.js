@@ -46,7 +46,7 @@ const emptySnapshot = (chatId) => ({
   exceptionsComplete: true,
   showBoosters: false,
   showConversion: false,
-  appConfig: {},
+  limits: {},
   error: undefined,
   exceptionsError: undefined
 });
@@ -262,11 +262,10 @@ export function createGroupPermissionsController(options) {
     const wasReady = snapshot.isReady;
     update({isLoading: !wasReady, error: undefined});
     try {
-      const [chat, chatFull, config, appConfig] = await Promise.all([
+      const [chat, chatFull, limits] = await Promise.all([
         backend.chats.getChat(currentChatId),
         backend.profile.getFull({peerId: currentChatId.toPeerId(true)}),
-        backend.session.getConfig(),
-        backend.session.getAppConfig()
+        backend.session.getLimits()
       ]);
       if(!isAlive()) return;
       const isChannel = backend.model.peer.isChannel(chat) && !backend.model.peer.isForbidden(chat);
@@ -286,8 +285,8 @@ export function createGroupPermissionsController(options) {
         boostersUnrestrict,
         showBoosters: isChannel && !!slowModeSeconds,
         showConversion: isChannel && backend.model.peer.isCreator(chat) && backend.model.peer.isMegagroup(chat) &&
-          !backend.model.peer.isBroadcastGroup(chat) && participantsCount >= (+config.megagroup_size_max || 0) - 1000,
-        appConfig
+          !backend.model.peer.isBroadcastGroup(chat) && participantsCount >= limits.supergroupSize - 1000,
+        limits
       };
       initial = currentDraft();
       emit();

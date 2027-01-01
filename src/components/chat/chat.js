@@ -9,7 +9,6 @@ import noop from '@helpers/noop';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import {getMiddleware} from '@helpers/middleware';
 import {getAppState} from '@stores/appStateSource';
-import {useAppConfig} from '@stores/appState';
 import callbackify from '@helpers/callbackify';
 import useStars from '@stores/stars';
 import namedPromises from '@helpers/namedPromises';
@@ -87,7 +86,6 @@ export default class Chat extends EventListenerBase {
       return this.starsAccessor();
     };
     this.appState = getAppState();
-    this.appConfig = useAppConfig();
     this.appSettings = appSettings;
     this.setAppSettings = setAppSettings;
     this.fullPeer = () => getFullPeerAccessor(this.peerIdSignal[0]()).getSnapshot();
@@ -235,7 +233,7 @@ export default class Chat extends EventListenerBase {
   }
 
   applyChatPeerSnapshot(peerId = this.peerId) {
-    const snapshot = readChatChromeSnapshot(peerId, {getAppConfig: () => this.appConfig || {}});
+    const snapshot = readChatChromeSnapshot(peerId);
     const peer = snapshot.peer || this.peer;
     this.noForwards = snapshot.noForwards;
     this.isLikeGroup = this._isLikeGroup(peerId, snapshot);
@@ -549,7 +547,6 @@ export default class Chat extends EventListenerBase {
       return false;
     }
     const snapshot = readChatChromeSnapshot(this.peerId, {
-      getAppConfig: () => this.appConfig || {},
       isThread: !!this.threadId
     });
     return snapshot.peer ? canSendFromPeer(snapshot.peer, action, {isThread: !!this.threadId, peerId: this.peerId}) : true;

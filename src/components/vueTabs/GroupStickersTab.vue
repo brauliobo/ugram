@@ -29,7 +29,7 @@ const state = shallowRef({
   status: 'loading',
   isLoading: true,
   sets: [],
-  appConfig: {},
+  limits: {},
   query: '',
   searching: false,
   searchFinished: false
@@ -63,7 +63,7 @@ const searchCaption = computed(() => isEmoji ? 'GroupEmojiPack.LinkInfo' : 'Grou
 const searchPlaceholder = computed(() => isEmoji ? 'GroupEmojiPack.LinkPlaceholder' : 'GroupStickers.LinkPlaceholder');
 const notFoundCaption = computed(() => isEmoji ? 'AddEmojiNotFound' : 'GroupStickers.NotFound');
 const displayedSet = computed(() => state.value.searchFinished ? state.value.foundSet : (state.value.foundSet || state.value.currentSet));
-const requiredLevel = computed(() => state.value.appConfig.group_emoji_stickers_level_min ?? 0);
+const requiredLevel = computed(() => state.value.limits.groupEmojiPackLevel);
 
 async function openSet(set) {
   if(props.openSetAction) {

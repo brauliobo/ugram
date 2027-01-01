@@ -27,13 +27,11 @@ export const actionMethods = {
     if(backend.model.peer.isPremium(peer) || backend.model.peer.isBotForumView(peer)) {
       return false;
     }
-    const [giftCodeOptions, isPremiumPurchaseBlocked] = await Promise.all([
-      backend.payments.getPremiumGiftCodeOptions(),
-      backend.session.peekPremiumPurchaseBlocked()
-    ]);
+    const giftCodeOptions = await backend.payments.getPremiumGiftCodeOptions();
+    const availability = backend.session.peekAvailability();
     const currentPeer = backend.peers.peekPeer(peerId);
     return peerId.isUser() &&
-      !isPremiumPurchaseBlocked &&
+      availability.premiumPurchase &&
       !backend.model.peer.isPremium(currentPeer) &&
       giftCodeOptions.some((option) => backend.model.gift.isSingleUserOption(option));
   },

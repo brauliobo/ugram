@@ -4,7 +4,7 @@ import {toastNew} from '@components/toast';
 import showNativeSharingPickerPopup from '@components/popups/nativeSharePicker';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import {i18n, join} from '@lib/langPack';
-import {useAppConfig, useIsFrozen} from '@stores/appState';
+import {useFreeze, useIsFrozen} from '@stores/sessionConfig';
 import {appSettings} from '@stores/appSettings';
 import ChatInput from '@components/chat/input';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -306,9 +306,9 @@ export default async function showForwardPopup(peerIdMids, _onSelect, noTopics, 
 
   const frozenOptions = useIsFrozen() ? {
     getMoreCustom: async() => {
-      const appConfig = useAppConfig();
+      const freeze = useFreeze()();
       const peer = await backend.usernames.resolve({
-        username: appConfig.freeze_appeal_url.split('/').pop()
+        username: freeze.appealUrl.split('/').pop()
       });
       return {
         result: [peer.id.toPeerId(!backend.model.peer.isUser(peer))],

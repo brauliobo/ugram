@@ -53,11 +53,11 @@ export default class PopupMakePaid {
   }
 
   async initialize() {
-    const appConfig = await backend.session.getAppConfig();
+    const limits = await backend.session.getLimits();
     if(this.destroyed || this.popup.destroyed) return;
     this.popup.setLayoutProps({
       editingFrom: this.editingFrom,
-      max: appConfig?.stars_paid_post_amount_max,
+      max: limits?.paidPostStars,
       onSave: this.onSave
     });
     this.popup.show();

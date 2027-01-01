@@ -37,7 +37,7 @@ function makeServices() {
             getChannelFull: vi.fn().mockResolvedValue({ pFlags: { participants_hidden: true } })
         },
         session: {
-            getAppConfig: vi.fn().mockResolvedValue({ hidden_members_group_size_min: 200 })
+            getLimits: vi.fn().mockResolvedValue({ hiddenMembersMinGroupSize: 200 })
         }
     };
     mockBackend(services);
@@ -86,7 +86,7 @@ describe('chat members model', () => {
         expect(services.chats.hasRights).toHaveBeenCalledWith(42, ChatRight.CHANGE_PERMISSIONS);
         expect(services.chats.hasRights).toHaveBeenCalledWith(42, ChatRight.ADD_ADMINS);
         expect(services.profile.getChannelFull).toHaveBeenCalledWith(42);
-        expect(services.session.getAppConfig).toHaveBeenCalledOnce();
+        expect(services.session.getLimits).toHaveBeenCalledOnce();
         expect(services.chats.toggleParticipantsHidden).toHaveBeenCalledWith(42, false);
     });
     it('does not mutate through backend services after disposal', async() => {

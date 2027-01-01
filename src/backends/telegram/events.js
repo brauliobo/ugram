@@ -9,7 +9,6 @@ import {NOTIFY_PEER_SCOPE_MAP} from './model/notification';
 
 export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.ACCOUNT_LOGGED_IN]: 'account_logged_in',
-  [BACKEND_EVENTS.APP_CONFIG]: 'app_config',
   [BACKEND_EVENTS.APP_STATE_CACHE_UPDATE]: 'app_state_cache_update',
   [BACKEND_EVENTS.ATTACH_MENU_BOT]: 'attach_menu_bot',
   [BACKEND_EVENTS.AUTO_DELETE_PERIOD_UPDATE]: 'auto_delete_period_update',
@@ -25,7 +24,6 @@ export const TELEGRAM_EVENT_MAP = Object.freeze({
   [BACKEND_EVENTS.CHAT_PARTICIPANT]: 'chat_participant',
   [BACKEND_EVENTS.CHAT_REQUESTS]: 'chat_requests',
   [BACKEND_EVENTS.CHAT_UPDATE]: 'chat_update',
-  [BACKEND_EVENTS.CONFIG]: 'config',
   [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: 'connection_status_change',
   [BACKEND_EVENTS.CONTACTS_UPDATE]: 'contacts_update',
   [BACKEND_EVENTS.DIALOG_DRAFT]: 'dialog_draft',

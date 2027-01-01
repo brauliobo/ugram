@@ -9,11 +9,11 @@ export function mountSuggestPostPopupE2E(options = {}) {
   document.body.append(host);
   const calls = [];
   const controller = new SuggestPostController({
-    getAppConfig: () => ({
-      stars_suggested_post_amount_min: 5,
-      stars_suggested_post_amount_max: 100,
-      stars_suggested_post_commission_permille: 700,
-      stars_usd_withdraw_rate_x1000: 1300
+    getLimits: () => ({
+      suggestedPostStarsMin: 5,
+      suggestedPostStarsMax: 100,
+      suggestedPostStarsCommission: 0.7,
+      starsUsdWithdrawRate: 0.013
     }),
     formatTimestamp: () => 'August 26, 15:30',
     initialStars: options.initialStars,

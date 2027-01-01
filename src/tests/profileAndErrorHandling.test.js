@@ -522,7 +522,7 @@ describe('PrivacyAndSecurity controller error hardening', () => {
     });
     const controller = createPrivacyAndSecurityController({
       payload: {
-        appConfig: {},
+        availability: {},
         globalPrivacy: {pFlags: {}},
         webAuthorizations: []
       },

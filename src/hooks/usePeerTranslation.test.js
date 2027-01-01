@@ -9,7 +9,7 @@ vi.mock('@stores/peerLanguage', () => ({
 import {createPeerTranslationController} from '@hooks/usePeerTranslation';
 
 function createSources() {
-  let fullPeer = {pFlags: {}};
+  let fullPeer = {_: 'userFull', pFlags: {}};
   let language = {normalizedLanguageCode: 'en'};
   let peerLanguage = 'es';
   let premium = true;
@@ -32,10 +32,11 @@ function createSources() {
     emit(name, value) {
       listeners.get(name)?.forEach((listener) => listener(value));
     },
-    getAppConfig: () => ({translations_auto_enabled: 'enabled', translations_manual_enabled: 'enabled'}),
+    getAvailability: () => ({autoTranslate: true, manualTranslate: true}),
+    getFreeze: () => undefined,
     getFullPeer: () => fullPeer,
     getLanguageSnapshot: () => language,
-    getPeer: () => ({pFlags: {}}),
+    getPeer: () => ({_: 'user', pFlags: {}}),
     getPeerLanguage: () => peerLanguage,
     getPremium: () => premium,
     getSettings: () => settings,
@@ -61,7 +62,7 @@ function createSources() {
         }
       };
     }),
-    subscribeAppState: (listener) => subscribe('appState', listener),
+    subscribeSessionConfig: (listener) => subscribe('sessionConfig', listener),
     subscribeFullPeer: (_peerId, listener) => subscribe('fullPeer', listener),
     subscribeLanguage: (listener) => subscribe('language', listener),
     subscribePeer: (listener) => subscribe('peer', listener),
@@ -124,7 +125,7 @@ describe('peer translation controller', () => {
 
   it('uses cached full-peer flags without blocking the read path', () => {
     const sources = createSources();
-    sources.setFullPeer({pFlags: {translations_disabled: true}});
+    sources.setFullPeer({_: 'userFull', pFlags: {translations_disabled: true}});
     const controller = createPeerTranslationController(10, sources);
     expect(controller.shouldShow()).toBe(false);
     expect(controller.enabled()).toBe(false);

@@ -20,7 +20,7 @@ import appDownloadManager from '@lib/appDownloadManager';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import numberThousandSplitter, { numberThousandSplitterForStars } from '@helpers/number/numberThousandSplitter';
 import { makeTime } from '@components/chat/utils';
-import { useAppConfig } from '@stores/appState';
+import { useAvailability } from '@stores/sessionConfig';
 import { formatNanoton } from '@helpers/paymentsWrapCurrencyAmount';
 import backend from '@backend';
 import {MediaKind, ReplyHeaderKind} from '@backend/model';
@@ -197,12 +197,14 @@ export var MessageRender;
         // * sent time (and drops the separate "edited" badge) — but not when the footer is already
         // * showing a forwarded/saved date (matches tdesktop's EditedPrimary && !ForwardedDate).
         const editDate = isMessage && msgModel.editDate(message);
-        const editedPrimary = isMessage &&
-            !!editDate &&
-            !!useAppConfig()?.message_primary_edited_date &&
+        const editedPrimary = Boolean(
+            isMessage &&
+            editDate &&
+            useAvailability()().primaryEditedDate &&
             chatType !== ChatType.Scheduled &&
             !msgModel.isEditHide(message) &&
-            !(includeDate && !!fwdInfo);
+            !(includeDate && !!fwdInfo)
+        );
         const time = /* isSponsored ? undefined :  */ editedPrimary ?
             makeEditedTime(date, new Date(editDate * 1000)) :
             makeTime(date, includeDate);

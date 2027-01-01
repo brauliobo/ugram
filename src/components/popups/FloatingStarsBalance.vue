@@ -1,14 +1,14 @@
 <script setup>
 import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import {createAdapterLifecycle, createI18nAdapter} from '@/vue/adapters';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import Icon from '@/vue/common/display/Icon.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import PopupElement from '@components/popups';
 import PopupStars from '@components/popups/stars';
 import {formatCurrencyPlain, formatNanoton, nanotonToJsNumber} from '@helpers/paymentsWrapCurrencyAmount';
-import rootScope from '@lib/rootScope';
 import useStars from '@stores/stars';
-import backend from '@backend';
+import {limitsSource} from '@stores/sessionConfig';
 
 const props = defineProps({
   ton: {type: Boolean, default: false},
@@ -19,7 +19,8 @@ const lifecycle = createAdapterLifecycle();
 const i18n = createI18nAdapter();
 const languageVersion = ref(0);
 const balanceValue = ref(undefined);
-const tonUsdRate = ref(undefined);
+const limitsSnapshot = useObservableSnapshot(limitsSource);
+const tonUsdRate = computed(() => limitsSnapshot.value.tonUsdRate);
 let unsubscribeBalance;
 
 function bindBalance(isTon) {
@@ -62,9 +63,6 @@ onMounted(() => {
   i18n.subscribe(() => {
     languageVersion.value++;
   }, lifecycle);
-  backend.session.getAppConfig().then((config) => {
-    tonUsdRate.value = config?.latest?.ton_usd_rate ?? config?.ton_usd_rate;
-  }).catch(() => {});
 });
 
 onBeforeUnmount(() => {

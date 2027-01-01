@@ -169,14 +169,14 @@ describe('Vue 3.6 Vapor + Pug Wave 2D popups', () => {
     expect(buildStarsOrTonAmount('250', false)).toEqual({_: 'starsAmount', amount: 250, nanos: 0});
     expect(buildStarsOrTonAmount('1.5', true)).toEqual({_: 'starsTonAmount', amount: '1500000000'});
 
-    const appConfig = {
-      ton_usd_rate: 5,
-      stars_usd_sell_rate_x1000: 1300,
-      ton_stargift_resale_commission_permille: 900,
-      stars_stargift_resale_commission_permille: 850
+    const limitsConfig = {
+      tonUsdRate: 5,
+      starsUsdSellRate: 0.013,
+      giftResaleTonCommission: 0.9,
+      giftResaleStarsCommission: 0.85
     };
-    expect(computeAfterCommission('1000', false, appConfig)).toBe(850);
-    expect(computeAfterCommission('1000000000', true, appConfig)).toBe('0.9');
-    expect(formatStarGiftApproxUsd('10', true, appConfig)).toContain('≈');
+    expect(computeAfterCommission('1000', false, limitsConfig)).toBe(850);
+    expect(computeAfterCommission('1000000000', true, limitsConfig)).toBe('0.9');
+    expect(formatStarGiftApproxUsd('10', true, limitsConfig)).toContain('≈');
   });
 });

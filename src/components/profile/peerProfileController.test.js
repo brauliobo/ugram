@@ -561,7 +561,7 @@ describe('peer profile controller', () => {
       allowHashtags: true,
       allowBotCommands: false,
       stripExternalLinks: false,
-      whitelistedDomains: undefined
+      isTrustedLink: undefined
     });
     expect(getProfileAboutEntityPolicy({_: 'channel', pFlags: {megagroup: true}})).toMatchObject({
       allowHashtags: true,

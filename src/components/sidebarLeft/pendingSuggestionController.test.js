@@ -61,7 +61,8 @@ function createBirthdaySuggestions() {
 
 function createController(options = {}) {
   const pendingSuggestions = options.pendingSuggestions || createAccessor(new Set());
-  const appStateSource = options.appStateSource || createSource({appConfig: {}});
+  const availabilitySource = options.availabilitySource || createSource({premiumPurchase: true});
+  const freezeSource = options.freezeSource || createSource(undefined);
   const appSettingsSource = options.appSettingsSource || {
     get: () => ({notifications: {suggested: false}}),
     subscribe: () => () => {}
@@ -72,7 +73,8 @@ function createController(options = {}) {
   return {
     controller: createPendingSuggestionController({
       appSettingsSource,
-      appStateSource,
+      availabilitySource,
+      freezeSource,
       actions: options.actions,
       birthdaySuggestions,
       botConnectionReviewsSource,
@@ -82,7 +84,8 @@ function createController(options = {}) {
       setAppSettings: options.setAppSettings || vi.fn(async() => {}),
       webAuthnSupported: options.webAuthnSupported ?? false
     }),
-    appStateSource,
+    availabilitySource,
+    freezeSource,
     birthdaySuggestions,
     botConnectionReviewsSource,
     foldersSidebarSource,
@@ -99,7 +102,7 @@ describe('pending suggestion controller', () => {
     const harness = createController();
     expect(harness.controller.getSnapshot().kind).toBeUndefined();
 
-    harness.appStateSource.set({appConfig: {freeze_since_date: 1}});
+    harness.freezeSource.set({since: 1});
     expect(harness.controller.getSnapshot().kind).toBe('frozen');
 
     harness.botConnectionReviewsSource.set([{botId: 42}]);
@@ -111,7 +114,8 @@ describe('pending suggestion controller', () => {
     expect(harness.controller.getSnapshot().collapsed).toBe(true);
 
     harness.controller.dispose();
-    expect(harness.appStateSource.listenerCount()).toBe(0);
+    expect(harness.availabilitySource.listenerCount()).toBe(0);
+    expect(harness.freezeSource.listenerCount()).toBe(0);
     expect(harness.botConnectionReviewsSource.listenerCount()).toBe(0);
     expect(harness.foldersSidebarSource.listenerCount()).toBe(0);
     expect(harness.pendingSuggestions.listenerCount()).toBe(0);

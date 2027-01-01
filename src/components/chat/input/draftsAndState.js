@@ -168,7 +168,7 @@ export const draftAndStateMethods = {
       this.getJoinButtonType() ||
       (await this.isChannelControlNeeded()) ||
       this.isRepliesChat() ||
-      (this.frozenBtn && this.chat.appConfig.freeze_since_date && !(await this.chat.canSend()))
+      (this.frozenBtn && !!backend.session.peekFreeze() && !(await this.chat.canSend()))
     ) {
       return this.controlContainer;
     }

@@ -6,9 +6,7 @@
 export const BACKEND_EVENTS = Object.freeze({
   // Session & state
   ACCOUNT_LOGGED_IN: 'session:account_logged_in',
-  APP_CONFIG: 'session:app_config',
   APP_STATE_CACHE_UPDATE: 'session:app_state_cache_update',
-  CONFIG: 'session:config',
   CONNECTION_STATUS_CHANGE: 'session:connection_status_change',
   LANGPACK_UPDATE: 'session:langpack_update',
   LANGPACK_UPDATE_TOO_LONG: 'session:langpack_update_too_long',
@@ -198,7 +196,6 @@ export const BACKEND_EVENT_SET = new Set(BACKEND_EVENT_NAMES);
  */
 export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.ACCOUNT_LOGGED_IN]: '{accountNumber: number, userId: number}',
-  [BACKEND_EVENTS.APP_CONFIG]: 'appConfig object',
   [BACKEND_EVENTS.APP_STATE_CACHE_UPDATE]: 'key: string',
   [BACKEND_EVENTS.ATTACH_MENU_BOT]: 'attachMenuBot entity',
   [BACKEND_EVENTS.AUTO_DELETE_PERIOD_UPDATE]: '{peerId: PeerId, period: number}',
@@ -223,7 +220,6 @@ export const BACKEND_EVENT_PAYLOADS = Object.freeze({
   [BACKEND_EVENTS.CHAT_PARTICIPANT]: 'chat participant update entity',
   [BACKEND_EVENTS.CHAT_REQUESTS]: '{peerId: PeerId, recentRequesters: number[], requestsPending: number}',
   [BACKEND_EVENTS.CHAT_UPDATE]: 'chatId: ChatId',
-  [BACKEND_EVENTS.CONFIG]: 'config entity',
   [BACKEND_EVENTS.CONNECTION_STATUS_CHANGE]: '{dcId: number, name: string, status: number, retryAt?: number}',
   [BACKEND_EVENTS.CONTACTS_UPDATE]: 'userId: UserId',
   [BACKEND_EVENTS.DIALOG_DRAFT]: '{peerId: PeerId, dialog: Dialog, drop?: boolean, draft?: DraftMessage, threadId?: number}',

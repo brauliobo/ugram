@@ -12,19 +12,23 @@ import Section from '@/vue/common/layout/Section.vue';
 import Stack from '@/vue/common/layout/Stack.vue';
 import Range from '@/vue/common/inputs/Range.vue';
 import {createAdapterLifecycle, createI18nAdapter, subscribeToRootScopeEvent} from '@/vue/adapters';
+import useObservableSnapshot from '@/vue/composables/useObservableSnapshot';
 import {calculateStarsCommissionAndWithdrawalPrice, DEFAULT_STARS_AMOUNT, getStarsRangeState, MessagesPrivacyController, MessagesPrivacyOption, totalStars, totalUnits, unitsToStars} from '@components/vueTabs/privacyMessagesModel';
+import {limitsSource} from '@stores/sessionConfig';
 import backend, {BACKEND_EVENTS} from '@backend';
 import PopupPremium from '@components/popups/premium';
 
 const props = defineProps({
   tab: {type: Object, required: true},
   premium: {type: Boolean, required: false, default: undefined},
-  appConfig: {type: Object, required: false, default: undefined}
+  limits: {type: Object, required: false, default: undefined}
 });
 const lifecycle = createAdapterLifecycle();
 const i18nAdapter = createI18nAdapter();
 const isPremium = ref(props.premium ?? backend.session.peekPremium());
-const appConfig = shallowRef(props.appConfig || {});
+const limitsSnapshot = useObservableSnapshot(limitsSource);
+const fetchedLimits = shallowRef(undefined);
+const limits = computed(() => props.limits || fetchedLimits.value || limitsSnapshot.value);
 const controller = new MessagesPrivacyController({
   isPremium: isPremium.value,
   onSaved: props.tab.onSaved,
@@ -38,7 +42,7 @@ const isRTL = computed(() => {
   return i18nAdapter.getSnapshot().isRTL;
 });
 const starsRange = computed(() => getStarsRangeState(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT));
-const paidPrice = computed(() => calculateStarsCommissionAndWithdrawalPrice(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT, appConfig.value));
+const paidPrice = computed(() => calculateStarsCommissionAndWithdrawalPrice(snapshot.value.draft.stars || DEFAULT_STARS_AMOUNT, limits.value));
 const chosenPeersLabel = computed(() => {
   languageVersion.value;
   if(!snapshot.value.draft.chosenPeers.length) return i18nAdapter.t('PrivacySettingsController.AddUsers');
@@ -184,9 +188,9 @@ onMounted(() => {
   props.tab.header.append(saveButton);
   props.tab.setConfirmationGuard(confirmClose);
   updateSaveButton();
-  if(!props.appConfig) {
-    void Promise.resolve(backend.session.getAppConfig()).then((nextConfig) => {
-      if(!lifecycle.disposed) appConfig.value = nextConfig || {};
+  if(!props.limits) {
+    void Promise.resolve(backend.session.getLimits()).then((nextLimits) => {
+      if(!lifecycle.disposed) fetchedLimits.value = nextLimits;
     });
   }
 });

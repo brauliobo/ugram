@@ -220,7 +220,7 @@ export const BubblesRenderServiceMixin = {
                     s.append(createNoForwardsRequestContent(peerTitle));
                     s.style.maxWidth = '20rem';
                     bubble.classList.add('has-service-description');
-                    const isExpired = tsNow(true) >= message.date + this.chat.appConfig.no_forwards_request_expire_period;
+                    const isExpired = tsNow(true) >= message.date + backend.session.peekLimits().noForwardsRequestPeriod;
                     if(!isOutMsg && !isExpired) {
                         bubble.classList.add('with-reply-markup');
                         const buttons = createNoForwardsRequestReplyMarkup({

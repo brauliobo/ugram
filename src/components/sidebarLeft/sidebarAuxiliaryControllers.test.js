@@ -52,7 +52,7 @@ describe('sidebar auxiliary controllers', () => {
     const pending = createAccessor(new Set(['BIRTHDAY_SETUP']));
     const dismissed = createAccessor(new Set());
     const promoLoaded = createAccessor(true);
-    const appState = createSource({appConfig: {premium_purchase_blocked: false}});
+    const availability = createSource({premiumPurchase: true});
     const sidebar = createSource({isSidebarCollapsed: false});
     const birthdays = {
       contacts: [{peerId: 11}, {peerId: 12}, {peerId: 13}],
@@ -70,7 +70,7 @@ describe('sidebar auxiliary controllers', () => {
       }
     });
     const controller = createBirthdaySuggestionsController({
-      appStateSource: appState,
+      availabilitySource: availability,
       dismissedSuggestions: dismissed,
       foldersSidebarSource: sidebar,
       getPeerTitle: vi.fn(async() => 'Birthday friend'),
@@ -87,7 +87,7 @@ describe('sidebar auxiliary controllers', () => {
     sidebar.set({isSidebarCollapsed: true});
     expect(controller.getSnapshot().collapsed).toBe(true);
     controller.dispose();
-    expect(appState.listenerCount()).toBe(0);
+    expect(availability.listenerCount()).toBe(0);
     expect(sidebar.listenerCount()).toBe(0);
     expect(pending.listenerCount()).toBe(0);
     expect(dismissed.listenerCount()).toBe(0);

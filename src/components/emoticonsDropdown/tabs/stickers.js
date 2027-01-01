@@ -365,7 +365,7 @@ class StickersTab extends EmoticonsTabC {
             const shrunk = category && length < category.items.length;
             (shrunk ? onStickersUpdated : onStickersUpdatedPostponed)(data);
         });
-        backend.events.on(BACKEND_EVENTS.APP_CONFIG, () => {
+        backend.events.on(BACKEND_EVENTS.SESSION_CONFIG_UPDATE, () => {
             backend.session.getLimits().then(({favoriteStickers}) => {
                 this.setFavedLimit(favoriteStickers);
             });

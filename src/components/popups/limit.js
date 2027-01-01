@@ -110,14 +110,14 @@ export default async function showLimitPopup(type, popupRef) {
         // };
         const feature = 'double_limits';
         const limitKey = LIMIT_KEY_MAP[type];
-        const [appConfig, defaultLimits, premiumLimits] = await Promise.all([
-            backend.session.getAppConfig(),
+        const [availability, defaultLimits, premiumLimits] = await Promise.all([
+            backend.session.getAvailability(),
             backend.session.getLimits({premium: false}),
             backend.session.getLimits({premium: true})
         ]);
         const limit = defaultLimits?.[limitKey];
         const limitPremium = premiumLimits?.[limitKey];
-        const isLocked = appConfig.premium_purchase_blocked;
+        const isLocked = !availability.premiumPurchase;
         const popup = new P({
             isPremium: isLocked ? undefined : backend.session.peekPremium(),
             limit,
