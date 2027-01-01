@@ -574,15 +574,9 @@ export const BubblesLifecycleMixin = {
           .sort((a, b) => { var _a, _b; return ((_a = indexes[a]) !== null && _a !== void 0 ? _a : 0) - ((_b = indexes[b]) !== null && _b !== void 0 ? _b : 0); })
           .forEach((fullMid) => {
           const bubble = this.getBubble(fullMid);
-          if(keepDeleted && permanent) {
-              const msg = this.chat.getMessage?.(fullMid) ||
-                  bubble?._ugramContext?.message ||
-                  bubble?._ugramMessage ||
-                  bubble?.message;
-              if(msg && bubble) {
-                  bubble._ugramMessage = msg;
-              }
-              markBubbleUgramDeleted(bubble, msg);
+          const message = bubble._ugramMessage;
+          if(keepDeleted && permanent && !backend.model.message.isEphemeral(message)) {
+              markBubbleUgramDeleted(bubble, message);
               return;
           }
           this.destroyBubble(bubble, permanent && liteMode.isAvailable('animations'));
