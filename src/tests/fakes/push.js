@@ -1,6 +1,7 @@
-/** Minimal `PushManager` and `Notification` fakes for jsdom WebPush integration tests. */
+import {installBrowserNotification} from './notification';
+
+/** Minimal `PushManager` fake wired to the shared `Notification` fake for WebPush integration tests. */
 export async function installPush(serviceWorker) {
-  let permission = 'default';
   let subscription = null;
 
   class FakePushSubscription {
@@ -34,25 +35,17 @@ export async function installPush(serviceWorker) {
   const reg = await serviceWorker.ready;
   reg.pushManager = pushManager;
 
-  class FakeNotification {
-    static get permission() {
-      return permission;
-    }
-    static requestPermission() {
-      permission = 'granted';
-      return Promise.resolve(permission);
-    }
-    constructor(title, options) {
-      this.title = title;
-      this.options = options;
-    }
-    close() {}
-  }
+  const FakeNotification = installBrowserNotification('default');
+  const originalRequestPermission = FakeNotification.requestPermission.bind(FakeNotification);
+  FakeNotification.requestPermission = (callback) => {
+    FakeNotification.permission = 'granted';
+    return originalRequestPermission(callback);
+  };
 
   vi.stubGlobal('PushManager', FakePushManager);
   vi.stubGlobal('Notification', FakeNotification);
   return {
-    get permission() { return permission; },
+    get permission() { return FakeNotification.permission; },
     get subscription() { return subscription; }
   };
 }
