@@ -150,6 +150,61 @@ export default {
     return messagesResult(context, peer, window(found, params), found.length);
   },
 
+  'messages.searchGlobal'(params, context) {
+    const {world, me} = context;
+    const pFlags = params.pFlags || {};
+    const q = (params.q || '').toLowerCase();
+    let all = [];
+    for(const peer of world.dialogPeers(me)) {
+      if(params.folder_id !== undefined && world.dialogState(me, peer).folderId !== params.folder_id) {
+        continue;
+      }
+      if(pFlags.users_only || pFlags.groups_only || pFlags.broadcasts_only) {
+        const isUser = peer._ === 'peerUser';
+        const chat = isUser ? undefined : world.chats.get(peer.channel_id ?? peer.chat_id);
+        const isBroadcast = chat?.kind === 'channel';
+        const isGroup = !isUser && !isBroadcast;
+        if(!(isUser && pFlags.users_only) && !(isGroup && pFlags.groups_only) && !(isBroadcast && pFlags.broadcasts_only)) {
+          continue;
+        }
+      }
+      all.push(...world.history(me, peer));
+    }
+    all.sort((a, b) => (b.date - a.date) || (b.uid - a.uid));
+    if(params.min_date) {
+      all = all.filter((message) => message.date >= params.min_date);
+    }
+    if(params.max_date) {
+      all = all.filter((message) => message.date <= params.max_date);
+    }
+    let found = filtered(all, params.filter);
+    if(q) {
+      found = found.filter((message) => message.message.toLowerCase().includes(q));
+    }
+    const offsetRate = params.offset_rate || 0;
+    const offsetId = params.offset_id || 0;
+    const offsetPeer = params.offset_peer;
+    let start = 0;
+    if(offsetRate || offsetId) {
+      start = found.findIndex((message) => {
+        if(offsetRate && message.date < offsetRate) return true;
+        if(offsetId && (!offsetRate || message.date === offsetRate)) {
+          const sameOffsetPeer = !offsetPeer || offsetPeer._ === 'inputPeerEmpty' ||
+            samePeer(message.peer, peerOf(context, offsetPeer));
+          return sameOffsetPeer && message.id < offsetId;
+        }
+        return false;
+      });
+      start = start === -1 ? found.length : start;
+    }
+    const page = found.slice(start, start + (params.limit || 20));
+    const result = messagesResult(context, undefined, page, found.length);
+    if(result._ === 'messages.messagesSlice' && page.length) {
+      result.next_rate = page[page.length - 1].date;
+    }
+    return result;
+  },
+
   'messages.getSearchCounters'({peer, filters}, context) {
     const history = context.world.history(context.me, peerOf(context, peer));
     return filters.map((filter) => ({_: 'messages.searchCounter', pFlags: {}, filter, count: filtered(history, filter).length}));

@@ -1,6 +1,13 @@
 import {SliderSuperTab} from '@components/slider';
 import backend from '@backend';
 
+export async function applyProfileElements(tab, shouldApply) {
+  const callback = await tab.fillProfileElements();
+  if(!shouldApply || shouldApply()) {
+    callback?.();
+  }
+}
+
 export default class AppSharedMediaTab extends SliderSuperTab {
   _render() {
     if(this._renderPromise) return this._renderPromise;
@@ -69,8 +76,7 @@ export default class AppSharedMediaTab extends SliderSuperTab {
     tab.noProfile = noProfile;
     tab.isFirst = true;
     tab.setPeer(peerId);
-    const cleanup = await tab.fillProfileElements();
-    cleanup?.();
+    await applyProfileElements(tab);
     await tab.loadSidebarMedia(true);
     return tab.open();
   }

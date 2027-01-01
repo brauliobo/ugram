@@ -152,6 +152,7 @@ export const workerMethods = {
 
   registerServiceWorker() {
     if(!('serviceWorker' in navigator)) {
+      this.invokeVoid('serviceWorkerOnline', false);
       return;
     }
     if(Modes.noServiceWorker) {

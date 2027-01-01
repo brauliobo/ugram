@@ -43,12 +43,16 @@ export default {
 
   'stories.getPinnedStories'({peer, offset_id, limit}, {world, me, error}) {
     const target = world.peerFromInput(me, peer, error);
-    const stories = target._ === 'peerUser' ? (world.account(peerId(target)).stories ?? []).filter((story) => story.pFlags?.pinned) : [];
+    const all = target._ === 'peerUser' ?
+      (world.account(peerId(target)).stories ?? []).filter((s) => s.pFlags?.pinned) :
+      [];
+    const filtered = offset_id ? all.filter((s) => s.id < offset_id) : all;
+    const stories = filtered.slice(0, limit);
     return {
       _: 'stories.stories',
       pFlags: {},
-      count: stories.length,
-      stories: stories.slice(offset_id, offset_id + limit),
+      count: all.length,
+      stories,
       ...world.peersIn(me, target)
     };
   }

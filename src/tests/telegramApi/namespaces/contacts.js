@@ -22,6 +22,10 @@ export default {
     };
   },
 
+  'contacts.getSponsoredPeers'() {
+    return {_: 'contacts.sponsoredPeersEmpty'};
+  },
+
   'contacts.getBirthdays'() {
     return {_: 'contacts.contactBirthdays', contacts: [], users: []};
   },

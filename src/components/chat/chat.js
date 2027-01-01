@@ -1,6 +1,7 @@
 import EventListenerBase from '@helpers/eventListenerBase';
 import {logger, LogTypes} from '@lib/logger';
 import appSidebarRight, {RIGHT_COLUMN_ACTIVE_CLASSNAME} from '@components/sidebarRight';
+import {applyProfileElements} from '@components/sidebarRight/tabs/sharedMediaTab';
 import {splitFullMid} from '@components/chat/bubbles';
 import {AppPrivateSearchTab} from '@components/solidJsTabs/tabs';
 import mediaSizes from '@helpers/mediaSizes';
@@ -441,7 +442,7 @@ export default class Chat extends EventListenerBase {
         if(!middleware() || this.sharedMediaTab !== sharedMediaTab || this.destroyPromise) {
           return;
         }
-        void sharedMediaTab.fillProfileElements();
+        void applyProfileElements(sharedMediaTab, () => middleware() && this.sharedMediaTab === sharedMediaTab && !this.destroyPromise);
         sharedMediaTab.loadSidebarMedia(true);
       };
       const onSidebarToggle = (enable) => {

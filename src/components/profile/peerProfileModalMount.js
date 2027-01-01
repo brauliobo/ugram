@@ -1,6 +1,7 @@
 import {copyTextToClipboard} from '@helpers/clipboard';
 import safeWindowOpen from '@helpers/dom/safeWindowOpen';
 import {getAppSidebarRight} from '@components/sidebarRight/getAppSidebarRight';
+import {applyProfileElements} from '@components/sidebarRight/tabs/sharedMediaTab';
 import {toastNew} from '@components/toast';
 import PeerProfileModal from './PeerProfileModal.vue';
 import {mountOverlayEditModal} from './editModalOverlay';
@@ -15,8 +16,7 @@ export async function openSharedMediaInSidebar({sidebar, peerId, threadId, media
   let tab;
   if(existingTab && existingTab.peerId === peerId && existingTab.threadId === threadId) {
     tab = existingTab;
-    const cleanup = await tab.fillProfileElements?.();
-    cleanup?.();
+    await applyProfileElements(tab);
     await tab.loadSidebarMedia?.(true);
     const history = targetSidebar.historyTabIds;
     if(Array.isArray(history) && history.includes(tab)) {
@@ -36,8 +36,7 @@ export async function openSharedMediaInSidebar({sidebar, peerId, threadId, media
     tab.isFirst = !hasOtherActiveTab;
     tab.destroyable = hasOtherActiveTab;
     tab.setPeer(peerId, threadId);
-    const cleanup = await tab.fillProfileElements?.();
-    cleanup?.();
+    await applyProfileElements(tab);
     await tab.loadSidebarMedia?.(true);
     await tab.open?.();
   }
