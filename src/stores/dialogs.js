@@ -319,7 +319,6 @@ export const getSavedDialogs = (limit) => dialogsStore.getSavedDialogs(limit);
 export const getMonoforumDialog = (parentPeerId, peerId) => dialogsStore.getMonoforumDialog(parentPeerId, peerId);
 export const getMonoforumDialogs = (parentPeerId, limit) => dialogsStore.getMonoforumDialogs(parentPeerId, limit);
 export const isFolderLoaded = (filterId) => dialogsStore.isFolderLoaded(filterId);
-export const reconcileDialog = (peerId, dialog) => dialogsStore.reconcileDialog(peerId, dialog);
 export const reconcileDialogs = (dialogs) => dialogsStore.reconcileDialogs(dialogs);
 export const reconcileDialogList = (kind, key, dialog) => dialogsStore.reconcileDialogList(kind, key, dialog);
 export const reconcileDialogLists = (lists) => dialogsStore.reconcileDialogLists(lists);
