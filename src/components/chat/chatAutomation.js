@@ -1,3 +1,4 @@
+import {NULL_PEER_ID} from '@backend/constants';
 import {mountVueRegion, VueRegionMode} from '@/vue';
 import {getMiddleware} from '@helpers/middleware';
 import ChatAutomationPlate from '@/vue/chat/ChatAutomationPlate.vue';
@@ -31,7 +32,10 @@ export default function createChatAutomationPlate(topbar, chat) {
     isVisible: () => !controller.getSnapshot().hidden,
     set: (peerId, settings) => controller.set(peerId, settings),
     unset: () => controller.unset(),
-    handleConnectedBotUpdate: (botId) => controller.handleConnectedBotUpdate(botId, chat.peerId),
+    handleConnectedBotUpdate(botId) {
+      const openPeerId = chat.peerId === NULL_PEER_ID ? undefined : chat.peerId;
+      controller.handleConnectedBotUpdate(botId, openPeerId);
+    },
     destroy() {
       controller.dispose();
       mount.unmount();
