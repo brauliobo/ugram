@@ -107,6 +107,9 @@ it('M19a: waits for initial balance, previews/undoes/commits paid reactions, ref
   await until(server, 'failed paid preview cleared back to committed 3', () => {
     return !paidPill()?.classList.contains('effect-active') && paidPill()?.textContent.includes('3') && !paidPill()?.textContent.includes('4');
   });
+  await user.see('.toast.is-visible', 'An error occurred. Please try again later.');
+  document.body.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+  await user.gone('.toast.is-visible');
   expect(starsBalance(server.world, alice.id)).toBe(1);
 
   // 5. Open StarReactionPopup -> verify remaining balance is 1 (reserved star refunded) and toggle privacy.
