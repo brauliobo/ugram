@@ -140,7 +140,7 @@ function parserPlugins(filePath) {
   return plugins;
 }
 
-function parseSource(source, filePath, parser) {
+export function parseSource(source, filePath, parser) {
   return parser.parse(source, {
     sourceType: 'unambiguous',
     allowAwaitOutsideFunction: true,
@@ -150,7 +150,7 @@ function parseSource(source, filePath, parser) {
   });
 }
 
-function walk(node, visit, ancestors = []) {
+export function walk(node, visit, ancestors = []) {
   if(!node || typeof node !== 'object') return;
   if(node.type) visit(node, ancestors);
   const nextAncestors = node.type ? [...ancestors, node] : ancestors;
@@ -162,7 +162,7 @@ function walk(node, visit, ancestors = []) {
   }
 }
 
-function memberName(callee) {
+export function memberName(callee) {
   if(callee?.type !== 'MemberExpression' && callee?.type !== 'OptionalMemberExpression') return null;
   const property = callee.property;
   if(!callee.computed && property?.type === 'Identifier') return property.name;

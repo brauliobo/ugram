@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
-import {existsSync, readdirSync, readFileSync, writeFileSync} from 'node:fs';
+import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {extname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {listProductionFiles, loadParser, relativePosix, ROOT} from './api-registry/extractor.mjs';
+import {evaluateBaseline as compareCounts, writeBaseline} from './lib/baseline.mjs';
 import {readSubmodulePaths} from './lib/submodules.mjs';
 import {loadBackendSchema} from './backend-boundary/contract.mjs';
 import {analyzeBackendMembersInAst, scanVueTemplateBackendMembers} from './backend-boundary/memberChecker.mjs';
@@ -651,35 +652,7 @@ export function scanRepository(root = ROOT) {
 }
 
 export function evaluateBaseline(counts, baseline) {
-  const regressions = [];
-  const staleHigh = [];
-
-  for(const rule of RULES) {
-    const current = counts[rule] ?? 0;
-    const expected = ZERO_BASELINE_RULES.has(rule) ? 0 : (baseline?.[rule] ?? 0);
-    if(current > expected) {
-      regressions.push({
-        rule,
-        current,
-        baseline: expected,
-        delta: current - expected,
-        guidance: RULE_GUIDANCE[rule]
-      });
-    } else if(current < expected) {
-      staleHigh.push({
-        rule,
-        current,
-        baseline: expected,
-        delta: expected - current
-      });
-    }
-  }
-
-  return {
-    ok: regressions.length === 0 && staleHigh.length === 0,
-    regressions,
-    staleHigh
-  };
+  return compareCounts(counts, baseline, RULE_GUIDANCE, ZERO_BASELINE_RULES);
 }
 
 export function run(argv = process.argv.slice(2)) {
@@ -693,7 +666,7 @@ export function run(argv = process.argv.slice(2)) {
       if(ZERO_BASELINE_RULES.has(rule)) continue;
       nextBaseline[rule] = counts[rule] ?? 0;
     }
-    writeFileSync(BASELINE_PATH, `${JSON.stringify(nextBaseline, null, 2)}\n`);
+    writeBaseline(BASELINE_PATH, nextBaseline);
     process.stdout.write(`Updated ${relativePosix(ROOT, BASELINE_PATH)}:\n${JSON.stringify(nextBaseline, null, 2)}\n`);
     return 0;
   }
