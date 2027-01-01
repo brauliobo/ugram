@@ -149,14 +149,14 @@ test('keeps both copies of a download and remembers desktop preferences after re
   expect(await hasStaleWorker()).toBe(false);
   telegram.clearRequests();
   await desktop.page.goto(url);
+  const chat = desktop.page.locator('.chatlist-chat', {hasText: 'Bob'});
+  await expect(chat).toContainText('Hello Alice');
   const navigation = desktop.page.getByRole('navigation', {name: 'Main navigation'});
   await navigation.getByRole('button', {name: 'Settings'}).click();
   await desktop.page.getByTestId('settings-row-active-sessions').click();
   await expect(desktop.page.getByTestId('active-sessions-current-section')).toContainText('Telegram Web');
   expect((await telegram.request('account.getAuthorizations')).userId).toBe(alice.id);
   await navigation.getByRole('button', {name: 'Chats'}).click();
-  const chat = desktop.page.locator('.chatlist-chat', {hasText: 'Bob'});
-  await expect(chat).toContainText('Hello Alice');
   telegram.device(bob).send(alice, 'Welcome back');
   await expect(chat).toContainText('Welcome back');
   await chat.click();
