@@ -245,9 +245,15 @@ export const BubblesUpdatesMixin = {
                 applyScheduledBubbleCollapse(bubble, message);
                 delete this.bubbles[fullTempMid];
                 this.bubbles[fullMid] = bubble;
+                bubble._ugramMessage = message;
                 bubble.dataset.mid = '' + mid;
-                if(this.chat.type === ChatType.Scheduled) {
-                    this.bubbleGroups.changeBubbleMessage(bubble, message);
+                this.bubbleGroups.changeBubbleMessage(bubble, message);
+                if(this.activeLoadQueue) {
+                    for(const details of this.activeLoadQueue) {
+                        if(details?.bubble === bubble) {
+                            details.message = message;
+                        }
+                    }
                 }
                 const context = this.contexts.get(bubble);
                 if(context) {

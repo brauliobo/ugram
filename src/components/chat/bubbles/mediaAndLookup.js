@@ -806,7 +806,11 @@ export const BubblesMediaAndLookupMixin = {
           if(processResult) {
               originalPromise = processResult(originalPromise, bubble);
           }
-          const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), {updatePosition, canAnimateLadder}) : undefined));
+          const promise = originalPromise.then((r) => (r && realMiddleware() ? Object.assign(Object.assign({}, r), {
+            message: r.bubble._ugramMessage || r.message,
+            updatePosition,
+            canAnimateLadder
+          }) : undefined));
           this.renderMessagesQueue(promise.catch(() => undefined)).catch((err) => {
               if(err !== PEER_CHANGED_ERROR) {
                   throw err;

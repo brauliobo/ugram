@@ -25,28 +25,19 @@ export const BubblesHistoryLoaderMixin = {
         this.processBatch = async(...args) => {
             var _a, _b;
             let [loadQueue, m, log] = args;
+            const prevLoadQueue = this.activeLoadQueue;
+            this.activeLoadQueue = loadQueue;
+            try {
             const filterQueue = (queue) => {
                 return queue.filter((details) => {
                     // message can be deleted during rendering
-                    if(!details) {
-                        return false;
-                    }
-                    const mid = getMid(details.message);
-                    const changedMid = this.changedMids.get(mid);
-                    if(changedMid !== undefined && isMessage(details.message)) {
-                        const resolved = this.chat.getMessage(makeFullMid(details.message.peerId, changedMid));
-                        if(resolved) {
-                            details.message = resolved;
-                            details.bubble._ugramMessage = resolved;
-                            this.bubbleGroups.changeBubbleMessage(details.bubble, resolved);
-                            this.updateLocalOnEdit.get(details.bubble)?.(resolved);
-                        }
-                    }
-                    return this.getBubble(this.makeFullMid(details.message)) === details.bubble &&
+                    return details &&
+                        this.getBubble(this.makeFullMid(details.message)) === details.bubble &&
                         !this.changedMids.has(getMid(details.message));
                 });
             };
             loadQueue = filterQueue(loadQueue);
+            this.activeLoadQueue = loadQueue;
             log('messages rendered');
             const {firstGroup, lastGroup} = this.bubbleGroups;
             const firstMid = firstGroup === null || firstGroup === void 0 ? void 0 : firstGroup.firstMid;
@@ -107,6 +98,7 @@ export const BubblesHistoryLoaderMixin = {
             }
             log('media promises end');
             loadQueue = filterQueue(loadQueue);
+            this.activeLoadQueue = loadQueue;
             const {restoreScroll, scrollSaver} = this.prepareToSaveScroll(reverse, firstMid === newFirstMid, lastMid === newLastMid);
             // if(this.messagesQueueOnRender) {
             // this.messagesQueueOnRender();
@@ -182,6 +174,9 @@ export const BubblesHistoryLoaderMixin = {
                 this.lazyLoadQueue.setAllSeen();
             }).catch(noop);
             // this.setStickyDateManually();
+            } finally {
+                this.activeLoadQueue = prevLoadQueue;
+            }
         };
   },
   async performHistoryResult(historyResult, reverse, includeEphemeralHistory = false) {
