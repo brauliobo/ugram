@@ -114,10 +114,10 @@ export const messageProcessorMethods = {
     }
     const msgidInt = parseInt(messageId.substr(0, -10), 10);
     if(msgidInt % 2) {
-      log.warn('server even message id', messageId, message);
+      log.warn('server even message id', messageId);
       return;
     }
-    log.debug('process message', message, messageId, packetTime ? Date.now() - packetTime : undefined);
+    log.debug('process message', message._, messageId, packetTime ? Date.now() - packetTime : undefined);
     this.pingDelayDisconnectDeferred?.resolve('any message');
     switch(message._) {
       case 'msg_container': {
@@ -157,7 +157,7 @@ export const messageProcessorMethods = {
       }
       case 'message': {
         if(this.lastServerMessages.has(messageId)) {
-          log.warn('server same messageId', messageId, message);
+          log.warn('server same messageId', messageId);
           this.ackMessage(messageId);
           return;
         }
@@ -208,7 +208,7 @@ export const messageProcessorMethods = {
       case 'msgs_state_info': { // https://core.telegram.org/mtproto/service_messages_about_messages#informational-message-regarding-status-of-messages
         const sentMessageId = message.req_msg_id;
         const sentMessage = this.sentMessages[sentMessageId]; // should be msg_resend_req or msgs_state_req
-        log('got msgs_state_info', sentMessage, message);
+        log('got msgs_state_info', sentMessageId);
         if(sentMessage) {
           delete this.sentMessages[sentMessageId];
         }
@@ -239,10 +239,10 @@ export const messageProcessorMethods = {
           const {result} = message;
           if(result._ === 'rpc_error') {
             const error = this.processError(result);
-            log('rpc error', result, sentMessage, error);
+            log('rpc error', sentMessage.humanReadable, sentMessageId, error.type);
             deferred?.reject(error);
           } else {
-            log('rpc result', result, sentMessage);
+            log('rpc result', sentMessage.humanReadable, sentMessageId);
             deferred?.resolve(result);
             if(sentMessage.isAPI && !this.connectionInited) {
               this.connectionInited = true;
@@ -251,7 +251,7 @@ export const messageProcessorMethods = {
           this.processResentReqMessage(messageId);
           delete this.sentMessages[sentMessageId];
         } else {
-          log('rpc result for unknown message:', sentMessageId, message);
+          log('rpc result for unknown message:', sentMessageId);
         }
         break;
       }

@@ -73,7 +73,7 @@ export default class MTPNetworker {
       log.error('no sentMessage', sentMessageId);
       return false;
     }
-    log('updating', sentMessage);
+    log('updating', sentMessageId);
     delete this.sentMessages[sentMessageId];
     if(sentMessage.container) {
       let deleted = false;
@@ -87,7 +87,7 @@ export default class MTPNetworker {
         }
       });
       if(deleted && !sentMessage.inner.length) {
-        log('deleted container', sentMessage);
+        log('deleted container', sentMessageId);
         return;
       }
     }
@@ -207,7 +207,7 @@ export default class MTPNetworker {
       isAPI: true,
       humanReadable: method
     };
-    log('call', method, message, params, options);
+    log('call', method, messageId, seqNo);
     return this.pushMessage(message, options);
   }
 
@@ -283,9 +283,9 @@ export default class MTPNetworker {
       this.pendingMessages[messageId] = value;
     }
     if(sentMessage.acked) {
-      log.error('acked message?', sentMessage);
+      log.error('acked message?', messageId);
     }
-    log('push', sentMessage, delay);
+    log('push', messageId, delay);
     this.scheduleRequest(delay);
   }
 
@@ -348,7 +348,7 @@ export default class MTPNetworker {
       if(message?.body) {
         const messageByteLength = message.body.length + 32;
         if((messagesByteLen + messageByteLength) > 655360) { // 640 Kb
-          log.warn('length overflow', message, messages);
+          log.warn('length overflow', messageId, messagesByteLen, messageByteLength);
           lengthOverflow = true;
           if(outMessage) { // if it's not a first message
             break;
@@ -365,7 +365,7 @@ export default class MTPNetworker {
         }
         outMessage = message;
       } else {
-        log.error('no body', message, messageId);
+        log.error('no body', messageId);
       }
       delete this.pendingMessages[messageId];
     }

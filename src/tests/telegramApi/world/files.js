@@ -99,6 +99,11 @@ export class Files {
 
   /** The bytes and storage file type at `location`, checked as `upload.getFile` checks them. */
   readWithType(location, error, viewerId) {
+    if(location._ === 'inputSecureFileLocation') {
+      const file = this.world.account(viewerId).passportFiles?.get(String(location.id));
+      if(!file || file.record.access_hash !== location.access_hash) throw error('FILE_ID_INVALID');
+      return {bytes: file.bytes, fileType: {_: 'storage.fileUnknown'}};
+    }
     if(location._ === 'inputDocumentFileLocation') {
       const file = this.files.get(String(location.id));
       if(file) {

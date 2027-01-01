@@ -13,7 +13,7 @@ export class AppNavigationController {
     constructor() {
         this.escapeHandlers = [];
         this.onNavigate = (event) => {
-            var _a, _b;
+            var _a;
             if(event.navigationType === 'reload') {
                 this.modificationQueue.length = 0;
             }
@@ -66,7 +66,7 @@ export class AppNavigationController {
                 if (url.hash) {
                     this.overrideHash(url.hash);
                 }
-                (_b = this.onHashChange) === null || _b === void 0 ? void 0 : _b.call(this);
+                this.onHashChange?.(false, url.hash);
                 return;
             }
             let hash = url.hash;
@@ -248,6 +248,10 @@ export class AppNavigationController {
                 history.pushState(this.id, '', targetUrl);
             }
         });
+    }
+    consumeHash() {
+        this.currentHash = this.overriddenHash = '';
+        this.replaceState();
     }
     overrideHash(hash = '', forceReplace) {
         // Preserve special deep-link query hashes (e.g. #?tgaddr=...) verbatim,

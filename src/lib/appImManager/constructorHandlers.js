@@ -36,16 +36,15 @@ import {TypingActionKind} from '@backend/model';
 import host from '@/host';
 
 export function createConstructorHandlers(manager) {
-  const onHashChange = (saveState) => {
+  const onHashChange = (saveState, hash) => {
     try {
-      manager.onHashChangeUnsafe(saveState);
+      manager.onHashChangeUnsafe(saveState, hash);
     } catch(err) {
       manager.log.error('hash change error', err);
     }
   };
 
-  const onHashChangeUnsafe = (saveState) => {
-    const hash = location.hash;
+  const onHashChangeUnsafe = (saveState, hash = location.hash) => {
     if(!saveState) {
       if(!USE_NAVIGATION_API) {
         appNavigationController.replaceState();
@@ -53,9 +52,8 @@ export function createConstructorHandlers(manager) {
     }
     const splitted = hash.split('?');
     const params = parseUriParams(hash, splitted);
-    manager.log('hashchange', hash, location.pathname, splitted[0], params);
     if(params.tgaddr) {
-      appNavigationController.replaceState();
+      appNavigationController.consumeHash();
       manager.openUrl(params.tgaddr);
       return;
     }

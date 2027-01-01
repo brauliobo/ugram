@@ -20,6 +20,7 @@ import {accountContract} from './account';
 import {sessionContract} from './session';
 import {statisticsContract} from './statistics';
 import {translationsContract} from './translations';
+import {passportContract} from './passport';
 import {aiContract} from './ai';
 import {historyContract} from './history';
 import {invitesContract} from './invites';
@@ -59,6 +60,7 @@ export const BACKEND_CONTRACT = Object.freeze({
   session: sessionContract,
   statistics: statisticsContract,
   translations: translationsContract,
+  passport: passportContract,
   ai: aiContract,
   history: historyContract,
   invites: invitesContract,

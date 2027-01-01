@@ -52,13 +52,14 @@ const algorithm = ({salt1, salt2, prime}) => ({
 
 /** `account.password` with a fresh `srp_id` and `srp_B`, which one check consumes. */
 export function passwordChallenge(session, password) {
+  const secureAlgo = {_: 'securePasswordKdfAlgoPBKDF2HMACSHA512iter100000', salt: new Uint8Array(randomBytes(8))};
   const newAlgo = algorithm(password ?? {salt1: randomBytes(40), salt2: randomBytes(16), prime: PRIME});
   if(!password) {
     return {
       _: 'account.password',
       pFlags: {},
       new_algo: newAlgo,
-      new_secure_algo: {_: 'securePasswordKdfAlgoUnknown'},
+      new_secure_algo: secureAlgo,
       secure_random: new Uint8Array(randomBytes(256))
     };
   }
@@ -73,7 +74,7 @@ export function passwordChallenge(session, password) {
     srp_id: session.srp.id,
     ...(password.hint && {hint: password.hint}),
     new_algo: newAlgo,
-    new_secure_algo: {_: 'securePasswordKdfAlgoUnknown'},
+    new_secure_algo: secureAlgo,
     secure_random: new Uint8Array(randomBytes(256))
   };
 }

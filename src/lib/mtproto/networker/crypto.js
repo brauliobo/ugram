@@ -96,9 +96,9 @@ export const cryptoMethods = {
     const log = this.log.bindPrefix('sendEncryptedRequest');
     const requestData = await this.getEncryptedOutput(message);
     if(!this.transport) {
-      log.error('trying to send something when offline', this.transport, this);
+      log.error('trying to send something when offline', this.dcId);
     }
-    log.debug('sending', message, [message.msg_id].concat(message.inner || []), requestData.length);
+    log.debug('sending', [message.msg_id].concat(message.inner || []), requestData.length);
     const promise = this.transport ? this.transport.send(requestData) : Promise.reject({});
     if(!import.meta.env.VITE_MTPROTO_HAS_HTTP) {
       return promise;
@@ -156,7 +156,7 @@ export const cryptoMethods = {
     const messageId = deserializer.fetchLong('message_id');
     if(!bytesCmp(sessionId, this.sessionId) &&
       (!this.prevSessionId || !bytesCmp(sessionId, this.prevSessionId))) {
-      this.log.warn('sessions', sessionId, this.sessionId, this.prevSessionId, dataWithPadding);
+      this.log.warn('sessions', sessionId, this.sessionId, this.prevSessionId);
       throw new Error('[MT] Invalid server session_id: ' + bytesToHex(sessionId));
     }
     const seqNo = deserializer.fetchInt('seq_no');

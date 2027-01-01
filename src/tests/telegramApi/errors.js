@@ -39,6 +39,11 @@ const UNIVERSAL_ERROR_PATTERNS = [
 
 const METHOD_ERRORS = {
   ...BOT_ERRORS,
+  'account.getAuthorizationForm': {BOT_INVALID: 400},
+  'account.acceptAuthorization': {BOT_INVALID: 400},
+  'account.getPasswordSettings': {PASSWORD_HASH_INVALID: 400, SRP_ID_INVALID: 400},
+  'account.saveSecureValue': {SECURE_SECRET_REQUIRED: 400, PHONE_VERIFICATION_NEEDED: 400, EMAIL_VERIFICATION_NEEDED: 400},
+  'account.verifyPhone': {PHONE_CODE_EXPIRED: 400, PHONE_NUMBER_INVALID: 400, PHONE_CODE_INVALID: 400},
   'messages.composeMessageWithAI': {AICOMPOSE_FLOOD_PREMIUM: 400},
   'messages.translateText': {MSG_ID_INVALID: 400, PEER_ID_INVALID: 400, TRANSLATE_REQ_FAILED: 500},
   'messages.transcribeAudio': {MSG_ID_INVALID: 400, MSG_VOICE_MISSING: 400, PEER_ID_INVALID: 400, TRANSCRIPTION_FAILED: 400},

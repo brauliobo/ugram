@@ -151,7 +151,7 @@ class SuperMessagePort extends EventListenerBase {
             if (!deferred) {
                 return;
             }
-            this.debug && this.log.debug('done', formatAwaitingName(deferred), result, error);
+            this.debug && this.log.debug('done', formatAwaitingName(deferred));
             'error' in task.payload ? deferred.reject(error) : deferred.resolve(result);
             delete this.awaiting[taskId];
         };
@@ -623,7 +623,7 @@ class SuperMessagePort extends EventListenerBase {
         return this.invoke(type, payload, false, port, transfer);
     }
     invoke(type, payload, withAck, port, transfer, timeout) {
-        this.debug && this.log.debug('start', type, payload);
+        this.debug && this.log.debug('start', formatAwaitingName(getInvokeTaskName(type, payload)));
         let task;
         const promise = new Promise((resolve, reject) => {
             task = this.createInvokeTask(type, payload, withAck, undefined, transfer);
