@@ -274,8 +274,8 @@ class AppSelectPeers {
     }
 
     attachClickEvent(this.container, async(e) => {
-      const target = findUpAttribute(e.target, 'data-peer-id');
-      if(!target || (!target.classList.contains('row') && !target.classList.contains('btn-primary'))) {
+      const target = e.target.closest('.row[data-peer-id], .btn-primary[data-peer-id]');
+      if(!target) {
         return;
       }
       cancelEvent(e);

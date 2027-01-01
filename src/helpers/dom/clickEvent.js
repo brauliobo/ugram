@@ -16,9 +16,9 @@ const onGlobalMouseDown = (e) => {
 // active app window's document, following the client into / out of the pip.
 let mouseDownDocument;
 const bindMouseDownTracker = (win) => {
-    mouseDownDocument === null || mouseDownDocument === void 0 ? void 0 : mouseDownDocument.removeEventListener('mousedown', onGlobalMouseDown);
+    mouseDownDocument === null || mouseDownDocument === void 0 ? void 0 : mouseDownDocument.removeEventListener('mousedown', onGlobalMouseDown, true);
     mouseDownDocument = win.document;
-    mouseDownDocument.addEventListener('mousedown', onGlobalMouseDown);
+    mouseDownDocument.addEventListener('mousedown', onGlobalMouseDown, true);
 };
 bindMouseDownTracker(getAppWindow());
 onAppWindowChange((win) => bindMouseDownTracker(win));
