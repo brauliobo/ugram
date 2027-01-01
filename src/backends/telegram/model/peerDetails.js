@@ -127,6 +127,11 @@ export default {
   botInfos: (full) => (full?.bot_info ? [].concat(full.bot_info) : EMPTY_LIST),
   botProfile: (botInfo) => botInfo && {
     peerId: userPeerId(botInfo.user_id),
+    verifier: botInfo.verifier_settings && {
+      company: botInfo.verifier_settings.company,
+      description: botInfo.verifier_settings.custom_description,
+      canEdit: !!botInfo.verifier_settings.pFlags.can_modify_custom_description
+    },
     hasPreviews: !!botInfo.pFlags?.has_preview_medias,
     menuButton: botInfo.menu_button,
     privacyPolicyUrl: botInfo.privacy_policy_url,

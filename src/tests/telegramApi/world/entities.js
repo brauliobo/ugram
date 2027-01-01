@@ -171,6 +171,7 @@ export class Entities {
         }
       }),
       ...(user.sendPaidMessagesStars && {send_paid_messages_stars: user.sendPaidMessagesStars}),
+      ...(user.verification && {bot_verification_icon: user.verification.icon}),
       ...(user.botInlinePlaceholder && {bot_inline_placeholder: user.botInlinePlaceholder}),
       ...(user.bot ? {bot_info_version: user.botInfoVersion ?? 1} : {status: user.status ?? {_: 'userStatusRecently', pFlags: {}}}),
       ...(user.linkedCommunityId && {linked_community_id: user.linkedCommunityId})
@@ -210,6 +211,7 @@ export class Entities {
     const isMonoforum = chat.kind === 'monoforum';
     return {
       _: 'channel',
+      ...(chat.verification && {bot_verification_icon: chat.verification.icon}),
       pFlags: {
         ...(creator && {creator: true}),
         ...(left && {left: true}),

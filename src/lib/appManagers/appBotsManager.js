@@ -301,21 +301,21 @@ export default class AppBotsManager extends AppManager {
             add_users: addUsers?.map((id) => this.appUsersManager.getUserInput(id))
         });
     }
-    // Keep custom verification flags and optional bot attribution in one wrapper.
-    setCustomVerification({peerId, botId, enabled, customDescription} = {}) {
-        const flags = (botId !== undefined ? 1 : 0) |
-            (enabled ? 2 : 0) |
-            (customDescription !== undefined ? 4 : 0);
-        return this.apiManager.invokeApiSingle('bots.setCustomVerification', {
-            flags,
-            enabled: enabled || undefined,
-            bot: botId !== undefined ? this.appUsersManager.getUserInput(botId) : undefined,
+    async getVerification(peerId) {
+        const [full, config] = await Promise.all([
+            this.appProfileManager.getProfileByPeerId(peerId, true),
+            this.apiManager.getAppConfig()
+        ]);
+        return {botId: full.bot_verification?.bot_id, limit: config.bot_verification_description_length_limit ?? 70};
+    }
+    async setCustomVerification({peerId, botId, enabled, customDescription}) {
+        await this.apiManager.invokeApiSingle('bots.setCustomVerification', {
+            enabled,
+            bot: this.appUsersManager.getUserInput(botId),
             peer: this.appPeersManager.getInputPeerById(peerId),
             custom_description: customDescription
-        }).then((result) => {
-            this.appProfileManager?.refreshFullPeerIfNeeded?.(peerId);
-            return result;
         });
+        await this.appProfileManager.refreshFullPeer(peerId);
     }
     getBotMenuButton(botId) {
         return this.apiManager.invokeApiSingle('bots.getBotMenuButton', {

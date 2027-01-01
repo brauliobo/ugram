@@ -19,6 +19,8 @@ export const botsBindings = Object.freeze({
   savePreview: ['appBotsManager', 'saveBotPreview'],
   deletePreviews: ['appBotsManager', 'deleteBotPreviewMedia'],
   reorderPreviews: ['appBotsManager', 'reorderBotPreviewMedias'],
+  getVerification: ['appBotsManager', 'getVerification'],
+  setVerification: ['appBotsManager', 'setCustomVerification'],
   getChatRequest: ['appAttachMenuBotsManager', 'getRequestedWebViewButton'],
   getPreparedMessage: ['appBotsManager', 'getPreparedMessage'],
   invokeWebViewCustomMethod: ['appAttachMenuBotsManager', 'invokeWebViewCustomMethod', ({botId, customMethod, params}) => [botId, customMethod, params]],

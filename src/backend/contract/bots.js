@@ -21,6 +21,8 @@ export const botsContract = defineDomainContract({
     savePreview: command({feature: 'bots.miniApps'}),
     deletePreviews: command({feature: 'bots.miniApps'}),
     reorderPreviews: command({feature: 'bots.miniApps'}),
+    getVerification: query({feature: 'bots'}),
+    setVerification: command({feature: 'bots'}),
     getChatRequest: query({feature: 'bots.miniApps'}),
     getPreparedMessage: query({feature: 'bots.inline'}),
     invokeWebViewCustomMethod: command({feature: 'bots.miniApps'}),

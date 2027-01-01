@@ -251,6 +251,7 @@ export function fullFields(chat, viewerId, world) {
   const banned = [...chat.banned.values()];
   return {
     _: 'channelFull',
+    ...(chat.verification && {bot_verification: chat.verification}),
     pFlags: {
       ...((admin || (chat.kind !== 'channel' && !chat.participantsHidden)) && {can_view_participants: true}),
       ...(admin && {can_view_stats: true}),

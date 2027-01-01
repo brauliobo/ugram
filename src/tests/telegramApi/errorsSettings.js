@@ -100,6 +100,7 @@ export const SETTINGS_ERRORS = {
     USER_ID_INVALID: 400
   },
   'bots.getRequestedWebViewButton': {BOT_ID_INVALID: 400, WEBAPP_REQ_ID_INVALID: 400},
+  'bots.setCustomVerification': {BOT_INVALID: 400, BOT_VERIFIER_FORBIDDEN: 403, PEER_ID_INVALID: 400},
   'bots.checkUsername': {
     USERNAME_INVALID: 400,
     USERNAME_OCCUPIED: 400
