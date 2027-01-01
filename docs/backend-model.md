@@ -190,7 +190,7 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `backend.model.keyboard.inlineSwitchDetails` | start_param, text, url | {startParam, text, url} \| undefined |
 | `backend.model.message.composeToneDetails` | author_id, emoji_id, installs_count, example_english | {authorPeerId, emojiId, installsCount, exampleEnglish} \| undefined |
 | `backend.model.dialog.chatlistInviteDetails` | filter_id, already_peers, peers | {filterId, alreadyPeers, peers} \| undefined |
-| `backend.model.media.fileLocationDetails` | thumb_size, photo_id, thumb_version, volume_id, local_id, geo_point | {thumbSize, photoId, thumbVersion, volumeId, localId, geoPoint} \| undefined |
+| `backend.model.media.fileLocationKey` | file location | stable download cache key |
 | `backend.model.media.customEmojiIds` | emojiList.document_id | doc id list |
 | `backend.model.auth.sessionDetails` | date_\*, device_model, system_version, app_\*, bot_id | {createdAt, activeAt, deviceModel, systemVersion, appName, appVersion, callRequestsDisabled, botPeerId} |
 | `backend.model.auth.passkeyDetails` | software_emoji_id, last_usage_date | {emojiId, lastUsedAt} |
@@ -491,7 +491,6 @@ What the interface reads from an entity by meaning. A value is undefined and a l
 | `giveawayInfo.pFlags.participating` | `backend.model.media.isGiveawayParticipating` | `boolean` |
 | `giveawayInfo.pFlags.refunded` | `backend.model.media.isGiveawayRefunded` | `boolean` |
 | `giveawayInfo.pFlags.winner` | `backend.model.media.isGiveawayWinner` | `boolean` |
-| `location.pFlags.big` | `backend.model.media.isLocationBig` | `boolean` |
 | `photo` | `backend.model.media.isPhoto` | `boolean` |
 | `document` | `backend.model.media.isDocument` | `boolean` |
 | `game` | `backend.model.media.isGame` | `boolean` |

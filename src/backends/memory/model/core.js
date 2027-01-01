@@ -307,7 +307,7 @@ export const memoryMediaModel = Object.freeze({
   documentDownloadOptions: ({id, url, fileName}) =>
     ({location: entity(MEMORY_ENTITY_TYPES.FILE_LOCATION, {locationKind: FileLocationKind.DOCUMENT, id, url, fileName})}),
   fileLocationKind: (location) => location?.locationKind || FileLocationKind.UNKNOWN,
-  isLocationBig: (location) => Boolean(location?.big)
+  fileLocationKey: ({locationKind, id}) => [locationKind, id].filter(Boolean).join('_')
 });
 
 export const memoryDialogModel = Object.freeze({

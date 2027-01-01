@@ -1,49 +1,7 @@
 import backend from '@backend';
-import {FileLocationKind} from '@backend/model';
 
-const FILENAME_JOINER = '_';
 export function getFileNameByLocation(location, options) {
-    const fileName = ''; // (options?.fileName || '').split('.');
-    const ext = fileName[fileName.length - 1] || '';
-    const details = backend.model.media.fileLocationDetails(location);
-    let str;
-    switch (backend.model.media.fileLocationKind(location)) {
-        case FileLocationKind.PHOTO: {
-            str = ['photo', fileName[0], location.id, details.thumbSize].filter(Boolean).join(FILENAME_JOINER);
-            break;
-        }
-        case FileLocationKind.DOCUMENT: {
-            str = ['document', fileName[0], location.id, details.thumbSize].filter(Boolean).join(FILENAME_JOINER);
-            break;
-        }
-        case FileLocationKind.PEER_PHOTO:
-            str = ['peerPhoto', details.photoId, backend.model.media.isLocationBig(location) ? 'big' : 'small'].join(FILENAME_JOINER);
-            break;
-        case FileLocationKind.STICKER_SET_THUMB: {
-            const id = backend.model.media.stickerSetRefKey(location.stickerset);
-            str = ['stickerSetThumb', id, details.thumbVersion].join(FILENAME_JOINER);
-            break;
-        }
-        case FileLocationKind.GENERIC: {
-            str = [details.volumeId, details.localId].join(FILENAME_JOINER);
-            break;
-        }
-        case FileLocationKind.WEB_FILE: {
-            str = ['webFile', location.url].join(FILENAME_JOINER);
-            break;
-        }
-        case FileLocationKind.WEB_GEO_POINT: {
-            const geoPoint = details.geoPoint;
-            str = ['geoPoint', geoPoint.lat, geoPoint.long, location.w, location.h, location.zoom, location.scale].join(FILENAME_JOINER);
-            break;
-        }
-        default: {
-            console.error('Unrecognized location:', location);
-            str = '';
-            break;
-        }
-    }
-    return str + ((options === null || options === void 0 ? void 0 : options.downloadId) ? '_download' : '') + (ext ? '.' + ext : ext);
+    return backend.model.media.fileLocationKey(location) + (options?.downloadId ? '_download' : '');
 }
 export function getFileURL(type, options) {
     // console.log('getFileURL', location);

@@ -2,7 +2,6 @@ import deferredPromise from '@helpers/cancellablePromise';
 import getFileNameForUpload from '@helpers/getFileNameForUpload';
 import { MOUNT_CLASS_TO } from '@config/debug';
 import noop from '@helpers/noop';
-import getDownloadFileNameFromOptions from '@appManagers/utils/download/getDownloadFileNameFromOptions';
 import indexOfAndSplice from '@helpers/array/indexOfAndSplice';
 import makeError from '@helpers/makeError';
 import {getPlatformDownloads, getPlatformShell} from '@/ugram/platform';
@@ -148,7 +147,7 @@ export class AppDownloadManager {
         if (backend.model.media.hasFileReference(options.location)) {
             throw new Error('download document with file_reference is not supported, use downloadMedia instead');
         }
-        const fileName = getDownloadFileNameFromOptions(options);
+        const fileName = getFileNameByLocation(options.location, options);
         return this.d(fileName, () => backend.files.download(options), 'blob');
     }
     downloadMedia(options, type = 'blob', promiseBefore) {

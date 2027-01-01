@@ -246,6 +246,32 @@ function previewLabel(media, {
   }
 }
 
+const stickerSetRefKey = (ref) => ref?.id || ref?.short_name || ref?.emoticon || ref?._;
+
+function fileLocationKey(location) {
+  const kind = FILE_LOCATION_KIND_MAP[location._];
+  switch(kind) {
+    case FileLocationKind.PHOTO:
+    case FileLocationKind.DOCUMENT:
+      return [kind, location.id, location.thumb_size].filter(Boolean).join('_');
+    case FileLocationKind.PEER_PHOTO:
+      return ['peerPhoto', location.photo_id, location.pFlags?.big ? 'big' : 'small'].join('_');
+    case FileLocationKind.STICKER_SET_THUMB:
+      return ['stickerSetThumb', stickerSetRefKey(location.stickerset), location.thumb_version].join('_');
+    case FileLocationKind.GENERIC:
+      return [location.volume_id, location.local_id].join('_');
+    case FileLocationKind.WEB_FILE:
+      return ['webFile', location.url].join('_');
+    case FileLocationKind.WEB_GEO_POINT: {
+      const {geo_point, w, h, zoom, scale} = location;
+      return ['geoPoint', geo_point.lat, geo_point.long, w, h, zoom, scale].join('_');
+    }
+    default:
+      console.error('Unrecognized location:', location);
+      return '';
+  }
+}
+
 export default Object.freeze({
   kind,
   isEmpty: (media) => !media || media._ === 'messageMediaEmpty',
@@ -286,7 +312,7 @@ export default Object.freeze({
   isGiveawayParticipating: (info) => !!info?.pFlags?.participating,
   isGiveawayRefunded: (info) => !!info?.pFlags?.refunded,
   isGiveawayWinner: (info) => !!info?.pFlags?.winner,
-  isLocationBig: (location) => !!location?.pFlags?.big,
+  fileLocationKey,
   isPhoto: (entity) => entity?._ === 'photo',
   isDocument: (entity) => entity?._ === 'document',
   isGame: (entity) => entity?._ === 'game',
@@ -371,7 +397,7 @@ export default Object.freeze({
   attachMenuBotIcon: (attachMenuBot) => (attachMenuBot ? getAttachMenuBotIcon(attachMenuBot) : undefined),
   makeMessageMediaInputForSuggestedPost: (media) => (media ? makeMessageMediaInputForSuggestedPost(media) : undefined),
   isNoPremium: (media) => !!media?.pFlags?.nopremium,
-  stickerSetRefKey: (ref) => ref?.id || ref?.short_name || ref?.emoticon || ref?._,
+  stickerSetRefKey,
   extendedPreviewPhoto: (extendedMedia) => (extendedMedia ? generatePhotoForExtendedMediaPreview(extendedMedia) : undefined),
   createPlaceholderPhoto: (w, h) => ({
     _: 'photo',
@@ -464,13 +490,5 @@ export default Object.freeze({
     };
   },
   withStickerSetInstalled: (set, installedDate) => ({...set, installed_date: installedDate}),
-  fileLocationDetails: (location) => location && {
-    thumbSize: location.thumb_size,
-    photoId: location.photo_id,
-    thumbVersion: location.thumb_version,
-    volumeId: location.volume_id,
-    localId: location.local_id,
-    geoPoint: location.geo_point
-  },
   customEmojiIds: (emojiList) => (emojiList ? emojiList.document_id : EMPTY_LIST)
 });

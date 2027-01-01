@@ -20,7 +20,7 @@ export const CORE_MODEL = {
     'isRound', 'hasVideo', 'dimensions', 'duration', 'fileName', 'documentName', 'isSpoiler', 'previewLabel', 'choosePhotoSize',
     'photoSizeKind', 'createPhotoSize', 'createStrippedPhoto', 'canVideoBeAnimated', 'createPreviewDocumentMessage',
     'documentUrl', 'downloadDetails', 'photoDownloadOptions', 'documentDownloadOptions', 'fileLocationKind',
-    'isAnimated', 'isLocationBig', 'isSticker', 'isCustomEmoji', 'mimeType'
+    'isAnimated', 'fileLocationKey', 'isSticker', 'isCustomEmoji', 'mimeType'
   ],
   gift: ['wrap', 'fromMessage', 'fromWebPage'],
   dialog: [

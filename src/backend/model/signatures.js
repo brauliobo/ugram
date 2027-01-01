@@ -410,7 +410,7 @@ export const MODEL_SIGNATURES = {
     isGiveawayParticipating: ['giveawayInfo?'],
     isGiveawayRefunded: ['giveawayInfo?'],
     isGiveawayWinner: ['giveawayInfo?'],
-    isLocationBig: ['fileLocation?'],
+    fileLocationKey: ['fileLocation'],
     isPhoto: ['mediaAsset?'],
     isDocument: ['mediaAsset?'],
     isGame: ['mediaAsset?'],
@@ -470,7 +470,6 @@ export const MODEL_SIGNATURES = {
     customEmojiId: ['messageEntity|reaction|emojiStatus|richText?'],
     stickerSetDetails: ['stickerSet|stickerSetRef?'],
     withStickerSetInstalled: ['stickerSet'],
-    fileLocationDetails: ['fileLocation?'],
     customEmojiIds: ['any?']
   },
 

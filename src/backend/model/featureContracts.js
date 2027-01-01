@@ -258,8 +258,7 @@ export const FEATURE_MODEL = {
   },
   'files.lookup': {
     media: {
-      false: ['hasFileReference', 'isWebDocument', 'isWebFileLocation'],
-      undefined: ['fileLocationDetails']
+      false: ['hasFileReference', 'isWebDocument', 'isWebFileLocation']
     }
   },
   'files.thumbnails': {
