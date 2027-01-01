@@ -13,7 +13,7 @@ import {EmojiStatusKind} from '@backend/model';
 export default async function generateTitleIcons({ peerId, noVerifiedIcon, noBotVerifiedIcon, noFakeIcon, noPremiumIcon, noDirectMessagesBadge, peer, wrapOptions, clickableEmojiStatus = false }) {
 
         var _b;
-        peer !== null && peer !== void 0 ? peer : (peer = backend.peers.peekPeer(peerId));
+        peer !== null && peer !== void 0 ? peer : (peer = backend.peers.peek(peerId));
         const elements = [];
         if (!peer) {
             return { elements };

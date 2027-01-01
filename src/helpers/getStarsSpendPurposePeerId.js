@@ -7,7 +7,7 @@ export default function getStarsSpendPurposePeerId(peerId) {
     if (!peerId) {
         return;
     }
-    const peer = backend.peers.peekPeer(peerId);
+    const peer = backend.peers.peek(peerId);
     if (!peer) {
         return;
     }

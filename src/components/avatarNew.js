@@ -200,7 +200,7 @@ export function wrapPhotoToAvatar(avatarElem, photo, boxSize = 100, photoSize) {
 function getPeerForAvatar(props) {
   if(props.peer) return props.peer;
   const activeBackend = props.accountBackend || backend;
-  return activeBackend.peers.peekPeer(props.peerId);
+  return activeBackend.peers.peek(props.peerId);
 }
 
 function getInitialsForAvatar(props, snapshot) {

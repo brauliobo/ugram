@@ -75,7 +75,7 @@ export const AppAddGroupToCommunityTab = scaffoldVueTab({
   getComponentProps: async function(payload) {
     return Object.assign(Object.assign({}, createCommunityManagementProps(this)), {
       payload,
-      peer: backend.peers.peekPeer(payload.peerId)
+      peer: backend.peers.peek(payload.peerId)
     });
   }
 });
@@ -96,7 +96,7 @@ export const AppCommunityChatSettingsTab = scaffoldVueTab({
   getComponentProps: async function(payload) {
     return Object.assign(Object.assign({}, createCommunityManagementProps(this)), {
       payload,
-      peer: backend.peers.peekPeer(payload.peerId)
+      peer: backend.peers.peek(payload.peerId)
     });
   }
 });

@@ -33,7 +33,8 @@ export function media(spec) {
     case InputMediaKind.STORY:
       return {
         _: 'inputMediaStory',
-        peer: spec.peer,
+        ...(spec.peer !== undefined ? {peer: spec.peer} : {}),
+        ...(spec.peerId !== undefined ? {peerId: spec.peerId} : {}),
         id: spec.id
       };
     case InputMediaKind.TODO:

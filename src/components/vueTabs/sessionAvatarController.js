@@ -127,7 +127,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   // Synchronously seed from already-cached peer + mirrored avatar URL (exact size or
   // photo_small fallback while photo_big loads) so Frame 0 renders with zero flash.
   {
-    const initialPeer = options.peer || backend.peers.peekPeer(options.peerId);
+    const initialPeer = options.peer || peers.peek(options.peerId);
     const initialDeleted = !!options.deleted ||
       (!!options.peerId?.isUser?.() && backend.model.peer.isUnavailable(initialPeer));
     const initialSpecialKind = backend.model.peer.specialKind(options.peerId);
@@ -194,7 +194,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
   }
 
   function resolvePeer(preferLive = false) {
-    const livePeer = backend.peers.peekPeer(options.peerId);
+    const livePeer = peers.peek(options.peerId);
     if(preferLive && peerMatchesPeerId(livePeer, options.peerId)) {
       return livePeer;
     }
@@ -538,7 +538,7 @@ export function createSessionAvatarController(options, dependencies = {}) {
     const peer = resolvePeer(true);
     const linkedMonoforumPeerId = backend.model.peer.isMonoforum(peer) ? backend.model.peer.linkedMonoforumPeerId(peer) : undefined;
     const photoPeer = linkedMonoforumPeerId ?
-      (backend.peers.peekPeer(linkedMonoforumPeerId) || peer) :
+      (peers.peek(linkedMonoforumPeerId) || peer) :
       peer;
     const nextPhoto = backend.model.peer.photo(photoPeer);
     const nextPhotoId = backend.model.peer.photoId(nextPhoto);

@@ -97,29 +97,42 @@ export default class AppPaymentsManager extends AppManager {
     toInputUser(peerId) {
         return this.appUsersManager.getUserInput(peerId.toUserId());
     }
-    normalizeStorePayment(purpose) {
-        if(!purpose) {
+    resolveStorePaymentPeers(purpose) {
+        if(!purpose || typeof purpose !== 'object') {
             return purpose;
         }
-        if(purpose._ === 'inputStorePaymentPremiumGiftCode') {
-            return Object.assign({}, purpose, {
-                users: purpose.users.map((peerId) => this.toInputUser(peerId))
-            });
+        const next = Object.assign({}, purpose);
+        if(next._ === 'inputStorePaymentPremiumGiftCode') {
+            next.users = next.users.map((peerId) => this.toInputUser(peerId));
         }
-        if(purpose._ === 'inputStorePaymentStarsGift') {
-            return Object.assign({}, purpose, {
-                user_id: this.toInputUser(purpose.user_id)
-            });
+        if(next._ === 'inputStorePaymentStarsGift') {
+            next.user_id = this.toInputUser(next.user_id);
         }
-        return purpose;
+        if(next.boostPeerId !== undefined && !next.boost_peer) {
+            next.boost_peer = this.appPeersManager.getInputPeerById(next.boostPeerId);
+        }
+        delete next.boostPeerId;
+        if(next.additionalPeerIds !== undefined && !next.additional_peers) {
+            next.additional_peers = next.additionalPeerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId));
+        }
+        delete next.additionalPeerIds;
+        return next;
     }
-    normalizeInvoice(invoice) {
-        if(!invoice) {
+    resolveInvoicePeers(invoice) {
+        if(!invoice || typeof invoice !== 'object') {
             return invoice;
         }
         const next = Object.assign({}, invoice);
+        if(next.peerId !== undefined && !next.peer) {
+            next.peer = this.appPeersManager.getInputPeerById(next.peerId);
+        }
+        delete next.peerId;
+        if(next.toPeerId !== undefined && !next.to_id) {
+            next.to_id = this.appPeersManager.getInputPeerById(next.toPeerId);
+        }
+        delete next.toPeerId;
         if(next.purpose) {
-            next.purpose = this.normalizeStorePayment(next.purpose);
+            next.purpose = this.resolveStorePaymentPeers(next.purpose);
         }
         if(next._ === 'inputInvoicePremiumGiftStars') {
             next.user_id = this.toInputUser(next.user_id);
@@ -128,7 +141,7 @@ export default class AppPaymentsManager extends AppManager {
     }
     getPaymentForm(invoice) {
         return this.apiManager.invokeApi('payments.getPaymentForm', {
-            invoice: this.normalizeInvoice(invoice),
+            invoice: this.resolveInvoicePeers(invoice),
             theme_params: this.apiManager.getThemeParams()
         }).then((paymentForm) => {
             if (paymentForm._ !== 'payments.paymentFormStarGift') {
@@ -154,14 +167,14 @@ export default class AppPaymentsManager extends AppManager {
     validateRequestedInfo(invoice, info, save) {
         return this.apiManager.invokeApi('payments.validateRequestedInfo', {
             save,
-            invoice: this.normalizeInvoice(invoice),
+            invoice: this.resolveInvoicePeers(invoice),
             info
         });
     }
     sendPaymentForm(invoice, formId, requestedInfoId, shippingOptionId, credentials, tipAmount) {
         return this.apiManager.invokeApi('payments.sendPaymentForm', {
             form_id: formId,
-            invoice: this.normalizeInvoice(invoice),
+            invoice: this.resolveInvoicePeers(invoice),
             requested_info_id: requestedInfoId,
             shipping_option_id: shippingOptionId,
             credentials,
@@ -272,7 +285,7 @@ export default class AppPaymentsManager extends AppManager {
             params: {
                 peer: this.appPeersManager.getInputPeerById(peerId),
                 giveaway_id: id,
-                purpose: this.normalizeStorePayment(purpose)
+                purpose: this.resolveStorePaymentPeers(purpose)
             },
             processResult: (updates) => {
                 this.apiUpdatesManager.processUpdateMessage(updates);
@@ -372,14 +385,14 @@ export default class AppPaymentsManager extends AppManager {
         });
     }
     sendStarsForm(invoice, formId) {
-        const normalizedInvoice = this.normalizeInvoice(invoice);
+        const resolved = this.resolveInvoicePeers(invoice);
         return this.apiManager.invokeApi('payments.sendStarsForm', {
             form_id: formId,
-            invoice: normalizedInvoice
+            invoice: resolved
         }).then((result) => {
             this.processPaymentResult(result);
-            if (normalizedInvoice._ === 'inputInvoiceStarGiftTransfer') {
-                this.appGiftsManager.onPaidStarGiftTransfer(normalizedInvoice);
+            if (resolved._ === 'inputInvoiceStarGiftTransfer') {
+                this.appGiftsManager.onPaidStarGiftTransfer(resolved);
             }
             return result;
         });

@@ -160,11 +160,11 @@ export async function listCachedTelegramPeers() {
       }
       seen.add(key);
 
-      let peer = backend.peers.peekPeer(peerId);
+      let peer = backend.peers.peek(peerId);
 
       if(!peer) {
         try {
-          peer = await backend.peers.getPeer(peerId);
+          peer = await backend.peers.get(peerId);
         } catch(err) {
           peer = null;
         }
@@ -389,7 +389,7 @@ export function extractIncomingTelegramMessage(rawMsg) {
   const {hasMedia, mediaType} = classifyMessageMedia(rawMsg.media);
   const text = typeof rawMsg.message === 'string' ? rawMsg.message : '';
   const url = extractUrlFromRawMessage(rawMsg);
-  const peer = backend.peers.peekPeer(peerId);
+  const peer = backend.peers.peek(peerId);
   const peerTitle = peer ? formatPeerTitle(peer, peerId, classifyPeer(peer, peerId, null)) : '';
 
   return {

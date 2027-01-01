@@ -538,6 +538,10 @@ export class MessagesSendTextAndOtherMixin {
   async sendOther(options) {
       var _a;
       let {peerId, inputMedia} = options;
+      if(inputMedia?._ === 'inputMediaStory' && !inputMedia.peer && inputMedia.peerId !== undefined) {
+          inputMedia = options.inputMedia = {...inputMedia, peer: this.appPeersManager.getInputPeerById(inputMedia.peerId)};
+          delete inputMedia.peerId;
+      }
       peerId = this.appPeersManager.getPeerMigratedTo(peerId) || peerId;
       options.peerId = peerId;
       const noOutgoingMessage = /* inputMedia?._ === 'inputMediaPhotoExternal' ||  */ (inputMedia === null || inputMedia === void 0 ? void 0 : inputMedia._) === 'inputMediaDocumentExternal';

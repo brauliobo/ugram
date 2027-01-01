@@ -747,7 +747,7 @@ export default class AppSearchSuper {
   }
 
   isMessageSensitive(message) {
-    return isSensitive(backend.model.peer.restrictionReasons(backend.peers.peekPeer(message.peerId))) ||
+    return isSensitive(backend.model.peer.restrictionReasons(backend.peers.peek(message.peerId))) ||
       (backend.model.message.isRegular(message) && isSensitive(backend.model.message.restrictionReasons(message)));
   }
 

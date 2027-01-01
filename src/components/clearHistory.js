@@ -13,7 +13,7 @@ import backend from '@backend';
  */
 export default async function clearHistoryWithConfirmation(options) {
   const {peerId} = options;
-  const peer = backend.peers.peekPeer(peerId);
+  const peer = backend.peers.peek(peerId);
   if(!backend.model.peer.canClearHistory(peer)) {
     return false;
   }

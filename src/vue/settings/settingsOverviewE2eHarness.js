@@ -58,13 +58,10 @@ export function mountSettingsOverviewE2E(options = {}) {
       }
     },
     peers: {
-      async resolvePeerRef() {
-        return {_: 'inputPeerUser'};
-      },
       async isBroadcast() {
         return false;
       },
-      async getPeer() {
+      async get() {
         return {first_name: 'Casey', last_name: 'River', username: 'casey'};
       },
       async isRegularUser() {

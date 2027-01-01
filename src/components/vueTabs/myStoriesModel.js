@@ -104,7 +104,7 @@ export function createMyStoriesController(options) {
     error = undefined;
   };
 
-  const resolvePeer = () => backend.peers.peekPeer(peerId) || backend.peers.getPeer(peerId);
+  const resolvePeer = () => backend.peers.peek(peerId) || backend.peers.get(peerId);
 
   const updateSelectionCapabilities = async() => {
     const generation = ++selectionGeneration;

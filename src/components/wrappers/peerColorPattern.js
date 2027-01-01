@@ -33,7 +33,7 @@ export const PEER_COLOR_PATTERN_POSITIONS = TDESKTOP_PATTERN.map(([xFromRight, y
 // * shared peer-color background-emoji pattern (replies, quotes, contacts, web pages)
 export default function wrapPeerColorPattern(options) {
     const { peerId, container, middleware } = options;
-    const peer = backend.peers.peekPeer(peerId);
+    const peer = backend.peers.peek(peerId);
     const color = peer === null || peer === void 0 ? void 0 : peer.color;
     const details = backend.model.peer.colorDetails(color);
     const docId = details?.patternEmojiId;

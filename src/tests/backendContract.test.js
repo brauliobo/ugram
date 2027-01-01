@@ -229,7 +229,7 @@ describe('backend contract & Telegram provider', () => {
       accountNumber: 1
     }, true);
 
-    await backend.forAccount(3).peers.getPeer(789);
+    await backend.forAccount(3).peers.get(789);
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'appPeersManager',
       method: 'getPeer',
@@ -237,7 +237,7 @@ describe('backend contract & Telegram provider', () => {
       accountNumber: 3
     }, false);
 
-    await backend.forAccount(2).acknowledged.peers.getPeer(789);
+    await backend.forAccount(2).acknowledged.peers.get(789);
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'appPeersManager',
       method: 'getPeer',
@@ -319,11 +319,11 @@ describe('backend contract & Telegram provider', () => {
 
   it('fails validation when a provider omits a required peek method, events bus, or constants', () => {
     const fullPeersService = createFakeCoreProvider().createService('peers');
-    delete fullPeersService.peekPeer;
+    delete fullPeersService.peek;
     const missingPeek = createFakeCoreProvider({
       services: {peers: fullPeersService}
     });
-    expect(() => validateProvider(missingPeek)).toThrow(/domain "peers".*peekPeer/i);
+    expect(() => validateProvider(missingPeek)).toThrow(/domain "peers".*peek/i);
 
     expect(() => validateProvider(createFakeCoreProvider({events: undefined}))).toThrow(/events bus/i);
     expect(() => validateProvider(createFakeCoreProvider({features: ['core', 'payments'], constants: {}})))
@@ -377,7 +377,6 @@ describe('backend contract & Telegram provider', () => {
 
       setTelegramProxy(prevProxy);
       setTelegramRootScope(prevRootScope);
-      expect(backend.peers.peekPeer(999999999)).toBeUndefined();
       expect(backend.peers.peek(999999999)).toBeUndefined();
       expect(backend.chats.peekChat(999999999)).toBeUndefined();
       expect(backend.dialogs.peek(999999999)).toBeUndefined();
@@ -593,7 +592,7 @@ describe('backend contract & Telegram provider', () => {
     const invokeSpy = vi.spyOn(MTProtoMessagePort.prototype, 'invoke').mockResolvedValue('ok');
     registerProvider(createTelegramProvider(), {activate: true});
     const tgRef = createTelegramAccountRef(3);
-    await backend.for(tgRef).peers.getPeer(789);
+    await backend.for(tgRef).peers.get(789);
     expect(invokeSpy).toHaveBeenLastCalledWith('manager', {
       name: 'appPeersManager',
       method: 'getPeer',

@@ -48,7 +48,7 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
   const element = document.createElement('div');
   const badge = document.createElement('span');
   const badgeIcon = Icon(isLast ? 'premium_lock' : 'newprivate_filled', 'similar-channels-channel-badge-icon');
-  const peer = backend.peers.peekPeer(peerId);
+  const peer = backend.peers.peek(peerId);
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d', {alpha: false, willReadFrequently: true});
   canvas.width = canvas.height = 20;
@@ -104,7 +104,7 @@ async function createPeer({chat, count, defaultLimit, isLast, middleware, premiu
 
 export function SimilarPeer(props) {
   const element = document.createElement('div');
-  const peer = backend.peers.peekPeer(props.peerId);
+  const peer = backend.peers.peek(props.peerId);
   const badge = document.createElement('span');
   const badgeIcon = Icon(props.isLast ? 'premium_lock' : 'newprivate_filled', 'similar-channels-channel-badge-icon');
   const canvas = document.createElement('canvas');

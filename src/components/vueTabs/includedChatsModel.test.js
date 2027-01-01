@@ -28,7 +28,7 @@ function filter() {
 }
 function createController(type, options) {
     const saved = [];
-    const controller = createIncludedChatsController(Object.assign({ filter: filter(), type, limit: 10, getInputPeerById: (id) => __awaiter(this, void 0, void 0, function* () { return inputPeer(id); }), onSetFilter: (nextFilter) => saved.push(nextFilter) }, options));
+    const controller = createIncludedChatsController(Object.assign({ filter: filter(), type, limit: 10, onSetFilter: (nextFilter) => saved.push(nextFilter) }, options));
     return { controller, saved };
 }
 describe('included chats controller', () => {
@@ -40,11 +40,8 @@ describe('included chats controller', () => {
         const result = yield controller.save();
         expect(saved).toHaveLength(1);
         expect(result.includePeerIds).toEqual([1, 3]);
-        expect(result.include_peers).toEqual([inputPeer(1), inputPeer(3)]);
         expect(result.excludePeerIds).toEqual([]);
-        expect(result.exclude_peers).toEqual([]);
         expect(result.pinnedPeerIds).toEqual([1]);
-        expect(result.pinned_peers).toEqual([inputPeer(1)]);
         expect(result.pFlags).toEqual({ exclude_muted: true, groups: true });
     }));
     it('mutates excluded peers and only replaces excluded categories', () => __awaiter(void 0, void 0, void 0, function* () {
@@ -53,11 +50,8 @@ describe('included chats controller', () => {
         controller.toggle('exclude_read');
         const result = yield controller.save();
         expect(result.excludePeerIds).toEqual([2, 4]);
-        expect(result.exclude_peers).toEqual([inputPeer(2), inputPeer(4)]);
         expect(result.includePeerIds).toEqual([1]);
-        expect(result.include_peers).toEqual([inputPeer(1)]);
         expect(result.pinnedPeerIds).toEqual([1]);
-        expect(result.pinned_peers).toEqual([inputPeer(1)]);
         expect(result.pFlags).toEqual({ contacts: true, exclude_muted: true, exclude_read: true });
     }));
     it('normalizes selector keys and enforces the folder peer limit after initial peers', () => {

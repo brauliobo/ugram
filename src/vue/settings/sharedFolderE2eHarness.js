@@ -135,7 +135,7 @@ export function mountSharedFolderE2E(options = {}) {
 
   const restoreBackend = patchE2eBackend({
     peers: {
-      async getPeer(peerId) {
+      async get(peerId) {
         state.loadCalls++;
         if(state.failNextLoad) {
           state.failNextLoad = false;

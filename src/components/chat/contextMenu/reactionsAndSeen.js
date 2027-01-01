@@ -145,7 +145,7 @@ export async function hydrateViewsButton(ctx, viewsButton) {
     return;
   }
   const participantsCount = canViewReadParticipants ?
-    backend.model.peer.reportedParticipantsCount(await backend.peers.getPeer(ctx.peerId)) :
+    backend.model.peer.reportedParticipantsCount(await backend.peers.get(ctx.peerId)) :
     undefined;
   if(!middleware()) {
     return;

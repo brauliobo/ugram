@@ -62,7 +62,7 @@ async function handleConfirm() {
         kind: InvoiceKind.STAR_GIFT_RESALE,
         ton: ton.value,
         slug: rawGift.value.slug,
-        toPeer: await backend.peers.resolvePeerRef(recipientId.value)
+        toPeerId: recipientId.value
       }),
       noShowIfStars: true,
       purpose: 'stargift'

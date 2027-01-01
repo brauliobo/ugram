@@ -75,7 +75,7 @@ export class StoriesSelection {
     if(!peerId || (!ids.length && !forceSelection))
       return;
     const [peer, stories] = await Promise.all([
-      backend.peers.peekPeer(peerId) || backend.peers.getPeer(peerId),
+      backend.peers.peek(peerId) || backend.peers.get(peerId),
       ids.length ? backend.stories.getByIds({peerId, storyIds: ids}) : []
     ]);
     const result = backend.model.story.canModify(stories, peer, backend.session.peekMyId());

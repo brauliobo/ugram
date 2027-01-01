@@ -98,7 +98,7 @@ export default class ChatSendAs {
             if(sendAsPeerId.isUser()) {
                 subtitle.append(i18n('Chat.SendAs.PersonalAccount'));
             }
-            else if(sendAsPeerId === this.peerId && backend.model.peer.isMegagroup(backend.peers.peekPeer(this.peerId))) {
+            else if(sendAsPeerId === this.peerId && backend.model.peer.isMegagroup(backend.peers.peek(this.peerId))) {
                 subtitle.append(i18n('VoiceChat.DiscussionGroup'));
             }
             else {

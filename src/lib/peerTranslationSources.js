@@ -16,7 +16,7 @@ export function createPeerTranslationSources() {
     getFreeze: () => backend.session.peekFreeze(),
     getFullPeer: getCachedFullPeer,
     getLanguageSnapshot: I18n.getSnapshot,
-    getPeer: (peerId) => backend.peers.peekPeer(peerId),
+    getPeer: (peerId) => backend.peers.peek(peerId),
     getPremium: () => backend.session.peekPremium(),
     getSettings: appSettings.getSnapshot,
     setSetting: appSettings.setPath,

@@ -7,7 +7,7 @@ import backend from '@backend';
 export function fillForumTabRegister() {
   ForumTab.register.addEntry({
     check: (peerId) => {
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       return backend.model.peer.isChannel(peer) &&
         !backend.model.peer.isForbidden(peer) &&
         backend.model.peer.isForum(peer);
@@ -16,14 +16,14 @@ export function fillForumTabRegister() {
   });
   ForumTab.register.addEntry({
     check: (peerId) => {
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       return backend.model.peer.isMonoforum(peer);
     },
     payload: MonoforumTab
   });
   ForumTab.register.addEntry({
     check: (peerId) => {
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       return backend.model.peer.isUser(peer) && backend.model.peer.isBotForumView(peer);
     },
     payload: BotforumTab

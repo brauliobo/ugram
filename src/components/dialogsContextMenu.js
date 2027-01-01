@@ -228,7 +228,7 @@ export default class DialogsContextMenu {
             const peerId = this.peerId;
             const threadId = this.threadId;
             const titleFromDom = this.li?.querySelector?.('.peer-title')?.textContent?.trim();
-            const peer = backend.peers.peekPeer(peerId);
+            const peer = backend.peers.peek(peerId);
             const titleFromPeer = getPeerDisplayName(peer) || undefined;
             const title = titleFromDom || titleFromPeer;
             void openChatInNewWindow({peerId, threadId, title});
@@ -272,7 +272,7 @@ export default class DialogsContextMenu {
                 this.canManageTopics = backend.model.dialog.isForumTopic(this.dialog) ? await backend.dialogs.canManageTopic(this.dialog) : undefined;
                 this.canDelete = await this.checkIfCanDelete();
                 this.canRemoveFromCommunity = !!this.communityId &&
-                    canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peekPeer(this.peerId));
+                    canRemoveCommunityPeer(backend.chats.peekChat(this.communityId), backend.peers.peek(this.peerId));
             })(),
             onOpenBefore: () => (async() => {
                 var _a;
@@ -578,7 +578,7 @@ export default class DialogsContextMenu {
                 verify: () => !!this.dialog &&
                     !this.threadId &&
                     !this.monoforumParentPeerId &&
-                    backend.model.peer.canClearHistory(backend.peers.peekPeer(this.peerId))
+                    backend.model.peer.canClearHistory(backend.peers.peek(this.peerId))
             }, {
                 icon: 'delete',
                 className: 'danger',

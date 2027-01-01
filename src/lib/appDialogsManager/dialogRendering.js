@@ -51,7 +51,7 @@ export const dialogRenderingMethods = {
 
   // what to show instead of the last message when there is none at all
   getEmptySubtitle(peerId, listEl) {
-    const peer = backend.peers.peekPeer(peerId);
+    const peer = backend.peers.peek(peerId);
     if(backend.model.peer.isBotForumView(peer)) {
       return i18n('NoMessagesYet');
     }
@@ -67,7 +67,7 @@ export const dialogRenderingMethods = {
   getLastMessageForDialog(dialog, lastMessage) {
     let draftMessage;
     const {peerId, draft} = dialog;
-    const peer = backend.peers.peekPeer(peerId);
+    const peer = backend.peers.peek(peerId);
     const isMonoforumParent = backend.model.peer.isMonoforum(peer);
     if(!lastMessage) {
       if(
@@ -570,11 +570,7 @@ export const dialogRenderingMethods = {
         originalDialog = getDialog(dialog) || await backend.messages.getDialogOnly(dialog);
         if(!originalDialog) {
           const peerId = dialog || NULL_PEER_ID;
-          return {
-            peerId,
-            peer: await backend.peers.resolveOutputPeer(peerId),
-            pFlags: {}
-          };
+          return backend.model.input.dialogPlaceholder(peerId, {pFlags: {}});
         }
       }
       return originalDialog;

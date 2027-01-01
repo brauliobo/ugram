@@ -25,6 +25,7 @@ export const paymentsContract = defineDomainContract({
     getMyBoosts: query({feature: 'payments.premium'}),
     getPaymentForm: query({feature: 'payments.checkout'}),
     getPaymentReceipt: query({feature: 'payments.checkout'}),
+    getPeerStarsAmount: query({feature: 'payments.stars'}),
     getPinnedGifts: query({feature: 'payments.gifts'}),
     getPremiumBot: query({feature: 'payments.premium'}),
     getPremiumGiftCodeOptions: query({feature: 'payments.premium'}),

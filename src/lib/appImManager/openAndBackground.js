@@ -74,8 +74,8 @@ export const openAndBackgroundMethods = {
       undefined;
     return this.op(Object.assign({}, options, {
       peer: community ||
-        backend.peers.peekPeer(options.peerId) ||
-        (await backend.peers.getPeer(options.peerId))
+        backend.peers.peek(options.peerId) ||
+        (await backend.peers.get(options.peerId))
     }));
   },
 

@@ -83,7 +83,6 @@ async function save() {
 async function initialize() {
   controller.value = createIncludedChatsController({
     filter: props.filter,
-    getInputPeerById: (peerId) => backend.peers.resolvePeerRef(peerId),
     onLimitReached: showFolderLimit,
     onSetFilter: props.onSetFilter,
     type: props.type

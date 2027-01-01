@@ -361,16 +361,18 @@ export default class FiltersStorage extends AppManager {
     }
     getOutputDialogFilter(filter) {
         const c = copy(filter);
-        /* convertment.forEach(([from, to]) => {
-          c[from] = c[to].map((peerId) => this.appPeersManager.getInputPeerById(peerId));
-        }); */
-        this.filterIncludedPinnedPeers(filter);
+        convertment.forEach(([from, to]) => {
+            if (Array.isArray(c[to])) {
+                c[from] = c[to].map((peerId) => this.appPeersManager.getInputPeerById(peerId));
+            }
+        });
+        this.filterIncludedPinnedPeers(c);
         return c;
     }
     filterIncludedPinnedPeers(filter) {
         forEachReverse(filter.includePeerIds, (peerId, idx) => {
             if (filter.pinnedPeerIds.includes(peerId)) {
-                filter.include_peers.splice(idx, 1);
+                filter.include_peers?.splice(idx, 1);
                 filter.includePeerIds.splice(idx, 1);
             }
         });
@@ -533,7 +535,9 @@ export default class FiltersStorage extends AppManager {
             params: {
                 chatlist: this.getChatlistInput(filter.id),
                 title: filter.title.text,
-                peers: filter.include_peers
+                peers: Array.isArray(filter.includePeerIds) ?
+                    filter.includePeerIds.map((peerId) => this.appPeersManager.getInputPeerById(peerId)) :
+                    filter.include_peers
             },
             processResult: (exportedChatlistInvite) => {
                 this.saveDialogFilter(exportedChatlistInvite.filter);

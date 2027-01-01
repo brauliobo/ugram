@@ -15,7 +15,7 @@ function isOutgoingUnread(message) {
     if(!backend.model.message.isUnread(message)) {
         return false;
     }
-    const peer = message.peerId !== undefined ? backend.peers.peekPeer(message.peerId) : undefined;
+    const peer = message.peerId !== undefined ? backend.peers.peek(message.peerId) : undefined;
     return !backend.model.message.isOutAlwaysRead(peer, message, backend.session.peekMyId());
 }
 export function getSendingStatus(message) {

@@ -105,7 +105,7 @@ export default class UsernamesSection extends SettingSection {
             if (_peerId !== peerId) {
                 return;
             }
-            const peer = await backend.peers.getPeer(peerId);
+            const peer = await backend.peers.get(peerId);
             applyUsernames(peer.usernames);
         }));
         let cancelClick = false;

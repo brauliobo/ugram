@@ -255,10 +255,10 @@ export default class Chat extends EventListenerBase {
     this.isRestricted = snapshot.isRestricted;
     if(snapshot.starsAmount !== undefined) {
       this.starsAmount = snapshot.starsAmount;
-    } else if(this.starsAmountPeerId !== peerId) {
+    } else if(this.starsAmountPeerId !== peerId && backend.supports('payments.stars')) {
       this.starsAmountPeerId = peerId;
       const middleware = this.middlewareHelper.get();
-      void backend.peers.getStarsAmount(peerId).then((starsAmount) => {
+      void backend.payments.getPeerStarsAmount({peerId}).then((starsAmount) => {
         if(!middleware()) {
           return;
         }

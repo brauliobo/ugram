@@ -338,12 +338,12 @@ export const forumAndClickMethods = {
         cancelEvent(e);
         return;
       }
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       const linkedMonoforumPeerId = backend.model.peer.isMonoforum(peer) ?
         backend.model.peer.linkedMonoforumPeerId(peer) :
         undefined;
       const linkedChat = linkedMonoforumPeerId ?
-        backend.peers.peekPeer(linkedMonoforumPeerId) :
+        backend.peers.peek(linkedMonoforumPeerId) :
         undefined;
       if(
         backend.model.peer.isChannel(linkedChat) &&

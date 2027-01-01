@@ -235,7 +235,7 @@ export var MessageRender;
             }
             const viaBusinessBotPeerId = msgModel.viaBusinessBotPeerId(message);
             if (viaBusinessBotPeerId) {
-                const bot = backend.peers.peekPeer(viaBusinessBotPeerId);
+                const bot = backend.peers.peek(viaBusinessBotPeerId);
                 const botName = getPeerDisplayName(bot, {fallback: 'Bot'});
                 const span = document.createElement('span');
                 span.classList.add('time-post-author', 'time-business-bot');

@@ -99,7 +99,7 @@ export function createForwardPickerController(options) {
     }
     return storedRecentLists.map((entry) => {
       const peerIds = [...new Set(entry.items.map((item) => item.peerId))];
-      const titles = entry.items.map((item) => getPeerDisplayName(backend.peers.peekPeer(item.peerId), {fallback: String(item.peerId)}));
+      const titles = entry.items.map((item) => getPeerDisplayName(backend.peers.peek(item.peerId), {fallback: String(item.peerId)}));
       const label = titles.slice(0, 2).join(', ');
       return {
         id: entry.id,
@@ -150,7 +150,7 @@ export function createForwardPickerController(options) {
   }
 
   function formatRecipientRow(row) {
-    const peer = backend.peers.peekPeer(row.peerId);
+    const peer = backend.peers.peek(row.peerId);
     const isSavedMessages = Boolean(backend.session.peekMyId() && row.peerId === backend.session.peekMyId());
     return {
       ...row,
@@ -371,7 +371,7 @@ export function createForwardPickerController(options) {
   }
 
   async function activatePeer(peerId) {
-    const cachedPeer = backend.peers.peekPeer(peerId);
+    const cachedPeer = backend.peers.peek(peerId);
     const isForum = backend.model.peer.isForum(cachedPeer);
     const isBotforum = backend.model.peer.isBotForumView(cachedPeer);
     let isMonoforum = false;
@@ -477,7 +477,7 @@ export function createForwardPickerController(options) {
       listeners.clear();
     },
     getPeerTitle(peerId) {
-      return getPeerDisplayName(backend.peers.peekPeer(peerId), {fallback: String(peerId)});
+      return getPeerDisplayName(backend.peers.peek(peerId), {fallback: String(peerId)});
     },
     getSelected() {
       return selected.slice();

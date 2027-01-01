@@ -28,7 +28,7 @@ function flushPendingPeerTitles(updatedPeerId) {
         if(!targetPeerId || (updatedPeerId !== undefined && targetPeerId !== updatedPeerId)) {
             continue;
         }
-        if(backend.peers.peekPeer(targetPeerId)) {
+        if(backend.peers.peek(targetPeerId)) {
             pendingPeerTitles.delete(peerTitle);
             void peerTitle.update();
         }
@@ -186,7 +186,7 @@ export default class PeerTitle {
                 const getTopicIconPromise = threadId && this.options.withIcons ?
                     backend.dialogs.getForumTopic(peerId, threadId).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
-                if(!threadId && peerId && !backend.peers.peekPeer(peerId)) {
+                if(!threadId && peerId && !backend.peers.peek(peerId)) {
                     pendingPeerTitles.add(this);
                 } else {
                     pendingPeerTitles.delete(this);

@@ -9,7 +9,7 @@ export default class CommandsHelper extends AutocompletePeerHelper {
             const botPeerId = targetElement.dataset.peerId.toPeerId();
             let innerHTML = target.querySelector(`.${AutocompletePeerHelper.BASE_CLASS_LIST_ELEMENT}-name`).innerHTML;
             if (chatInput.chat.peerId.isAnyChat()) {
-                const username = backend.model.peer.activeUsernames(backend.peers.peekPeer(botPeerId))[0];
+                const username = backend.model.peer.activeUsernames(backend.peers.peek(botPeerId))[0];
                 if (username) {
                     innerHTML += '@' + username;
                 }

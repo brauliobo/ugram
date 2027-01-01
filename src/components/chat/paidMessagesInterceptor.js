@@ -77,8 +77,10 @@ class PaidMessagesInterceptor {
      * to make sure we don't accidentally send stars in a case that might have not been handled
      */
     static async prepareStarsForPayment(args) {
+        if (!backend.supports('payments.stars'))
+            return;
         const { peerId, messageCount } = args;
-        const starsAmount = await backend.peers.getStarsAmount(peerId);
+        const starsAmount = await backend.payments.getPeerStarsAmount({peerId});
         if (!starsAmount)
             return;
         const totalStarsAmount = messageCount * starsAmount;

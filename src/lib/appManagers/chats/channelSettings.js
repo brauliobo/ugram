@@ -36,12 +36,21 @@ export class ChatsChannelSettingsMixin {
   }
 
   resolveChannel(id) {
-    return this.apiManager.invokeApiSingle('channels.getChannels', {
-      id: [isObject(id) ? id : {
+    let channelInput = id;
+    if(isObject(id)) {
+      if(!id.peer && id.peerId !== undefined) {
+        channelInput = {...id, peer: this.appPeersManager.getInputPeerById(id.peerId)};
+        delete channelInput.peerId;
+      }
+    } else {
+      channelInput = {
         _: 'inputChannel',
         channel_id: id,
         access_hash: '0'
-      }]
+      };
+    }
+    return this.apiManager.invokeApiSingle('channels.getChannels', {
+      id: [channelInput]
     }).then((messagesChats) => {
       this.saveApiChats(messagesChats.chats);
     });

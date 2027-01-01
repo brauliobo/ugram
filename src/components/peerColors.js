@@ -12,7 +12,7 @@ export function setPeerColorToElement({ peerId, element, messageHighlighting, co
     //   element.style.removeProperty(borderBackgroundProperty);
     //   return;
     // }
-    const peer = backend.peers.peekPeer(peerId);
+    const peer = backend.peers.peek(peerId);
     if(!color && backend.model.peer.isUser(peer))
         color = peer.color;
     let peerColorRgbValue, peerBorderBackgroundValue;

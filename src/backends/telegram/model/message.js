@@ -383,6 +383,7 @@ export default Object.freeze({
     id,
     mid,
     peer,
+    peerEntity,
     peerId,
     fromId,
     date = 0,
@@ -394,12 +395,22 @@ export default Object.freeze({
     mediaDocument,
     mediaPhoto
   }) => {
+    let resolvedPeer = peer;
+    if(resolvedPeer === undefined && peerId !== undefined) {
+      if(peerId > 0) {
+        resolvedPeer = {_: 'peerUser', user_id: Number(peerId)};
+      } else if(peerEntity?._ === 'chat') {
+        resolvedPeer = {_: 'peerChat', chat_id: Math.abs(Number(peerId))};
+      } else {
+        resolvedPeer = {_: 'peerChannel', channel_id: Math.abs(Number(peerId))};
+      }
+    }
     const message = {
       _: service ? 'messageService' : 'message',
       date,
       id,
       mid,
-      peer_id: peer,
+      peer_id: resolvedPeer,
       pFlags: {
         local: true
       }

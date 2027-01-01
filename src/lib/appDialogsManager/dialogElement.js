@@ -150,7 +150,7 @@ export class DialogElement extends Row {
       !(usePeerId === backend.session.peekMyId() && meAsSaved) &&
       !peerTitle.element.childNodes.length
     ) {
-      const initialPeer = backend.peers.peekPeer(usePeerId);
+      const initialPeer = backend.peers.peek(usePeerId);
       const initialTitle = initialPeer && (
         backend.model.peer.isUser(initialPeer) && onlyFirstName ?
           backend.model.peer.firstName(initialPeer) :

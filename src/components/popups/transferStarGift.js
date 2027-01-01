@@ -103,7 +103,6 @@ export default function transferStarGift(gift, toPeerId) {
       gift,
       recipient: peerId,
       handleSubmit: async() => {
-        const inputPeer = await backend.peers.resolvePeerRef(peerId);
         if(Number(savedDetails?.transferStars ?? '0') === 0) {
           await backend.payments.transferStarGift({input: gift.input, toId: peerId, fromId: gift.ownerId});
           deferred.resolve(true);
@@ -112,7 +111,7 @@ export default function transferStarGift(gift, toPeerId) {
             inputInvoice: backend.model.input.invoice({
               kind: InvoiceKind.STAR_GIFT_TRANSFER,
               savedGiftInput: gift.input,
-              toPeer: inputPeer
+              toPeerId: peerId
             }),
             noShowIfStars: true
           });

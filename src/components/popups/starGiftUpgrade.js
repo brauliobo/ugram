@@ -31,7 +31,7 @@ export default class PopupStarGiftUpgrade {
     try {
       const [preview, peer] = await Promise.all([
         backend.payments.getUpgradePreview(this.options.gift.raw.id),
-        this.options.descriptionForPeerId ? backend.peers.getPeer(this.options.descriptionForPeerId) : undefined
+        this.options.descriptionForPeerId ? backend.peers.get(this.options.descriptionForPeerId) : undefined
       ]);
       this.preview = preview;
       this.freeUpgrade = !!this.options.gift.isUpgradedBySender;
@@ -71,7 +71,7 @@ export default class PopupStarGiftUpgrade {
     const inputInvoice = this.options.descriptionForPeerId ? backend.model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_PREPAID_UPGRADE,
       hash: backend.model.gift.savedDetails(gift.saved)?.prepaidUpgradeHash,
-      peer: await backend.peers.resolvePeerRef(this.options.descriptionForPeerId)
+      peerId: this.options.descriptionForPeerId
     }) : backend.model.input.invoice({
       kind: InvoiceKind.STAR_GIFT_UPGRADE,
       savedGiftInput: gift.input,

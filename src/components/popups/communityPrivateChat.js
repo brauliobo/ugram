@@ -14,7 +14,7 @@ function text(key, args) {
 }
 
 function getKind(peerId) {
-  const peer = backend.peers.peekPeer(peerId);
+  const peer = backend.peers.peek(peerId);
   if(backend.model.peer.isBot(peer)) return 'bot';
   if(backend.model.peer.isChannel(peer) && !backend.model.peer.isForbidden(peer) && backend.model.peer.isBroadcast(peer)) return 'channel';
   return 'group';

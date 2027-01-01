@@ -64,7 +64,7 @@ describe('W2a backend.model branch coverage', () => {
   describe('sponsored and synthetic local messages', () => {
     it('builds sponsored local message with exact TL shape via backend.model.message.buildLocal', async() => {
       const savedSpy = vi.spyOn(backend.messages, 'saveMessages').mockImplementation(async(msgs) => msgs);
-      const resolveSpy = vi.spyOn(backend.peers, 'resolveOutputPeer').mockResolvedValue({_: 'peerChannel', channel_id: 77});
+      const peekSpy = vi.spyOn(backend.peers, 'peek').mockReturnValue({_: 'channel', id: 77});
 
       const ctx = {
         peerId: -77,
@@ -101,7 +101,7 @@ describe('W2a backend.model branch coverage', () => {
       expect(plainSponsored.media.webpage.pFlags.has_large_media).toBeUndefined();
 
       savedSpy.mockRestore();
-      resolveSpy.mockRestore();
+      peekSpy.mockRestore();
     });
 
     it('builds bot description local message with photo/document media', () => {

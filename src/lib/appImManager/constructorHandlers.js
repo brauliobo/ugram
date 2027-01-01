@@ -146,7 +146,7 @@ export function createConstructorHandlers(manager) {
       const peerPromise = cachedCommunity ?
         Promise.resolve(cachedCommunity) :
         Promise.all([
-          backend.peers.getPeer(peerId),
+          backend.peers.get(peerId),
           !peerId.isUser() ?
             backend.chats.getChat(peerId.toChatId()) :
             undefined
@@ -218,7 +218,7 @@ export function createConstructorHandlers(manager) {
             const peerPromise = cachedCommunity ?
               Promise.resolve(cachedCommunity) :
               Promise.all([
-                backend.peers.getPeer(peerId),
+                backend.peers.get(peerId),
                 !peerId.isUser() ?
                   backend.chats.getChat(peerId.toChatId()) :
                   undefined

@@ -551,7 +551,7 @@ export class AutonomousDialogList extends AutonomousDialogListBase {
         };
     }
     getCollapsedCommunityId(peerId) {
-        const communityId = backend.model.peer.linkedCommunityId(backend.peers.peekPeer(peerId));
+        const communityId = backend.model.peer.linkedCommunityId(backend.peers.peek(peerId));
         if (!communityId) {
             return;
         }

@@ -13,13 +13,12 @@ export function handleShareStory(options) {
             const preparedPaymentResult = await PaidMessagesInterceptor.prepareStarsForPayment({ messageCount: 1, peerId });
             if (preparedPaymentResult === PAYMENT_REJECTED)
                 throw new Error();
-            const inputPeer = await backend.peers.resolvePeerRef(storyPeerId);
             backend.messages.sendOther({
                 peerId,
                 inputMedia: backend.model.input.media({
                   kind: InputMediaKind.STORY,
                   id: options.story.id,
-                  peer: inputPeer
+                  peerId: storyPeerId
                 }),
                 confirmedPaymentResult: preparedPaymentResult,
                 replyToMonoforumPeerId: monoforumThreadId

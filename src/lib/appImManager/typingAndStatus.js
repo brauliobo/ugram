@@ -137,7 +137,7 @@ export const typingAndStatusMethods = {
     // * named "Deleted", so it doesn't get counted either — a private chat never names anyone
     const typings = isUser ?
       allTypings :
-      allTypings.filter(({userId}) => !!backend.peers.peekPeer(userId.toPeerId(false)));
+      allTypings.filter(({userId}) => !!backend.peers.peek(userId.toPeerId(false)));
     if(!typings.length) {
       return;
     }

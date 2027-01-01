@@ -69,7 +69,7 @@ export function createMyQrCodePopup(options, dependencies = {}) {
 export default async function showMyQrCodePopup(peerId = backend.session.peekMyId(), options) {
   const peer = peerId === backend.session.peekMyId() ?
     await backend.users.getSelf() :
-    await backend.peers.getPeer(peerId);
+    await backend.peers.get(peerId);
   if(!peer)
     return;
   createMyQrCodePopup({peer, peerId, url: options?.url});

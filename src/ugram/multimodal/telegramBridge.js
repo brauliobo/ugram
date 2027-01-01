@@ -184,7 +184,7 @@ async function resolvePeerLabel(message, peerId) {
     return '';
   }
   try {
-    const peer = await backend.peers.getPeer(peerId);
+    const peer = await backend.peers.get(peerId);
     if(!peer) {
       return '';
     }

@@ -30,7 +30,7 @@ export function createGroupCallController(options) {
   }
 
   async function titleForPeer(peerId) {
-    const peer = await backend.peers.getPeer(peerId);
+    const peer = await backend.peers.get(peerId);
     return getPeerDisplayName(peer, {fallback: String(peerId)});
   }
 

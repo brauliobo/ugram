@@ -7,7 +7,7 @@ import backend from '@backend';
 
 function titleForPeer(peerId, botId) {
   const id = botId?.toPeerId ? botId.toPeerId(false) : undefined;
-  return id ? Promise.resolve(backend.peers.getPeer(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
+  return id ? Promise.resolve(backend.peers.get(id)).then((peer) => getPeerDisplayName(peer, {includeUsername: false})) : Promise.resolve(undefined);
 }
 
 export class StarsRevenueController {

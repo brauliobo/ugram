@@ -39,7 +39,7 @@ export function getCachedChatPeer(peerId) {
     return undefined;
   }
   const chatId = typeof peerId.toChatId === 'function' ? peerId.toChatId() : Math.abs(peerId);
-  return backend.chats.peekChat(chatId) || backend.peers.peekPeer(peerId);
+  return backend.chats.peekChat(chatId) || backend.peers.peek(peerId);
 }
 
 export function isInaccessibleChatError(err, includeMsgIdInvalid = false) {

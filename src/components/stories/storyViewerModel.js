@@ -97,7 +97,7 @@ export function createStoryViewerController(options) {
   });
 
   if(options.peerId) {
-    Promise.resolve(backend.peers.getPeer(options.peerId)).then((peer) => {
+    Promise.resolve(backend.peers.get(options.peerId)).then((peer) => {
       if(disposed || !peer) {
         return;
       }
@@ -170,7 +170,7 @@ export function createStoryViewerController(options) {
       const nextViewers = await Promise.all(result.views.map(async(view) => {
         const userId = view.user_id;
         const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
-        const peer = peerId ? await backend.peers.getPeer(peerId) : undefined;
+        const peer = peerId ? await backend.peers.get(peerId) : undefined;
         return {
           date: view.date,
           peerId,
@@ -222,7 +222,7 @@ export function createStoryViewerController(options) {
       const nextReactions = await Promise.all((result.reactions || []).map(async(reaction) => {
         const userId = reaction.user_id;
         const peerId = userId?.toPeerId ? userId.toPeerId(false) : undefined;
-        const peer = peerId ? await backend.peers.getPeer(peerId) : undefined;
+        const peer = peerId ? await backend.peers.get(peerId) : undefined;
         return {
           date: reaction.date,
           peerId,

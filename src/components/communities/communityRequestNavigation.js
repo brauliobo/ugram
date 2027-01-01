@@ -2,7 +2,7 @@ import backend from '@backend';
 
 export function isCommunityRequestPrivate(request) {
   const peerId = backend.model.peer.peerId(request.peer);
-  const peer = backend.peers.peekPeer(peerId);
+  const peer = backend.peers.peek(peerId);
   const isChannel = backend.model.peer.isChannel(peer);
   const isForbidden = backend.model.peer.isForbidden(peer);
   const isActiveChannel = isChannel && !isForbidden;
@@ -18,7 +18,7 @@ export function isCommunityRequestPrivate(request) {
 export function getCommunityRequestOpenPeerId(request) {
   const peerId = backend.model.peer.peerId(request.peer);
   const requestedBy = backend.model.peer.requestedByPeerId(request);
-  const requester = backend.peers.peekPeer(requestedBy);
+  const requester = backend.peers.peek(requestedBy);
   return isCommunityRequestPrivate(request) && requester ?
     requestedBy :
     peerId;

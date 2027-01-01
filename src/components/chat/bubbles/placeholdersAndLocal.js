@@ -488,7 +488,8 @@ export const BubblesPlaceholdersAndLocalMixin = {
           service: !!service,
           id,
           mid,
-          peer: await backend.peers.resolveOutputPeer(this.peerId),
+          peerId: this.peerId,
+          peerEntity: backend.peers.peek(this.peerId),
           ...localSpec
       });
       assumeType(message);

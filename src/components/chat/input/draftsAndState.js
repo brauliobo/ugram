@@ -300,7 +300,7 @@ export const draftAndStateMethods = {
   },
 
   mentionUser(peerId, isHelper) {
-    Promise.resolve(backend.peers.getPeer(peerId)).then((peer) => {
+    Promise.resolve(backend.peers.get(peerId)).then((peer) => {
       let str = '', entity;
       const usernames = backend.model.peer.activeUsernames(peer);
       if(usernames[0]) {
@@ -569,7 +569,7 @@ export const draftAndStateMethods = {
       key = 'Channel.Persmission.MessageBlock';
     } else if(threadId && !isForum && !peerId.isUser()) {
       key = 'Comment';
-    } else if(backend.peers.peekPeer(peerId) ?
+    } else if(backend.peers.peek(peerId) ?
       (this.chat.isBroadcast || this.chat.isBroadcastGroup) :
       ((peer) => backend.model.peer.isBroadcastChannel(peer) || backend.model.peer.isBroadcastGroup(peer))(await backend.peers.get(peerId))) {
       key = 'ChannelBroadcast';
@@ -582,7 +582,7 @@ export const draftAndStateMethods = {
     } else if(this.chat.isBotforum && !this.chat.canManageBotforumTopics && !this.chat.threadId) {
       key = 'OffThreadMessage';
     } else if((this.sendAsPeerId !== undefined && this.sendAsPeerId !== backend.session.peekMyId()) ||
-      (backend.peers.peekPeer(peerId) ?
+      (backend.peers.peek(peerId) ?
         this.chat.isAnonymousSending :
         (await backend.messages.isAnonymousSending(peerId)))) {
       key = 'SendAnonymously';

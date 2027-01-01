@@ -317,7 +317,7 @@ class ChatInput {
         haveSomethingInControl ||= good;
         if(good && isInitialApply) {
           const savedPeerId = this.chat.threadId;
-          const peer = backend.peers.peekPeer(savedPeerId);
+          const peer = backend.peers.peek(savedPeerId);
           const key = backend.model.peer.isBroadcast(peer) ? 'OpenChannel2' : (savedPeerId.isUser() ? (backend.model.peer.isBot(peer) ? 'BotWebViewOpenBot' : 'OpenChat') : 'OpenGroup2');
           const span = i18n(key);
           this.openChatBtn.querySelector('.i18n').replaceWith(span);

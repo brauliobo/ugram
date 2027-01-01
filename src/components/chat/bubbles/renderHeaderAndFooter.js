@@ -299,7 +299,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                         senderLine.classList.add('name-first-line', 'name-sender');
                         senderLine.dataset.peerId = '' + message.fromId;
                         senderLine.append(senderTitle);
-                        const senderPeer = backend.peers.peekPeer(message.fromId);
+                        const senderPeer = backend.peers.peek(message.fromId);
                         const isSenderScam = peerModel.isScam(senderPeer);
                         if(isSenderScam || peerModel.isFake(senderPeer)) {
                             senderLine.append(generateFakeIcon(isSenderScam));
@@ -315,7 +315,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                     nameDiv.append(title);
                     senderTitleElement = title;
                     if(!noColor) {
-                        const peer = backend.peers.peekPeer(peerIdForColor);
+                        const peer = backend.peers.peek(peerIdForColor);
                         const isPeerScam = peerModel.isScam(peer);
                         if(isPeerScam || peerModel.isFake(peer)) {
                             nameDiv.append(generateFakeIcon(isPeerScam));
@@ -512,7 +512,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
             bubbleContainer.append(generateTail());
         }
         if(!previewOnly && (context.isOutgoing || message.error || (our && (this.peerId !== backend.session.peekMyId() || isOut)))) {
-            const alwaysRead = msgModel.isOutAlwaysRead(backend.peers.peekPeer(this.peerId), message, backend.session.peekMyId());
+            const alwaysRead = msgModel.isOutAlwaysRead(backend.peers.peek(this.peerId), message, backend.session.peekMyId());
             const isUnread = msgModel.isUnread(message);
             if(!isEphemeral && !alwaysRead && (isUnread || context.isOutgoing))
                 this.unreadOut.add(message.mid);
@@ -544,7 +544,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
                 bubble,
                 eventSource: backend.events,
                 getFullPeer: () => this.chat.fullPeer(),
-                getPeer: peerId => backend.peers.peekPeer(peerId),
+                getPeer: peerId => backend.peers.peek(peerId),
                 message,
                 middleware,
                 registry
@@ -674,7 +674,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       return span;
   },
   createTitle(peerId, wrapOptions, isForward) {
-      const colorIndex = backend.model.peer.colorIndex(backend.peers.peekPeer(peerId));
+      const colorIndex = backend.model.peer.colorIndex(backend.peers.peek(peerId));
       let textColorProperty;
       if(colorIndex !== -1) {
           textColorProperty = `peer-${colorIndex}-color-rgb`;
@@ -698,7 +698,7 @@ export const BubblesRenderHeaderAndFooterMixin = {
       badge.append(Icon('eyecross_outline', 'ephemeral-badge-icon'));
       if(backend.model.message.isOut(message)) {
           const receiverPeerId = message.ephemeral_receiver_id.toPeerId(false);
-          const receiver = backend.peers.peekPeer(receiverPeerId);
+          const receiver = backend.peers.peek(receiverPeerId);
           const receiverTitle = new PeerTitle({
               peerId: receiverPeerId,
               username: !!backend.model.peer.activeUsernames(receiver)[0],

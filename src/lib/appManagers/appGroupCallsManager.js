@@ -476,6 +476,10 @@ export class AppGroupCallsManager extends AppManager {
 
     saveGroupCallMessage(call, message) {
         const groupCallId = getGroupCallId(call);
+        if (message && !message.from_id && message.fromPeerId !== undefined) {
+            message = Object.assign({}, message, { from_id: this.appPeersManager.getOutputPeer(message.fromPeerId) });
+            delete message.fromPeerId;
+        }
         let messages = this.groupCallMessages.get(String(groupCallId));
         if (!messages) {
             messages = new Map();

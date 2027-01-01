@@ -171,7 +171,7 @@ export function createQuickSwitcherController({
   dialogs,
   actions = DEFAULT_QUICK_ACTIONS,
   maxResults = 40,
-  getPeer = (peerId) => backend.peers.peekPeer(peerId),
+  getPeer = (peerId) => backend.peers.peek(peerId),
   onSelectPeer,
   onSelectFolder,
   onRunAction,
@@ -300,7 +300,7 @@ export function createQuickSwitcherController({
         try {
           let peer = getPeer?.(peerId);
           if(!peer) {
-            peer = await backend.peers.getPeer(peerId);
+            peer = await backend.peers.get(peerId);
           }
           title = getProfilePeerName(peer);
           username = backend.model.peer.activeUsernames(peer)[0] || peer?.username || '';

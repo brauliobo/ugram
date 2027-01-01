@@ -438,7 +438,17 @@ export class AppUsersManager extends AppManager {
     }
     getApiUsers(userIds) {
         return this.apiManager.invokeApi('users.getUsers', {
-            id: userIds.map((userId) => isObject(userId) ? userId : this.getUserInput(userId))
+            id: userIds.map((userId) => {
+                if(!isObject(userId)) {
+                    return this.getUserInput(userId);
+                }
+                if(!userId.peer && userId.peerId !== undefined) {
+                    const next = {...userId, peer: this.appPeersManager.getInputPeerById(userId.peerId)};
+                    delete next.peerId;
+                    return next;
+                }
+                return userId;
+            })
         }).then((users) => {
             this.saveApiUsers(users);
             return users;

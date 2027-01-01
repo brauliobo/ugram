@@ -73,8 +73,8 @@ export function decorateContactRequirements(selector, peerIds) {
   Promise.all(peerIds.map(async(peerId) => {
     const userId = peerId.toUserId();
     const {requirement, starsAmount, canManageDirectMessages} = await namedPromises({
-      requirement: backend.payments.getContactRequirement(userId),
-      starsAmount: backend.peers.getStarsAmount(peerId),
+      requirement: backend.supports('payments.stars') ? backend.payments.getContactRequirement(userId) : undefined,
+      starsAmount: backend.supports('payments.stars') ? backend.payments.getPeerStarsAmount({peerId}) : undefined,
       canManageDirectMessages: peerId.isAnyChat() && backend.chats.canManageDirectMessages(peerId.toChatId())
     });
     return {peerId, userId, requirement, requiredStars: starsAmount, canManageDirectMessages};

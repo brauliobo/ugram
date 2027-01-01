@@ -428,7 +428,7 @@ export async function resolveModernMessageAction(options, action) {
       const communityId = communityPeerId ? communityPeerId.toChatId() : undefined;
       const community = communityId ? backend.chats.peekChat(communityId) : undefined;
       const communityTitle = getCommunityServiceTitle(community);
-      const peer = backend.peers.peekPeer(message.peerId);
+      const peer = backend.peers.peek(message.peerId);
       const peerKind = message.peerId.isUser() ?
         'bot' :
         (backend.model.peer.isBroadcastChannel(peer) ?

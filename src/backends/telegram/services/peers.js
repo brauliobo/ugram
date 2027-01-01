@@ -2,12 +2,7 @@ import {createManagerService, requireTelegramProxy, subscribeTelegramMirror} fro
 
 export const peersBindings = Object.freeze({
   get: ['appPeersManager', 'getPeer'],
-  getPeer: ['appPeersManager', 'getPeer'],
-  getPeerString: ['appPeersManager', 'getPeerString'],
-  getStarsAmount: ['appPeersManager', 'getStarsAmount'],
-  resolveFromMessage: ['appPeersManager', 'resolveFromMessage'],
-  resolveOutputPeer: ['appPeersManager', 'getOutputPeer'],
-  resolvePeerRef: ['appPeersManager', 'getInputPeerById']
+  resolveFromMessage: ['appPeersManager', 'resolveFromMessage']
 });
 
 export function createPeersService(context) {
@@ -15,7 +10,6 @@ export function createPeersService(context) {
   return Object.assign(service, {
     peek: (peerId) => requireTelegramProxy('peers.peek').getPeer(peerId),
     peekAll: () => requireTelegramProxy('peers.peekAll').mirrors.peers,
-    peekPeer: (peerId) => requireTelegramProxy('peers.peekPeer').getPeer(peerId),
     subscribe: (listener) => subscribeTelegramMirror('peers', listener)
   });
 }

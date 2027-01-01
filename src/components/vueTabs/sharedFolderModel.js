@@ -99,7 +99,7 @@ export function createSharedFolderController(options) {
   };
 
   const loadPeerRow = async(peerId) => {
-    const peer = await backend.peers.getPeer(peerId);
+    const peer = await backend.peers.get(peerId);
     const canSelect = canSelectSharedFolderPeer(peer, !!chatlistInvite);
     let participantsCount;
     if(canSelect && !backend.model.peer.isUser(peer)) {

@@ -61,7 +61,7 @@ export default class PopupSendGift {
       const [premiumOptions, rawGiftOptions, peer, userFull] = await Promise.all([
         isOtherUser ? backend.payments.getPremiumGiftOptions() : [],
         backend.payments.getStarGiftOptions(),
-        peerId ? backend.peers.getPeer(peerId) : undefined,
+        peerId ? backend.peers.get(peerId) : undefined,
         isOtherUser ? backend.profile.getFull({peerId}).catch(() => undefined) : undefined
       ]);
       const disallowedGifts = backend.model.peer.disallowedGifts(userFull);
@@ -92,13 +92,12 @@ export default class PopupSendGift {
     const text = asTextWithEntities(message);
     let inputInvoice;
     if(gift.type === 'stargift') {
-      const peer = await backend.peers.resolvePeerRef(peerId);
       inputInvoice = backend.model.input.invoice({
         kind: InvoiceKind.STAR_GIFT,
         hideName: anonymous,
         includeUpgrade: withUpgrade,
         message: text,
-        peer,
+        peerId,
         giftId: gift.raw.id
       });
     } else {

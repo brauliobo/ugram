@@ -7,7 +7,7 @@ import {ChatRight, ParticipantsFilterKind} from '@backend/model';
 import {REAL_FOLDERS} from '@backend/constants';
 
 export async function filterPeerByRights(selector, peerId) {
-  const peer = backend.peers.peekPeer(peerId);
+  const peer = backend.peers.peek(peerId);
   if(peerId.isUser()) {
     return selector.chatRightsActions[0] !== ChatRight.SEND_TEXT || backend.model.peer.canSend(peer);
   }

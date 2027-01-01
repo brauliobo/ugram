@@ -31,7 +31,7 @@ export function extractBanChanges(action, channelId) {
         partModel.removeChatBannedRights(channel, rights) :
         rights;
     const participantPeerId = partModel.peerId(prevParticipant || newParticipant);
-    const participantUser = backend.peers.peekPeer(participantPeerId.toUserId().toPeerId());
+    const participantUser = backend.peers.peek(participantPeerId.toUserId().toPeerId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
     const diff = diffFlags(partModel.rightsFlags(removeDefaultRights(partModel.bannedRights(prevBannedParticipant))), partModel.rightsFlags(removeDefaultRights(partModel.bannedRights(newBannedParticipant))));
     // yes, they need to be inversed here
@@ -46,7 +46,7 @@ export function extractAdminChanges(action, isBroadcast) {
     const newParticipantRights = partModel.adminRights(change.next) ?? null;
     const diff = diffFlags(partModel.rightsFlags(prevParticipantRights), partModel.rightsFlags(newParticipantRights));
     const participantPeerId = partModel.peerId(change.previous || change.next);
-    const participantUser = backend.peers.peekPeer(participantPeerId.toUserId().toPeerId());
+    const participantUser = backend.peers.peek(participantPeerId.toUserId().toPeerId());
     const username = (participantUser === null || participantUser === void 0 ? void 0 : participantUser.username) || '';
     const added = diff.new.map(key => I18n.format(resolveAdminRightFlagI18n(key, { isBroadcast }), true));
     const removed = diff.old.map(key => I18n.format(resolveAdminRightFlagI18n(key, { isBroadcast }), true));

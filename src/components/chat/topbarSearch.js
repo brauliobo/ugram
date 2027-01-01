@@ -202,7 +202,7 @@ export function createSearchController(props, inputSearch, results) {
       for(const msg of (localRes?.messages || [])) {
         const senderId = msg.fromId;
         if(!senderId || seenPeers.has(senderId)) continue;
-        const peer = backend.peers.peekPeer(senderId);
+        const peer = backend.peers.peek(senderId);
         if(lowerQ && peer) {
           const hay = [backend.model.peer.title(peer), ...backend.model.peer.activeUsernames(peer)].filter(Boolean).join(' ').toLowerCase();
           if(!hay.includes(lowerQ)) continue;
@@ -214,7 +214,7 @@ export function createSearchController(props, inputSearch, results) {
     }
     const rendered = await Promise.all(peerIds.map(async(senderPeerId) => {
       const title = await wrapPeerTitle({peerId: senderPeerId});
-      const peer = backend.peers.peekPeer(senderPeerId);
+      const peer = backend.peers.peek(senderPeerId);
       const username = backend.model.peer.activeUsernames(peer)[0];
       const row = new Row({title: true, clickable: true});
       const bold = document.createElement('b');

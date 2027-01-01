@@ -545,7 +545,7 @@ export const BubblesMediaAndLookupMixin = {
       return computeMessageForwardability({
           message,
           getFullPeer: () => this.chat.fullPeer(),
-          getPeer: peerId => backend.peers.peekPeer(peerId)
+          getPeer: peerId => backend.peers.peek(peerId)
       });
   },
   makeFullMid(message) {

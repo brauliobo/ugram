@@ -192,7 +192,7 @@ class AppSelectPeers {
         peerIds = await filterAsync(peerIds, async(peerId) => {
           if(peerId.isPeerId()) {
             if(isFunction) {
-              const peer = await backend.peers.getPeer(peerId);
+              const peer = await backend.peers.get(peerId);
               return this.filterPeerTypeBy(peer);
             }
             for(const method of this.filterPeerTypeBy) {
@@ -371,7 +371,7 @@ class AppSelectPeers {
       }));
     }
 
-    if(this.channelParticipantsUpdateFilter && backend.model.peer.isChat(backend.peers.peekPeer(this.peerId))) {
+    if(this.channelParticipantsUpdateFilter && backend.model.peer.isChat(backend.peers.peek(this.peerId))) {
       this.listenerSetter.own(backend.events.on(BACKEND_EVENTS.CHAT_FULL_UPDATE, async(chatId) => {
         if(chatId.toPeerId(true) !== this.peerId) {
           return;

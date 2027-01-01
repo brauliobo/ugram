@@ -23,6 +23,7 @@ export const paymentsBindings = Object.freeze({
   getMyBoosts: ['appBoostsManager', 'getMyBoosts'],
   getPaymentForm: ['appPaymentsManager', 'getPaymentForm'],
   getPaymentReceipt: ['appPaymentsManager', 'getPaymentReceipt'],
+  getPeerStarsAmount: ['appPeersManager', 'getStarsAmount', ({peerId, onlyCached, fresh} = {}) => [peerId, onlyCached, fresh]],
   getPinnedGifts: ['appGiftsManager', 'getPinnedGifts'],
   getPremiumBot: ['appPaymentsManager', 'getPremiumBot'],
   getPremiumGiftCodeOptions: ['appPaymentsManager', 'getPremiumGiftCodeOptions'],

@@ -36,8 +36,10 @@ class PriceChangedInterceptor {
         }));
     }
     async getAndUpdateStarsAmountIfNecessary(peerId) {
+        if (!backend.supports('payments.stars'))
+            return;
         if (!peerId.isUser())
-            return backend.peers.getStarsAmount(peerId);
+            return backend.payments.getPeerStarsAmount({peerId});
         return this.getStarsAmountForUser(peerId);
     }
     handleNewRepayRequest({ starsAmount, messageCount, requestId }) {

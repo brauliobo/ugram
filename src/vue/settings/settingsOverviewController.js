@@ -233,7 +233,7 @@ export function createSettingsOverviewController(options = {}) {
           kind: InvoiceKind.STAR_GIFT,
           giftId: gift.raw.id,
           message: undefined,
-          peer: await backend.peers.resolvePeerRef(recipient.peerId)
+          peerId: recipient.peerId
         });
       }
       const paymentForm = await backend.payments.getPaymentForm(invoice);

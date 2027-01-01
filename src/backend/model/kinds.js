@@ -757,7 +757,6 @@ export const ProfileTabKind = Object.freeze({
   UNKNOWN: 'unknown'
 });
 
-<<<<<<< HEAD
 export const ChatRight = Object.freeze({
   VIEW_MESSAGES: 'viewMessages',
   SEND_MESSAGES: 'sendMessages',

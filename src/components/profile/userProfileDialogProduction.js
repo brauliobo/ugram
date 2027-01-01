@@ -67,15 +67,12 @@ async function openSavedMusicPlayback(peerId, savedMusic) {
     backend.model.peer.savedMusic(await backend.profile.getFull({peerId}).catch(() => undefined));
   if(backend.model.media.isDocument(doc) && doc?.id) {
     try {
-      const [{default: appMediaPlaybackController}, peer] = await Promise.all([
-        import('@components/appMediaPlaybackController'),
-        backend.peers.resolveOutputPeer(peerId)
-      ]);
+      const {default: appMediaPlaybackController} = await import('@components/appMediaPlaybackController');
       const mid = -(Math.abs(Number(doc.id)) || 1);
       const message = backend.model.message.buildLocal({
         id: mid,
         mid,
-        peer,
+        peerEntity: backend.peers.peek(peerId),
         peerId,
         fromId: peerId,
         date: doc.date || Math.floor(Date.now() / 1000),
@@ -216,14 +213,14 @@ export async function loadProductionUserProfileSnapshot(peerId, {
   myId = backend.session.peekMyId(),
   settings = appSettings,
   getCachedUser = () => resolveCachedUser(peerId),
-  getCachedPeer = (targetPeerId) => backend.peers.peekPeer(targetPeerId),
+  getCachedPeer = (targetPeerId) => backend.peers.peek(targetPeerId),
   translate = translateUserProfileDialog
 } = {}) {
   const initialUser = getCachedUser();
   const initiallyDeleted = isDeletedOrEmptyPeer(initialUser);
 
   const [peerResult, fullUserResult, countersResult, mutedResult] = await Promise.allSettled([
-    initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.getPeer(peerId)),
+    initialUser ? Promise.resolve(initialUser) : Promise.resolve(backend.peers.get(peerId)),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.profile.getFull({peerId})),
     initiallyDeleted ? Promise.resolve(undefined) : Promise.resolve(backend.messages.getSearchCounters({peerId, filters: getMediaCounterFilters()})),
     initiallyDeleted ? Promise.resolve(false) : Promise.resolve(backend.account.isPeerMuted({

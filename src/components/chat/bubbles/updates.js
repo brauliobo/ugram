@@ -263,7 +263,7 @@ export const BubblesUpdatesMixin = {
                     let status;
                     if(bubble.classList.contains('is-out')) {
                         const alwaysRead = this.chat.type !== ChatType.Scheduled &&
-                            backend.model.message.isOutAlwaysRead(backend.peers.peekPeer(this.peerId), message, backend.session.peekMyId());
+                            backend.model.message.isOutAlwaysRead(backend.peers.peek(this.peerId), message, backend.session.peekMyId());
                         status = alwaysRead || !this.unreadOut.has(mid) ?
                             'read' :
                             'sent';

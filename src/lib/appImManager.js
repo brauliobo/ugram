@@ -207,7 +207,7 @@ export class AppImManager extends EventListenerBase {
       const hadOpenWebApp = flow.isWebAppOpen;
       this.closeJoinChatFlow(flow);
       const peerId = backend.model.peer.peerId(update.peer);
-      const peer = backend.peers.peekPeer(peerId);
+      const peer = backend.peers.peek(peerId);
       const isBroadcast = backend.model.peer.isBroadcast(peer) && !backend.model.peer.isForbidden(peer);
       const langPackKey = resultKind === JoinChatBotResultKind.APPROVED ?
         (isBroadcast ? 'GroupRequestApprovedChannel' : 'GroupRequestApproved') :

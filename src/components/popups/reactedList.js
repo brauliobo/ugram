@@ -232,7 +232,7 @@ export default class PopupReactedList extends VuePopupLifecycle {
   async presentRow({peerId, reaction, date, isMyReaction}) {
     let peer;
     try {
-      peer = await backend.peers.getPeer(peerId);
+      peer = await backend.peers.get(peerId);
     } catch(error) {
     }
     const mine = !!(date && backend.model.message.isOut(this.snapshot.reactedList.message));

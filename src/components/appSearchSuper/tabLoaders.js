@@ -50,7 +50,7 @@ export function loadChats(searchSuper) {
   const isArchive = searchSuper.searchContext.folderId === FOLDER_ID_ARCHIVE;
   if(query && !searchSuper.searchContext.peerId && !searchSuper.searchContext.communityId) {
     const addDialogSubtitle = async(dom, peerId) => {
-      const peer = await backend.peers.getPeer(peerId);
+      const peer = await backend.peers.get(peerId);
       if(peerId === backend.session.peekMyId()) {
         dom.lastMessageSpan.append(i18n('Presence.YourChat'));
         return;
@@ -362,7 +362,7 @@ export async function loadMembers(searchSuper, {mediaTab}) {
       };
     }).filter(Boolean);
     const filtered = await filterAsync(peerIds, async({peerId}) => {
-      const peer = await backend.peers.getPeer(peerId);
+      const peer = await backend.peers.get(peerId);
       return !(!middleware() || !peer || backend.model.peer.isDeleted(peer));
     });
     for(const {peerId, rank, participant} of filtered) {
@@ -587,7 +587,7 @@ export async function renderPeerDialogs(searchSuper, peerIds, group, middleware,
       avatarSize: 'abitbigger',
       wrapOptions: {middleware}
     });
-    const peer = await backend.peers.getPeer(peerId);
+    const peer = await backend.peers.get(peerId);
     const username = backend.model.peer.activeUsernames(peer)[0] || '';
     const participantsCount = backend.model.peer.reportedParticipantsCount(peer);
     const botActiveUsers = backend.model.peer.botActiveUsers(peer);

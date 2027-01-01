@@ -276,17 +276,17 @@ describe('check-backend-boundary', () => {
       const c = backend.constants.notAConstant;
 
       // Computed access cannot be checked
-      const key = 'getPeer';
+      const key = 'get';
       backend.peers[key](123);
 
       // Method read as property without being called or passed as a function
-      if(backend.peers.getPeer) {
+      if(backend.peers.get) {
         console.log('exists');
       }
       if(typeof backend.localHistory.getPeerStats === 'function') {
         console.log('guard');
       }
-      const uncalled = backend.peers.getPeer;
+      const uncalled = backend.peers.get;
       console.log(uncalled.id);
     `;
 
@@ -305,7 +305,7 @@ describe('check-backend-boundary', () => {
     expect(details).toContain('unknown events method "notAnEventFn" on backend.events');
     expect(details).toContain('unknown constant "notAConstant" on backend.constants');
     expect(details.some((d) => d.includes('computed access backend.peers[...]'))).toBe(true);
-    expect(details.some((d) => d.includes('method "backend.peers.getPeer" read as a property'))).toBe(true);
+    expect(details.some((d) => d.includes('method "backend.peers.get" read as a property'))).toBe(true);
     expect(details.some((d) => d.includes('method "backend.localHistory.getPeerStats" read as a property'))).toBe(true);
     expect(details.some((d) => d.includes('bound to "uncalled" is never called'))).toBe(true);
   });
@@ -317,8 +317,8 @@ describe('check-backend-boundary', () => {
       export async function run(accountNumber, peers) {
         const accountBackend = backend.forAccount(accountNumber);
         const refBackend = backend.for(accountNumber);
-        const peer = accountBackend.peers.peekPeer(123);
-        const peer2 = refBackend.peers.peekPeer(123);
+        const peer = accountBackend.peers.peek(123);
+        const peer2 = refBackend.peers.peek(123);
         const isUser = backend.model.peer.isUser(peer);
         const users = peers.filter(backend.model.peer.isUser);
         const unsub = backend.events.on('peers:update', () => {});
@@ -326,7 +326,7 @@ describe('check-backend-boundary', () => {
         const hasCalls = backend.supports('calls');
         await backend.acknowledged.messages.getHistory({peerId: 123});
         await backend.all.session.stop();
-        const bound = backend.peers.getPeer.bind(null);
+        const bound = backend.peers.get.bind(null);
         return {isUser, peer2, users, unsub, serviceId, hasCalls, bound};
       }
     `;
@@ -343,7 +343,7 @@ describe('check-backend-boundary', () => {
       const pm = backend.privacy;
       </script>
       <template>
-        <div v-if="backend.peers?.peerId === 1">{{ pm.getState() }} {{ backend.peers.getPeer }}</div>
+        <div v-if="backend.peers?.peerId === 1">{{ pm.getState() }} {{ backend.peers.get }}</div>
       </template>
     `;
     const htmlUnknown = analyzeSource(vueHtml, 'src/vue/call/GroupCallChat.vue')
@@ -351,7 +351,7 @@ describe('check-backend-boundary', () => {
       .map((f) => f.detail);
     expect(htmlUnknown).toContain('template:unknown member "peerId" on backend.peers');
     expect(htmlUnknown).toContain('template:unknown member "getState" on backend.privacy');
-    expect(htmlUnknown.some((d) => d.includes('template:method "backend.peers.getPeer" read as a property'))).toBe(true);
+    expect(htmlUnknown.some((d) => d.includes('template:method "backend.peers.get" read as a property'))).toBe(true);
 
     const vuePug = `
       <script setup>
@@ -378,7 +378,7 @@ describe('check-backend-boundary', () => {
       callsSvc = backend.forAccount(2).calls;
 
       const view = backend.forAccount(2);
-      view.peers.getPeer(1);
+      view.peers.get(1);
       passwordManager.getPasswordState();
       users.getUser(1);
       map.history.clearLocalHistory();

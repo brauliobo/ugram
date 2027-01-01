@@ -29,7 +29,7 @@ function createInitialTitles() {
   const initial = new Map();
   for(const peer of options.peers || []) {
     const id = peerId(peer);
-    const cachedPeer = backend.peers.peekPeer(id);
+    const cachedPeer = backend.peers.peek(id);
     const displayName = getPeerDisplayName(cachedPeer, {fallback: ''});
     if(displayName) {
       initial.set(String(id), displayName);

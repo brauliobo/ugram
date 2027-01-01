@@ -62,7 +62,7 @@ function user(id, bot = false) {
 function setupServices(peers, overrides = {}) {
   const services = {
     peers: {
-      getPeer: vi.fn(async(peerId) => peers.get(peerId)),
+      get: vi.fn(async(peerId) => peers.get(peerId)),
       ...overrides.peers
     },
     profile: {
@@ -191,7 +191,7 @@ describe('sharedFolderModel', () => {
   it('records load failures and supports a deterministic retry', async() => {
     const peer = chat(101, {eligible: true});
     const services = setupServices(new Map([[-101, peer]]));
-    services.peers.getPeer.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(peer);
+    services.peers.get.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(peer);
     const controller = createSharedFolderController({
       payload: {filter: filter([-101]), chatlistInvite: invite([chatPeer(101)])}
     });

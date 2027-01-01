@@ -301,7 +301,7 @@ export function createPeerProfileController(options, dependencies = {}) {
   let inFlightRefreshVersion = 0;
   let requestVersion = 0;
   let extrasRequestVersion = 0;
-  let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId);
+  let peer = dependencies.peer || peerSource?.() || getPeer(peerId) || backend.peers.peek(peerId);
   let fullPeer = dependencies.fullPeer || fullPeerSource?.() || getCachedFullPeer(peerId);
   let muted = false;
   let isContact = false;
@@ -329,7 +329,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     const linkedCommunityId = backend.model.peer.linkedCommunityId(peer);
     if(!linkedCommunityId) return;
     const communityPeerId = linkedCommunityId.toPeerId(true);
-    const community = getPeer(communityPeerId) || backend.peers.peekPeer(communityPeerId);
+    const community = getPeer(communityPeerId) || backend.peers.peek(communityPeerId);
     const full = communitiesStore.getCommunityFulls()[String(linkedCommunityId)];
     return {
       count: backend.model.peer.reportedParticipantsCount(full),
@@ -522,7 +522,7 @@ export function createPeerProfileController(options, dependencies = {}) {
     const showLoading = !hasLoaded;
     loadError = undefined;
     unavailable = false;
-    peer = peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId) || peer;
+    peer = peerSource?.() || getPeer(peerId) || backend.peers.peek(peerId) || peer;
     fullPeer = fullPeerSource?.() || getCachedFullPeer(peerId) || fullPeer;
     if(showLoading) {
       updateSnapshot(true);
@@ -547,7 +547,7 @@ export function createPeerProfileController(options, dependencies = {}) {
       ]);
       if(disposed || version !== requestVersion) return;
 
-      peer = peerSource?.() || getPeer(peerId) || backend.peers.peekPeer(peerId) || peer;
+      peer = peerSource?.() || getPeer(peerId) || backend.peers.peek(peerId) || peer;
       if(profileResult.status === 'fulfilled' && profileResult.value) {
         fullPeer = profileResult.value;
       } else if(profileResult.status === 'rejected') {

@@ -203,7 +203,7 @@ function initialSnapshot(options, avatarTitle) {
 
 export function createProfileDetailViewerController(options = {}, dependencies = {}) {
   const downloadManager = dependencies.downloadManager || appDownloadManager;
-  const getPeer = dependencies.getPeer || ((peerId) => backend.peers.peekPeer(peerId));
+  const getPeer = dependencies.getPeer || ((peerId) => backend.peers.peek(peerId));
   const pinUrl = dependencies.pinObjectURL || pinObjectURL;
   const myId = dependencies.myId !== undefined ? dependencies.myId : backend.session.peekMyId();
   const listeners = new Set();

@@ -390,10 +390,8 @@ export class UiNotificationsManager {
         if(!account) {
             return;
         }
-        const [peerString, peer] = await Promise.all([
-            account.backend.peers.getPeerString(peerId),
-            isAnyChat ? account.backend.peers.get(peerId) : undefined
-        ]);
+        const peerString = String(peerId);
+        const peer = isAnyChat ? await account.backend.peers.get(peerId) : undefined;
         const isForum = Boolean(isAnyChat && backend.model.peer.isForum(peer));
         let notificationMessage;
         let wrappedMessage = false;
@@ -591,10 +589,8 @@ export class UiNotificationsManager {
     // * the peer a notification is attributed to: its title is (part of) the notification
     // * title, its avatar is the image and its string is the tag notifications collapse by
     async getNotificationPeer(account, peerId) {
-        const [peerString, peerTitle] = await Promise.all([
-            account.backend.peers.getPeerString(peerId),
-            getPeerTitle({ peerId, plainText: true, accountBackend: account.backend, useManagers: true })
-        ]);
+        const peerString = String(peerId);
+        const peerTitle = await getPeerTitle({ peerId, plainText: true, accountBackend: account.backend, useManagers: true });
         return { peerString, peerTitle };
     }
     /**

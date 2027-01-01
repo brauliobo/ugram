@@ -32,7 +32,7 @@ function createFixture() {
   const sourceCleanups = [vi.fn(), vi.fn(), vi.fn()];
   let requestVersion = 0;
   const peers = {
-    getPeer: () => peer,
+    get: () => peer,
     source: {
       subscribe(listener) {
         const unsubscribe = peerSource.subscribe(listener);
@@ -112,7 +112,7 @@ describe('settings overview profile controller', () => {
     const snapshots = [];
     controller.subscribe((snapshot) => snapshots.push(snapshot));
 
-    fixture.setPeer({...fixture.peers.getPeer(), first_name: 'Taylor'});
+    fixture.setPeer({...fixture.peers.get(), first_name: 'Taylor'});
     fixture.setSettings({qrCode: {selectedThemeId: 'day'}});
     const refresh = controller.refresh();
     fixture.requests[0].request.resolve({about: 'Account bio', profile_photo: {id: 'full-photo'}});
@@ -183,7 +183,7 @@ describe('settings overview profile controller', () => {
     const refresh = controller.refresh();
     listener.mockClear();
     controller.dispose();
-    fixture.setPeer({...fixture.peers.getPeer(), first_name: 'Ignored'});
+    fixture.setPeer({...fixture.peers.get(), first_name: 'Ignored'});
     fixture.setSettings({qrCode: {selectedThemeId: 'ignored'}});
     fixture.requests[0].request.resolve({about: 'Ignored'});
     await refresh;

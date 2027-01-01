@@ -63,7 +63,7 @@ async function resolveContactRecord(item) {
   }
   if(!user) {
     try {
-      user = await backend.peers.getPeer(userId);
+      user = await backend.peers.get(userId);
     } catch{
       user = undefined;
     }

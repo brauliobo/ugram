@@ -66,7 +66,7 @@ export function createSettingsOverviewProfileController(options) {
   let revision = 0;
 
   const getSnapshot = () => {
-    const peer = peers.getPeer(peerId);
+    const peer = peers.get(peerId);
     const fullPeer = fullPeerAccessor();
     const settings = settingsSource.getSnapshot();
     const usernames = backend.model.peer.activeUsernames(peer);

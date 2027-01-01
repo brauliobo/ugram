@@ -29,7 +29,7 @@ export default class PopupStarGiftWear {
       new PopupPremium().show();
       return false;
     }
-    const peer = await backend.peers.getPeer(this.options.peerId || backend.session.peekMyId());
+    const peer = await backend.peers.get(this.options.peerId || backend.session.peekMyId());
     this.popup.setLayoutProps({
       ...this.options,
       peerName: backend.model.peer.firstName(peer) || backend.model.peer.title(peer) || '',

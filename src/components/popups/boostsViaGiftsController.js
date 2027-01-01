@@ -226,14 +226,14 @@ export class BoostsViaGiftsController {
   countryLabel() { return this.snapshot.countries?.length ? this.t('BoostingFromCountriesCount', [this.snapshot.countries.length]) : this.t('BoostingFromAllCountries'); }
 
   async createGiveawayStoreInput() {
-    const peers = await Promise.all(this.snapshot.peerIds.map((peerId) => backend.peers.resolvePeerRef(peerId)));
+    const [boostPeerId, ...additionalPeerIds] = this.snapshot.peerIds;
     const common = {
       onlyNewSubscribers: this.snapshot.onlyNewSubscribers,
       winnersAreVisible: this.snapshot.showPrizes,
-      boostPeer: peers[0],
+      boostPeerId,
       randomId: randomLong(),
       untilDate: this.snapshot.expiration,
-      additionalPeers: peers.length > 1 ? peers.slice(1) : undefined,
+      additionalPeerIds: additionalPeerIds.length ? additionalPeerIds : undefined,
       countriesIso2: this.snapshot.countries?.length ? this.snapshot.countries : undefined,
       prizeDescription: this.snapshot.additionalPrizes && this.snapshot.additionalPrize || undefined
     };
@@ -261,7 +261,7 @@ export class BoostsViaGiftsController {
       kind: StorePaymentKind.PREMIUM_GIFT_CODE,
       amount,
       currency,
-      boostPeer: await backend.peers.resolvePeerRef(this.peerId),
+      boostPeerId: this.peerId,
       peerIds: this.snapshot.specificPeerIds
     });
   }

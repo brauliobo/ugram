@@ -19,6 +19,9 @@ function getPeerCount(filter) {
 }
 function normalizeFilterForCompare(filter) {
     const normalized = Object.assign(Object.assign({}, filter), {updatedTime: 0, localId: 0});
+    delete normalized.include_peers;
+    delete normalized.exclude_peers;
+    delete normalized.pinned_peers;
     const emoticon = normalizeFolderEmoticon(normalized.emoticon);
     if(emoticon)
         normalized.emoticon = emoticon;

@@ -191,9 +191,9 @@ export class AppPeersManager extends AppManager {
     /**
      * The amount of stars necessary to be paid for every message if the target peer had enabled it
      */
-    getStarsAmount(peerId, onlyCached) {
+    getStarsAmount(peerId, onlyCached, fresh) {
         if (peerId.isUser())
-            return this.appUsersManager.getStarsAmount(peerId.toUserId(), undefined, onlyCached);
+            return this.appUsersManager.getStarsAmount(peerId.toUserId(), fresh, onlyCached);
         return this.appChatsManager.getStarsAmount(peerId.toChatId());
     }
     getPeerStarsAmount({peerId, fresh, onlyCached}) {
