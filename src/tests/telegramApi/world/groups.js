@@ -252,6 +252,7 @@ export function fullFields(chat, viewerId, world) {
   return {
     _: 'channelFull',
     pFlags: {
+      ...(chat.restrictedSponsored && {restricted_sponsored: true}),
       ...((admin || (chat.kind !== 'channel' && !chat.participantsHidden)) && {can_view_participants: true}),
       ...(admin && {can_view_stats: true}),
       ...(admin && chat.kind === 'supergroup' && {can_set_stickers: true, can_set_location: true}),

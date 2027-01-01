@@ -1594,6 +1594,7 @@ const lang = {
     'Link.UpdateRequired': 'Update the app to use this link.',
     'PromotedChannel': 'Promoted channel',
     'ProxySponsor': 'Proxy sponsor',
+    'MonetizationSwitchOff': 'Disable ads',
     'NotificationsOther': 'Other',
     'MarkAsUnread': 'Mark as unread',
     'MarkAsRead': 'Mark as read',

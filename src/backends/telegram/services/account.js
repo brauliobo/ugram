@@ -24,6 +24,8 @@ export const accountBindings = Object.freeze({
   setBrowserException: ['appAccountManager', 'toggleWebBrowserSettingsException',
     (url, external) => [url, external === undefined ? {delete: true} : {openExternalBrowser: external}], browserSettings],
   clearBrowserExceptions: ['appAccountManager', 'deleteWebBrowserSettingsExceptions', undefined, browserSettings],
+  getAdsEnabled: ['appAccountManager', 'getAdsEnabled'],
+  setAdsEnabled: ['appAccountManager', 'toggleSponsoredMessages'],
   acceptUrlAuth: ['appSeamlessLoginManager', 'acceptUrlAuth', ({url, peerId, messageId, buttonId, allowWrite}) => [url, peerId, messageId, buttonId, allowWrite]],
   updateSessionSettings: ['appAccountManager', 'changeAuthorizationSettings'],
   confirmSession: ['appAccountManager', 'confirmUnconfirmedAuthorization'],

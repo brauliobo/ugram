@@ -27,9 +27,18 @@ export class ChatsAdminAndModerationMixin {
     }).then(this.onChatUpdated.bind(this, id));
   }
 
+  async getAdsEnabled(id) {
+    const chat = this.getChat(id);
+    if(!this.isBroadcast(id) || !chat.pFlags.creator) return;
+    const config = await this.apiManager.getAppConfig();
+    if(!(chat.level >= (config.channel_restrict_sponsored_level_min ?? 20))) return;
+    const full = await this.appProfileManager.getChatFull(id);
+    return !full.pFlags.restricted_sponsored;
+  }
+
   // Restricts sponsored messages only for eligible channel administrators.
   restrictSponsoredMessages(id, restricted) {
-    if(!this.isChannel(id) || !this.hasRights(id, 'change_info')) {
+    if(!this.isBroadcast(id) || !this.getChat(id).pFlags.creator) {
       return Promise.reject(makeError('CHAT_ADMIN_REQUIRED'));
     }
     return this.apiManager.invokeApi('channels.restrictSponsoredMessages', {

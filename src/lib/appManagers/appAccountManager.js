@@ -741,8 +741,15 @@ export default class AppAccountManager extends AppManager {
         });
     }
     // Account-level controls shared by settings, privacy and profile surfaces.
+    async getAdsEnabled() {
+        const profile = await this.appProfileManager.getProfile(this.rootScope.myId.toUserId());
+        return !!profile.pFlags.sponsored_enabled;
+    }
     toggleSponsoredMessages(enabled) {
         return this.apiManager.invokeApi('account.toggleSponsoredMessages', {enabled}).then((result) => {
+            this.appProfileManager.modifyCachedFullUser(this.rootScope.myId.toUserId(), (profile) => {
+                profile.pFlags.sponsored_enabled = enabled;
+            });
             this.rootScope.dispatchEvent('sponsored_messages_update', enabled);
             return result;
         });

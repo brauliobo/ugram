@@ -11,6 +11,8 @@ export const accountContract = defineDomainContract({
     updateBrowserSettings: command({feature: 'account.browser'}),
     setBrowserException: command({feature: 'account.browser'}),
     clearBrowserExceptions: command({feature: 'account.browser'}),
+    getAdsEnabled: query({feature: 'account.sponsoredMessages'}),
+    setAdsEnabled: command({feature: 'account.sponsoredMessages'}),
     acceptUrlAuth: command({feature: 'account.webAuth'}),
     updateSessionSettings: command({feature: 'account.sessions'}),
     confirmSession: command({feature: 'account.sessions'}),

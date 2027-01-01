@@ -1,3 +1,5 @@
+import {channelOf} from './channelsGroups';
+
 function browser({world, me}) {
   return world.account(me).browser ??= {
     _: 'account.webBrowserSettings',
@@ -9,6 +11,15 @@ function browser({world, me}) {
 }
 
 export default {
+  'account.toggleSponsoredMessages'({enabled}, {world, me}) {
+    world.users.get(me).sponsoredEnabled = enabled;
+    return true;
+  },
+  'channels.restrictSponsoredMessages'({channel, restricted}, context) {
+    const chat = channelOf(context, channel);
+    chat.restrictedSponsored = restricted;
+    return context.server.updates(context.me, []);
+  },
   'account.getWebBrowserSettings'({hash}, context) {
     const value = browser(context);
     return Number(hash) === value.hash ? {_: 'account.webBrowserSettingsNotModified'} : value;
