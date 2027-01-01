@@ -279,7 +279,7 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
     const lastBubble = wrappers.at(-1).getBoundingClientRect();
     return {
       bubbleMax,
-      laneVar,
+      laneFits: laneVar <= window.innerWidth + 1,
       scrollOverflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       overflowingBubblesCount: overflowingBubbles.length,
       incomingLeftOfOutgoing: incomingRect.left < outgoingRect.left,
@@ -360,15 +360,15 @@ test('keeps long names, forwarded media, avatars, badges and RTL text aligned at
   await expect.poll(() => image.evaluate((img) => img.naturalWidth / img.naturalHeight)).toBeCloseTo(360 / 640, 2);
   for(const width of [926, 925, 768, 681, 680, 601, 600, 390, 320]) {
     await page.setViewportSize({width, height: 844});
-    await expect.poll(() => page.evaluate((w) => document.documentElement.scrollWidth <= w + 1, width)).toBe(true);
-    const snap = await measureChatLayout();
-    expect(snap.scrollOverflow).toBeLessThanOrEqual(1);
-    expect(snap.overflowingBubblesCount).toBe(0);
-    expect(snap.laneVar).toBeLessThanOrEqual(width + 1);
-    expect(snap.landscapeRatio).toBeCloseTo(640 / 360, 1);
-    expect(snap.barePortraitTallerThanWide).toBe(true);
+    await expect.poll(measureChatLayout, {message: `Chat layout at ${width}px`}).toMatchObject({
+      scrollOverflow: 0,
+      overflowingBubblesCount: 0,
+      laneFits: true,
+      landscapeRatio: expect.closeTo(640 / 360, 1),
+      barePortraitTallerThanWide: true,
+      rtlFitsLane: true
+    });
     await expect(image).toHaveCSS('object-fit', 'contain');
-    expect(snap.rtlFitsLane).toBe(true);
   }
 
   // 4. Phone width in full RTL document mode
