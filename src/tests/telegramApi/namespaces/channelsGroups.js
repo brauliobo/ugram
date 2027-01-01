@@ -30,6 +30,10 @@ import {
 } from '../world/groups';
 import {peerUser} from '../world/entities';
 import {groupCallsOf} from '../world/groupCalls';
+import {
+  addJoinRequest,
+  pendingRequestsUpdate
+} from '../world/invites';
 import {invitedUsers, title, userIdOf} from './messagesGroups';
 
 const MAX_ABOUT = 255;
@@ -37,7 +41,7 @@ const MAX_ABOUT = 255;
 /** A channel or supergroup the requester may address. */
 export function channelOf({world, me, error}, input) {
   const chat = group(world.chats.get(world.peerFromInput(me, input, error).channel_id));
-  if(!isChannel(chat) || chat.banned.get(me)?.rights.pFlags.view_messages) {
+  if(!isChannel(chat) || chat.deleted || chat.banned.get(me)?.rights.pFlags.view_messages) {
     throw error('CHANNEL_PRIVATE');
   }
 
@@ -338,5 +342,60 @@ export default {
       throw error('CHAT_NOT_MODIFIED');
     }
     return server.updates(me, togglePreHistoryHidden(world, chat, enabled));
+  },
+
+  'channels.joinChannel'({channel}, context) {
+    const {world, me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(world.maxChannels !== undefined) {
+      const joined = [...world.chats.values()].filter((c) => !c.deleted && isChannel(c) && c.members.has(me)).length;
+      if(joined >= world.maxChannels) {
+        throw error('CHANNELS_TOO_MUCH');
+      }
+    }
+    if(chat.joinRequest) {
+      addJoinRequest(world, chat, me);
+      world.publish(chat.creatorId, pendingRequestsUpdate(chat));
+      throw error('INVITE_REQUEST_SENT');
+    }
+    chat.members.add(me);
+    chat.banned.delete(me);
+    chat.roles.set(me, {inviterId: chat.creatorId, date: ++world.now});
+    ++chat.pts;
+    return {_: 'messages.chatInviteJoinResultOk', updates: server.updates(me, [{_: 'updateChannel', channel_id: chat.id}])};
+  },
+
+  'channels.leaveChannel'({channel}, context) {
+    const {me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(!chat.members.has(me)) {
+      throw error('USER_NOT_PARTICIPANT');
+    }
+    chat.members.delete(me);
+    chat.roles.delete(me);
+    ++chat.pts;
+    return server.updates(me, [{_: 'updateChannel', channel_id: chat.id}]);
+  },
+
+  'channels.getInactiveChannels'(_params, {world, me}) {
+    const inactive = [...world.chats.values()].filter((chat) => !chat.deleted && isChannel(chat) && chat.members.has(me) && chat.inactive);
+    return {
+      _: 'messages.inactiveChats',
+      dates: inactive.map((chat) => chat.inactiveDate ?? chat.date),
+      chats: inactive.map((chat) => world.chatView(me, chat.id)),
+      users: []
+    };
+  },
+
+  'channels.deleteChannel'({channel}, context) {
+    const {me, server, error} = context;
+    const chat = channelOf(context, channel);
+    if(chat.creatorId !== me) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    chat.members.clear();
+    chat.deleted = true;
+    ++chat.pts;
+    return server.updates(me, [{_: 'updateChannel', channel_id: chat.id}]);
   }
 };

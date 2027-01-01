@@ -1,5 +1,6 @@
 import {
   addMembers,
+  adminRights,
   canAdminister,
   canInvite,
   createGroup,
@@ -12,12 +13,21 @@ import {
   group,
   isChannel,
   migrateGroup,
+  publishParticipants,
   removeChatUser,
   role,
   setChatHistoryTTL,
   toggleNoForwards
 } from '../world/groups';
-import {exportInvite, inviteView, reviewJoinRequest} from '../world/invites';
+import {
+  addJoinRequest,
+  exportInvite,
+  findInviteByHash,
+  inviteView,
+  isInviteExpired,
+  pendingRequestsUpdate,
+  reviewJoinRequest
+} from '../world/invites';
 
 const MAX_TITLE = 128;
 
@@ -337,6 +347,126 @@ export default {
       updates.push(...reviewJoinRequest(world, chat, me, entry.userId, approved));
     }
     return server.updates(me, updates);
+  },
+
+  'messages.checkChatInvite'({hash}, context) {
+    const {world, me, error} = context;
+    if(!hash) {
+      throw error('INVITE_HASH_EMPTY');
+    }
+    const {chat, invite} = findInviteByHash(world, hash);
+    if(!invite || chat.deleted) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    if(isInviteExpired(world, invite)) {
+      throw error('INVITE_HASH_EXPIRED');
+    }
+    if(chat.members.has(me)) {
+      return {_: 'chatInviteAlready', chat: world.chatView(me, chat.id)};
+    }
+    const members = [...chat.members];
+    return {
+      _: 'chatInvite',
+      pFlags: {
+        ...(isChannel(chat) && {channel: true}),
+        ...(chat.kind === 'channel' && {broadcast: true}),
+        ...(chat.kind === 'supergroup' && {megagroup: true}),
+        ...(invite.requestNeeded && {request_needed: true}),
+        ...(chat.username && {public: true})
+      },
+      title: chat.title,
+      ...(chat.about && {about: chat.about}),
+      photo: {_: 'photoEmpty', id: 0},
+      participants_count: members.length,
+      ...(members.length && {participants: members.slice(0, 3).map((id) => world.userView(me, id))}),
+      color: 0,
+      ...(invite.subscriptionPricing && {subscription_pricing: invite.subscriptionPricing})
+    };
+  },
+
+  'messages.importChatInvite'({hash}, context) {
+    const {world, me, server, error} = context;
+    if(!hash) {
+      throw error('INVITE_HASH_EMPTY');
+    }
+    const {chat, invite} = findInviteByHash(world, hash);
+    if(!invite || chat.deleted) {
+      throw error('INVITE_HASH_INVALID');
+    }
+    if(isInviteExpired(world, invite)) {
+      throw error('INVITE_HASH_EXPIRED');
+    }
+    if(chat.members.has(me)) {
+      throw error('USER_ALREADY_PARTICIPANT');
+    }
+    if(invite.requestNeeded) {
+      addJoinRequest(world, chat, me, {invite});
+      world.publish(chat.creatorId, pendingRequestsUpdate(chat));
+      throw error('INVITE_REQUEST_SENT');
+    }
+    if(isChannel(chat) && world.maxChannels !== undefined) {
+      const joined = [...world.chats.values()].filter((c) => !c.deleted && isChannel(c) && c.members.has(me)).length;
+      if(joined >= world.maxChannels) {
+        throw error('CHANNELS_TOO_MUCH');
+      }
+    }
+    group(chat);
+    chat.members.add(me);
+    chat.banned.delete(me);
+    chat.formerMembers?.delete(me);
+    chat.roles.set(me, {inviterId: invite.adminId, date: ++world.now});
+    invite.importers.push({userId: me, date: world.now});
+    if(isChannel(chat)) {
+      ++chat.pts;
+      const updates = [{_: 'updateChannel', channel_id: chat.id}];
+      if(chat.kind === 'supergroup') {
+        const sent = world.send(me, chat.peer, {action: {_: 'messageActionChatJoinedByLink', inviter_id: invite.adminId}});
+        updates.push({_: 'updateNewChannelMessage', message: sent.message, pts: sent.pts, pts_count: 1});
+      }
+      return {_: 'messages.chatInviteJoinResultOk', updates: server.updates(me, updates)};
+    }
+    const sent = world.send(me, chat.peer, {action: {_: 'messageActionChatJoinedByLink', inviter_id: invite.adminId}});
+    const participantsUpdate = publishParticipants(world, chat);
+    return {
+      _: 'messages.chatInviteJoinResultOk',
+      updates: server.updates(me, [participantsUpdate, {_: 'updateNewMessage', message: sent.message, pts: sent.pts, pts_count: 1}])
+    };
+  },
+
+  'messages.deleteChat'({chat_id}, context) {
+    const {world, me, error} = context;
+    const chat = basicGroup(context, chat_id);
+    if(chat.creatorId !== me) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    chat.formerMembers ??= new Set();
+    for(const userId of chat.members) {
+      chat.formerMembers.add(userId);
+    }
+    chat.members.clear();
+    chat.deleted = true;
+    const historyIds = world.history(me, chat.peer).map((message) => message.id);
+    if(historyIds.length) {
+      world.delete(me, historyIds, true);
+    }
+    return true;
+  },
+
+  'messages.getFutureChatCreatorAfterLeave'({peer}, context) {
+    const {world, me, error} = context;
+    const chat = chatOf(context, peer);
+    if(!chat || chat.deleted) {
+      throw error('CHAT_ID_INVALID');
+    }
+    if(chat.creatorId !== me) {
+      throw error('CHAT_ADMIN_REQUIRED');
+    }
+    const candidates = [...chat.members].filter((id) => id !== me);
+    const candidateId = candidates.find((id) => !!adminRights(chat, id)) ?? candidates[0];
+    if(!candidateId) {
+      throw error('USER_NOT_PARTICIPANT');
+    }
+    return world.userView(me, candidateId);
   },
 
   'messages.editChatAdmin'({chat_id, user_id, is_admin}, context) {

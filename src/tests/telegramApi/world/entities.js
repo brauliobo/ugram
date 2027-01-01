@@ -184,11 +184,13 @@ export class Entities {
       case 'inputUser':
         hashed(input.user_id, this.users.has(input.user_id), 'PEER_ID_INVALID');
         return peerUser(input.user_id);
-      case 'inputPeerChat':
-        if(!this.chats.get(input.chat_id)?.members.has(viewerId)) {
+      case 'inputPeerChat': {
+        const chat = this.chats.get(input.chat_id);
+        if(!chat || chat.kind !== 'group' || (!chat.members.has(viewerId) && !chat.formerMembers?.has(viewerId))) {
           throw error('PEER_ID_INVALID');
         }
         return peerChat(input.chat_id);
+      }
       case 'inputPeerChannel':
       case 'inputChannel':
         hashed(input.channel_id, this.chats.has(input.channel_id), 'CHANNEL_INVALID');

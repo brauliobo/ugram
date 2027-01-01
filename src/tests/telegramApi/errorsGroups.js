@@ -133,6 +133,57 @@ export const GROUP_ERRORS = {
     INVITE_HASH_INVALID: 400,
     PEER_ID_INVALID: 400
   },
+  'messages.checkChatInvite': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 406,
+    INVITE_HASH_EMPTY: 400,
+    INVITE_HASH_EXPIRED: 400,
+    INVITE_HASH_INVALID: 400
+  },
+  'messages.importChatInvite': {
+    CHANNELS_TOO_MUCH: 400,
+    INVITE_HASH_EMPTY: 400,
+    INVITE_HASH_EXPIRED: 400,
+    INVITE_HASH_INVALID: 400,
+    INVITE_REQUEST_SENT: 400,
+    USERS_TOO_MUCH: 400,
+    USER_ALREADY_PARTICIPANT: 400,
+    USER_CHANNELS_TOO_MUCH: 400
+  },
+  'channels.joinChannel': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 406,
+    CHANNELS_TOO_MUCH: 400,
+    INVITE_REQUEST_SENT: 400,
+    USERS_TOO_MUCH: 400,
+    USER_BANNED_IN_CHANNEL: 400,
+    USER_CHANNELS_TOO_MUCH: 400
+  },
+  'channels.leaveChannel': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 406,
+    USER_CREATOR: 400,
+    USER_NOT_PARTICIPANT: 400
+  },
+  'channels.getInactiveChannels': {
+    CHANNEL_INVALID: 400
+  },
+  'channels.deleteChannel': {
+    CHANNEL_INVALID: 400,
+    CHANNEL_PRIVATE: 406,
+    CHAT_ADMIN_REQUIRED: 400
+  },
+  'messages.deleteChat': {
+    CHAT_ADMIN_REQUIRED: 400,
+    CHAT_ID_INVALID: 400,
+    PEER_ID_INVALID: 400
+  },
+  'messages.getFutureChatCreatorAfterLeave': {
+    CHAT_ADMIN_REQUIRED: 400,
+    CHAT_ID_INVALID: 400,
+    PEER_ID_INVALID: 400,
+    USER_NOT_PARTICIPANT: 400
+  },
   'channels.getParticipants': {
     CHANNEL_INVALID: 400,
     CHANNEL_PRIVATE: 406,

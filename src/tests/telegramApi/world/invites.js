@@ -91,3 +91,19 @@ export function reviewJoinRequest(world, chat, actorId, userId, approved) {
   updates.push(pendingRequestsUpdate(chat));
   return updates;
 }
+
+export function findInviteByHash(world, hash) {
+  for(const chat of world.chats.values()) {
+    const invite = (chat.invites || []).find((candidate) => candidate.hash === hash);
+    if(invite) {
+      return {chat, invite};
+    }
+  }
+  return {};
+}
+
+export function isInviteExpired(world, invite) {
+  return !!invite.revoked ||
+    (!!invite.expireDate && invite.expireDate <= world.now) ||
+    (!!invite.usageLimit && invite.importers.length >= invite.usageLimit);
+}

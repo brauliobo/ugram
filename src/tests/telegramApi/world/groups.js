@@ -391,6 +391,8 @@ export function listChannelParticipants(world, chat, viewerId, filter, offset = 
 export function removeChatUser(world, chat, actorId, userId) {
   group(chat);
   chat.members.delete(userId);
+  chat.formerMembers ??= new Set();
+  chat.formerMembers.add(userId);
   chat.roles.delete(userId);
   const participantsUpdate = publishParticipants(world, chat);
   if(actorId === userId) {
