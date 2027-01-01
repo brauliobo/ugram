@@ -432,8 +432,9 @@ export default {
     const target = world.peerFromInput(me, participant, error);
     const participantId = target.user_id ?? target.channel_id;
     const ids = chat.messages.filter((message) => message.fromId === participantId).map((message) => message.id);
-    const {pts, ptsCount} = deleteChannelMessages(world, chat, me, ids);
-    return {_: 'messages.affectedHistory', pts, pts_count: ptsCount, offset: 0};
+    const page = ids.slice(0, 1);
+    const {pts, ptsCount} = deleteChannelMessages(world, chat, me, page);
+    return {_: 'messages.affectedHistory', pts, pts_count: ptsCount, offset: ids.length - page.length};
   },
 
   'channels.reportSpam'({channel, participant, id}, context) {
