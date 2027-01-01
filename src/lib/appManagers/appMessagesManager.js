@@ -34,6 +34,7 @@ import {MessagesSearchAndFetchingMixin} from '@appManagers/messages/searchAndFet
 import {MessagesThreadsAndTopicsMixin} from '@appManagers/messages/threadsAndTopics';
 import {MessagesFeaturesAndActionsMixin} from '@appManagers/messages/featuresAndActions';
 import {ConnectionStatus} from '@lib/mtproto/connectionStatus';
+import {flushPendingSnapshots} from '@/ugram/storage/localCacheHydrator';
 import {
   getOfflineOutbox,
   MESSAGE_SEND_KINDS
@@ -372,10 +373,11 @@ export class AppMessagesManager extends AppManager {
           void this.flushOfflineOutbox();
       });
       this.rootScope.addEventListener('connection_status_change', (status) => {
-          if(status &&
-              status.status === ConnectionStatus.Connected &&
-              (!this.apiManager?.baseDcId || !status.dcId || status.dcId === this.apiManager.baseDcId)) {
+          if(status.isFileNetworker || (this.apiManager.baseDcId && status.dcId !== this.apiManager.baseDcId)) return;
+          if(status.status === ConnectionStatus.Connected) {
               void this.flushOfflineOutbox();
+          } else if(status.status === ConnectionStatus.Closed || status.status === ConnectionStatus.TimedOut) {
+              void flushPendingSnapshots(this.getAccountNumber());
           }
       });
       return this.appStateManager.getState().then((state) => {
