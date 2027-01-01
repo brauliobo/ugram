@@ -57,6 +57,8 @@ export function createMemoryChatsService(store, events) {
       });
       return {participants: matches.slice(offset, offset + limit), count: matches.length};
     },
+    getOnlineCount: (peerId) => [...store.members.get(peerId).keys()]
+      .filter((id) => store.getPeer(id)?.status === 'online').length,
     addMembers,
     create: ({title, memberIds}) => {
       const chatId = Math.max(0, ...store.chats.keys()) + 1;
