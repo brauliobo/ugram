@@ -38,8 +38,8 @@ export function getPeerSettings(world, me, key) {
   return accountMap(settingsByAccount, world, me).get(key) ?? {_: 'peerSettings', pFlags: {}};
 }
 
-export function setPeerSettings(world, me, key, pFlags) {
-  const settings = {_: 'peerSettings', pFlags: {...pFlags}};
+export function setPeerSettings(world, me, key, pFlags, extra = {}) {
+  const settings = {_: 'peerSettings', pFlags: {...pFlags}, ...extra};
   accountMap(settingsByAccount, world, me).set(key, settings);
   return settings;
 }

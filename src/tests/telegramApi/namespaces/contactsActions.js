@@ -274,5 +274,29 @@ export default {
       chats: [],
       users: []
     };
+  },
+
+  'account.getPaidMessagesRevenue'() {
+    return {_: 'account.paidMessagesRevenue', stars_amount: 0};
+  },
+
+  'account.toggleNoPaidMessagesException'({user_id: input, pFlags}, context) {
+    const {world, me, error} = context;
+    const userId = userIdOf(context, input);
+    if(!world.users.has(userId)) {
+      throw error('USER_ID_INVALID');
+    }
+    const key = peerKey(peerUser(userId));
+    const current = getPeerSettings(world, me, key);
+    const nextFlags = {...current.pFlags};
+    if(!pFlags?.require_payment) {
+      setPeerSettings(world, me, key, nextFlags);
+    }
+    return true;
+  },
+
+  'account.updateEmojiStatus'({emoji_status}, {world, me}) {
+    world.users.get(me).emojiStatus = emoji_status;
+    return true;
   }
 };

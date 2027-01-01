@@ -236,6 +236,12 @@ const METHOD_ERRORS = {
     FIRSTNAME_INVALID: 400,
     ABOUT_TOO_LONG: 400
   },
+  'account.getPaidMessagesRevenue': {
+    USER_ID_INVALID: 400
+  },
+  'account.toggleNoPaidMessagesException': {
+    USER_ID_INVALID: 400
+  },
   'users.getUsers': {
     USER_ID_INVALID: 400
   },
