@@ -51,6 +51,7 @@ function getChecked(event) {
 }
 const isGroupCall = computed(() => props.options.mode === 'groupCall');
 const canManage = computed(() => props.options.mode === 'groupCall' && props.options.canManage);
+const canInvite = computed(() => isGroupCall.value && (canManage.value || !!props.options.instance?.e2e));
 const groupCall = ref(isGroupCall.value ? props.options.instance.groupCall : undefined);
 const titleDraft = ref(groupCall.value?.title || '');
 const actionBusy = ref(false);
@@ -91,7 +92,7 @@ function onGroupCallUpdate(call) {
     if(document.activeElement?.dataset?.callTitle !== 'true') titleDraft.value = call.title || '';
 }
 async function inviteMembers() {
-    if(!canManage.value || actionBusy.value) return;
+    if(!canInvite.value || actionBusy.value) return;
     try {
         const userIds = await showPickUser2Popup({
             peerType: ['dialogs', 'contacts'],
@@ -423,7 +424,7 @@ div.call-settings-popup-content(data-testid="call-settings-popup" :data-mode="is
                 .row-title {{ t('CallSettings.ShareInviteLink') }}
               span.row-icon.tgico(aria-hidden="true") {{ getIconContent('forward') }}
             button.row.row-with-icon.no-subtitle.row-clickable.hover-effect(
-              v-if="canManage"
+              v-if="canInvite"
               type="button"
               data-testid="call-settings-invite-members"
               :disabled="actionBusy"
