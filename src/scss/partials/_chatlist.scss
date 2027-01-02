@@ -292,6 +292,7 @@ ul.chatlist {
         .row-title-right-secondary,
         .dialog-recent-topics,
         .dialog-recent-topic,
+        .dialog-recent-topic.is-latest,
         .dialog-recent-topic.is-unread,
         .dialog-recent-topics-separator,
         .row-title,
@@ -312,6 +313,10 @@ ul.chatlist {
         .dialog-subtitle-media.is-fallback {
           background-color: var(--ds-white-20);
           color: var(--on-primary-active-color);
+        }
+
+        .dialog-recent-topic.is-latest {
+          background-color: var(--ds-white-20);
         }
 
         .avatar-stories-svg-circle {
@@ -420,6 +425,13 @@ ul.chatlist {
         min-width: 0;
         max-width: var(--ds-pct-72);
         flex: 0 0 auto;
+
+        &.is-latest {
+          background-color: var(--ds-surface-chip);
+          border-radius: var(--ds-radius-sm);
+          padding: 0.0625rem var(--ds-space-1-5);
+          color: var(--primary-text-color);
+        }
 
         &.is-unread {
           color: var(--primary-text-color);
@@ -628,7 +640,7 @@ ul.chatlist {
 .virtual-chatlist-item {
   position: absolute !important;
   width: 100%;
-  contain: layout style;
+  contain: layout style paint;
 }
 
 .virtual-chatlist {

@@ -52,6 +52,8 @@ it('opens a forum via recent-topic strip, scrolls past 100 topics, searches topi
   const recentItems = [...recentStrip.querySelectorAll('.dialog-recent-topic')];
   expect(recentItems.some((el) => el.textContent.includes('General'))).toBe(false);
   expect(recentItems.some((el) => el.textContent.includes('Topic 104'))).toBe(true);
+  expect(recentItems.find((el) => el.textContent.includes('Topic 106'))?.classList.contains('is-latest')).toBe(true);
+  expect(recentItems.find((el) => el.textContent.includes('Topic 105'))?.classList.contains('is-latest')).toBe(false);
   expect(recentItems.find((el) => el.textContent.includes('Topic 105'))?.classList.contains('is-unread')).toBe(true);
   expect(recentItems.find((el) => el.textContent.includes('Topic 104'))?.classList.contains('is-unread')).toBe(false);
 
@@ -110,9 +112,10 @@ it('opens a forum via recent-topic strip, scrolls past 100 topics, searches topi
   .map((row) => (row.querySelector('.user-title .peer-title-inner') || row.querySelector('.user-title')).textContent.trim());
   await expect.poll(() => pinnedRows()).toEqual(['Topic 104', 'Topic 105']);
 
-  // New message from Bob in Topic 104 makes it unread; readDiscussion from another device clears it via updateReadChannelDiscussionInbox.
+  // New message from Bob in Topic 104 makes it unread and moves the latest-topic highlight to Topic 104; readDiscussion from another device clears it via updateReadChannelDiscussionInbox.
   const msg104 = server.device(bob).send(forum, 'Ping in pinned 104', {topicId: topic104.id});
   await seeChatUnread(server, 'Topic 104', '1', topicsContainer);
+  await expect.poll(() => document.querySelector('[data-testid="dialog-recent-topics"] .dialog-recent-topic.is-latest')?.textContent?.trim()).toContain('Topic 104');
   topicById(forum, topic104.id).reads.set(alice.id, msg104.id);
   world.publish(alice.id, {
     _: 'updateReadChannelDiscussionInbox',

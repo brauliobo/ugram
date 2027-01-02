@@ -79,6 +79,7 @@ export async function renderRecentForumTopics(options) {
         const item = document.createElement('span');
         item.className = 'dialog-recent-topic';
         item.dataset.topicId = '' + topic.id;
+        item.classList.toggle('is-latest', i === 0);
         item.classList.toggle('is-unread', topic.unread);
         const icon = await options.middleware(wrapTopicIcon({
             topic: topic.source,
