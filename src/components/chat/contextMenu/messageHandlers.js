@@ -15,7 +15,6 @@ import filterAsync from '@helpers/array/filterAsync';
 import PopupElement from '@components/popups';
 import confirmationPopup from '@components/confirmationPopup';
 import PopupPremium from '@components/popups/premium';
-import AppStatisticsTab from '@components/sidebarRight/tabs/statistics';
 import {ChatType} from '@components/chat/chatType';
 import {formatFullSentTime} from '@helpers/date';
 import InputField from '@components/inputField';
@@ -477,7 +476,8 @@ export async function onQuoteClick(ctx) {
   ctx.chat.input.initMessageReply(replyTo);
 }
 
-export function onStatisticsClick(ctx) {
+export async function onStatisticsClick(ctx) {
+  const {default: AppStatisticsTab} = await import('@components/sidebarRight/tabs/statistics');
   ctx.chat.topbar.appSidebarRight.createTab(AppStatisticsTab).open(ctx.messagePeerId.toChatId(), ctx.mid);
   ctx.chat.topbar.appSidebarRight.toggleSidebar(true);
 }
@@ -492,7 +492,8 @@ export function canViewPollStatistics(ctx) {
   return canViewPollStatisticsForMessage(ctx.message, ![ChatType.Logs, ChatType.Static, ChatType.Scheduled].includes(ctx.chat.type));
 }
 
-export function onPollStatisticsClick(ctx) {
+export async function onPollStatisticsClick(ctx) {
+  const {default: AppStatisticsTab} = await import('@components/sidebarRight/tabs/statistics');
   ctx.chat.topbar.appSidebarRight.createTab(AppStatisticsTab).open(ctx.messagePeerId, ctx.mid, undefined, 'poll');
   ctx.chat.topbar.appSidebarRight.toggleSidebar(true);
 }

@@ -7,7 +7,6 @@ import showShareContactPicker from '@components/profile/shareContact';
 import PopupElement from '@components/popups';
 import confirmationPopup from '@components/confirmationPopup';
 import clearHistoryWithConfirmation from '@components/clearHistory';
-import AppStatisticsTab from '@components/sidebarRight/tabs/statistics';
 import {ChatType} from '@components/chat/chatType';
 import PopupSendGift from '@components/popups/sendGift';
 import appDialogsManager from '@lib/appDialogsManager';
@@ -235,7 +234,8 @@ export function buildTopbarMenuButtons(topbar) {
   }, {
     icon: 'statistics',
     text: 'Statistics',
-    onClick: () => {
+    onClick: async() => {
+      const {default: AppStatisticsTab} = await import('@components/sidebarRight/tabs/statistics');
       topbar.appSidebarRight.createTab(AppStatisticsTab).open(topbar.peerId.toChatId());
       topbar.appSidebarRight.toggleSidebar(true);
     },

@@ -2,17 +2,16 @@ import {toastNew} from '@components/toast';
 import confirmationPopup from '@components/confirmationPopup';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CONFERENCE_CALL_SUPPORTED from '@environment/conferenceCallSupport';
-import groupCallsController from '@lib/calls/groupCallsController';
 import GROUP_CALL_STATE from '@lib/calls/groupCallState';
-import callsController from '@lib/calls/callsController';
+import {getLoadedCallsStack, loadCallsStack} from '@lib/calls/callsStackLoader';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
-import rtmpCallsController from '@lib/calls/rtmpCallsController';
 import backend from '@backend';
 import {BackendErrorKind, ChatRight, PeerFullKind} from '@backend/model';
 import {NULL_PEER_ID} from '@backend/constants';
 
 export const callMethods = {
   async callUser(userId, type) {
+    const {callsController} = await loadCallsStack(this);
     const call = callsController.getCallByUserId(userId);
     if(call) {
       return;
@@ -36,6 +35,11 @@ export const callMethods = {
   },
 
   discardCurrentCall(toPeerId, toType, ignoreGroupCall, ignoreCall, ignoreLive) {
+    const stack = getLoadedCallsStack();
+    if(!stack) {
+      return Promise.resolve();
+    }
+    const {groupCallsController, callsController, rtmpCallsController} = stack;
     if(groupCallsController.groupCall && groupCallsController.groupCall !== ignoreGroupCall) {
       return this.discardGroupCallConfirmation(toPeerId, toType);
     } else if(callsController.currentCall && callsController.currentCall !== ignoreCall) {
@@ -63,18 +67,20 @@ export const callMethods = {
   },
 
   async discardGroupCallConfirmation(toPeerId, toType) {
-    const currentCall = groupCallsController.groupCall;
+    const stack = getLoadedCallsStack();
+    const currentCall = stack?.groupCallsController.groupCall;
     if(currentCall) {
       const fromType = currentCall.e2e ? 'Conference' : 'Voice';
       await this.discardAnyCallConfirmation(currentCall.chatId.toPeerId(true), toPeerId, fromType, toType);
-      if(groupCallsController.groupCall === currentCall) {
+      if(stack.groupCallsController.groupCall === currentCall) {
         await currentCall.hangUp();
       }
     }
   },
 
   async discardCallConfirmation(toPeerId, toType) {
-    const currentCall = callsController.currentCall;
+    const stack = getLoadedCallsStack();
+    const currentCall = stack?.callsController.currentCall;
     if(currentCall) {
       await this.discardAnyCallConfirmation(currentCall.interlocutorUserId.toPeerId(false), toPeerId, 'Call', toType);
       if(!currentCall.isClosing) {
@@ -84,11 +90,12 @@ export const callMethods = {
   },
 
   async discardLiveConfirmation(toPeerId, toType) {
-    const currentCall = rtmpCallsController.currentCall;
+    const stack = getLoadedCallsStack();
+    const currentCall = stack?.rtmpCallsController.currentCall;
     if(currentCall) {
       await this.discardAnyCallConfirmation(currentCall.peerId, toPeerId, 'Live', toType);
-      if(rtmpCallsController.currentCall === currentCall) {
-        await rtmpCallsController.leaveCall();
+      if(stack.rtmpCallsController.currentCall === currentCall) {
+        await stack.rtmpCallsController.leaveCall();
       }
     }
   },
@@ -129,6 +136,7 @@ export const callMethods = {
         joinAsPeerId = selected.peerId;
         rememberJoinAs = selected.remember;
       }
+      const {groupCallsController} = await loadCallsStack(this);
       groupCallsController.joinGroupCall(chatId, call.id, true, false, undefined, joinAsPeerId);
       if(rememberJoinAs && joinAsPeerId !== undefined) {
         void backend.calls.saveDefaultGroupCallJoinAs(peerId, joinAsPeerId).catch(() => undefined);
@@ -166,6 +174,7 @@ export const callMethods = {
       toastNew({langPackKey: 'LinkNotFound'});
       return;
     }
+    const {groupCallsController} = await loadCallsStack(this);
     const currentCall = groupCallsController.groupCall;
     if(
       currentCall &&
@@ -194,6 +203,7 @@ export const callMethods = {
   async joinLiveStream(peerId, story) {
     await this.discardCurrentCall(peerId, 'Live');
     try {
+      const {rtmpCallsController} = await loadCallsStack(this);
       await rtmpCallsController.joinCall(peerId, story);
       await this.openLiveStreamPlayer(peerId);
     } catch(err) {
@@ -205,6 +215,7 @@ export const callMethods = {
   },
 
   async openLiveStreamPlayer(peerId) {
+    const {rtmpCallsController} = await loadCallsStack(this);
     const call = rtmpCallsController.currentCall;
     const {AppMediaViewerRtmp} = await import('@components/mediaViewer/rtmp');
     if(call !== rtmpCallsController.currentCall || AppMediaViewerRtmp.activeInstance) {

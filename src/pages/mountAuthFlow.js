@@ -1,12 +1,17 @@
 import appNavigationController from '@components/appNavigationController';
-import AuthFlowHost from '@/vue/auth/AuthFlowHost.vue';
 import {mountVueRegion, VueRegionMode} from '@/vue/bootstrap';
 
 let activeDispose = import.meta.hot?.data?.activeDispose ?? null;
+let mountToken = 0;
 
-export function mountAuthFlow(authState) {
+export async function mountAuthFlow(authState) {
+  const token = ++mountToken;
   activeDispose?.();
   appNavigationController.syncRoute?.({resource: 'auth'}, {replace: true});
+  const {default: AuthFlowHost} = await import('@/vue/auth/AuthFlowHost.vue');
+  if(token !== mountToken) {
+    return;
+  }
   const root = document.createElement('div');
   root.id = 'auth-flow-root';
   root.style.display = 'contents';
@@ -32,6 +37,7 @@ export function mountAuthFlow(authState) {
 }
 
 export function disposeActiveAuthFlow() {
+  ++mountToken;
   activeDispose?.();
 }
 

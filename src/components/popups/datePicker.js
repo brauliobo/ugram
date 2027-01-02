@@ -1,4 +1,3 @@
-import DatePickerPopup from '@components/popups/DatePickerPopup.vue';
 import {normalizeDatePickerOptions} from '@components/popups/popupBatch2Model';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
 import {VueRegionMode} from '@/vue';
@@ -6,7 +5,8 @@ import {earliestSelectableMinuteMs} from '@helpers/date';
 
 export const DATE_PICKER_POPUP_KIND = Symbol('date-picker-popup');
 
-export default function showDatePickerPopup(options) {
+export default async function showDatePickerPopup(options) {
+  const {default: DatePickerPopup} = await import('@components/popups/DatePickerPopup.vue');
   const normalized = normalizeDatePickerOptions(options);
   if(options.minTimeDate) {
     const minimum = earliestSelectableMinuteMs(options.minTimeDate.getTime(), Date.now());

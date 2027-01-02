@@ -44,30 +44,8 @@ import {MessageActionKind, SearchFilterKind} from '@backend/model';
 import {MAX_FILE_SAVE_SIZE} from '@backend/constants';
 
 const isItemIndex = (index) => typeof(index) === 'number' && index >= 0;
-export const onMediaCaptionClick = (caption, e) => {
-    const a = findUpTag(e.target, 'A');
-    const spoiler = findUpClassName(e.target, 'spoiler');
-    const quoteDiv = findUpClassName(e.target, 'quote-like-collapsable');
-    const isSpoilerVisible = caption.classList.contains('is-spoiler-visible');
-    if (quoteDiv && !a && (!spoiler || isSpoilerVisible)) {
-        if (onQuoteClick(e, quoteDiv)) {
-            return;
-        }
-    }
-    if (!a || a.classList.contains('timestamp')) {
-        return;
-    }
-    if (a instanceof HTMLAnchorElement && (!spoiler || isSpoilerVisible)) { // close viewer if it's t.me/ redirect
-        const onclick = a.getAttribute('onclick');
-        if (!onclick || onclick.includes('showMaskedAlert')) {
-            return;
-        }
-        cancelEvent(e);
-        return () => {
-            a.click();
-        };
-    }
-};
+import {onMediaCaptionClick} from '@components/mediaViewer/onMediaCaptionClick';
+export {onMediaCaptionClick};
 export default class AppMediaViewer extends AppMediaViewerBase {
     get searchContext() {
         return this.listLoader.searchContext;

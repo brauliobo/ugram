@@ -18,8 +18,7 @@ import appMediaPlaybackController from '@components/appMediaPlaybackController';
 import appSidebarRight from '@components/sidebarRight';
 import middlewarePromise from '@helpers/middlewarePromise';
 import appDownloadManager from '@lib/appDownloadManager';
-import groupCallsController from '@lib/calls/groupCallsController';
-import callsController from '@lib/calls/callsController';
+import {scheduleCallsStackInit} from '@lib/calls/callsStackLoader';
 import noop from '@helpers/noop';
 import {getDialog} from '@stores/dialogs';
 import filterAsync from '@helpers/array/filterAsync';
@@ -28,8 +27,6 @@ import {getMiddleware} from '@helpers/middleware';
 import SettingSection from '@components/settingSection';
 import eachTimeout from '@helpers/eachTimeout';
 import {createObservableSnapshot} from '@helpers/observableSnapshot';
-import rtmpCallsController from '@lib/calls/rtmpCallsController';
-import IS_LIVE_STREAM_SUPPORTED from '@environment/liveStreamSupport';
 import {useAppSettings} from '@stores/appSettings';
 import {renderPendingSuggestion} from '@components/sidebarLeft/pendingSuggestion';
 import {renderNewAuthorization} from '@components/sidebarLeft/newAuthorization';
@@ -360,12 +357,8 @@ export class AppDialogsManager {
     appDownloadManager.showPollCancelConfirmation = (randomId) => this.showPollCancelConfirmation(randomId);
     appSidebarLeft.construct();
     appSidebarRight.construct();
-    if(backend.supports('calls.group')) groupCallsController.construct();
-    if(backend.supports('calls')) callsController.construct();
     appImManager.construct();
-    if(IS_LIVE_STREAM_SUPPORTED && backend.supports('calls.livestream')) {
-      rtmpCallsController.construct();
-    }
+    scheduleCallsStackInit(appImManager);
     new ConnectionStatusComponent().construct(this.chatsContainer, appSidebarLeft.inputSearch);
     // start
     this.xd = this.xds[this.filterId];

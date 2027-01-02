@@ -62,10 +62,6 @@ import {
   createToolsMenu,
   saveEncryptionKeyBeforeSwitchingAccounts
 } from '@components/sidebarLeft/parts/toolsMenu';
-import {
-  initSidebarSearch,
-  watchChannelsTabVisibility
-} from '@components/sidebarLeft/parts/search';
 import {setupHeaderWidgets} from '@components/sidebarLeft/parts/headerWidgets';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {FOLDER_ID_ARCHIVE} from '@backend/constants';
@@ -493,11 +489,35 @@ export class AppSidebarLeft extends SidebarSlider {
   }
 
   initSearch() {
-    return initSidebarSearch(this);
+    if(this._searchHandle) {
+      return this._searchHandle;
+    }
+    const load = () => {
+      if(!this._searchModulePromise) {
+        this._searchModulePromise = import('@components/sidebarLeft/parts/search').then((mod) => {
+          this._searchModule = mod;
+          this._searchHandle = mod.initSidebarSearch(this);
+          return this._searchHandle;
+        });
+      }
+      return this._searchModulePromise;
+    };
+    const promise = load();
+    return {
+      open: (...args) => promise.then((handle) => handle.open(...args)),
+      openWithArchive: (...args) => promise.then((handle) => handle.openWithArchive(...args)),
+      openWithPeerId: (...args) => promise.then((handle) => handle.openWithPeerId(...args))
+    };
   }
 
   watchChannelsTabVisibility(listenerSetter) {
-    return watchChannelsTabVisibility(this, listenerSetter);
+    if(this._searchModule) {
+      return this._searchModule.watchChannelsTabVisibility(this, listenerSetter);
+    }
+    return import('@components/sidebarLeft/parts/search').then((mod) => {
+      this._searchModule = mod;
+      return mod.watchChannelsTabVisibility(this, listenerSetter);
+    });
   }
 
   closeSearch() {

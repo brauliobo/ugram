@@ -15,13 +15,11 @@ import PopupElement from '@components/popups';
 import singleInstance from '@lib/singleInstance';
 import {hideToast, toast, toastNew} from '@components/toast';
 import {formatDate} from '@helpers/date';
-import createTopbarCall from '@components/topbarCall';
 import confirmationPopup from '@components/confirmationPopup';
 import IS_GROUP_CALL_SUPPORTED from '@environment/groupCallSupport';
 import IS_CALL_SUPPORTED from '@environment/callSupport';
 import getVisibleRect from '@helpers/dom/getVisibleRect';
 import {CLICK_EVENT_NAME, simulateClickEvent} from '@helpers/dom/clickEvent';
-import PopupCall from '@components/call';
 import appChatBackground from '@components/chat/bubbles/chatBackground';
 import {IS_CHROMIUM, IS_FIREFOX} from '@environment/userAgent';
 import uiNotificationsManager from '@lib/uiNotificationsManager';
@@ -34,7 +32,6 @@ import overlayCounter from '@helpers/overlayCounter';
 import appDialogsManager from '@lib/appDialogsManager';
 import idleController from '@helpers/idleController';
 import EventListenerBase from '@helpers/eventListenerBase';
-import callsController from '@lib/calls/callsController';
 import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import findUpClassName from '@helpers/dom/findUpClassName';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
@@ -594,10 +591,6 @@ export class AppImManager extends EventListenerBase {
       this.updateChatPeerIdsTabState();
     });
     this.chatPositions = {};
-    if(IS_CALL_SUPPORTED || IS_GROUP_CALL_SUPPORTED) {
-      this.topbarCall = createTopbarCall();
-      this.columnEl.append(this.topbarCall.container);
-    }
     this.chatAudio = createChatAudio(this);
     this.columnEl.append(this.chatAudio.container);
     this.audioAssetPlayer = new AudioAssetPlayer({
@@ -619,38 +612,6 @@ export class AppImManager extends EventListenerBase {
         this.audioAssetPlayer.playWithThrottle({name: 'message_sent', volume: 0.2}, 300);
       }
     });
-    if(IS_CALL_SUPPORTED) {
-      callsController.addEventListener('rating', async(request) => {
-        const {default: showCallRating} = await import('@components/popups/callRating');
-        showCallRating(request);
-      });
-      callsController.addEventListener('instance', ({instance}) => {
-        const popup = PopupElement.createPopup(PopupCall, instance);
-        instance.addEventListener('acceptCallOverride', () => {
-          return this.discardCurrentCall(instance.interlocutorUserId.toPeerId(), 'Call', undefined, instance)
-            .then(() => {
-              callsController.dispatchEvent('accepting', instance);
-              return true;
-            })
-            .catch(() => false);
-        });
-        popup.addEventListener('close', () => {
-          const currentCall = callsController.currentCall;
-          if(currentCall && currentCall !== instance && !instance.wasTryingToJoin) {
-            instance.hangUp('busy');
-          }
-        }, {once: true});
-        popup.show();
-      });
-      callsController.addEventListener('incompatible', async(userId) => {
-        toastNew({
-          langPackKey: 'VoipPeerIncompatible',
-          langPackArguments: [
-            await wrapPeerTitle({peerId: userId.toPeerId()})
-          ]
-        });
-      });
-    }
     // ! do not remove this line
     singleInstance.activateInstance();
     // ! THANKS TO CHROMIUM DEVELOPERS FOR THIS BUG

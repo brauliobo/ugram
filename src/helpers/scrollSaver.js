@@ -38,6 +38,7 @@ export default class ScrollSaver {
             return [];
         const {container} = this;
         const containerRect = container.getBoundingClientRect();
+        this.containerRect = containerRect;
         const bubbles = container.querySelectorAll(this.query);
         const length = bubbles.length;
         const elements = [];
@@ -138,13 +139,14 @@ export default class ScrollSaver {
     }
     restore(useReflow) {
         var _a;
-        const { scrollPosition: scrollTop, scrollSize: scrollHeight } = this.scrollable;
-        this.scrollHeight = scrollHeight;
         if (!this.elements.length && this.query) { // maybe all messages have been deleted or adding first message
+            const scrollHeight = this.scrollable.scrollSize;
+            this.scrollHeight = scrollHeight;
             // this._restore(useReflow);
             this.setScrollTop(this.reverse ? scrollHeight : 0, useReflow); // fix scrolling to first new message
             return;
         }
+        const scrollTop = this.scrollable.scrollPosition;
         let anchor;
         // for(let i = this.elements.length - 1; i >= 0; --i) {
         //   const _anchor = this.elements[i];
@@ -158,13 +160,14 @@ export default class ScrollSaver {
             this.findAndSetElements();
             anchor = this.getAnchor();
             if (!anchor) { // fallback to old method if smth is really strange
+                this.scrollHeight = this.scrollable.scrollSize;
                 this._restore(useReflow);
                 return;
             }
         }
         const { element, rect } = anchor;
         const newRect = element.getBoundingClientRect();
-        const containerRect = this.container.getBoundingClientRect();
+        const containerRect = this.containerRect || this.container.getBoundingClientRect();
         const isOverflowingTop = rect.top < containerRect.top;
         const isOverflowingBottom = rect.bottom > containerRect.bottom;
         let positionKey = this.reverse ? 'top' : 'bottom';

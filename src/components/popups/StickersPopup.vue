@@ -21,7 +21,7 @@ import emoticonsDropdown from '@components/emoticonsDropdown';
 import ButtonMenuToggle from '@components/buttonMenuToggle';
 import {copyTextToClipboard} from '@helpers/clipboard';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
-import {onMediaCaptionClick} from '@components/mediaViewer';
+import {onMediaCaptionClick} from '@components/mediaViewer/onMediaCaptionClick';
 import DEBUG from '@config/debug';
 import appDownloadManager from '@lib/appDownloadManager';
 import pause from '@helpers/schedulers/pause';

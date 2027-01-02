@@ -11,6 +11,7 @@ import lottieLoader from '@lib/lottie/lottieLoader';
 import { scheduleNextFrame } from '@helpers/schedulers';
 import backend, {BACKEND_EVENTS} from '@backend';
 import {NULL_PEER_ID} from '@backend/constants';
+const PLAIN_TITLE_RE = /^[\x20-\x7e\u00a0-\u024f]+$/;
 const weakMap = new WeakMap();
 const pendingPeerTitles = new Set();
 let cancelPendingPeerTitles = null;
@@ -186,8 +187,38 @@ export default class PeerTitle {
                 const getTopicIconPromise = threadId && this.options.withIcons ?
                     backend.forums.getTopic({peerId, topicId: threadId, cachedOnly: true}).then((topic) => { var _a; return wrapTopicIcon(Object.assign(Object.assign({}, ((_a = this.options.wrapOptions) !== null && _a !== void 0 ? _a : {})), { topic })); }) :
                     undefined;
-                if(!threadId && peerId && !backend.peers.peek(peerId)) {
-                    pendingPeerTitles.add(this);
+                if(!threadId && peerId) {
+                    const cachedPeer = backend.peers.peek(peerId);
+                    if(!cachedPeer) {
+                        pendingPeerTitles.add(this);
+                    } else {
+                        pendingPeerTitles.delete(this);
+                        const hasNoIcons = !cachedPeer.pFlags?.verified &&
+                            !cachedPeer.pFlags?.scam &&
+                            !cachedPeer.pFlags?.fake &&
+                            !cachedPeer.pFlags?.premium &&
+                            !cachedPeer.emoji_status &&
+                            !cachedPeer.bot_verification_icon &&
+                            !cachedPeer.pFlags?.bot_forum_view;
+                        if(
+                            hasNoIcons &&
+                            !this.options.limitSymbols &&
+                            !this.options.useManagers &&
+                            !this.options.plainText &&
+                            cachedPeer._ === 'user' &&
+                            !cachedPeer.pFlags?.deleted &&
+                            !cachedPeer.pFlags?.support
+                        ) {
+                            const plainName = this.options.onlyFirstName
+                                ? (cachedPeer.first_name || '')
+                                : [cachedPeer.first_name, cachedPeer.last_name].filter(Boolean).join(' ');
+                            if(plainName && PLAIN_TITLE_RE.test(plainName)) {
+                                this.element.textContent = plainName;
+                                this.setHasInner(false);
+                                return;
+                            }
+                        }
+                    }
                 } else {
                     pendingPeerTitles.delete(this);
                 }

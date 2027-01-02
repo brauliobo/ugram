@@ -1,7 +1,6 @@
 import {VueRegionMode} from '@/vue';
 import animationIntersector from '@components/animationIntersector';
 import {createVuePopup} from '@components/popups/vuePopupLifecycle';
-import StickersPopup from '@components/popups/StickersPopup.vue';
 import appImManager from '@lib/appImManager';
 
 const ANIMATION_GROUP = 'STICKERS-POPUP';
@@ -15,7 +14,8 @@ export function hideStickersPopups() {
   }
 }
 
-export default function showStickersPopup(stickerSetInput, isEmojisInitial, chatInput = appImManager.chat?.input) {
+export default async function showStickersPopup(stickerSetInput, isEmojisInitial, chatInput = appImManager.chat?.input) {
+  const {default: StickersPopup} = await import('@components/popups/StickersPopup.vue');
   const deferredCloseCallbacks = [];
   let popup;
   popup = createVuePopup({

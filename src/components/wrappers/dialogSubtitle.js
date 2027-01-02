@@ -4,9 +4,32 @@ import defaultWrapPeerTitle from '@components/wrappers/peerTitle';
 import { i18n } from '@lib/langPack';
 import backend from '@backend';
 import {ReplyHeaderKind} from '@backend/model';
+const PLAIN_ASCII_SUBTITLE_RE = /^[\x20-\x7e\u00a0-\u024f]*$/;
+
 export default async function renderDialogSubtitleParts(options) {
         var _a, _b;
         const { peerId, isSaved, lastMessage, draftMessage, noForwardIcon, middleware, textColor } = options;
+        if(
+            !draftMessage &&
+            lastMessage &&
+            !options.prependPeerId &&
+            !options.mediaParts?.length &&
+            !peerId.isAnyChat() &&
+            backend.model.message.isRegular(lastMessage) &&
+            !lastMessage.media &&
+            !lastMessage.fwdFromId &&
+            !backend.model.message.replyHeaderKind(lastMessage) &&
+            !lastMessage.totalEntities?.length &&
+            !lastMessage.entities?.length &&
+            typeof lastMessage.message === 'string' &&
+            PLAIN_ASCII_SUBTITLE_RE.test(lastMessage.message)
+        ) {
+            const span = document.createElement('span');
+            span.classList.add('dialog-subtitle-span', 'dialog-subtitle-span-overflow', 'dialog-subtitle-span-last');
+            span.dir = 'auto';
+            span.textContent = lastMessage.message.replace(/\r?\n/g, ' ');
+            return [span];
+        }
         const wrapMessageForReply = options.messageRenderer || defaultWrapMessageForReply;
         const wrapPeerTitle = options.peerTitleRenderer || defaultWrapPeerTitle;
         const willPrepend = [];

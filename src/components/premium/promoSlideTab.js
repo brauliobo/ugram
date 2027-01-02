@@ -6,7 +6,7 @@ import paymentsWrapCurrencyAmount from '@helpers/paymentsWrapCurrencyAmount';
 import CheckboxField from '@components/checkboxField';
 import wrapRichText from '@lib/richTextProcessor/wrapRichText';
 import setInnerHTML from '@helpers/dom/setInnerHTML';
-import { onMediaCaptionClick } from '@components/mediaViewer';
+import { onMediaCaptionClick } from '@components/mediaViewer/onMediaCaptionClick';
 import { formatMonthsDuration } from '@helpers/date';
 import wrapPeerTitle from '@components/wrappers/peerTitle';
 import { InviteLink } from '@components/sidebarLeft/tabs/inviteLink';
