@@ -21,7 +21,7 @@ import { getCurrentAccount } from '@lib/accounts/getCurrentAccount';
 import limitSymbols from '@helpers/string/limitSymbols';
 import commonStateStorage from '@lib/commonStateStorage';
 import backend, {BACKEND_EVENTS} from '@backend';
-import {ReactionKind} from '@backend/model';
+import {MessageActionKind, ReactionKind} from '@backend/model';
 import AccountController from '@lib/accounts/accountController';
 import createNotificationImage from '@helpers/createNotificationImage';
 import { getMiddleware } from '@helpers/middleware';
@@ -360,6 +360,13 @@ export class UiNotificationsManager {
         }
         const { fwdCount, peerReaction, peerTypeNotifySettings, isOtherTabActive, accountNumber } = payload;
         let { message } = payload;
+        const actionKind = backend.model.message.actionKind(message);
+        if(actionKind === MessageActionKind.PIN_MESSAGE && !this.settings.pinnedMessages) {
+            return;
+        }
+        if(actionKind === MessageActionKind.CONTACT_SIGN_UP && !this.settings.contactJoined) {
+            return;
+        }
         const peerId = message.peerId;
         const isAnyChat = peerId.isAnyChat();
         const notification = {};

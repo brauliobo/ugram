@@ -48,10 +48,11 @@ const storiesLoaded = ref(false);
 const reactionsSettings = ref();
 const reactionsMessages = ref('off');
 const reactionsStories = ref('off');
+const reactionsPollVotes = ref('off');
 const reactionsShowPreviews = ref(true);
 const reactionsLoaded = ref(false);
-const contactJoined = ref(true);
-const initialContactJoined = ref(true);
+const contactJoined = ref(Boolean(settings.value.notifications.contactJoined));
+const initialContactJoined = ref(false);
 const contactLoaded = ref(false);
 settingsAdapter.subscribe(({settings: nextSettings}) => {
     settings.value = nextSettings;
@@ -206,6 +207,7 @@ function syncReactions(settingsValue) {
     reactionsSettings.value = settingsValue;
     reactionsMessages.value = reactionNotificationsFromValue(reactionDetails?.messagesFrom);
     reactionsStories.value = reactionNotificationsFromValue(reactionDetails?.storiesFrom);
+    reactionsPollVotes.value = reactionNotificationsFromValue(reactionDetails?.pollVotesFrom);
     reactionsShowPreviews.value = reactionDetails?.showPreviews;
     reactionsLoaded.value = true;
 }
@@ -213,7 +215,7 @@ function saveReactionsSettings() {
     const settingsValue = reactionsSettings.value;
     if(!settingsValue)
         return;
-    const nextSettings = applyReactionsDraft(settingsValue, reactionsMessages.value, reactionsStories.value, reactionsShowPreviews.value);
+    const nextSettings = applyReactionsDraft(settingsValue, reactionsMessages.value, reactionsStories.value, reactionsPollVotes.value, reactionsShowPreviews.value);
     reactionsSettings.value = nextSettings;
     void backend.account.setReactionsNotifySettings(nextSettings).then((savedSettings) => {
         if(!lifecycle.disposed)
@@ -224,15 +226,19 @@ function setReactionCategory(category, enabled) {
     const value = enabled ? 'contacts' : 'off';
     if(category === 'messages')
         reactionsMessages.value = value;
-    else
+    else if(category === 'stories')
         reactionsStories.value = value;
+    else
+        reactionsPollVotes.value = value;
     saveReactionsSettings();
 }
 function setReactionSource(category, value) {
     if(category === 'messages')
         reactionsMessages.value = value;
-    else
+    else if(category === 'stories')
         reactionsStories.value = value;
+    else
+        reactionsPollVotes.value = value;
     saveReactionsSettings();
 }
 const reactionSourceOptions = computed(() => [
@@ -248,9 +254,13 @@ async function loadContactSetting() {
     const enabled = await backend.account.getContactJoinedNotify();
     if(lifecycle.disposed)
         return;
-    contactJoined.value = enabled;
     initialContactJoined.value = enabled;
+    contactJoined.value = Boolean(settings.value.notifications.contactJoined);
     contactLoaded.value = true;
+}
+function setContactJoined(value) {
+    contactJoined.value = value;
+    setNotificationSetting('contactJoined', value);
 }
 function saveContactSetting() {
     if(contactLoaded.value && contactJoined.value !== initialContactJoined.value) {
@@ -493,7 +503,28 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
                   compact
                   @change="setReactionSource('stories', $event)"
                 )
-          label.row.no-subtitle.row-clickable.hover-effect(v-if="reactionsMessages !== 'off' || reactionsStories !== 'off'")
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
+              .row-title {{ t('ReactionsNotifyPollVotes') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" data-testid="notifications-reactions-poll-votes" :checked="reactionsPollVotes !== 'off'" :aria-label="t('ReactionsNotifyPollVotes')" @change="setReactionCategory('pollVotes', getChecked($event))")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          label.row.no-subtitle.row-clickable.hover-effect(v-if="reactionsPollVotes !== 'off'")
+            .row-title-row.row-row
+              .row-title {{ t('ReactionsNotifyFrom') }}
+              .row-title.row-title-right
+                Select(
+                  select-test-id="notifications-reactions-poll-votes-from"
+                  :model-value="reactionsPollVotes"
+                  :options="reactionSourceOptions"
+                  :aria-label="t('ReactionsNotifyFrom')"
+                  variant="inline"
+                  compact
+                  @change="setReactionSource('pollVotes', $event)"
+                )
+          label.row.no-subtitle.row-clickable.hover-effect(v-if="reactionsMessages !== 'off' || reactionsStories !== 'off' || reactionsPollVotes !== 'off'")
             .row-title-row.row-row
               .row-title {{ t('NotificationsStoriesDisplayAuthor') }}
               .row-title.row-title-right
@@ -509,10 +540,18 @@ div.notifications-settings(data-testid="notifications-settings" :dir="isRTL ? 'r
           .sidebar-left-h2.sidebar-left-section-name {{ t('NotificationsOther') }}
           label.row.no-subtitle.row-clickable.hover-effect
             .row-title-row.row-row
+              .row-title {{ t('PinnedMessages') }}
+              .row-title.row-title-right
+                label.checkbox-field.checkbox-field-toggle
+                  input.checkbox-field-input(type="checkbox" data-testid="notifications-pinned-messages" :checked="!!settings.notifications.pinnedMessages" :aria-label="t('PinnedMessages')" @change="setNotificationSetting('pinnedMessages', getChecked($event))")
+                  .checkbox-toggle
+                    .checkbox-toggle-circle
+          label.row.no-subtitle.row-clickable.hover-effect
+            .row-title-row.row-row
               .row-title {{ t('ContactJoined') }}
               .row-title.row-title-right
                 label.checkbox-field.checkbox-field-toggle
-                  input.checkbox-field-input(type="checkbox" data-testid="notifications-contact-joined" :checked="contactJoined" :aria-label="t('ContactJoined')" @change="contactJoined = getChecked($event)")
+                  input.checkbox-field-input(type="checkbox" data-testid="notifications-contact-joined" :checked="contactJoined" :aria-label="t('ContactJoined')" @change="setContactJoined(getChecked($event))")
                   .checkbox-toggle
                     .checkbox-toggle-circle
           template(v-if="backend.supports('account.notificationsExtra')")

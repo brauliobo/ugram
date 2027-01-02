@@ -69,6 +69,8 @@ export const SETTINGS_INIT = {
         push: true,
         desktop: true,
         sentMessageSound: true,
+        pinnedMessages: false,
+        contactJoined: false,
         suggested: false,
         volume: 0.5
     },

@@ -76,14 +76,21 @@ it('manages web notifications, per-type and per-chat settings, reactions, ringto
   await user.gone(`[data-testid="ringtone-item-${docId}"]`);
   await user.see('[data-testid="ringtone-option-default"][aria-checked="true"]');
 
-  // Reactions settings (also ensures prior notify_settings update has settled before editing drafts).
+  // Pinned messages and contact-joined notifications are disabled by default.
+  expect((await user.see('[data-testid="notifications-pinned-messages"]')).checked).toBe(false);
+  expect((await user.see('[data-testid="notifications-contact-joined"]')).checked).toBe(false);
+
+  // Reactions & poll votes settings (also ensures prior notify_settings update has settled before editing drafts).
   await chooseSelectOption(user, 'notifications-reactions-messages-from', 'all');
+  await toggleCheckbox(user, '[data-testid="notifications-reactions-poll-votes"]', true);
   await toggleCheckbox(user, '[data-testid="notifications-reactions-previews"]', false);
-  const reactionsReq = await server.request('account.setReactionsNotifySettings', (p) => p.settings?.messages_notify_from?._ === 'reactionNotificationsFromAll' && p.settings?.show_previews === false);
+  const reactionsReq = await server.request('account.setReactionsNotifySettings', (p) => p.settings?.messages_notify_from?._ === 'reactionNotificationsFromAll' && p.settings?.poll_votes_notify_from?._ === 'reactionNotificationsFromContacts' && p.settings?.show_previews === false);
   expect(reactionsReq.params.settings.messages_notify_from._).toBe('reactionNotificationsFromAll');
+  expect(reactionsReq.params.settings.poll_votes_notify_from._).toBe('reactionNotificationsFromContacts');
 
   await toggleCheckbox(user, '[data-testid="notifications-users-enabled"]', false);
   await toggleCheckbox(user, '[data-testid="notifications-users-preview"]', true);
+  await toggleCheckbox(user, '[data-testid="notifications-pinned-messages"]', true);
   await toggleCheckbox(user, '[data-testid="notifications-contact-joined"]', false);
 
   // Closing saves pending per-type notification and contact-joined settings.
@@ -98,7 +105,9 @@ it('manages web notifications, per-type and per-chat settings, reactions, ringto
   await user.see('[data-testid="notifications-settings"][data-ready="true"]');
   expect((await user.see('[data-testid="notifications-users-enabled"]')).checked).toBe(false);
   expect((await user.see('[data-testid="notifications-users-preview"]')).checked).toBe(true);
+  expect((await user.see('[data-testid="notifications-pinned-messages"]')).checked).toBe(true);
   expect((await user.see('[data-testid="notifications-contact-joined"]')).checked).toBe(false);
+  expect((await user.see('[data-testid="notifications-reactions-poll-votes"]')).checked).toBe(true);
   expect((await user.see('[data-testid="notifications-stories-enabled"]')).checked).toBe(true);
   await user.see('[data-testid="ringtone-option-default"][aria-checked="true"]');
 

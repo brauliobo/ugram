@@ -80,12 +80,12 @@ export function reactionNotificationsFromType(value) {
 export function optionalReactionNotificationsFrom(value) {
     return value === 'off' ? undefined : reactionNotificationsFromType(value);
 }
-export function applyReactionsDraft(settings, messages, stories, showPreviews) {
+export function applyReactionsDraft(settings, messages, stories, pollVotes, showPreviews) {
     return backend.model.notification.createReactionsNotifySettings({
         sound: settings.sound,
         showPreviews,
         messagesNotifyFrom: optionalReactionNotificationsFrom(messages),
         storiesNotifyFrom: optionalReactionNotificationsFrom(stories),
-        pollVotesNotifyFrom: backend.model.notification.reactionDetails(settings)?.pollVotesFrom
+        pollVotesNotifyFrom: optionalReactionNotificationsFrom(pollVotes)
     });
 }

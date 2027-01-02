@@ -1651,6 +1651,7 @@ const lang = {
     'NotificationsStoriesDisplayAuthor': 'Show Sender\'s Name',
     'ReactionsNotifyMessages': 'Reactions to my Messages',
     'ReactionsNotifyStories': 'Reactions to my Stories',
+    'ReactionsNotifyPollVotes': 'Votes in my Polls',
     'ReactionsNotifyFrom': 'From',
     'ReactionsNotifyContacts': 'My Contacts',
     'ReactionsNotifyEveryone': 'Everyone',
